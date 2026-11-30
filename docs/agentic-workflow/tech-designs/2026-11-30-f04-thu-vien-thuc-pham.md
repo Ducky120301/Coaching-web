@@ -86,7 +86,7 @@ N/A — gói trong API + web admin hiện có, không tích hợp ngoài.
 
 ### Data Model / Database Changes
 Liquibase `database/changelog/v0.6.0/`:
-- `v0.6.0-0001` bảng `Foods(Id, CoachId → Coaches, Name nvarchar(100), NameKey nvarchar(200), SearchKey nvarchar(200), [Group] nvarchar(20), Unit nvarchar(20), Kcal/Carb/Fat/Protein decimal(9,2) NULL, IsHidden bit, Version rowversion, CreatedAt, UpdatedAt)`; unique `(CoachId, NameKey)`; index `(CoachId, IsHidden)`; check constraint 4 cột dinh dưỡng cùng null hoặc cùng có và ≥ 0 (ADR-001, 004).
+- `v0.6.0-0001` bảng `Foods(Id, CoachId → Coaches, Name nvarchar(100), NameKey nvarchar(200), SearchKey nvarchar(200), [Group] nvarchar(20), Unit nvarchar(20), Kcal/Carb/Fat/Protein decimal(9,2) NULL, IsHidden bit, Version rowversion)`; unique `(CoachId, NameKey)`; index `(CoachId, IsHidden)`; check constraint 4 cột dinh dưỡng cùng null hoặc cùng có và ≥ 0 (ADR-001, 004).
 - `v0.6.0-0002` bảng `FoodLibrarySeeds(CoachId PK → Coaches, SeededAt, FoodsAdded)` (ADR-006).
 - Tag `v0.6.0`; rollback xoá 2 bảng.
 

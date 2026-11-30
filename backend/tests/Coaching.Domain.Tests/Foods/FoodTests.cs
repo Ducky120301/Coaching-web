@@ -103,6 +103,7 @@ public sealed class FoodTests
     }
 
     // @BR-f04-thu-vien-thuc-pham-013: sửa thực phẩm chỉ đổi bản trong thư viện — thực phẩm khác (và bản chụp ở thực đơn F05) không đổi
+    // Chốt tạm: bản chụp số liệu của thực đơn chỉ kiểm thật được khi F05 có thực đơn (scenario @manual của BR-013).
     [Fact]
     public void BR013_Editing_a_food_changes_only_that_food()
     {
