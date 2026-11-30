@@ -15,7 +15,7 @@ public sealed class ExerciseTests
 
     private static string ErrorOf(Action action) => Assert.Throws<DomainException>(action).Code;
 
-    // @ADR-f03-thu-vien-bai-tap-001 @BR-f03-thu-vien-bai-tap-002: tên đã trim; NameKey/SearchKey theo ExerciseNameKey; bài mới chưa ẩn, chưa có video/liều/hướng dẫn
+    // @ADR-f03-thu-vien-bai-tap-001 @BR-f03-thu-vien-bai-tap-002: tên đã trim; NameKey/SearchKey theo LibraryNameKey; bài mới chưa ẩn, chưa có video/liều/hướng dẫn
     [Fact]
     public void ADR001_Create_keeps_trimmed_name_categories_and_keys()
     {

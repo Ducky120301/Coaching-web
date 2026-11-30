@@ -36,13 +36,13 @@ public sealed class ExerciseCatalogTests
     [InlineData("Lat\tPulldown", "lat pulldown")]
     [InlineData("45° Incline Chest Fly", "45° incline chest fly")]
     public void ADR002_Name_key_ignores_case_marks_extra_spaces_and_dash_style(string name, string key) =>
-        Assert.Equal(key, ExerciseNameKey.For(name));
+        Assert.Equal(key, LibraryNameKey.For(name));
 
     [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void ADR002_Name_key_of_blank_is_empty(string? name) => Assert.Equal(string.Empty, ExerciseNameKey.For(name));
+    public void ADR002_Name_key_of_blank_is_empty(string? name) => Assert.Equal(string.Empty, LibraryNameKey.For(name));
 
     // @BR-f03-thu-vien-bai-tap-006 @ADR-f03-thu-vien-bai-tap-003
     [Fact]

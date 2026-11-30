@@ -1,6 +1,7 @@
 using Coaching.Application.Coaches;
 using Coaching.Application.Common;
 using Coaching.Application.Students;
+using Coaching.Domain.Common;
 using Coaching.Domain.Exercises;
 
 namespace Coaching.Application.Exercises.Queries;
@@ -22,7 +23,7 @@ public sealed class ListExercisesHandler(
 
         // @BR-f03-thu-vien-bai-tap-018 @ADR-f03-thu-vien-bai-tap-002: từ khoá chuẩn hoá giống SearchKey
         // @BR-f03-thu-vien-bai-tap-019: nhóm cơ + dụng cụ + từ khoá kết hợp (AND)
-        var filter = new ExerciseFilter(ExerciseNameKey.For(query.Q), query.MuscleGroupId, query.EquipmentId, query.Hidden);
+        var filter = new ExerciseFilter(LibraryNameKey.For(query.Q), query.MuscleGroupId, query.EquipmentId, query.Hidden);
         var rows = await exercises.ListAsync(coach.Id, filter, ct);
         var names = (await categories.ListAsync(coach.Id, ct)).ToDictionary(c => c.Id, c => c.Name);
 

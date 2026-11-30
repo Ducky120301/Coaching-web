@@ -69,7 +69,7 @@ public sealed class Exercise : AggregateRoot<Guid>
             throw new DomainException("exercise.name_too_long", $"Tên bài tối đa {NameMaxLength} ký tự.");
 
         Name = trimmed;
-        NameKey = ExerciseNameKey.For(trimmed);
+        NameKey = LibraryNameKey.For(trimmed);
         SearchKey = NameKey;
     }
 

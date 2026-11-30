@@ -17,7 +17,7 @@ public sealed class ExerciseCategory : AggregateRoot<Guid>
 
     public string Name { get; private set; } = default!;
 
-    /// <summary>@ADR-f03-thu-vien-bai-tap-002: khoá so trùng (ExerciseNameKey).</summary>
+    /// <summary>@ADR-f03-thu-vien-bai-tap-002 @ADR-f04-thu-vien-thuc-pham-002: khoá so trùng (LibraryNameKey).</summary>
     public string NameKey { get; private set; } = default!;
 
     public int SortOrder { get; private set; }
@@ -40,7 +40,7 @@ public sealed class ExerciseCategory : AggregateRoot<Guid>
             CoachId = coachId,
             Kind = kind,
             Name = trimmed,
-            NameKey = ExerciseNameKey.For(trimmed),
+            NameKey = LibraryNameKey.For(trimmed),
             SortOrder = sortOrder,
         };
     }

@@ -1,14 +1,15 @@
 using System.Text;
 using Coaching.Domain.Students;
 
-namespace Coaching.Domain.Exercises;
+namespace Coaching.Domain.Common;
 
 /// <summary>
-/// @ADR-f03-thu-vien-bai-tap-002: một định nghĩa "trùng" cho bài tập và danh mục — SearchText.Normalize (bỏ dấu, đ → d,
-/// lowercase, trim) + đồng nhất mọi kiểu dấu gạch (‐ ‑ ‒ – — ― −) thành "-" + gộp khoảng trắng liên tiếp thành một.
-/// Dùng cho Exercise.NameKey/SearchKey và ExerciseCategory.NameKey.
+/// @ADR-f04-thu-vien-thuc-pham-002 (chuyển từ ExerciseNameKey — @ADR-f03-thu-vien-bai-tap-002): một định nghĩa "trùng tên" cho
+/// mọi thư viện của coach — SearchText.Normalize (bỏ dấu, đ → d, lowercase, trim) + đồng nhất mọi kiểu dấu gạch
+/// (‐ ‑ ‒ – — ― −) thành "-" + gộp khoảng trắng liên tiếp thành một.
+/// Dùng cho Exercise.NameKey/SearchKey, ExerciseCategory.NameKey và Food.NameKey/SearchKey.
 /// </summary>
-public static class ExerciseNameKey
+public static class LibraryNameKey
 {
     public static string For(string? name)
     {

@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using Coaching.Application.Exercises;
 using Coaching.Application.Exercises.Queries;
+using Coaching.Domain.Common;
 using Coaching.Domain.Exercises;
 using Coaching.Infrastructure.Persistence;
 using Coaching.Infrastructure.Seeding;
@@ -50,7 +51,7 @@ public sealed class ExerciseLibrarySeedTests(ApiFactory factory)
             Assert.Contains(s.Equipment, DefaultCatalog.Equipment);
             Assert.NotNull(s.VideoUrl);
         });
-        Assert.Equal(99, seeds.Select(s => (ExerciseNameKey.For(s.Name), s.Equipment)).Distinct().Count());
+        Assert.Equal(99, seeds.Select(s => (LibraryNameKey.For(s.Name), s.Equipment)).Distinct().Count());
         Assert.Equal(27, seeds.Count(s => s.Sets is not null));
     }
 

@@ -1,6 +1,7 @@
 using System.Net;
 using Coaching.Acceptance.Support;
 using Coaching.Application.Exercises.Queries;
+using Coaching.Domain.Common;
 using Coaching.Domain.Exercises;
 using Reqnroll;
 
@@ -43,7 +44,7 @@ public sealed class ExerciseCategorySteps(AcceptanceContext ctx, ExerciseCatalog
         Assert.Equal(HttpStatusCode.Conflict, ctx.LastResponse!.StatusCode);
         Assert.Equal("category.duplicate", await StudentApi.ErrorCodeAsync(ctx.LastResponse));
         var sameKey = (await catalog.GetAsync()).MuscleGroups
-            .Where(c => ExerciseNameKey.For(c.Name) == ExerciseNameKey.For(existing))
+            .Where(c => LibraryNameKey.For(c.Name) == LibraryNameKey.For(existing))
             .Select(c => c.Name)
             .ToList();
         Assert.Equal(new[] { existing }, sameKey);
