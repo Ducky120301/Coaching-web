@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+  <!-- @ADR-f04-thu-vien-thuc-pham-001 @ADR-f04-thu-vien-thuc-pham-004: bảng Foods -->
+  <changeSet id="v0.6.0-0001-food-library" author="duc.hm4@kiotviet.com">
+    <comment>F04: thư viện thực phẩm — Foods (nhóm, đơn vị tính, 4 số liệu dinh dưỡng có đủ hoặc trống cả 4, rowversion)</comment>
+    <sqlFile path="scripts/0001-food-library.sql" relativeToChangelogFile="true" splitStatements="true" endDelimiter="\nGO" stripComments="false"/>
+    <rollback>
+      <sqlFile path="rollback/0001-food-library.rollback.sql" relativeToChangelogFile="true" splitStatements="true" endDelimiter="\nGO"/>
+    </rollback>
+  </changeSet>
+</databaseChangeLog>

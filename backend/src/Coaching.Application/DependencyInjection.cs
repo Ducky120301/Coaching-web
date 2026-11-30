@@ -1,6 +1,8 @@
 using Coaching.Application.Exercises;
 using Coaching.Application.Exercises.Commands;
 using Coaching.Application.Exercises.Queries;
+using Coaching.Application.Foods.Commands;
+using Coaching.Application.Foods.Queries;
 using Coaching.Application.Accounts;
 using Coaching.Application.Accounts.Commands;
 using Coaching.Application.Coaches;
@@ -47,6 +49,9 @@ public static class DependencyInjection
         services.AddScoped<UnhideExerciseHandler>();
         services.AddScoped<DeleteExerciseHandler>(); // @BR-f03-thu-vien-bai-tap-017
         services.AddScoped<ListExercisesHandler>(); // @BR-f03-thu-vien-bai-tap-016 @BR-f03-thu-vien-bai-tap-018 @BR-f03-thu-vien-bai-tap-019
+        services.AddScoped<CreateFoodHandler>(); // @ADR-f04-thu-vien-thuc-pham-001
+        services.AddScoped<UpdateFoodHandler>(); // @BR-f04-thu-vien-thuc-pham-014
+        services.AddScoped<GetFoodHandler>();
         // @ADR-f03-thu-vien-bai-tap-004: F05 đăng ký lại IExerciseUsage bằng truy vấn giáo án (đăng ký sau thắng)
         services.AddScoped<IExerciseUsage, NoExerciseUsage>();
         return services;

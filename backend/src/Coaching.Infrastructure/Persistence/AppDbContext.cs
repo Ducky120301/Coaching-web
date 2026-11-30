@@ -2,6 +2,7 @@ using Coaching.Application.Abstractions;
 using Coaching.Application.Common;
 using Coaching.Domain.Coaches;
 using Coaching.Domain.Exercises;
+using Coaching.Domain.Foods;
 using Coaching.Domain.Students;
 using Coaching.Infrastructure.Audit;
 using Coaching.Infrastructure.Identity;
@@ -27,6 +28,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<ExerciseCategory> ExerciseCategories => Set<ExerciseCategory>();
     public DbSet<Exercise> Exercises => Set<Exercise>();
+
+    public DbSet<Food> Foods => Set<Food>();
 
     // @ADR-f02-ho-so-hoc-vien-001: execution strategy (retry) bọc cả transaction; commit chỉ khi kết quả thành công
     public Task<Result<T>> ExecuteInTransactionAsync<T>(
