@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-11-30-f04-thu-vien-thuc-pham
-status: draft
+status: ready
 ---
 
 # F04 — Thư viện thực phẩm: Implementation Plan
@@ -5742,6 +5742,7 @@ const FIELD_BY_CODE: Record<string, FieldKey | 'nutrition'> = {
   'food.nutrition_negative': 'nutrition',
   'food.nutrition_precision': 'nutrition',
   'food.nutrition_incomplete': 'nutrition',
+  'food.nutrition_too_large': 'nutrition',
 };
 
 /**
@@ -6216,7 +6217,7 @@ async function createFood(world: E2EWorld, name: string, group: string, unit: st
 async function searchLibrary(world: E2EWorld, keyword: string): Promise<void> {
   await world.page.goto(`${ADMIN_URL}/thu-vien/thuc-pham`);
   await expect(world.page.getByRole('heading', { level: 1, name: 'Thư viện thực phẩm' })).toBeVisible();
-  const box = world.page.getByLabel('Tìm thực phẩm');
+  const box = world.page.getByLabel('Tìm thực phẩm', { exact: true });
   await box.fill(keyword);
   await box.press('Enter');
 }
@@ -6239,7 +6240,7 @@ When('coach thêm thực phẩm {string} nhóm {string} tính theo {string}',
     await this.page.getByRole('link', { name: 'Thêm thực phẩm' }).click();
     await expect(this.page.getByRole('heading', { level: 1, name: 'Thêm thực phẩm' })).toBeVisible();
     await this.page.getByLabel('Tên thực phẩm').fill(realName(this, name));
-    await this.page.getByLabel('Nhóm').selectOption({ label: group });
+    await this.page.getByLabel('Nhóm', { exact: true }).selectOption({ label: group });
     await this.page.getByLabel('Đơn vị tính').selectOption({ label: unit });
     await this.page.getByRole('button', { name: 'Lưu thực phẩm' }).click();
     await expect(this.page).toHaveURL(/\/thu-vien\/thuc-pham$/);
