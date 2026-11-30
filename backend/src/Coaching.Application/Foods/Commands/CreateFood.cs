@@ -23,6 +23,8 @@ public sealed class CreateFoodHandler(
 
         // @BR-f04-thu-vien-thuc-pham-001 → 400 food.name_required / food.name_too_long
         var food = Food.Create(coach.Id, command.Name, group, unit);
+        // @BR-f04-thu-vien-thuc-pham-005…007, 012 @ADR-f04-thu-vien-thuc-pham-004 → 400 food.nutrition_*
+        food.SetNutrition(FoodNutrition.Create(command.Kcal, command.Carb, command.Fat, command.Protein));
 
         // @BR-f04-thu-vien-thuc-pham-002: trùng tên chuẩn hoá (kể cả đang ẩn, bất kể đơn vị) → 409; trùng thực phẩm đang ẩn → gợi ý bỏ ẩn
         if (await foods.FindByKeyAsync(coach.Id, food.NameKey, ct) is { } existing)

@@ -86,4 +86,14 @@ public sealed class Food : AggregateRoot<Guid>
         Group = group;
         Unit = unit;
     }
+
+    // @ADR-f04-thu-vien-thuc-pham-004: số liệu đã kiểm bởi FoodNutrition.Create (BR-f04-thu-vien-thuc-pham-006, 007, 012);
+    // null = không tính macro (cả 4 cột null)
+    public void SetNutrition(FoodNutrition? nutrition)
+    {
+        Kcal = nutrition?.Kcal;
+        Carb = nutrition?.Carb;
+        Fat = nutrition?.Fat;
+        Protein = nutrition?.Protein;
+    }
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -33,6 +34,21 @@ public sealed class FoodApi(AcceptanceContext ctx, StudentApi coach)
         ["scoop"] = "Scoop",
         ["muỗng"] = "Spoon",
         ["thìa"] = "Teaspoon",
+    };
+
+    /// <summary>Số trong living doc dùng dấu phẩy thập phân: "2,6" → 2.6, "-1" → -1.</summary>
+    public static decimal Number(string text) =>
+        decimal.Parse(text.Replace(',', '.'), NumberStyles.Number, CultureInfo.InvariantCulture);
+
+    /// <summary>@BR-f04-thu-vien-thuc-pham-005: cơ sở tính số liệu theo mã đơn vị — gram trên 100g, đơn vị khác trên 1 đơn vị.</summary>
+    public static string BasisOf(string unitCode) => unitCode switch
+    {
+        "Gram" => "100g",
+        "Piece" => "1 quả",
+        "Scoop" => "1 scoop",
+        "Spoon" => "1 muỗng",
+        "Teaspoon" => "1 thìa",
+        _ => throw new ArgumentOutOfRangeException(nameof(unitCode), unitCode, "Mã đơn vị không có trong living doc."),
     };
 
     public Dictionary<string, Guid> Ids { get; } = new();
