@@ -16,19 +16,20 @@
 
 ## 4. Scope Configuration
 - **In-Scope:**
-  - Coach thêm/sửa thực phẩm.
+  - Coach thêm/sửa/ẩn/xoá, tìm và lọc thực phẩm (P1 — spec `docs/agentic-workflow/specs/2026-11-30-f04-thu-vien-thuc-pham.md`).
+  - Nạp sẵn 95 thực phẩm của prototype làm thư viện thật của coach (PO 2026-11-29).
   - Thực đơn theo bữa (tên bữa, giờ ăn, món, lượng).
   - Tổng kcal/macro theo bữa và theo ngày.
   - Đổi món, đánh dấu món đã đổi, khôi phục thực đơn gốc.
   - Thực phẩm bổ sung theo nhóm (Pre-workout, Post-workout, Vitamin, Vi chất), có thời điểm dùng.
 - **Out-of-Scope:**
-  - Seed sẵn thư viện thực phẩm (coach tự nhập hoặc import qua F07).
   - Thực đơn khác nhau cho ngày tập và ngày nghỉ: mỗi phase chỉ có 1 thực đơn. Riêng thực phẩm bổ sung pre/post-workout gắn "chỉ ngày tập".
 
 ## 5. Functional Requirements
 
-**BR-23 — Mỗi thực phẩm có kcal, Carb, Fat, Protein tính trên 100g và thuộc đúng một nhóm macro chính (Đạm / Tinh bột / Chất béo / Rau–khác).**
-- ✅ Tạo "Ức gà (sống)": 120 kcal, P 23, F 2,6, C 0, nhóm Đạm → được
+**BR-23 — Mỗi thực phẩm thuộc đúng một nhóm macro chính (Đạm / Tinh bột / Chất béo / Trái cây / Rau / Khác) và một đơn vị tính (gram / quả / scoop / muỗng / thìa); kcal, Carb, Fat, Protein tính trên 100g với món tính gram, trên 1 đơn vị với đơn vị khác; thực phẩm không tính macro (gia vị) để trống cả bốn số.** _(Cập nhật 2026-11-30 theo PO: 6 nhóm như prototype, có đơn vị khác gram.)_
+- ✅ Tạo "Ức gà (sống)": 120 kcal, P 23, F 2,6, C 0 trên 100g, nhóm Đạm → được
+- ✅ Tạo "Trứng gà": 72 kcal trên 1 quả → được
 - ❌ Tạo thực phẩm chưa chọn nhóm macro chính → từ chối
 
 **BR-24 — Macro của một món trong bữa = giá trị trên 100g × số gram ÷ 100. Tổng bữa và tổng ngày tự cộng từ các món.**
@@ -64,3 +65,7 @@
 |---|---|---|---|---|
 | 1 | Có cần thực đơn riêng cho ngày tập và ngày nghỉ không? | No | **Đã chốt:** không, 1 thực đơn/phase | Product |
 | 2 | Lượng tự quy đổi có làm tròn không? | No | **Đã chốt:** làm tròn tới 1g (BR-86) | Product |
+| 3 | Nhóm macro: 4 hay 6 nhóm? | No | **Đã chốt 2026-11-30:** 6 nhóm như prototype (Đạm, Tinh bột, Chất béo, Trái cây, Rau, Khác) | Product |
+| 4 | Đơn vị tính ngoài gram? | No | **Đã chốt 2026-11-30:** gram, quả, scoop, muỗng, thìa (danh sách cố định) | Product |
+| 5 | Có seed thư viện thực phẩm? | No | **Đã chốt 2026-11-29:** nạp sẵn 95 thực phẩm prototype, mọi môi trường, một lần khi thư viện trống | Product |
+| 6 | Phạm vi P1? | No | **Đã chốt 2026-11-29:** P1 chỉ thư viện; thực đơn theo bữa + bổ sung làm cùng F05 | Product |

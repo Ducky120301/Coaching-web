@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-11-30-f04-thu-vien-thuc-pham
-status: draft
+status: ready
 ---
 
 # Spec: F04 — Thư viện thực phẩm
@@ -113,7 +113,7 @@ Spec này chỉ gồm phần thư viện (P1). Thực đơn theo bữa, đổi m
 | OQ-04 | Chỉ tính trên 100g hay cho đơn vị khác? | Business | ✅ | PO | Cho gram, quả, scoop, muỗng, thìa; danh sách cố định (2026-11-30) |
 | OQ-05 | Thực phẩm không có số liệu? | Business | ✅ | PO | Cho không có cả bốn số liệu; thiếu một phần thì từ chối (2026-11-30) |
 | OQ-06 | kcal nhập tay hay tự tính? | Business | ✅ | PO | Lưu đúng số coach nhập, không cảnh báo (2026-11-30) |
-| OQ-07 | Giới hạn số liệu? | Business | ✅ | PO | Chỉ ≥ 0 (2026-11-30); tối đa 2 chữ số thập phân do dev đề xuất theo dữ liệu mẫu (21,13) — PO xác nhận khi duyệt spec |
+| OQ-07 | Giới hạn số liệu? | Business | ✅ | PO | Chỉ ≥ 0 (2026-11-30); tối đa 2 chữ số thập phân do dev đề xuất theo dữ liệu mẫu (21,13), PO xác nhận (2026-11-30) |
 | OQ-08 | Chặn trùng theo gì? | Business | ✅ | PO | Chỉ theo tên, kể cả khác đơn vị (2026-11-30) |
 | OQ-09 | Có làm sạch dữ liệu 95 thực phẩm trước khi nạp không? | Business | ✅ | PO | Nạp nguyên như prototype (2026-11-30) |
 
@@ -121,4 +121,4 @@ Spec này chỉ gồm phần thư viện (P1). Thực đơn theo bữa, đổi m
 | Dependency | Type | Status |
 |------------|------|--------|
 | F05 Soạn giáo án — cung cấp thông tin "thực phẩm đang được dùng" và bản chụp số liệu khi thêm vào thực đơn | feature | pending (P2) |
-| PRD F04 — cập nhật quy tắc 23 (6 nhóm, đơn vị tính) và mục seed theo OQ-02, OQ-03, OQ-04 | document | pending |
+| PRD F04 — cập nhật quy tắc 23 (6 nhóm, đơn vị tính) và mục seed theo OQ-02, OQ-03, OQ-04 | document | done (2026-11-30) |
