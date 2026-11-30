@@ -79,7 +79,7 @@ N/A — gói trong API + web admin hiện có, không tích hợp ngoài.
 |---|---|---|---|
 | `GET /api/admin/foods` | `q`, `group`, `hidden` (mặc định false) | `200 [{ id, name, group, unit, kcal, carb, fat, protein, isHidden }]` sắp theo tên | 400 `request.invalid` khi `group` sai |
 | `GET /api/admin/foods/{id}` | — | `200 FoodDetailDto` (các trường trên + `version`) | 404 `food.not_found` |
-| `POST /api/admin/foods` | `{ name, group, unit, kcal?, carb?, fat?, protein? }` | `201 FoodDetailDto` | 409 `food.duplicate` "Đã có thực phẩm cùng tên." (+ `hiddenFoodId` khi thực phẩm trùng đang ẩn); 400 `food.name_required`, `food.name_too_long`, `food.group_required`, `food.unit_required`, `food.nutrition_negative`, `food.nutrition_precision`, `food.nutrition_incomplete`, `request.invalid` (mã enum/số sai kiểu) |
+| `POST /api/admin/foods` | `{ name, group, unit, kcal?, carb?, fat?, protein? }` | `201 FoodDetailDto` | 409 `food.duplicate` "Đã có thực phẩm cùng tên." (+ `hiddenFoodId` khi thực phẩm trùng đang ẩn); 400 `food.name_required`, `food.name_too_long`, `food.group_required`, `food.unit_required`, `food.nutrition_negative`, `food.nutrition_precision`, `food.nutrition_incomplete`, `food.nutrition_too_large` (> 9.999.999,99 — giới hạn cột), `request.invalid` (mã enum/số sai kiểu) |
 | `PUT /api/admin/foods/{id}` | như POST + `version` | `200 FoodDetailDto` | như POST; 400 `food.version_required`; 409 `food.version_conflict` "Thực phẩm vừa được sửa ở nơi khác. Tải lại để xem bản mới nhất." |
 | `POST /api/admin/foods/{id}/hide`, `/unhide` | — | `200 FoodDetailDto` | 404 |
 | `DELETE /api/admin/foods/{id}` | — | `204` | 409 `food.in_use` "Thực phẩm đang có trong thực đơn, chỉ ẩn được."; 404 |
