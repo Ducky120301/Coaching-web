@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-11-30-f04-thu-vien-thuc-pham
-status: draft
+status: ready
 ---
 
 # Technical Design: F04 — Thư viện thực phẩm
