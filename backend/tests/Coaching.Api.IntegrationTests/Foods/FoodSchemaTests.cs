@@ -66,4 +66,25 @@ public sealed class FoodSchemaTests(ApiFactory factory)
         Assert.Equal(547, error.Number); // vi phạm CHECK constraint
         Assert.Null((await admin.GetFromJsonAsync<Coaching.Application.Foods.FoodDetailDto>($"{FoodRequests.Url}/{food.Id}"))!.Kcal);
     }
+
+    // @ADR-f04-thu-vien-thuc-pham-006: changeset v0.6.0-0002 tạo bảng đánh dấu FoodLibrarySeeds; tag v0.6.0 vẫn là changeset cuối
+    [Fact]
+    public async Task Changelog_v0_6_0_creates_the_food_library_seed_marker_and_ends_with_the_tag()
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        Assert.Equal(1, await db.Database
+            .SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM [DATABASECHANGELOG] WHERE [ID] = {"v0.6.0-0002-food-library-seeds"}")
+            .SingleAsync());
+        var columns = (await db.Database
+            .SqlQuery<string>($"SELECT COLUMN_NAME AS [Value] FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = {"FoodLibrarySeeds"}")
+            .ToListAsync()).Order(StringComparer.Ordinal).ToArray();
+        Assert.Equal(new[] { "CoachId", "FoodsAdded", "SeededAt" }, columns);
+
+        var last = await db.Database
+            .SqlQuery<string>($"SELECT TOP 1 [ID] AS [Value] FROM [DATABASECHANGELOG] ORDER BY [ORDEREXECUTED] DESC")
+            .SingleAsync();
+        Assert.Equal("v0.6.0-tag", last);
+    }
 }

@@ -44,6 +44,8 @@ public sealed class AcceptanceContext : IDisposable
         ["RateLimiting:AuthPermitPerMinute"] = "1000",
         // @ADR-f03-thu-vien-bai-tap-007: scenario BDD bắt đầu với thư viện bài tập trống
         ["Seed:ExerciseLibrary"] = "false",
+        // @ADR-f04-thu-vien-thuc-pham-006: scenario BDD bắt đầu với thư viện thực phẩm trống
+        ["Seed:FoodLibrary"] = "false",
     };
 
     public string ConnectionString { get; } = SqlServerHooks.NewDatabaseConnectionString();

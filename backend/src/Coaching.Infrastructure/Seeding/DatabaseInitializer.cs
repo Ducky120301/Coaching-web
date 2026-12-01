@@ -87,6 +87,11 @@ public static class DatabaseInitializer
         if (sp.GetRequiredService<IConfiguration>().GetValue(ExerciseLibrarySeeder.EnabledKey, true))
             await ExerciseLibrarySeeder.SeedAsync(db, clock.UtcNow, cancellationToken);
 
+        // @ADR-f04-thu-vien-thuc-pham-006 NFR-f04-thu-vien-thuc-pham-003: thư viện thực phẩm ban đầu 95 món — mọi môi trường,
+        // một lần mỗi coach; host test đặt Seed:FoodLibrary=false để bắt đầu với thư viện trống
+        if (sp.GetRequiredService<IConfiguration>().GetValue(FoodLibrarySeeder.EnabledKey, true))
+            await FoodLibrarySeeder.SeedAsync(db, clock.UtcNow, cancellationToken);
+
         // @ADR-f02-ho-so-hoc-vien-003: hồ sơ tạo trước khi có SearchKey (cột mặc định '') được tính lại một lần
         var withoutSearchKey = await db.Students.Where(s => s.SearchKey == "").ToListAsync(cancellationToken);
         foreach (var student in withoutSearchKey)

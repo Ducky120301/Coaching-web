@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+  <!-- @ADR-f04-thu-vien-thuc-pham-006: thư viện thực phẩm ban đầu nạp một lần mỗi coach -->
+  <changeSet id="v0.6.0-0002-food-library-seeds" author="duc.hm4@kiotviet.com">
+    <comment>F04: FoodLibrarySeeds — đánh dấu coach đã được nạp 95 thực phẩm ban đầu</comment>
+    <sqlFile path="scripts/0002-food-library-seeds.sql" relativeToChangelogFile="true" splitStatements="true" endDelimiter="\nGO" stripComments="false"/>
+    <rollback>
+      <sqlFile path="rollback/0002-food-library-seeds.rollback.sql" relativeToChangelogFile="true" splitStatements="true" endDelimiter="\nGO"/>
+    </rollback>
+  </changeSet>
+</databaseChangeLog>

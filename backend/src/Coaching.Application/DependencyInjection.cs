@@ -56,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<HideFoodHandler>(); // @BR-f04-thu-vien-thuc-pham-008
         services.AddScoped<UnhideFoodHandler>();
         services.AddScoped<DeleteFoodHandler>(); // @BR-f04-thu-vien-thuc-pham-009
+        services.AddScoped<ListFoodsHandler>(); // @BR-f04-thu-vien-thuc-pham-008 @BR-f04-thu-vien-thuc-pham-010 @BR-f04-thu-vien-thuc-pham-011
         // @ADR-f03-thu-vien-bai-tap-004: F05 đăng ký lại IExerciseUsage bằng truy vấn giáo án (đăng ký sau thắng)
         services.AddScoped<IExerciseUsage, NoExerciseUsage>();
         // @ADR-f04-thu-vien-thuc-pham-005: F05 đăng ký lại IFoodUsage bằng truy vấn thực đơn (đăng ký sau thắng)

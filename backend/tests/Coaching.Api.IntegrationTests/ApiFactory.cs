@@ -57,6 +57,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimiting:AuthPermitPerMinute", "1000");
         // @ADR-f03-thu-vien-bai-tap-007: host test bắt đầu với thư viện bài tập trống (test nạp 99 bài tự bật lại)
         builder.UseSetting("Seed:ExerciseLibrary", "false");
+        // @ADR-f04-thu-vien-thuc-pham-006: host test bắt đầu với thư viện thực phẩm trống (test nạp 95 thực phẩm tự bật lại)
+        builder.UseSetting("Seed:FoodLibrary", "false");
     }
 
     public async Task<AuthTokens> LoginAsync(string email, string password, ClientApp? app = null)

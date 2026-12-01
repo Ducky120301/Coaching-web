@@ -16,6 +16,8 @@
   <ItemGroup>
     <!-- @ADR-f03-thu-vien-bai-tap-007: thư viện bài tập ban đầu, nạp ở mọi môi trường -->
     <EmbeddedResource Include="Seeding\exercises.seed.json" LogicalName="Coaching.Infrastructure.Seeding.exercises.seed.json" />
+    <!-- @ADR-f04-thu-vien-thuc-pham-006: thư viện thực phẩm ban đầu (95 món), nạp ở mọi môi trường -->
+    <EmbeddedResource Include="Seeding\foods.seed.json" LogicalName="Coaching.Infrastructure.Seeding.foods.seed.json" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Coaching.Api.IntegrationTests" />

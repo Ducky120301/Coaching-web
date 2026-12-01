@@ -6,7 +6,7 @@ using Reqnroll;
 namespace Coaching.Acceptance.Steps;
 
 [Binding]
-public sealed class ExerciseListSteps(ExerciseApi exercises)
+public sealed class ExerciseListSteps(ExerciseApi exercises, LibrarySearch search)
 {
     private IReadOnlyList<ExerciseListItemDto> _results = [];
 
@@ -50,7 +50,11 @@ public sealed class ExerciseListSteps(ExerciseApi exercises)
 
     // @BR-f03-thu-vien-bai-tap-018
     [When(@"^coach tìm bài với từ khoá ""([^""]*)""$")]
-    public async Task Search(string keyword) => _results = await exercises.ListAsync(q: keyword);
+    public async Task Search(string keyword)
+    {
+        _results = await exercises.ListAsync(q: keyword);
+        search.LastNames = Names;
+    }
 
     // @BR-f03-thu-vien-bai-tap-019
     [When(@"^coach lọc nhóm cơ ""([^""]*)"", dụng cụ ""([^""]*)"" và tìm ""([^""]*)""$")]
@@ -73,9 +77,10 @@ public sealed class ExerciseListSteps(ExerciseApi exercises)
     [Then(@"^danh sách có ""([^""]*)""$")]
     public void ListHas(string name) => Assert.Contains(_results, r => r.Name == name && r.IsHidden);
 
-    // @BR-f03-thu-vien-bai-tap-018
+    // @BR-f03-thu-vien-bai-tap-018 @BR-f04-thu-vien-thuc-pham-010: dùng chung cho thư viện bài tập và thực phẩm (LibrarySearch)
     [Then(@"^kết quả tìm rỗng$")]
-    public void ResultsEmpty() => Assert.Empty(_results);
+    public void ResultsEmpty() =>
+        Assert.Empty(search.LastNames ?? throw new InvalidOperationException("Scenario chưa tìm trong thư viện nào."));
 
     // @BR-f03-thu-vien-bai-tap-019
     [Then(@"^kết quả chỉ có ""([^""]*)""$")]

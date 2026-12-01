@@ -127,5 +127,21 @@ public sealed class FoodApi(AcceptanceContext ctx, StudentApi coach)
     public async Task HideAsync(string name) =>
         Assert.Equal(HttpStatusCode.OK, (await TryHideAsync(name)).StatusCode);
 
+    // @BR-f04-thu-vien-thuc-pham-008 @BR-f04-thu-vien-thuc-pham-010 @BR-f04-thu-vien-thuc-pham-011: group là nhãn trong living doc
+    public async Task<IReadOnlyList<FoodListItemDto>> ListAsync(string? q = null, string? group = null, bool hidden = false)
+    {
+        var query = new List<string>();
+        if (q is not null)
+            query.Add($"q={Uri.EscapeDataString(q)}");
+        if (group is not null)
+            query.Add($"group={Groups[group]}");
+        if (hidden)
+            query.Add("hidden=true");
+
+        var response = await ctx.GetAsync(query.Count == 0 ? Url : $"{Url}?{string.Join('&', query)}", coach.AdminToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<List<FoodListItemDto>>())!;
+    }
+
     public Task AssertErrorAsync(HttpStatusCode status, string code) => coach.AssertErrorAsync(status, code);
 }

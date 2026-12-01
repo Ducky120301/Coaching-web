@@ -1,0 +1,857 @@
+[
+  {
+    "name": "Ức gà hoặc Cá trắng (cân sống)",
+    "group": "Protein",
+    "unit": "Gram",
+    "kcal": 103.6,
+    "carb": 0.87,
+    "fat": 1.73,
+    "protein": 21.13
+  },
+  {
+    "name": "Ức gà (cân sống)",
+    "group": "Protein",
+    "unit": "Gram",
+    "kcal": 103.6,
+    "carb": 0.87,
+    "fat": 1.73,
+    "protein": 21.13
+  },
+  {
+    "name": "Thịt bò xay nạc 95% (cân sống)",
+    "group": "Protein",
+    "unit": "Gram",
+    "kcal": 137,
+    "carb": 0,
+    "fat": 5,
+    "protein": 21.4
+  },
+  {
+    "name": "Thăn heo nạc (cân sống)",
+    "group": "Protein",
+    "unit": "Gram",
+    "kcal": 109,
+    "carb": 0,
+    "fat": 2.2,
+    "protein": 21
+  },
+  {
+    "name": "Cá hồi nuôi (cân sống)",
+    "group": "Protein",
+    "unit": "Gram",
+    "kcal": 208,
+    "carb": 0,
+    "fat": 13.4,
+    "protein": 20.4
+  },
+  {
+    "name": "Tôm (cân sống, bỏ vỏ)",
+    "group": "Protein",
+    "unit": "Gram",
+    "kcal": 85,
+    "carb": 0,
+    "fat": 0.5,
+    "protein": 20.1
+  },
+  {
+    "name": "Trứng gà (quả lớn ~50g)",
+    "group": "Protein",
+    "unit": "Piece",
+    "kcal": 72,
+    "carb": 0.4,
+    "fat": 4.8,
+    "protein": 6.3
+  },
+  {
+    "name": "Lòng trắng trứng",
+    "group": "Protein",
+    "unit": "Gram",
+    "kcal": 52,
+    "carb": 0.7,
+    "fat": 0.2,
+    "protein": 10.9
+  },
+  {
+    "name": "Whey",
+    "group": "Protein",
+    "unit": "Scoop",
+    "kcal": 92,
+    "carb": 0,
+    "fat": 0,
+    "protein": 23
+  },
+  {
+    "name": "Đậu hũ",
+    "group": "Protein",
+    "unit": "Gram",
+    "kcal": 76,
+    "carb": 1.9,
+    "fat": 4.8,
+    "protein": 8.1
+  },
+  {
+    "name": "Ức gà bỏ da – USDA (cân sống)",
+    "group": "Protein",
+    "unit": "Gram",
+    "kcal": 120,
+    "carb": 0,
+    "fat": 2.6,
+    "protein": 22.5
+  },
+  {
+    "name": "Cá rô phi (cân sống)",
+    "group": "Protein",
+    "unit": "Gram",
+    "kcal": 96,
+    "carb": 0,
+    "fat": 1.7,
+    "protein": 20.1
+  },
+  {
+    "name": "Cá tuyết (cân sống)",
+    "group": "Protein",
+    "unit": "Gram",
+    "kcal": 82,
+    "carb": 0,
+    "fat": 0.7,
+    "protein": 17.8
+  },
+  {
+    "name": "Cá ngừ hộp ngâm nước (đã chắt)",
+    "group": "Protein",
+    "unit": "Gram",
+    "kcal": 116,
+    "carb": 0,
+    "fat": 0.8,
+    "protein": 25.5
+  },
+  {
+    "name": "Sữa chua Hy Lạp không đường 0% béo",
+    "group": "Protein",
+    "unit": "Gram",
+    "kcal": 59,
+    "carb": 3.6,
+    "fat": 0.4,
+    "protein": 10.2
+  },
+  {
+    "name": "Cơm trắng",
+    "group": "Carb",
+    "unit": "Gram",
+    "kcal": 123.5,
+    "carb": 27.6,
+    "fat": 0.27,
+    "protein": 2.67
+  },
+  {
+    "name": "Cream of Rice",
+    "group": "Carb",
+    "unit": "Gram",
+    "kcal": 109.6,
+    "carb": 25.93,
+    "fat": 0,
+    "protein": 1.47
+  },
+  {
+    "name": "Cơm gạo lứt (cân chín)",
+    "group": "Carb",
+    "unit": "Gram",
+    "kcal": 111,
+    "carb": 23,
+    "fat": 0.9,
+    "protein": 2.6
+  },
+  {
+    "name": "Khoai lang luộc (cân chín)",
+    "group": "Carb",
+    "unit": "Gram",
+    "kcal": 76,
+    "carb": 17.7,
+    "fat": 0.1,
+    "protein": 1.4
+  },
+  {
+    "name": "Khoai tây luộc (cân chín)",
+    "group": "Carb",
+    "unit": "Gram",
+    "kcal": 86,
+    "carb": 20,
+    "fat": 0.1,
+    "protein": 1.7
+  },
+  {
+    "name": "Bún / phở gạo (cân chín)",
+    "group": "Carb",
+    "unit": "Gram",
+    "kcal": 108,
+    "carb": 24,
+    "fat": 0.2,
+    "protein": 1.8
+  },
+  {
+    "name": "Yến mạch cán (cân khô)",
+    "group": "Carb",
+    "unit": "Gram",
+    "kcal": 379,
+    "carb": 67.7,
+    "fat": 6.5,
+    "protein": 13.2
+  },
+  {
+    "name": "Bánh mì nguyên cám",
+    "group": "Carb",
+    "unit": "Gram",
+    "kcal": 247,
+    "carb": 41.3,
+    "fat": 3.4,
+    "protein": 13
+  },
+  {
+    "name": "Mì Ý (cân chín)",
+    "group": "Carb",
+    "unit": "Gram",
+    "kcal": 158,
+    "carb": 30.9,
+    "fat": 0.9,
+    "protein": 5.8
+  },
+  {
+    "name": "Bắp ngọt luộc (cân hạt)",
+    "group": "Carb",
+    "unit": "Gram",
+    "kcal": 96,
+    "carb": 21,
+    "fat": 1.5,
+    "protein": 3.4
+  },
+  {
+    "name": "HIGH Quality Organic Extra Virgin Olive Oil",
+    "group": "Fat",
+    "unit": "Spoon",
+    "kcal": 121.5,
+    "carb": 0,
+    "fat": 13.5,
+    "protein": 0
+  },
+  {
+    "name": "Hạnh nhân",
+    "group": "Fat",
+    "unit": "Gram",
+    "kcal": 648,
+    "carb": 6.8,
+    "fat": 60.8,
+    "protein": 18.4
+  },
+  {
+    "name": "Hạt điều",
+    "group": "Fat",
+    "unit": "Gram",
+    "kcal": 553,
+    "carb": 30.2,
+    "fat": 43.9,
+    "protein": 18.2
+  },
+  {
+    "name": "Bơ đậu phộng",
+    "group": "Fat",
+    "unit": "Gram",
+    "kcal": 588,
+    "carb": 19.6,
+    "fat": 50.4,
+    "protein": 25.1
+  },
+  {
+    "name": "Quả bơ (bỏ vỏ, hạt)",
+    "group": "Fat",
+    "unit": "Gram",
+    "kcal": 160,
+    "carb": 8.5,
+    "fat": 14.7,
+    "protein": 2
+  },
+  {
+    "name": "Óc chó",
+    "group": "Fat",
+    "unit": "Gram",
+    "kcal": 654,
+    "carb": 13.7,
+    "fat": 65.2,
+    "protein": 15.2
+  },
+  {
+    "name": "Hạt chia",
+    "group": "Fat",
+    "unit": "Gram",
+    "kcal": 486,
+    "carb": 42.1,
+    "fat": 30.7,
+    "protein": 16.5
+  },
+  {
+    "name": "Đậu phộng",
+    "group": "Fat",
+    "unit": "Gram",
+    "kcal": 567,
+    "carb": 16.1,
+    "fat": 49.2,
+    "protein": 25.8
+  },
+  {
+    "name": "Dầu dừa (1 muỗng canh)",
+    "group": "Fat",
+    "unit": "Spoon",
+    "kcal": 121,
+    "carb": 0,
+    "fat": 13.5,
+    "protein": 0
+  },
+  {
+    "name": "Dứa",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 49.8,
+    "carb": 11.6,
+    "fat": 0.2,
+    "protein": 0.4
+  },
+  {
+    "name": "Frozen Blueberries",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 37,
+    "carb": 9.25,
+    "fat": 0,
+    "protein": 0
+  },
+  {
+    "name": "Chuối (bỏ vỏ)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 89,
+    "carb": 22.8,
+    "fat": 0.3,
+    "protein": 1.1
+  },
+  {
+    "name": "Táo",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 52,
+    "carb": 13.8,
+    "fat": 0.2,
+    "protein": 0.3
+  },
+  {
+    "name": "Dưa hấu (bỏ vỏ)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 30,
+    "carb": 7.6,
+    "fat": 0.2,
+    "protein": 0.6
+  },
+  {
+    "name": "Cam (bỏ vỏ)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 47,
+    "carb": 11.8,
+    "fat": 0.1,
+    "protein": 0.9
+  },
+  {
+    "name": "Xoài (bỏ vỏ, hạt)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 60,
+    "carb": 15,
+    "fat": 0.4,
+    "protein": 0.8
+  },
+  {
+    "name": "Đu đủ (bỏ vỏ, hạt)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 43,
+    "carb": 10.8,
+    "fat": 0.3,
+    "protein": 0.5
+  },
+  {
+    "name": "Ổi",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 68,
+    "carb": 14.3,
+    "fat": 1,
+    "protein": 2.6
+  },
+  {
+    "name": "Nho",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 69,
+    "carb": 18.1,
+    "fat": 0.2,
+    "protein": 0.7
+  },
+  {
+    "name": "Kiwi xanh (bỏ vỏ)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 61,
+    "carb": 14.7,
+    "fat": 0.5,
+    "protein": 1.1
+  },
+  {
+    "name": "Dâu tây",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 32,
+    "carb": 7.7,
+    "fat": 0.3,
+    "protein": 0.7
+  },
+  {
+    "name": "Rau xanh tùy chọn",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 18.7,
+    "carb": 3.5,
+    "fat": 0,
+    "protein": 1.17
+  },
+  {
+    "name": "Bông cải xanh",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 34,
+    "carb": 7,
+    "fat": 0.4,
+    "protein": 2.8
+  },
+  {
+    "name": "Cải bó xôi",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 23,
+    "carb": 3.6,
+    "fat": 0.4,
+    "protein": 2.9
+  },
+  {
+    "name": "Organic Lemon juice + 50ml",
+    "group": "Other",
+    "unit": "Teaspoon",
+    "kcal": null,
+    "carb": null,
+    "fat": null,
+    "protein": null
+  },
+  {
+    "name": "Bột quế",
+    "group": "Other",
+    "unit": "Spoon",
+    "kcal": null,
+    "carb": null,
+    "fat": null,
+    "protein": null
+  },
+  {
+    "name": "Muối hồng",
+    "group": "Other",
+    "unit": "Gram",
+    "kcal": null,
+    "carb": null,
+    "fat": null,
+    "protein": null
+  },
+  {
+    "name": "Rau muống (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 19,
+    "carb": 3.13,
+    "fat": 0.2,
+    "protein": 2.6
+  },
+  {
+    "name": "Cải thảo (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 16,
+    "carb": 3.23,
+    "fat": 0.2,
+    "protein": 1.2
+  },
+  {
+    "name": "Cải thìa (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 13,
+    "carb": 2.2,
+    "fat": 0.2,
+    "protein": 1.5
+  },
+  {
+    "name": "Bắp cải (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 25,
+    "carb": 5.8,
+    "fat": 0.1,
+    "protein": 1.3
+  },
+  {
+    "name": "Cà rốt (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 41,
+    "carb": 9.58,
+    "fat": 0.2,
+    "protein": 0.9
+  },
+  {
+    "name": "Dưa leo (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 16,
+    "carb": 2.95,
+    "fat": 0.2,
+    "protein": 0.6
+  },
+  {
+    "name": "Cà chua (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 18,
+    "carb": 3.89,
+    "fat": 0.2,
+    "protein": 0.9
+  },
+  {
+    "name": "Đậu que (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 31,
+    "carb": 6.97,
+    "fat": 0.22,
+    "protein": 1.8
+  },
+  {
+    "name": "Bí đao (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 13,
+    "carb": 3,
+    "fat": 0.2,
+    "protein": 0.4
+  },
+  {
+    "name": "Su su (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 19,
+    "carb": 4.51,
+    "fat": 0.1,
+    "protein": 0.8
+  },
+  {
+    "name": "Bí đỏ (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 26,
+    "carb": 6.5,
+    "fat": 0.1,
+    "protein": 1
+  },
+  {
+    "name": "Nấm mỡ trắng (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 22,
+    "carb": 3.26,
+    "fat": 0.34,
+    "protein": 3.09
+  },
+  {
+    "name": "Nấm bào ngư (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 33,
+    "carb": 6.1,
+    "fat": 0.4,
+    "protein": 3.3
+  },
+  {
+    "name": "Súp lơ trắng (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 25,
+    "carb": 4.97,
+    "fat": 0.28,
+    "protein": 1.92
+  },
+  {
+    "name": "Măng tây (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 20,
+    "carb": 3.88,
+    "fat": 0.12,
+    "protein": 2.2
+  },
+  {
+    "name": "Ớt chuông đỏ (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 26,
+    "carb": 6.03,
+    "fat": 0.3,
+    "protein": 0.99
+  },
+  {
+    "name": "Cà tím (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 25,
+    "carb": 5.88,
+    "fat": 0.18,
+    "protein": 0.98
+  },
+  {
+    "name": "Mướp đắng (khổ qua) (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 17,
+    "carb": 3.7,
+    "fat": 0.17,
+    "protein": 1
+  },
+  {
+    "name": "Đậu bắp (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 33,
+    "carb": 7.45,
+    "fat": 0.19,
+    "protein": 1.93
+  },
+  {
+    "name": "Cải bẹ xanh (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 27,
+    "carb": 4.67,
+    "fat": 0.42,
+    "protein": 2.86
+  },
+  {
+    "name": "Giá đỗ (cân sống)",
+    "group": "Vegetable",
+    "unit": "Gram",
+    "kcal": 30,
+    "carb": 5.9,
+    "fat": 0.2,
+    "protein": 3
+  },
+  {
+    "name": "Bưởi (bỏ vỏ, tép)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 38,
+    "carb": 9.62,
+    "fat": 0.04,
+    "protein": 0.76
+  },
+  {
+    "name": "Quýt (bỏ vỏ)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 53,
+    "carb": 13.34,
+    "fat": 0.31,
+    "protein": 0.81
+  },
+  {
+    "name": "Thanh long (bỏ vỏ)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 66,
+    "carb": 13.2,
+    "fat": 1,
+    "protein": 1
+  },
+  {
+    "name": "Lê",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 57,
+    "carb": 15.23,
+    "fat": 0.14,
+    "protein": 0.36
+  },
+  {
+    "name": "Việt quất tươi",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 57,
+    "carb": 14.49,
+    "fat": 0.33,
+    "protein": 0.74
+  },
+  {
+    "name": "Mít (múi, bỏ hạt)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 95,
+    "carb": 23.25,
+    "fat": 0.64,
+    "protein": 1.72
+  },
+  {
+    "name": "Sầu riêng (múi, bỏ hạt)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 147,
+    "carb": 27.09,
+    "fat": 5.33,
+    "protein": 1.47
+  },
+  {
+    "name": "Chôm chôm (cùi)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 69,
+    "carb": 16.3,
+    "fat": 0.4,
+    "protein": 1
+  },
+  {
+    "name": "Nhãn (cùi)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 60,
+    "carb": 15.14,
+    "fat": 0.1,
+    "protein": 1.31
+  },
+  {
+    "name": "Vải (cùi)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 66,
+    "carb": 16.53,
+    "fat": 0.44,
+    "protein": 0.83
+  },
+  {
+    "name": "Mận",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 46,
+    "carb": 11.42,
+    "fat": 0.28,
+    "protein": 0.7
+  },
+  {
+    "name": "Chanh dây (ruột cả hạt)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 97,
+    "carb": 23.38,
+    "fat": 0.7,
+    "protein": 2.2
+  },
+  {
+    "name": "Hồng xiêm (bỏ vỏ, hạt)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 83,
+    "carb": 19.96,
+    "fat": 1.1,
+    "protein": 0.44
+  },
+  {
+    "name": "Mãng cầu ta / na (cùi)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 94,
+    "carb": 23.64,
+    "fat": 0.29,
+    "protein": 2.06
+  },
+  {
+    "name": "Mãng cầu xiêm (cùi)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 66,
+    "carb": 16.84,
+    "fat": 0.3,
+    "protein": 1
+  },
+  {
+    "name": "Dưa lưới ruột cam (bỏ vỏ)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 34,
+    "carb": 8.16,
+    "fat": 0.19,
+    "protein": 0.84
+  },
+  {
+    "name": "Dưa vàng ruột xanh (bỏ vỏ)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 36,
+    "carb": 9.09,
+    "fat": 0.14,
+    "protein": 0.54
+  },
+  {
+    "name": "Khế",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 31,
+    "carb": 6.73,
+    "fat": 0.33,
+    "protein": 1.04
+  },
+  {
+    "name": "Lựu (hạt)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 83,
+    "carb": 18.7,
+    "fat": 1.17,
+    "protein": 1.67
+  },
+  {
+    "name": "Đào",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 39,
+    "carb": 9.54,
+    "fat": 0.25,
+    "protein": 0.91
+  },
+  {
+    "name": "Hồng giòn",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 70,
+    "carb": 18.59,
+    "fat": 0.19,
+    "protein": 0.58
+  },
+  {
+    "name": "Cherry (bỏ hạt)",
+    "group": "Fruit",
+    "unit": "Gram",
+    "kcal": 63,
+    "carb": 16.01,
+    "fat": 0.2,
+    "protein": 1.06
+  }
+]

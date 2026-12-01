@@ -20,6 +20,19 @@ internal sealed class FoodRepository(AppDbContext db) : IFoodRepository
     public Task<Food?> FindByKeyAsync(Guid coachId, string nameKey, CancellationToken ct = default) =>
         db.Foods.AsNoTracking().SingleOrDefaultAsync(f => f.CoachId == coachId && f.NameKey == nameKey, ct);
 
+    // @BR-f04-thu-vien-thuc-pham-008 @BR-f04-thu-vien-thuc-pham-010 @BR-f04-thu-vien-thuc-pham-011 @ADR-f04-thu-vien-thuc-pham-002:
+    // 1 truy vấn theo index (CoachId, IsHidden) + LIKE '%q%' trên SearchKey (EF escape ký tự đặc biệt của LIKE) — NFR-f04-thu-vien-thuc-pham-001
+    public async Task<IReadOnlyList<Food>> ListAsync(Guid coachId, FoodFilter filter, CancellationToken ct = default)
+    {
+        var query = db.Foods.AsNoTracking().Where(f => f.CoachId == coachId && f.IsHidden == filter.Hidden);
+        if (filter.NormalizedQuery.Length > 0)
+            query = query.Where(f => f.SearchKey.Contains(filter.NormalizedQuery));
+        if (filter.Group is { } group)
+            query = query.Where(f => f.Group == group);
+
+        return await query.OrderBy(f => f.Name).ThenBy(f => f.Id).ToListAsync(ct);
+    }
+
     public void Add(Food f) => db.Foods.Add(f);
 
     public void Remove(Food f) => db.Foods.Remove(f);

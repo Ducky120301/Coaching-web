@@ -9,6 +9,13 @@ namespace Coaching.Api.Controllers.Admin;
 /// <summary>Thư viện thực phẩm của coach đang đăng nhập (AdminOnly — NFR-f04-thu-vien-thuc-pham-002).</summary>
 public sealed class FoodsController : AdminControllerBase
 {
+    // @BR-f04-thu-vien-thuc-pham-008 @BR-f04-thu-vien-thuc-pham-010 @BR-f04-thu-vien-thuc-pham-011
+    [HttpGet]
+    [ProducesResponseType<IReadOnlyList<FoodListItemDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> List([FromQuery] string? q, [FromQuery] string? group, [FromQuery] bool hidden,
+        [FromServices] ListFoodsHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(new ListFoodsQuery(q, group, hidden), cancellationToken)).ToActionResult(this);
+
     // @ADR-f04-thu-vien-thuc-pham-001 @BR-f04-thu-vien-thuc-pham-002
     [HttpPost]
     [ProducesResponseType<FoodDetailDto>(StatusCodes.Status201Created)]
