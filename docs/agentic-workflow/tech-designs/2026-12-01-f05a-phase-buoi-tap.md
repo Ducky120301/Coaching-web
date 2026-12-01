@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-12-01-f05a-phase-buoi-tap
-status: draft
+status: ready
 ---
 
 # Technical Design: F05a — Phase và buổi tập
