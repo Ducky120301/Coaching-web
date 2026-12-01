@@ -4467,7 +4467,7 @@ Tạo luôn helper dùng chung cho Task 7: `food.models.ts`, `foods.api.ts`, `nu
 - Consumes: Task 2–5 — `GET /api/admin/foods?q&group&hidden` → `200 [{ id, name, group, unit, kcal, carb, fat, protein, isHidden }]` sắp theo tên (`group` ∈ `Protein|Carb|Fat|Fruit|Vegetable|Other`, `unit` ∈ `Gram|Piece|Scoop|Spoon|Teaspoon`, số liệu `number | null`); `GET /api/admin/foods/{id}` → `FoodDetailDto` (các trường trên + `version`); `POST /api/admin/foods` → `201 FoodDetailDto`; `PUT /api/admin/foods/{id}` (+ `version`) → `200 FoodDetailDto`; `POST /api/admin/foods/{id}/hide|unhide` → `200 FoodDetailDto`; `DELETE /api/admin/foods/{id}` → `204`, `409 { code: "food.in_use", title: "Thực phẩm đang có trong thực đơn, chỉ ẩn được." }`, `404 food.not_found`. ProblemDetails có `code` + `title` (`ResultExtensions.ToProblem`). F03 — `problemCode`, `problemTitle` (`exercises/exercises.api.ts`), `AdminShellComponent`, `ICONS`, `StatusBadgeComponent`, `AuthService.apiUrl`.
 - Produces: `FoodsApi` (`list(filter)`, `get(id)`, `create(body)`, `update(id, body)`, `hide(id)`, `unhide(id)`, `remove(id)`); models `FoodGroup`, `FoodUnit`, `FOOD_GROUPS`, `FOOD_UNITS`, `groupLabel`, `unitLabel`, `basisLabel`, `FoodListItem`, `FoodDetail`, `FoodFilter`, `SaveFoodBody`; `formatNutrition`, `formatNutritionInput`, `parseNutrition`, `NutritionProblem`, `NutritionInput`; `FoodLibraryComponent`, route `/thu-vien/thuc-pham`; `ICONS.bowl`. Selector cho Task 8: H1 "Thư viện thực phẩm", ô tìm nhãn "Tìm thực phẩm" (Enter để tìm), link "Thêm thực phẩm", `tbody tr` với `th[scope=row]` (rowheader = tên thực phẩm) + `td` Nhóm / Tính trên / số liệu.
 
-- [ ] **Step 1: Viết spec cho helper số liệu và API**
+- [x] **Step 1: Viết spec cho helper số liệu và API**
 
 `frontend/projects/admin/src/app/foods/nutrition-format.spec.ts`:
 ```ts
@@ -4612,12 +4612,12 @@ describe('food labels', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy — kỳ vọng FAIL**
+- [x] **Step 2: Chạy — kỳ vọng FAIL**
 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: FAIL — build lỗi `Cannot find module './nutrition-format'`, `'./food.models'`, `'./foods.api'`.
 
-- [ ] **Step 3: Viết models, API, helper số liệu**
+- [x] **Step 3: Viết models, API, helper số liệu**
 
 `frontend/projects/admin/src/app/foods/food.models.ts`:
 ```ts
@@ -4785,12 +4785,12 @@ export function formatNutritionInput(value: number | null): string {
 }
 ```
 
-- [ ] **Step 4: Chạy — kỳ vọng PASS (helper)**
+- [x] **Step 4: Chạy — kỳ vọng PASS (helper)**
 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: PASS — `nutrition-format` và `FoodsApi`/`food labels` xanh; spec F02/F03 cũ không đổi.
 
-- [ ] **Step 5: Viết spec màn Thư viện thực phẩm và mục rail**
+- [x] **Step 5: Viết spec màn Thư viện thực phẩm và mục rail**
 
 `frontend/projects/admin/src/app/foods/food-library.component.spec.ts`:
 ```ts
@@ -5039,12 +5039,12 @@ describe('FoodLibraryComponent', () => {
   });
 ```
 
-- [ ] **Step 6: Chạy — kỳ vọng FAIL**
+- [x] **Step 6: Chạy — kỳ vọng FAIL**
 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: FAIL — `Cannot find module './food-library.component'`; sau khi tạm bỏ file spec đó, `AdminShellComponent > lists the libraries in the rail…` fail (chỉ có 3 link) và `marks only the food library current…` fail (`[]`).
 
-- [ ] **Step 7: Viết màn Thư viện thực phẩm, icon, rail, route**
+- [x] **Step 7: Viết màn Thư viện thực phẩm, icon, rail, route**
 
 `frontend/projects/shared/src/lib/ui/icons.ts` — thêm khoá cuối object `ICONS` (path nguyên văn icon "Dinh dưỡng" ở tab bar/rail của prototype `HvDinhDuong`; không có icon thực phẩm nào trong rail admin):
 ```ts
@@ -5371,7 +5371,7 @@ export class FoodLibraryComponent implements OnInit {
       },
 ```
 
-- [ ] **Step 8: Chạy — kỳ vọng PASS**
+- [x] **Step 8: Chạy — kỳ vọng PASS**
 
 Run: `cd frontend && npm run test:ci`
 Expected: PASS — `FoodLibraryComponent` 8 test, `nutrition-format`/`FoodsApi`/`food labels` xanh, `AdminShellComponent` 5 test; spec F02/F03, shared, client không đổi; không test nào failed.
@@ -5385,7 +5385,7 @@ Kiểm tay (compose chạy Task 1–5 → thư viện coach có sẵn 95 thực 
 - Gõ "uc ga" + Enter → các món "Ức gà…"; chọn "Đạm" + "ca" → chỉ món Đạm có "ca" (dòng tóm tắt thêm "Đang hiện {k} thực phẩm."); "Ẩn" một món → biến khỏi danh sách, hộp xanh "Đã ẩn thực phẩm …", số "Tất cả" giảm 1; chip "Đã ẩn" thấy món đó với nhãn "Đã ẩn" + nút "Bỏ ẩn"; "Xoá" → hộp xác nhận, xoá xong hộp xanh "Đã xoá thực phẩm …".
 - Tab qua chip/nút/link: viền focus 2px `--primary` offset 2px.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 ```bash
 git add frontend/projects/admin/src/app/foods frontend/projects/admin/src/app/shell frontend/projects/admin/src/app/app.routes.ts frontend/projects/shared/src/lib/ui/icons.ts
 git commit -F - <<'EOF'
@@ -5412,7 +5412,7 @@ Màn hình (tech-design §3 "Thiết kế giao diện (UI)"): **Thêm / Sửa th
 - Consumes: Task 6 — `FoodsApi` (`get`, `create`, `update`, `unhide`), `FOOD_GROUPS`, `FOOD_UNITS`, `basisLabel`, `FoodDetail`, `FoodGroup`, `FoodUnit`, `SaveFoodBody`, `parseNutrition`, `formatNutritionInput`, `NutritionProblem`; F03 `problemCode`, `problemTitle`. Task 2–4 — `POST /api/admin/foods` `{ name, group, unit, kcal, carb, fat, protein }` → `201 FoodDetailDto`; `PUT /api/admin/foods/{id}` (+ `version`) → `200`; `409 { code: "food.duplicate", title: "Đã có thực phẩm cùng tên.", hiddenFoodId?: "<guid>" }` (extension ở gốc ProblemDetails); `409 { code: "food.version_conflict", title: "Thực phẩm vừa được sửa ở nơi khác. Tải lại để xem bản mới nhất." }`; `400` với `code` `food.name_required|name_too_long|group_required|unit_required|nutrition_negative|nutrition_precision|nutrition_incomplete|version_required|request.invalid`; `GET /api/admin/foods/{id}` → `404 food.not_found`; `POST /api/admin/foods/{id}/unhide` → `200`.
 - Produces: `FoodFormComponent` (inputs `mode: 'create' | 'edit'`, `id`), hằng `VERSION_CONFLICT`, `FIX_FIELDS`, `PARTIAL_NUTRITION`; route `thu-vien/thuc-pham/moi` (`data.mode = 'create'`), `thu-vien/thuc-pham/:id/sua` (`data.mode = 'edit'`); selector cho Task 8: H1 "Thêm thực phẩm"/"Sửa thực phẩm", nhãn "Tên thực phẩm", "Nhóm", "Đơn vị tính" (select theo nhãn), nút "Lưu thực phẩm"; sau lưu URL `/thu-vien/thuc-pham`.
 
-- [ ] **Step 1: Viết spec form**
+- [x] **Step 1: Viết spec form**
 
 `frontend/projects/admin/src/app/foods/food-form.component.spec.ts`:
 ```ts
@@ -5697,12 +5697,12 @@ describe('FoodFormComponent', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy — kỳ vọng FAIL**
+- [x] **Step 2: Chạy — kỳ vọng FAIL**
 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: FAIL — build lỗi `Cannot find module './food-form.component'`.
 
-- [ ] **Step 3: Viết form + route**
+- [x] **Step 3: Viết form + route**
 
 `frontend/projects/admin/src/app/foods/food-form.component.ts`:
 ```ts
@@ -6101,7 +6101,7 @@ input.ctl { padding: 0 14px; }
       },
 ```
 
-- [ ] **Step 4: Chạy — kỳ vọng PASS**
+- [x] **Step 4: Chạy — kỳ vọng PASS**
 
 Run: `cd frontend && npm run test:ci`
 Expected: PASS — `FoodFormComponent` 11 test; spec Task 6 và spec cũ vẫn xanh; không test nào failed.
@@ -6117,7 +6117,7 @@ Kiểm tay (compose chạy Task 1–6): `docker compose -f deploy/docker-compose
 - Sửa món "Ức gà (cân sống)" → ô hiện "2,6"/"22,5" (dấu phẩy); lưu → về `/thu-vien/thuc-pham`, bảng hiện số mới; "Huỷ" về thư viện.
 - Tab qua ô/nút: viền focus 2px `--primary`; placeholder màu `--faint`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 ```bash
 git add frontend/projects/admin/src/app/foods frontend/projects/admin/src/app/app.routes.ts
 git commit -F - <<'EOF'
@@ -6147,7 +6147,7 @@ Cập nhật `CLAUDE.md`: bảng page key thêm dòng màn Thư viện thực ph
 - Consumes: Task 6 — `/thu-vien/thuc-pham`: H1 "Thư viện thực phẩm", ô "Tìm thực phẩm" (Enter), link "Thêm thực phẩm", `tbody tr` có rowheader = tên thực phẩm, ô Nhóm. Task 7 — H1 "Thêm thực phẩm", nhãn "Tên thực phẩm"/"Nhóm"/"Đơn vị tính" (select theo nhãn "Tinh bột", "gram"…), nút "Lưu thực phẩm", URL sau lưu `/thu-vien/thuc-pham`. Task 2 — `POST /api/admin/foods` `{ name, group, unit }` → `201`. F02 — step `coach {string} đã đăng nhập`; `POST /api/auth/login` (`app: 'admin'`), `ADMIN`, `ADMIN_URL`.
 - Produces: `E2EWorld.foodSuffix`; step defs `@web`: `thư viện có thực phẩm {string} nhóm {string} tính theo {string}`, `coach thêm thực phẩm {string} nhóm {string} tính theo {string}`, `thư viện có cả {string} và {string}`, `coach tìm thực phẩm với từ khoá {string}`, `kết quả tìm có thực phẩm {string}`.
 
-- [ ] **Step 1: Chạy e2e thư viện thực phẩm — kỳ vọng FAIL (undefined)**
+- [x] **Step 1: Chạy e2e thư viện thực phẩm — kỳ vọng FAIL (undefined)**
 
 Run (compose chạy Task 1–7; `deploy/.env` có `AUTH_PERMIT_PER_MINUTE=1000`):
 ```bash
@@ -6156,7 +6156,7 @@ cd frontend && npm run e2e -- ../features/thu-vien/thuc-pham/thu-vien-thuc-pham.
 ```
 Expected: FAIL — `3 scenarios (3 undefined)`; Background `coach "Coach Duobexiuuu" đã đăng nhập` đã bind, các step `thư viện có thực phẩm …`, `coach thêm thực phẩm …`, `coach tìm thực phẩm với từ khoá …` báo `Undefined`.
 
-- [ ] **Step 2: Viết step definitions**
+- [x] **Step 2: Viết step definitions**
 
 `frontend/e2e/support/world.ts` — thêm field trong `E2EWorld`, sau `exerciseSuffix`:
 ```ts
@@ -6275,7 +6275,7 @@ và câu route web admin:
 +Route web admin dùng tiếng Việt (ADR-f02-ho-so-hoc-vien-008): đã có `/dashboard` (trang đích), `/hoc-vien/moi`, `/hoc-vien/:id`, `/hoc-vien/:id/sua`, `/thu-vien/bai-tap` (`?bai=<id>` chọn sẵn bài), `/thu-vien/bai-tap/moi`, `/thu-vien/bai-tap/:id/sua`, `/thu-vien/thuc-pham`, `/thu-vien/thuc-pham/moi`, `/thu-vien/thuc-pham/:id/sua`. Route của màn chưa làm trong bảng vẫn là gợi ý — khi làm, đặt tiếng Việt dưới tiền tố `/hoc-vien/:id/…` (màn theo học viên) hoặc `/thu-vien/…` (thư viện dùng chung).
 ```
 
-- [ ] **Step 3: Chạy — kỳ vọng PASS**
+- [x] **Step 3: Chạy — kỳ vọng PASS**
 
 Run:
 ```bash
@@ -6315,7 +6315,7 @@ done
 ```
 Expected: 3 dòng `p95=` đều < `0.5`. Ghi kết quả vào mô tả commit/MR; nếu ≥ 0,5 s thì dừng và báo lại (không đổi index ngoài Task 2/5 khi chưa bàn). Sau khi đo, xoá các món "Perf food …" khỏi DB compose nếu cần giữ thư viện gọn (`DELETE /api/admin/foods/{id}`), không bắt buộc.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 ```bash
 git add frontend/e2e/steps/food-library.steps.ts frontend/e2e/support/world.ts CLAUDE.md
 git commit -F - <<'EOF'
