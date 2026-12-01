@@ -116,6 +116,23 @@ describe('FoodLibraryComponent', () => {
     expect(el.querySelector('.empty')?.textContent?.trim()).toBe('Không tìm thấy thực phẩm phù hợp.');
   });
 
+  // @BR-f04-thu-vien-thuc-pham-005
+  it('fills the counts even when a chip is picked before the initial list resolves', async () => {
+    const { el, http, render, chip, chips } = mount();
+    const initial = http.expectOne(noParams); // chưa trả về (expectOne đã lấy nó khỏi danh sách chờ)
+
+    chip('Đạm (0)').click();
+    http.expectOne((r) => r.url === URL && r.params.get('group') === 'Protein').flush([ROWS[2], ROWS[3]]);
+    await render();
+
+    http.expectOne(noParams).flush(ROWS); // yêu cầu đếm riêng
+    initial.flush(ROWS); // kết quả cũ bị bỏ qua
+    await render();
+
+    expect(chips()).toEqual(['Tất cả (4)', 'Đạm (2)', 'Tinh bột (0)', 'Chất béo (0)', 'Trái cây (1)', 'Rau (0)', 'Khác (1)', 'Đã ẩn']);
+    expect(el.querySelector('.summary')?.textContent?.trim()).toBe('4 thực phẩm. Đang hiện 2 thực phẩm.');
+  });
+
   // @BR-f04-thu-vien-thuc-pham-008
   it('hides a food: it leaves the default list and the counts', async () => {
     const { el, http, render, rowButton, chips, row } = await setup();

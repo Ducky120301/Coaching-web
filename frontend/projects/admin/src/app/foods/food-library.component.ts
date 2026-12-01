@@ -262,9 +262,12 @@ export class FoodLibraryComponent implements OnInit {
     await Promise.all([this.reload(), this.filtered() ? this.reloadCounts() : Promise.resolve()]);
   }
 
+  private countsLoaded = false;
+
   private async reloadCounts(): Promise<void> {
     try {
       this.all.set(await firstValueFrom(this.api.list()));
+      this.countsLoaded = true;
     } catch {
       /* giữ số đếm cũ */
     }
@@ -290,6 +293,11 @@ export class FoodLibraryComponent implements OnInit {
     if (seq !== this.listSeq) return;
     this.failed.set(false);
     this.rows.set(rows);
-    if (!this.filtered()) this.all.set(rows);
+    if (!this.filtered()) {
+      this.all.set(rows);
+      this.countsLoaded = true;
+    } else if (!this.countsLoaded) {
+      await this.reloadCounts(); // lọc trước khi danh sách đầu tiên về: vẫn phải có số đếm
+    }
   }
 }
