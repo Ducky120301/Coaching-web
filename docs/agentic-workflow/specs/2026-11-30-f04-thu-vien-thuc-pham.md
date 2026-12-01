@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-11-30-f04-thu-vien-thuc-pham
-status: ready
+status: completed
 ---
 
 # Spec: F04 — Thư viện thực phẩm
