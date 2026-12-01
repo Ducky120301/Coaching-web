@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-12-01-f05a-phase-buoi-tap
-status: draft
+status: ready
 ---
 
 # Spec: F05a — Phase và buổi tập
@@ -169,7 +169,7 @@ F05 được tách 3 phần: F05a (spec này) — phase, lịch tuần, buổi, 
 | OQ-08 | Số chương trình / nháp, xoá nháp? | Business | ✅ | PO | 1 chương trình, nhiều nháp, xoá được nháp (2026-12-01) |
 | OQ-09 | Trạng thái học viên? | Business | ✅ | PO | Đang coaching + Tạm dừng được, Đã kết thúc không (2026-12-01) |
 | OQ-10 | Bài lặp trong buổi? | Business | ✅ | PO | Được (2026-12-01) |
-| OQ-11 | Độ dài tên phase/buổi (100), mục tiêu (200), ghi chú lịch (2000), ghi chú bài (500), nhóm cơ chính, thời lượng dự kiến | Business | ❌ | PO | Dev đề xuất; PO xác nhận khi duyệt spec. Nhóm cơ chính (≤ 200) và thời lượng dự kiến (Khoảng 45/60/75 phút) là thông tin tham khảo của buổi, chi tiết ở tech-design |
+| OQ-11 | Độ dài tên phase/buổi (100), mục tiêu (200), ghi chú lịch (2000), ghi chú bài (500), nhóm cơ chính, thời lượng dự kiến | Business | ❌ | PO | PO duyệt các giới hạn đề xuất (2026-12-01). Nhóm cơ chính (≤ 200) và thời lượng dự kiến (Khoảng 45/60/75 phút) là thông tin tham khảo của buổi, chi tiết ở tech-design |
 
 ## 7. Dependencies
 | Dependency | Type | Status |
