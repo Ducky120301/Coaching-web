@@ -43,7 +43,7 @@ describe('AdminShellComponent', () => {
     expect(el.querySelector('aside.rail dbx-user-menu')).not.toBeNull();
   });
 
-  it('lists the library in the rail after the student items', () => {
+  it('lists the libraries in the rail after the student items, foods right under exercises', () => {
     const { el } = setup();
 
     const links = [...el.querySelectorAll('nav[aria-label="Admin"] a')].map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
@@ -51,7 +51,25 @@ describe('AdminShellComponent', () => {
       ['Dashboard', '/dashboard'],
       ['Tạo hồ sơ học viên', '/hoc-vien/moi'],
       ['Thư viện bài tập', '/thu-vien/bai-tap'],
+      ['Thư viện thực phẩm', '/thu-vien/thuc-pham'],
     ]);
+  });
+
+  it('marks only the food library current on the food list and the add form', async () => {
+    const { fixture, el } = setup([
+      { path: 'thu-vien/thuc-pham', component: BlankPage },
+      { path: 'thu-vien/thuc-pham/moi', component: BlankPage },
+    ]);
+    const router = TestBed.inject(Router);
+    const current = () => [...el.querySelectorAll('nav[aria-label="Admin"] a[aria-current="page"]')].map((a) => a.textContent?.trim());
+
+    await router.navigateByUrl('/thu-vien/thuc-pham');
+    await fixture.whenStable();
+    expect(current()).toEqual(['Thư viện thực phẩm']);
+
+    await router.navigateByUrl('/thu-vien/thuc-pham/moi');
+    await fixture.whenStable();
+    expect(current()).toEqual(['Thư viện thực phẩm']);
   });
 
   it('keeps the library rail item current when navigating inside the app from the list to the add form', async () => {

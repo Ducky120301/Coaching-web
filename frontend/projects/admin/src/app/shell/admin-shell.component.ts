@@ -28,6 +28,9 @@ interface CoachProfile { id: string; displayName: string; email: string; }
           <a routerLink="/thu-vien/bai-tap" routerLinkActive ariaCurrentWhenActive="page">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" stroke-linejoin="round" [innerHTML]="dumbbellIcon"></svg>Thư viện bài tập</a>
+          <a routerLink="/thu-vien/thuc-pham" routerLinkActive ariaCurrentWhenActive="page">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" [innerHTML]="bowlIcon"></svg>Thư viện thực phẩm</a>
         </nav>
         <div class="user-block">
           <dbx-user-menu [name]="coachName() ?? auth.user()?.fullName ?? ''" roleLabel="Quản trị viên" />
@@ -57,6 +60,7 @@ export class AdminShellComponent {
   protected readonly homeIcon = this.sanitizer.bypassSecurityTrustHtml(ICONS.home);
   protected readonly userPlusIcon = this.sanitizer.bypassSecurityTrustHtml(ICONS.userPlus);
   protected readonly dumbbellIcon = this.sanitizer.bypassSecurityTrustHtml(ICONS.dumbbell);
+  protected readonly bowlIcon = this.sanitizer.bypassSecurityTrustHtml(ICONS.bowl);
   /** Tên coach lấy từ hệ thống (hồ sơ coach). */
   protected readonly coachName = toSignal(
     inject(HttpClient).get<CoachProfile>(this.auth.apiUrl('/api/admin/profile')).pipe(

@@ -52,6 +52,12 @@ export const routes: Routes = [
         data: { mode: 'edit' },
         title: 'Sửa bài — Khu vực coach',
       },
+      // F04: route tiếng Việt theo @ADR-f02-ho-so-hoc-vien-008
+      {
+        path: 'thu-vien/thuc-pham',
+        loadComponent: () => import('./foods/food-library.component').then((m) => m.FoodLibraryComponent),
+        title: 'Thư viện thực phẩm — Khu vực coach',
+      },
     ],
   },
   { path: '**', redirectTo: '' },
