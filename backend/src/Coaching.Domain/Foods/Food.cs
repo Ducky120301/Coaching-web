@@ -96,4 +96,10 @@ public sealed class Food : AggregateRoot<Guid>
         Fat = nutrition?.Fat;
         Protein = nutrition?.Protein;
     }
+
+    // @BR-f04-thu-vien-thuc-pham-008: coach ẩn/bỏ ẩn được bất kỳ thực phẩm nào của mình; lặp lại không lỗi
+    public void Hide() => IsHidden = true;
+
+    // @BR-f04-thu-vien-thuc-pham-008
+    public void Unhide() => IsHidden = false;
 }

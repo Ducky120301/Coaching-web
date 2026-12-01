@@ -4,9 +4,6 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Coaching.Application.Foods;
 using Coaching.Application.Foods.Commands;
-using Coaching.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Coaching.Acceptance.Support;
 
@@ -114,13 +111,21 @@ public sealed class FoodApi(AcceptanceContext ctx, StudentApi coach)
         return response;
     }
 
-    /// <summary>Đặt thực phẩm ở trạng thái đã ẩn thẳng trong DB (API ẩn có ở Task 4).</summary>
-    public async Task HideAsync(string name)
-    {
-        await using var scope = ctx.Host.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE [Foods] SET [IsHidden] = 1 WHERE [Id] = {IdOf(name)}");
-    }
+    // @BR-f04-thu-vien-thuc-pham-008
+    public Task<HttpResponseMessage> TryHideAsync(string name) =>
+        ctx.SendJsonAsync(HttpMethod.Post, $"{Url}/{IdOf(name)}/hide", null, coach.AdminToken);
+
+    // @BR-f04-thu-vien-thuc-pham-008
+    public Task<HttpResponseMessage> TryUnhideAsync(string name) =>
+        ctx.SendJsonAsync(HttpMethod.Post, $"{Url}/{IdOf(name)}/unhide", null, coach.AdminToken);
+
+    // @BR-f04-thu-vien-thuc-pham-009
+    public Task<HttpResponseMessage> TryDeleteAsync(string name) =>
+        ctx.SendJsonAsync(HttpMethod.Delete, $"{Url}/{IdOf(name)}", null, coach.AdminToken);
+
+    /// <summary>Đặt thực phẩm ở trạng thái đã ẩn qua API ẩn.</summary>
+    public async Task HideAsync(string name) =>
+        Assert.Equal(HttpStatusCode.OK, (await TryHideAsync(name)).StatusCode);
 
     public Task AssertErrorAsync(HttpStatusCode status, string code) => coach.AssertErrorAsync(status, code);
 }

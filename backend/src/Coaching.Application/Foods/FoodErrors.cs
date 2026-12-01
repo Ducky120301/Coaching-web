@@ -32,4 +32,8 @@ public static class FoodErrors
 
     // @BR-f04-thu-vien-thuc-pham-004 @ADR-f04-thu-vien-thuc-pham-003: mã đơn vị ngoài 5 đơn vị (API Contracts: request.invalid)
     public static readonly Error UnitInvalid = new("request.invalid", "Đơn vị tính không hợp lệ.");
+
+    // @BR-f04-thu-vien-thuc-pham-009 @ADR-f04-thu-vien-thuc-pham-005
+    public static readonly Error InUse =
+        new("food.in_use", "Thực phẩm đang có trong thực đơn, chỉ ẩn được.", ErrorKind.Conflict);
 }

@@ -32,4 +32,25 @@ public sealed class FoodsController : AdminControllerBase
     public async Task<IActionResult> Update(Guid id, [FromBody] SaveFoodCommand command, [FromServices] UpdateFoodHandler handler,
         CancellationToken cancellationToken) =>
         (await handler.HandleAsync(id, command, cancellationToken)).ToActionResult(this);
+
+    // @BR-f04-thu-vien-thuc-pham-008
+    [HttpPost("{id:guid}/hide")]
+    [ProducesResponseType<FoodDetailDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Hide(Guid id, [FromServices] HideFoodHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, cancellationToken)).ToActionResult(this);
+
+    // @BR-f04-thu-vien-thuc-pham-008
+    [HttpPost("{id:guid}/unhide")]
+    [ProducesResponseType<FoodDetailDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Unhide(Guid id, [FromServices] UnhideFoodHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, cancellationToken)).ToActionResult(this);
+
+    // @BR-f04-thu-vien-thuc-pham-009 @ADR-f04-thu-vien-thuc-pham-005
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Delete(Guid id, [FromServices] DeleteFoodHandler handler, CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(id, cancellationToken);
+        return result.IsSuccess ? NoContent() : result.Error!.ToProblem(this);
+    }
 }
