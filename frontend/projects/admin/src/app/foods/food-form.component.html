@@ -1,0 +1,113 @@
+<nav aria-label="Đường dẫn" class="crumbs">
+  <a routerLink="/thu-vien/thuc-pham">Thư viện thực phẩm</a><span aria-hidden="true">/</span>
+  <span class="here">{{ title() }}</span>
+</nav>
+<h1>{{ title() }}</h1>
+
+@if (loadFailed()) {
+  <p class="msg" role="status">Không tải được thực phẩm. Vui lòng tải lại trang.</p>
+} @else {
+  <form novalidate (submit)="submit($event)">
+    <p class="intro">Mục có dấu <span class="star">*</span> là bắt buộc. Mỗi thực phẩm là duy nhất theo tên.</p>
+
+    <section class="card" aria-labelledby="sec-info">
+      <h2 id="sec-info">Thông tin thực phẩm</h2>
+      <div class="grid">
+        <div class="field wide">
+          <label for="food-name">Tên thực phẩm<span aria-hidden="true" class="req"> *</span></label>
+          <input class="ctl" id="food-name" type="text" maxlength="100" placeholder="VD: Ức gà (cân sống)" [value]="values().name"
+                 [class.err]="!!errors().name" [attr.aria-invalid]="!!errors().name"
+                 (input)="setValue('name', $any($event.target).value)" />
+          @if (errors().name; as e) {
+            <span class="field-err">{{ e }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="food-group">Nhóm<span aria-hidden="true" class="req"> *</span></label>
+          <select class="ctl" id="food-group" [class.err]="!!errors().group" [attr.aria-invalid]="!!errors().group"
+                  (change)="setValue('group', $any($event.target).value)">
+            <option value="">Chọn…</option>
+            @for (g of groups; track g.value) {
+              <option [value]="g.value" [selected]="values().group === g.value">{{ g.label }}</option>
+            }
+          </select>
+          @if (errors().group; as e) {
+            <span class="field-err">{{ e }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="food-unit">Đơn vị tính<span aria-hidden="true" class="req"> *</span></label>
+          <select class="ctl" id="food-unit" [class.err]="!!errors().unit" [attr.aria-invalid]="!!errors().unit"
+                  (change)="setValue('unit', $any($event.target).value)">
+            <option value="">Chọn…</option>
+            @for (u of units; track u.value) {
+              <option [value]="u.value" [selected]="values().unit === u.value">{{ u.label }}</option>
+            }
+          </select>
+          @if (errors().unit; as e) {
+            <span class="field-err">{{ e }}</span>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="sec-nutrition">
+      <h2 id="sec-nutrition">{{ nutritionTitle() }}</h2>
+      <p class="hint">Để trống cả 4 ô nếu là gia vị không tính macro.</p>
+      <div class="grid nums">
+        <div class="field">
+          <label for="food-kcal">kcal</label>
+          <input class="ctl" id="food-kcal" type="text" inputmode="decimal" placeholder="VD: 120" [value]="values().kcal"
+                 [class.err]="!!errors().kcal" [attr.aria-invalid]="!!errors().kcal"
+                 (input)="setValue('kcal', $any($event.target).value)" />
+          @if (errors().kcal; as e) {
+            <span class="field-err">{{ e }}</span>
+          }
+        </div>
+        <div class="field">
+          <label for="food-carb">Carb (g)</label>
+          <input class="ctl" id="food-carb" type="text" inputmode="decimal" placeholder="VD: 0" [value]="values().carb"
+                 [class.err]="!!errors().carb" [attr.aria-invalid]="!!errors().carb"
+                 (input)="setValue('carb', $any($event.target).value)" />
+          @if (errors().carb; as e) {
+            <span class="field-err">{{ e }}</span>
+          }
+        </div>
+        <div class="field">
+          <label for="food-fat">Fat (g)</label>
+          <input class="ctl" id="food-fat" type="text" inputmode="decimal" placeholder="VD: 2,6" [value]="values().fat"
+                 [class.err]="!!errors().fat" [attr.aria-invalid]="!!errors().fat"
+                 (input)="setValue('fat', $any($event.target).value)" />
+          @if (errors().fat; as e) {
+            <span class="field-err">{{ e }}</span>
+          }
+        </div>
+        <div class="field">
+          <label for="food-protein">Protein (g)</label>
+          <input class="ctl" id="food-protein" type="text" inputmode="decimal" placeholder="VD: 22,5" [value]="values().protein"
+                 [class.err]="!!errors().protein" [attr.aria-invalid]="!!errors().protein"
+                 (input)="setValue('protein', $any($event.target).value)" />
+          @if (errors().protein; as e) {
+            <span class="field-err">{{ e }}</span>
+          }
+        </div>
+      </div>
+      @if (errors().nutrition; as e) {
+        <span class="field-err nutrition-err" role="alert">{{ e }}</span>
+      }
+    </section>
+
+    @if (conflict()) {
+      <p class="msg" role="status">{{ versionConflict }}<button type="button" class="reload" (click)="reload()">Tải lại</button></p>
+    } @else if (message(); as m) {
+      <p class="msg" role="status">{{ m }}@if (hiddenDuplicateId()) {<button type="button" class="reload" [disabled]="saving()" (click)="unhideDuplicate()">Bỏ ẩn thực phẩm đó</button>}</p>
+    }
+
+    <div class="actions">
+      <button type="submit" class="primary" [disabled]="saving()">Lưu thực phẩm</button>
+      <a class="cancel" routerLink="/thu-vien/thuc-pham">Huỷ</a>
+    </div>
+  </form>
+}

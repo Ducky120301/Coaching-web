@@ -58,6 +58,18 @@ export const routes: Routes = [
         loadComponent: () => import('./foods/food-library.component').then((m) => m.FoodLibraryComponent),
         title: 'Thư viện thực phẩm — Khu vực coach',
       },
+      {
+        path: 'thu-vien/thuc-pham/moi',
+        loadComponent: () => import('./foods/food-form.component').then((m) => m.FoodFormComponent),
+        data: { mode: 'create' },
+        title: 'Thêm thực phẩm — Khu vực coach',
+      },
+      {
+        path: 'thu-vien/thuc-pham/:id/sua',
+        loadComponent: () => import('./foods/food-form.component').then((m) => m.FoodFormComponent),
+        data: { mode: 'edit' },
+        title: 'Sửa thực phẩm — Khu vực coach',
+      },
     ],
   },
   { path: '**', redirectTo: '' },
