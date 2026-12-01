@@ -121,7 +121,7 @@ type Tone = 'ok' | 'warn';
     .chip.on { background: var(--primary); color: var(--onPrimary); border: 0; font-weight: 600; }
     .msg { margin: 0; border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 600; background: var(--warnBg); color: var(--warn); }
     .msg.ok { background: var(--okBg); color: var(--okInk); }
-    .table-wrap { min-width: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--tableBg); }
+    .table-wrap { position: relative; min-width: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--tableBg); }
     table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; }
     thead th { padding: 12px 14px; font-weight: 500; font-size: 13px; color: var(--muted); text-align: left; border-bottom: 1px solid var(--line); }
     tbody th, tbody td { padding: 11px 14px; border-bottom: 1px solid var(--rowLine); }
@@ -130,7 +130,7 @@ type Tone = 'ok' | 'warn';
     .hidden-badge { display: inline-block; margin-left: 8px; vertical-align: middle; }
     td.text { color: var(--ink2); white-space: nowrap; }
     /* Số liệu: Barlow Condensed tabular-nums, căn phải như cột cuối bảng AdThuVien */
-    th.num { text-align: right; }
+    thead th.num { text-align: right; }
     td.num { text-align: right; color: var(--ink2); white-space: nowrap; font-family: var(--font-head); font-weight: 600; font-size: 16px;
       font-variant-numeric: tabular-nums; }
     .row-actions { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
