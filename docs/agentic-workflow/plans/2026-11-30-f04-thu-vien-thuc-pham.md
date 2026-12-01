@@ -76,7 +76,7 @@ status: ready
 
 Ghi chú: toàn bộ test F03 phải xanh nguyên, chỉ đổi tên lời gọi `ExerciseNameKey.For` → `LibraryNameKey.For` (9 file như ADR-002 tính, gồm file bị xoá). Lane `@api` của `thu-vien-thuc-pham.feature` đã có trong repo (living doc đã commit) nên ngay từ Task 1 suite backend có 29 scenario F04 fail `No matching step definition found` (interim rule).
 
-- [ ] **Step 1: Viết test `LibraryNameKey` + đổi tên lời gọi trong test F03 (đỏ vì chưa có kiểu)**
+- [x] **Step 1: Viết test `LibraryNameKey` + đổi tên lời gọi trong test F03 (đỏ vì chưa có kiểu)**
 
 `backend/tests/Coaching.Domain.Tests/Common/LibraryNameKeyTests.cs`:
 ```csharp
@@ -146,12 +146,12 @@ public sealed class LibraryNameKeyTests
             .ToList();
 ```
 
-- [ ] **Step 2: Chạy — kỳ vọng FAIL**
+- [x] **Step 2: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Common.LibraryNameKeyTests"`
 Expected: FAIL — build error `CS0103: The name 'LibraryNameKey' does not exist in the current context` (LibraryNameKeyTests.cs, ExerciseCatalogTests.cs).
 
-- [ ] **Step 3: Tạo `LibraryNameKey`, xoá `ExerciseNameKey`, đổi lời gọi trong src**
+- [x] **Step 3: Tạo `LibraryNameKey`, xoá `ExerciseNameKey`, đổi lời gọi trong src**
 
 `backend/src/Coaching.Domain/Common/LibraryNameKey.cs`:
 ```csharp
@@ -224,17 +224,17 @@ Xoá file: `git rm backend/src/Coaching.Domain/Exercises/ExerciseNameKey.cs`
 
 Kiểm không còn chỗ nào dùng tên cũ: `git grep -n "ExerciseNameKey" -- backend` → không có kết quả.
 
-- [ ] **Step 4: Chạy Domain test — kỳ vọng PASS**
+- [x] **Step 4: Chạy Domain test — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests`
 Expected: PASS — `LibraryNameKeyTests` (16 case) và toàn bộ test F03 trong `Exercises/*` xanh, `Failed: 0`.
 
-- [ ] **Step 5: Verify tổng backend**
+- [x] **Step 5: Verify tổng backend**
 
 Run: `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
 Expected: Build thành công (0 warning). Mọi test F00–F03 `Passed` (gồm `ExerciseLibrarySeedTests.ADR007_Seed_file_has_99_exercises_mapped_to_the_default_catalog`, acceptance `@BR-f03-thu-vien-bai-tap-006`). Chỉ 29 scenario `@api` của `thu-vien-thuc-pham.feature` (BR-f04-thu-vien-thuc-pham-001…012, 014) fail `No matching step definition found` (interim rule — bind ở Task 2/3/4/5). Không lỗi khác.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Common/LibraryNameKey.cs backend/src/Coaching.Domain/Exercises/ExerciseNameKey.cs backend/src/Coaching.Domain/Exercises/Exercise.cs backend/src/Coaching.Domain/Exercises/ExerciseCategory.cs backend/src/Coaching.Domain/Exercises/ExerciseFilter.cs backend/src/Coaching.Application/Exercises/Queries/ListExercises.cs backend/tests/Coaching.Domain.Tests/Common/LibraryNameKeyTests.cs backend/tests/Coaching.Domain.Tests/Exercises/ExerciseCatalogTests.cs backend/tests/Coaching.Domain.Tests/Exercises/ExerciseTests.cs backend/tests/Coaching.Api.IntegrationTests/Exercises/ExerciseLibrarySeedTests.cs backend/tests/Coaching.Acceptance/Steps/ExerciseCategorySteps.cs
@@ -303,7 +303,7 @@ Ghi chú bind step (đã soát mọi `Steps/*.cs` — không trùng regex; mọi
 | BR-014 scenario "Lưu dựa trên bản cũ bị từ chối" (Given có số liệu, `coach mở "…" ở hai nơi`, `nơi thứ nhất đã lưu "…" với 130 kcal`, …) | bind ở **Task 3** (mọi step đều nói về kcal); Task 2 kiểm BR-014 bằng integration test (đổi tên/nhóm). Tới Task 3 fail `No matching step definition found` |
 | BR-013 (chỉ có scenario `@manual`, chờ F05) | không bind; Task 2 ghi `@BR-f04-thu-vien-thuc-pham-013` ở doc comment `Food` + domain test `BR013_Editing_a_food_changes_only_that_food` (theo cách F03 xử lý BR-f03-thu-vien-bai-tap-021) |
 
-- [ ] **Step 1: Viết Domain test cho `Food`**
+- [x] **Step 1: Viết Domain test cho `Food`**
 
 `backend/tests/Coaching.Domain.Tests/Foods/FoodTests.cs`:
 ```csharp
@@ -427,12 +427,12 @@ public sealed class FoodTests
 }
 ```
 
-- [ ] **Step 2: Chạy — kỳ vọng FAIL**
+- [x] **Step 2: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Foods.FoodTests"`
 Expected: FAIL — build error `CS0234: The type or namespace name 'Foods' does not exist in the namespace 'Coaching.Domain'`.
 
-- [ ] **Step 3: Domain — `FoodGroup`, `FoodUnit`, `FoodNutrition` (khung), `Food`, `IFoodRepository`**
+- [x] **Step 3: Domain — `FoodGroup`, `FoodUnit`, `FoodNutrition` (khung), `Food`, `IFoodRepository`**
 
 `backend/src/Coaching.Domain/Foods/FoodGroup.cs`:
 ```csharp
@@ -596,12 +596,12 @@ public interface IFoodRepository
 }
 ```
 
-- [ ] **Step 4: Chạy Domain test — kỳ vọng PASS**
+- [x] **Step 4: Chạy Domain test — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Foods.FoodTests"`
 Expected: PASS — 14 test (gồm theory case) `Passed`, `Failed: 0`.
 
-- [ ] **Step 5: Viết integration test — schema, thêm/xem/sửa, trùng, nhóm/đơn vị, version, phân quyền**
+- [x] **Step 5: Viết integration test — schema, thêm/xem/sửa, trùng, nhóm/đơn vị, version, phân quyền**
 
 `backend/tests/Coaching.Api.IntegrationTests/Foods/FoodRequests.cs`:
 ```csharp
@@ -1029,12 +1029,12 @@ public sealed class FoodCrudTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 6: Chạy — kỳ vọng FAIL**
+- [x] **Step 6: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Foods"`
 Expected: FAIL — build error `CS0234: The type or namespace name 'Foods' does not exist in the namespace 'Coaching.Application'` (FoodRequests.cs, FoodCrudTests.cs).
 
-- [ ] **Step 7: Liquibase `v0.6.0-0001` — bảng `Foods`, tag `v0.6.0`**
+- [x] **Step 7: Liquibase `v0.6.0-0001` — bảng `Foods`, tag `v0.6.0`**
 
 `database/changelog/v0.6.0/scripts/0001-food-library.sql`:
 ```sql
@@ -1119,7 +1119,7 @@ GO
   <include file="v0.6.0/changelog.xml" relativeToChangelogFile="true"/>
 ```
 
-- [ ] **Step 8: Application — lỗi, DTO, lệnh lưu, phân loại nhóm/đơn vị**
+- [x] **Step 8: Application — lỗi, DTO, lệnh lưu, phân loại nhóm/đơn vị**
 
 `backend/src/Coaching.Application/Foods/FoodErrors.cs`:
 ```csharp
@@ -1249,7 +1249,7 @@ internal static class FoodClassification
 }
 ```
 
-- [ ] **Step 9: Application — thêm, sửa, xem thực phẩm + DI**
+- [x] **Step 9: Application — thêm, sửa, xem thực phẩm + DI**
 
 `backend/src/Coaching.Application/Foods/Commands/CreateFood.cs`:
 ```csharp
@@ -1387,7 +1387,7 @@ public sealed class GetFoodHandler(CurrentCoach currentCoach, IFoodRepository fo
         services.AddScoped<GetFoodHandler>();
 ```
 
-- [ ] **Step 10: Infrastructure — cấu hình EF `Food`, repository, DbSet, DI**
+- [x] **Step 10: Infrastructure — cấu hình EF `Food`, repository, DbSet, DI**
 
 `backend/src/Coaching.Infrastructure/Persistence/Configurations/FoodConfiguration.cs`:
 ```csharp
@@ -1475,7 +1475,7 @@ internal sealed class FoodRepository(AppDbContext db) : IFoodRepository
         services.AddScoped<IFoodRepository, FoodRepository>(); // @ADR-f04-thu-vien-thuc-pham-001
 ```
 
-- [ ] **Step 11: Api — `FoodsController` (POST, GET {id}, PUT {id})**
+- [x] **Step 11: Api — `FoodsController` (POST, GET {id}, PUT {id})**
 
 `backend/src/Coaching.Api/Controllers/Admin/FoodsController.cs`:
 ```csharp
@@ -1516,12 +1516,12 @@ public sealed class FoodsController : AdminControllerBase
 }
 ```
 
-- [ ] **Step 12: Chạy integration test — kỳ vọng PASS**
+- [x] **Step 12: Chạy integration test — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Foods"`
 Expected: PASS — `FoodSchemaTests` (1 + 2 case) và `FoodCrudTests` (19 test/case) `Passed`, `Failed: 0`. Nếu `Changelog_v0_6_0_creates_the_foods_table` báo thiếu cột `Kcal…` trong model EF (shadow property thay vì thuộc tính private): kiểm lại tên chuỗi trong `FoodConfiguration` trùng đúng tên thuộc tính private của `Food`.
 
-- [ ] **Step 13: Acceptance — `FoodApi` + bind Rule BR-001, 003, 004 và 5 scenario `@api` của BR-002**
+- [x] **Step 13: Acceptance — `FoodApi` + bind Rule BR-001, 003, 004 và 5 scenario `@api` của BR-002**
 
 `backend/tests/Coaching.Acceptance/Support/FoodApi.cs`:
 ```csharp
@@ -1735,17 +1735,17 @@ public sealed class FoodSteps(AcceptanceContext ctx, FoodApi foods)
 }
 ```
 
-- [ ] **Step 14: Chạy acceptance — kỳ vọng PASS cho Rule BR-001, 003, 004 và 5/6 scenario `@api` của BR-002**
+- [x] **Step 14: Chạy acceptance — kỳ vọng PASS cho Rule BR-001, 003, 004 và 5/6 scenario `@api` của BR-002**
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f04-thu-vien-thuc-pham-001|Category=BR-f04-thu-vien-thuc-pham-002|Category=BR-f04-thu-vien-thuc-pham-003|Category=BR-f04-thu-vien-thuc-pham-004)&Category!=web&Category!=manual"`
 Expected: 12 scenario/example `Passed` (BR-001 ×3, BR-002 ×5 — outline 3 example + "Thực phẩm trùng với một thực phẩm đang ẩn" + "Đổi tên trùng với thực phẩm khác thì giữ tên cũ", BR-003 ×2, BR-004 ×2). Đúng 1 `Failed` với `No matching step definition found`: BR-002 "Sửa số liệu và giữ nguyên tên của chính thực phẩm đó" (bind ở Task 3). Không lỗi khác.
 
-- [ ] **Step 15: Verify tổng backend**
+- [x] **Step 15: Verify tổng backend**
 
 Run: `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
 Expected: Build thành công (0 warning). Mọi test `Passed` trừ 17 scenario `@api` của `thu-vien-thuc-pham.feature` fail `No matching step definition found` (interim rule): BR-002 "Sửa số liệu và giữ nguyên tên của chính thực phẩm đó" và BR-014 "Lưu dựa trên bản cũ bị từ chối" (Task 3); BR-005 ×3, BR-006 ×3, BR-007 ×3, BR-012 ×1 (Task 3); BR-008 ×2, BR-009 ×1 (Task 4/5); BR-010 "Từ khoá không khớp thực phẩm nào", BR-011 ×1 (Task 5). Không lỗi khác.
 
-- [ ] **Step 16: Commit**
+- [x] **Step 16: Commit**
 
 ```bash
 git add database/changelog/db.changelog-master.xml database/changelog/v0.6.0 backend/src/Coaching.Domain/Foods backend/src/Coaching.Application/Foods backend/src/Coaching.Application/DependencyInjection.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/FoodConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Repositories/FoodRepository.cs backend/src/Coaching.Infrastructure/Persistence/AppDbContext.cs backend/src/Coaching.Infrastructure/DependencyInjection.cs backend/src/Coaching.Api/Controllers/Admin/FoodsController.cs backend/tests/Coaching.Domain.Tests/Foods/FoodTests.cs backend/tests/Coaching.Api.IntegrationTests/Foods backend/tests/Coaching.Acceptance/Support/FoodApi.cs backend/tests/Coaching.Acceptance/Steps/FoodSteps.cs
@@ -1795,7 +1795,7 @@ Ghi chú bind step (đã soát `Steps/*.cs` gồm `FoodSteps` của Task 2 — k
 | `thay đổi của nơi thứ hai bị từ chối vì thực phẩm vừa được sửa ở nơi khác` | **mới** `SecondPlaceRejected` (BR-014) |
 | `@manual` BR-013 (`thư viện có thực phẩm "…" với Protein 22,5`, `thực đơn của một học viên …`) | không bind (`Category!=manual`, chờ F05). Step `coach sửa Protein của "…" thành 23` của scenario này trùng chữ với `UpdateProtein` — dùng chung khi F05 bật |
 
-- [ ] **Step 1: Viết Domain test cho số liệu dinh dưỡng**
+- [x] **Step 1: Viết Domain test cho số liệu dinh dưỡng**
 
 `backend/tests/Coaching.Domain.Tests/Foods/FoodNutritionTests.cs`:
 ```csharp
@@ -1891,12 +1891,12 @@ public sealed class FoodNutritionTests
 }
 ```
 
-- [ ] **Step 2: Chạy — kỳ vọng FAIL**
+- [x] **Step 2: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Foods.FoodNutritionTests"`
 Expected: FAIL — build error `CS0117: 'FoodNutrition' does not contain a definition for 'Create'` và `'Food' does not contain a definition for 'SetNutrition'`.
 
-- [ ] **Step 3: Domain — `FoodNutrition.Create`, `Food.SetNutrition`**
+- [x] **Step 3: Domain — `FoodNutrition.Create`, `Food.SetNutrition`**
 
 `backend/src/Coaching.Domain/Foods/FoodNutrition.cs` (thay toàn bộ):
 ```csharp
@@ -1952,12 +1952,12 @@ public sealed record FoodNutrition(decimal Kcal, decimal Carb, decimal Fat, deci
     }
 ```
 
-- [ ] **Step 4: Chạy Domain test — kỳ vọng PASS**
+- [x] **Step 4: Chạy Domain test — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Foods"`
 Expected: PASS — `FoodNutritionTests` (15 test/case) và `FoodTests` (14) `Passed`, `Failed: 0`.
 
-- [ ] **Step 5: Viết integration test — POST/PUT ghi số liệu, lỗi số liệu qua API**
+- [x] **Step 5: Viết integration test — POST/PUT ghi số liệu, lỗi số liệu qua API**
 
 `backend/tests/Coaching.Api.IntegrationTests/Foods/FoodNutritionApiTests.cs`:
 ```csharp
@@ -2074,12 +2074,12 @@ public sealed class FoodNutritionApiTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 6: Chạy — kỳ vọng FAIL**
+- [x] **Step 6: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Foods.FoodNutritionApiTests"`
 Expected: FAIL — `BR006_Nutrition_round_trips_exactly`, `BR007_No_values_and_all_zero_are_different` (bản "Nước lọc" trả null), `BR006_BR007_Invalid_nutrition_is_rejected` (nhận 201 thay vì 400), `BR012_Kcal_is_not_recomputed`, `BR007_Update_replaces_or_clears_nutrition` fail vì handler Task 2 bỏ qua `Kcal…Protein`. `BR006_Non_numeric_value_is_rejected` đã PASS (model binding có sẵn).
 
-- [ ] **Step 7: Application — ghi số liệu ở thêm/sửa**
+- [x] **Step 7: Application — ghi số liệu ở thêm/sửa**
 
 `backend/src/Coaching.Application/Foods/Commands/CreateFood.cs` — ngay sau dòng `var food = Food.Create(coach.Id, command.Name, group, unit);`:
 ```csharp
@@ -2095,12 +2095,12 @@ Expected: FAIL — `BR006_Nutrition_round_trips_exactly`, `BR007_No_values_and_a
 
 (Cả hai file đã `using Coaching.Domain.Foods;`. `DomainException` ném ra TRƯỚC `SaveChangesAsync` → `GlobalExceptionHandler` trả 400 kèm mã; entity đã sửa trong DbContext của request không được lưu.)
 
-- [ ] **Step 8: Chạy integration test — kỳ vọng PASS**
+- [x] **Step 8: Chạy integration test — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Foods"`
 Expected: PASS — `FoodNutritionApiTests` (6), `FoodCrudTests` (19), `FoodSchemaTests` (3) `Passed`, `Failed: 0`.
 
-- [ ] **Step 9: Acceptance — `FoodApi.Number/BasisOf` + bind Rule BR-005, 006, 007, 012 và scenario chờ của BR-002, BR-014**
+- [x] **Step 9: Acceptance — `FoodApi.Number/BasisOf` + bind Rule BR-005, 006, 007, 012 và scenario chờ của BR-002, BR-014**
 
 `backend/tests/Coaching.Acceptance/Support/FoodApi.cs` — thêm `using System.Globalization;` và ngay sau khối `Units`:
 ```csharp
@@ -2264,17 +2264,17 @@ public sealed class FoodNutritionSteps(AcceptanceContext ctx, FoodApi foods)
 }
 ```
 
-- [ ] **Step 10: Chạy acceptance — kỳ vọng PASS cho Rule BR-002, 005, 006, 007, 012, 014**
+- [x] **Step 10: Chạy acceptance — kỳ vọng PASS cho Rule BR-002, 005, 006, 007, 012, 014**
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f04-thu-vien-thuc-pham-001|Category=BR-f04-thu-vien-thuc-pham-002|Category=BR-f04-thu-vien-thuc-pham-003|Category=BR-f04-thu-vien-thuc-pham-004|Category=BR-f04-thu-vien-thuc-pham-005|Category=BR-f04-thu-vien-thuc-pham-006|Category=BR-f04-thu-vien-thuc-pham-007|Category=BR-f04-thu-vien-thuc-pham-012|Category=BR-f04-thu-vien-thuc-pham-014)&Category!=web&Category!=manual"`
 Expected: PASS — 24 scenario/example `Passed` (BR-001 ×3, BR-002 ×6, BR-003 ×2, BR-004 ×2, BR-005 ×3, BR-006 ×3, BR-007 ×3, BR-012 ×1, BR-014 ×1), `Failed: 0`. Không có `No matching step definition found`.
 
-- [ ] **Step 11: Verify tổng backend**
+- [x] **Step 11: Verify tổng backend**
 
 Run: `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
 Expected: Build thành công (0 warning). Mọi test `Passed` trừ 5 scenario `@api` của `thu-vien-thuc-pham.feature` fail `No matching step definition found` (interim rule): BR-008 "Thực phẩm đã ẩn chỉ thấy khi xem thực phẩm đã ẩn", "Bỏ ẩn thì thực phẩm trở lại danh sách mặc định" (Task 4/5); BR-009 "Xoá thực phẩm chưa dùng thì thêm lại được tên đó" (Task 4); BR-010 "Từ khoá không khớp thực phẩm nào", BR-011 "Lọc theo nhóm và từ khoá cùng lúc" (Task 5). Không lỗi khác.
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Foods/FoodNutrition.cs backend/src/Coaching.Domain/Foods/Food.cs backend/src/Coaching.Application/Foods/Commands/CreateFood.cs backend/src/Coaching.Application/Foods/Commands/UpdateFood.cs backend/tests/Coaching.Domain.Tests/Foods/FoodNutritionTests.cs backend/tests/Coaching.Api.IntegrationTests/Foods/FoodNutritionApiTests.cs backend/tests/Coaching.Acceptance/Support/FoodApi.cs backend/tests/Coaching.Acceptance/Steps/FoodNutritionSteps.cs
@@ -2321,7 +2321,7 @@ Ghi chú bind step (đã soát `Steps/*.cs` gồm `FoodSteps`, `FoodNutritionSte
 | BR-008 `danh sách thực phẩm mặc định không có "…"` / `danh sách thực phẩm đã ẩn có "…"` / `danh sách thực phẩm mặc định có "…"` | bind ở **Task 5** (cần `GET /api/admin/foods`); hai scenario BR-008 fail `No matching step definition found` tới lúc đó (interim rule). BR-008 ở Task 4 được kiểm bằng Domain test + integration test ẩn/bỏ ẩn qua API |
 | `@manual` BR-009 "Thực phẩm đang có trong thực đơn không xoá được" | không bind (chờ F05); hành vi 409 kiểm bằng integration test với `IFoodUsage` giả trả `true` |
 
-- [ ] **Step 1: Viết Domain test cho ẩn/bỏ ẩn**
+- [x] **Step 1: Viết Domain test cho ẩn/bỏ ẩn**
 
 `backend/tests/Coaching.Domain.Tests/Foods/FoodVisibilityTests.cs`:
 ```csharp
@@ -2352,7 +2352,7 @@ public sealed class FoodVisibilityTests
 }
 ```
 
-- [ ] **Step 2: Viết integration test — ẩn/bỏ ẩn/xoá qua API, điểm cắm "đang dùng", phân quyền**
+- [x] **Step 2: Viết integration test — ẩn/bỏ ẩn/xoá qua API, điểm cắm "đang dùng", phân quyền**
 
 `backend/tests/Coaching.Api.IntegrationTests/Foods/FoodHideDeleteTests.cs`:
 ```csharp
@@ -2477,12 +2477,12 @@ public sealed class FoodHideDeleteTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 3: Chạy — kỳ vọng FAIL**
+- [x] **Step 3: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Foods.FoodVisibilityTests"` và `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Foods.FoodHideDeleteTests"`
 Expected: FAIL — build error `CS1061: 'Food' does not contain a definition for 'Hide'` (Domain.Tests) và `CS0246: The type or namespace name 'IFoodUsage' could not be found` (IntegrationTests).
 
-- [ ] **Step 4: Domain — `Hide`, `Unhide`**
+- [x] **Step 4: Domain — `Hide`, `Unhide`**
 
 `backend/src/Coaching.Domain/Foods/Food.cs` — thêm sau method `SetNutrition`:
 ```csharp
@@ -2494,7 +2494,7 @@ Expected: FAIL — build error `CS1061: 'Food' does not contain a definition for
     public void Unhide() => IsHidden = false;
 ```
 
-- [ ] **Step 5: Application — `IFoodUsage`, `InUse`, ẩn/bỏ ẩn/xoá, DI**
+- [x] **Step 5: Application — `IFoodUsage`, `InUse`, ẩn/bỏ ẩn/xoá, DI**
 
 `backend/src/Coaching.Application/Foods/IFoodUsage.cs`:
 ```csharp
@@ -2628,7 +2628,7 @@ và ngay sau dòng `services.AddScoped<IExerciseUsage, NoExerciseUsage>();`:
         services.AddScoped<IFoodUsage, NoFoodUsage>();
 ```
 
-- [ ] **Step 6: Api — hide, unhide, delete**
+- [x] **Step 6: Api — hide, unhide, delete**
 
 `backend/src/Coaching.Api/Controllers/Admin/FoodsController.cs` — thêm sau action `Update`:
 ```csharp
@@ -2655,12 +2655,12 @@ và ngay sau dòng `services.AddScoped<IExerciseUsage, NoExerciseUsage>();`:
     }
 ```
 
-- [ ] **Step 7: Chạy Domain + integration — kỳ vọng PASS**
+- [x] **Step 7: Chạy Domain + integration — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Foods"` rồi `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Foods"`
 Expected: PASS — Domain: `FoodTests` (14), `FoodNutritionTests` (15), `FoodVisibilityTests` (1); Integration: `FoodHideDeleteTests` (6) cùng `FoodCrudTests`, `FoodNutritionApiTests`, `FoodSchemaTests` — `Failed: 0`.
 
-- [ ] **Step 8: Acceptance — `FoodApi` ẩn/xoá qua API + bind Rule BR-009 và step When của BR-008**
+- [x] **Step 8: Acceptance — `FoodApi` ẩn/xoá qua API + bind Rule BR-009 và step When của BR-008**
 
 `backend/tests/Coaching.Acceptance/Support/FoodApi.cs` — thay method `HideAsync` (bản SQL của Task 2) bằng:
 ```csharp
@@ -2735,17 +2735,17 @@ public sealed class FoodVisibilitySteps(AcceptanceContext ctx, FoodApi foods)
 }
 ```
 
-- [ ] **Step 9: Chạy acceptance — kỳ vọng PASS cho BR-009 (và BR-002 với "đang ẩn" nay đi qua API)**
+- [x] **Step 9: Chạy acceptance — kỳ vọng PASS cho BR-009 (và BR-002 với "đang ẩn" nay đi qua API)**
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f04-thu-vien-thuc-pham-002|Category=BR-f04-thu-vien-thuc-pham-008|Category=BR-f04-thu-vien-thuc-pham-009)&Category!=web&Category!=manual"`
 Expected: 7 scenario/example `Passed` (BR-002 ×6, BR-009 ×1). Đúng 2 `Failed` với `No matching step definition found`: BR-008 "Thực phẩm đã ẩn chỉ thấy khi xem thực phẩm đã ẩn" (step `danh sách thực phẩm mặc định không có "Táo"`) và "Bỏ ẩn thì thực phẩm trở lại danh sách mặc định" (step `danh sách thực phẩm mặc định có "Táo"`) — bind ở Task 5. Không lỗi khác.
 
-- [ ] **Step 10: Verify tổng backend**
+- [x] **Step 10: Verify tổng backend**
 
 Run: `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
 Expected: Build thành công (0 warning). Mọi test `Passed` trừ 4 scenario `@api` của `thu-vien-thuc-pham.feature` fail `No matching step definition found` (interim rule — Task 5): BR-008 ×2, BR-010 "Từ khoá không khớp thực phẩm nào", BR-011 "Lọc theo nhóm và từ khoá cùng lúc". Không lỗi khác.
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Foods/Food.cs backend/src/Coaching.Application/Foods/IFoodUsage.cs backend/src/Coaching.Application/Foods/FoodErrors.cs backend/src/Coaching.Application/Foods/Commands/HideFood.cs backend/src/Coaching.Application/Foods/Commands/DeleteFood.cs backend/src/Coaching.Application/DependencyInjection.cs backend/src/Coaching.Api/Controllers/Admin/FoodsController.cs backend/tests/Coaching.Domain.Tests/Foods/FoodVisibilityTests.cs backend/tests/Coaching.Api.IntegrationTests/Foods/FoodHideDeleteTests.cs backend/tests/Coaching.Acceptance/Support/FoodApi.cs backend/tests/Coaching.Acceptance/Steps/FoodVisibilitySteps.cs
@@ -2804,7 +2804,7 @@ Ghi chú bind step (đã soát `Steps/*.cs`; regex F03 `^kết quả chỉ có "
 | `danh sách thực phẩm mặc định (có\|không có) "…"` / `danh sách thực phẩm đã ẩn có "…"` | **mới** `DefaultList` / `HiddenListHas` (BR-008) |
 | `@web` outline BR-010 "Tìm theo một phần tên, không dấu" (step `kết quả tìm có thực phẩm "…"`) | không chạy ở Reqnroll (`Category!=web`) — bind Playwright ở Task 8 |
 
-- [ ] **Step 1: Viết integration test danh sách/tìm/lọc/thực phẩm đã ẩn**
+- [x] **Step 1: Viết integration test danh sách/tìm/lọc/thực phẩm đã ẩn**
 
 `backend/tests/Coaching.Api.IntegrationTests/Foods/FoodListTests.cs`:
 ```csharp
@@ -2930,12 +2930,12 @@ public sealed class FoodListTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 2: Chạy — kỳ vọng FAIL**
+- [x] **Step 2: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Foods.FoodListTests"`
 Expected: FAIL — build error `CS0246: The type or namespace name 'FoodListItemDto' could not be found`.
 
-- [ ] **Step 3: Domain + Application + Infrastructure + Api — danh sách có lọc**
+- [x] **Step 3: Domain + Application + Infrastructure + Api — danh sách có lọc**
 
 `backend/src/Coaching.Domain/Foods/FoodFilter.cs`:
 ```csharp
@@ -3056,12 +3056,12 @@ public sealed class ListFoodsHandler(CurrentCoach currentCoach, IFoodRepository 
 
 ```
 
-- [ ] **Step 4: Chạy — kỳ vọng PASS**
+- [x] **Step 4: Chạy — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Foods.FoodListTests"`
 Expected: PASS — 7 test `Passed`, `Failed: 0`.
 
-- [ ] **Step 5: Tắt nạp thực phẩm ở host test + viết integration test nạp 95 thực phẩm và schema 0002**
+- [x] **Step 5: Tắt nạp thực phẩm ở host test + viết integration test nạp 95 thực phẩm và schema 0002**
 
 `backend/tests/Coaching.Api.IntegrationTests/ApiFactory.cs` — trong `ConfigureWebHost`, sau dòng `builder.UseSetting("Seed:ExerciseLibrary", "false");`:
 ```csharp
@@ -3233,12 +3233,12 @@ public sealed class FoodLibrarySeedTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 6: Chạy — kỳ vọng FAIL**
+- [x] **Step 6: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Foods.FoodLibrarySeedTests|FullyQualifiedName~Coaching.Api.IntegrationTests.Foods.FoodSchemaTests"`
 Expected: FAIL — build error `CS0103: The name 'FoodLibrarySeeder' does not exist in the current context` và `CS0246: The type or namespace name 'FoodLibrarySeed' could not be found`.
 
-- [ ] **Step 7: Liquibase `v0.6.0-0002` — bảng đánh dấu đã nạp thư viện thực phẩm**
+- [x] **Step 7: Liquibase `v0.6.0-0002` — bảng đánh dấu đã nạp thư viện thực phẩm**
 
 `database/changelog/v0.6.0/scripts/0002-food-library-seeds.sql`:
 ```sql
@@ -3285,7 +3285,7 @@ GO
   <include file="0002-food-library-seeds.xml" relativeToChangelogFile="true"/>
 ```
 
-- [ ] **Step 8: Infrastructure — `FoodLibrarySeed`, `FoodLibrarySeeder`, file `foods.seed.json` nhúng, initializer, cấu hình**
+- [x] **Step 8: Infrastructure — `FoodLibrarySeed`, `FoodLibrarySeeder`, file `foods.seed.json` nhúng, initializer, cấu hình**
 
 `backend/src/Coaching.Infrastructure/Seeding/FoodLibrarySeed.cs`:
 ```csharp
@@ -4283,12 +4283,12 @@ public static class FoodLibrarySeeder
   },
 ```
 
-- [ ] **Step 9: Chạy integration test nạp thư viện + schema — kỳ vọng PASS**
+- [x] **Step 9: Chạy integration test nạp thư viện + schema — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Foods|FullyQualifiedName~Coaching.Api.IntegrationTests.Exercises.ExerciseLibrarySeedTests"`
 Expected: PASS — `FoodLibrarySeedTests` (3), `FoodSchemaTests` (4), `FoodListTests` (7), các test Foods khác và `ExerciseLibrarySeedTests` (3 — host phụ thừa hưởng `Seed:FoodLibrary=false` nên không nạp thực phẩm) `Passed`, `Failed: 0`.
 
-- [ ] **Step 10: Acceptance — `FoodApi.ListAsync`, `LibrarySearch` + bind Rule BR-010, 011 và Then còn lại của BR-008**
+- [x] **Step 10: Acceptance — `FoodApi.ListAsync`, `LibrarySearch` + bind Rule BR-010, 011 và Then còn lại của BR-008**
 
 `backend/tests/Coaching.Acceptance/Support/LibrarySearch.cs`:
 ```csharp
@@ -4404,17 +4404,17 @@ public sealed class FoodListSteps(AcceptanceContext ctx, FoodApi foods, LibraryS
 }
 ```
 
-- [ ] **Step 11: Chạy acceptance Rule BR-008, 010, 011 (+ BR-018 của F03 dùng step chung) — kỳ vọng PASS**
+- [x] **Step 11: Chạy acceptance Rule BR-008, 010, 011 (+ BR-018 của F03 dùng step chung) — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f04-thu-vien-thuc-pham-008|Category=BR-f04-thu-vien-thuc-pham-010|Category=BR-f04-thu-vien-thuc-pham-011|Category=BR-f03-thu-vien-bai-tap-018)&Category!=web&Category!=manual"`
 Expected: PASS — BR-f04-008 ×2, BR-f04-010 ×1 ("Từ khoá không khớp thực phẩm nào"), BR-f04-011 ×1 và toàn bộ scenario `@api` của BR-f03-thu-vien-bai-tap-018 (gồm "Từ khoá không khớp bài nào") `Passed`, `Failed: 0`. Không có `No matching step definition found`, không có `Ambiguous step definitions`.
 
-- [ ] **Step 12: Verify tổng backend — toàn bộ living doc F04 `@api` xanh**
+- [x] **Step 12: Verify tổng backend — toàn bộ living doc F04 `@api` xanh**
 
 Run: `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
 Expected: Build thành công (0 warning). Mọi test `Passed`, `Failed: 0`: 29 scenario/example `@api` của `thu-vien-thuc-pham.feature` (BR-001 ×3, 002 ×6, 003 ×2, 004 ×2, 005 ×3, 006 ×3, 007 ×3, 008 ×2, 009 ×1, 010 ×1, 011 ×1, 012 ×1, 014 ×1), toàn bộ F00–F03 (gồm acceptance BR-f03-thu-vien-bai-tap-018 qua `LibrarySearch`). Không còn `No matching step definition found`. (`@web` BR-002 "Tên khác nhau là hai thực phẩm khác nhau" và outline BR-010 "Tìm theo một phần tên, không dấu" bind ở Task 8; `@manual` BR-009/BR-013 chờ F05.)
 
-- [ ] **Step 13: Commit**
+- [x] **Step 13: Commit**
 
 ```bash
 git add database/changelog/v0.6.0 backend/src/Coaching.Domain/Foods/FoodFilter.cs backend/src/Coaching.Domain/Foods/IFoodRepository.cs backend/src/Coaching.Application/Foods/Queries/ListFoods.cs backend/src/Coaching.Application/Foods/FoodDtos.cs backend/src/Coaching.Application/DependencyInjection.cs backend/src/Coaching.Infrastructure/Persistence/Repositories/FoodRepository.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/FoodLibrarySeedConfiguration.cs backend/src/Coaching.Infrastructure/Seeding/FoodLibrarySeed.cs backend/src/Coaching.Infrastructure/Seeding/FoodLibrarySeeder.cs backend/src/Coaching.Infrastructure/Seeding/foods.seed.json backend/src/Coaching.Infrastructure/Seeding/DatabaseInitializer.cs backend/src/Coaching.Infrastructure/Coaching.Infrastructure.csproj backend/src/Coaching.Api/Controllers/Admin/FoodsController.cs backend/src/Coaching.Api/appsettings.json backend/tests/Coaching.Api.IntegrationTests/ApiFactory.cs backend/tests/Coaching.Api.IntegrationTests/Foods backend/tests/Coaching.Acceptance/Support/AcceptanceContext.cs backend/tests/Coaching.Acceptance/Support/FoodApi.cs backend/tests/Coaching.Acceptance/Support/LibrarySearch.cs backend/tests/Coaching.Acceptance/Steps/FoodListSteps.cs backend/tests/Coaching.Acceptance/Steps/ExerciseListSteps.cs
