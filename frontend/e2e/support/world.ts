@@ -34,6 +34,10 @@ export class E2EWorld extends World {
   exerciseSuffix = '';
   /** F04: hậu tố " e2e…" gắn vào mọi tên thực phẩm trong scenario (DB compose giữ dữ liệu + có 95 thực phẩm nạp sẵn). */
   foodSuffix = '';
+  /** F05a: học viên + phase nháp tạo qua API trong scenario soạn phase. */
+  plan: { studentId: string; phaseId: string; phaseName: string } | null = null;
+  /** F05a: tên bài viết trong feature → tên thật (có hậu tố " e2e…") trong thư viện. */
+  planExercises: Record<string, string> = {};
 
   async openPage(url: string): Promise<Page> {
     const page = await this.context.newPage();

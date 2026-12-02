@@ -133,14 +133,15 @@ Business rules nằm trong `docs/prd/*.md` với mã BR-xx cố định. Code v�
 | `Admin-Review` | AD06 Xử lý review tuần | admin | `/students/:id/reviews/:week` |
 | `AdTaoHoSo` | AD01 Tạo hồ sơ học viên | admin | `/hoc-vien/moi` |
 | `AdHoSo` | AD01/AD03 Hồ sơ học viên | admin | `/hoc-vien/:id` (sửa: `/hoc-vien/:id/sua`) |
-| `AdSoanGiaoAn` | AD04 Soạn giáo án | admin | `/students/:id/phases/:phaseId/edit` |
-| `AdThemBuoi` | AD04 Thêm buổi tập | admin | `/students/:id/phases/:phaseId/sessions/new` |
+| — (suy ra — F05a) | Giáo án (danh sách phase của học viên) | admin | `/hoc-vien/:id/giao-an` |
+| `AdSoanGiaoAn` | AD04 Soạn giáo án | admin | `/hoc-vien/:id/giao-an/:phaseId` |
+| `AdThemBuoi` | AD04 Thêm buổi tập | admin | `/hoc-vien/:id/giao-an/:phaseId/them-buoi` |
 | `AdThuVien` | Thư viện bài tập | admin | `/thu-vien/bai-tap` (thêm: `/thu-vien/bai-tap/moi`, sửa: `/thu-vien/bai-tap/:id/sua`) |
 | `AdThuVien` (khung, suy ra — F04) | Thư viện thực phẩm | admin | `/thu-vien/thuc-pham` (thêm: `/thu-vien/thuc-pham/moi`, sửa: `/thu-vien/thuc-pham/:id/sua`) |
 | `AdPhatHanh` | AD05 Phát hành phase | admin | `/students/:id/phases/:phaseId/publish` |
 | `AdChuyenPhase` | AD07 Tổng kết & chuyển phase | admin | `/students/:id/phases/:phaseId/close` |
 
-Route web admin dùng tiếng Việt (ADR-f02-ho-so-hoc-vien-008): đã có `/dashboard` (trang đích), `/hoc-vien/moi`, `/hoc-vien/:id`, `/hoc-vien/:id/sua`, `/thu-vien/bai-tap` (`?bai=<id>` chọn sẵn bài), `/thu-vien/bai-tap/moi`, `/thu-vien/bai-tap/:id/sua`, `/thu-vien/thuc-pham`, `/thu-vien/thuc-pham/moi`, `/thu-vien/thuc-pham/:id/sua`. Route của màn chưa làm trong bảng vẫn là gợi ý — khi làm, đặt tiếng Việt dưới tiền tố `/hoc-vien/:id/…` (màn theo học viên) hoặc `/thu-vien/…` (thư viện dùng chung).
+Route web admin dùng tiếng Việt (ADR-f02-ho-so-hoc-vien-008): đã có `/dashboard` (trang đích), `/hoc-vien/moi`, `/hoc-vien/:id`, `/hoc-vien/:id/sua`, `/hoc-vien/:id/giao-an`, `/hoc-vien/:id/giao-an/:phaseId`, `/hoc-vien/:id/giao-an/:phaseId/them-buoi`, `/thu-vien/bai-tap` (`?bai=<id>` chọn sẵn bài), `/thu-vien/bai-tap/moi`, `/thu-vien/bai-tap/:id/sua`, `/thu-vien/thuc-pham`, `/thu-vien/thuc-pham/moi`, `/thu-vien/thuc-pham/:id/sua`. Khi ở `/hoc-vien/:id/**`, rail có khối "Đang xem học viên" (Hồ sơ, Giáo án). Route của màn chưa làm trong bảng vẫn là gợi ý — khi làm, đặt tiếng Việt dưới tiền tố `/hoc-vien/:id/…` (màn theo học viên) hoặc `/thu-vien/…` (thư viện dùng chung).
 
 Route web học viên dùng tiếng Việt (ADR-f01-p1-tai-khoan-hoc-vien-010): đã có `/login`, `/kich-hoat` (mã kích hoạt chỉ trong bộ nhớ), `/quen-mat-khau`, `/dat-lai-mat-khau#t=<token>` (token sau `#`), `/hom-nay`. Route học viên chưa làm trong bảng vẫn là gợi ý — khi làm, đặt tiếng Việt.
 

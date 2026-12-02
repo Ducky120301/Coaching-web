@@ -58,7 +58,7 @@ h2 { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 28px
 .unplaced { margin: 0; font-size: 13px; color: var(--alert); }
 
 // Bảng bài
-.table-wrap { overflow-x: auto; }
+.table-wrap { position: relative; overflow-x: auto; } // giữ ô .sr-only "Thao tác" trong khung cuộn, trang không cuộn ngang ở 390px
 table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 14px; }
 th { padding: 10px 8px; font-weight: 500; font-size: 13px; color: var(--muted); text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
 td { padding: 8px; border-bottom: 1px solid var(--rowLine); vertical-align: middle; }
