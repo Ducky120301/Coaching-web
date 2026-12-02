@@ -11,6 +11,7 @@ h1 { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 43px
 .head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .secondary { height: 44px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--field); background: var(--surface); color: var(--ink);
   font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
+.plan-link { display: inline-flex; align-items: center; text-decoration: none; }
 .primary { height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: var(--primary); color: var(--onPrimary);
   font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
 .primary:disabled { opacity: .6; cursor: default; }

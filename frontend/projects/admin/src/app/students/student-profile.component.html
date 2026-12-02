@@ -20,6 +20,7 @@
       </div>
     </div>
     <div class="head-actions">
+      <a class="secondary plan-link" [routerLink]="['/hoc-vien', d.id, 'giao-an']">Giáo án</a>
       @if (accountAction(); as a) {
         <button type="button" class="secondary" [disabled]="busy()" (click)="runAccountAction(a)">{{ a.label }}</button>
       }

@@ -88,4 +88,48 @@ describe('AdminShellComponent', () => {
     await fixture.whenStable();
     expect(current()).toEqual(['Thư viện bài tập']);
   });
+
+  it('shows the viewed student block with Hồ sơ and Giáo án on student routes only', async () => {
+    const { fixture, http, el } = setup([
+      { path: 'dashboard', component: BlankPage },
+      { path: 'hoc-vien/moi', component: BlankPage },
+      { path: 'hoc-vien/:id', component: BlankPage },
+      { path: 'hoc-vien/:id/giao-an', component: BlankPage },
+      { path: 'hoc-vien/:id/giao-an/:phaseId', component: BlankPage },
+    ]);
+    const router = TestBed.inject(Router);
+    const block = () => el.querySelector('nav[aria-label="Admin"] .viewing');
+    const current = () => [...el.querySelectorAll('.viewing a[aria-current="page"]')].map((a) => a.textContent?.trim());
+
+    await router.navigateByUrl('/hoc-vien/s1/giao-an');
+    http.expectOne('/api/admin/students/s1').flush({ id: 's1', fullName: 'Phạm Hoàng Quân' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(block()?.querySelector('.cap')?.textContent?.trim()).toBe('Đang xem học viên');
+    expect(block()?.querySelector('.name')?.textContent?.trim()).toBe('Phạm Hoàng Quân');
+    expect(block()?.querySelector('.ava')?.textContent?.trim()).toBe('PQ');
+    expect([...block()!.querySelectorAll('a')].map((a) => [a.textContent?.trim(), a.getAttribute('href')])).toEqual([
+      ['Hồ sơ', '/hoc-vien/s1'],
+      ['Giáo án', '/hoc-vien/s1/giao-an'],
+    ]);
+    expect(current()).toEqual(['Giáo án']);
+
+    await router.navigateByUrl('/hoc-vien/s1/giao-an/p1');
+    await fixture.whenStable();
+    expect(current()).toEqual(['Giáo án']);
+
+    await router.navigateByUrl('/hoc-vien/s1');
+    await fixture.whenStable();
+    http.expectNone('/api/admin/students/s1'); // cùng học viên → không tải lại tên
+    expect(current()).toEqual(['Hồ sơ']);
+
+    await router.navigateByUrl('/hoc-vien/moi');
+    await fixture.whenStable();
+    expect(block()).toBeNull();
+
+    await router.navigateByUrl('/dashboard');
+    await fixture.whenStable();
+    expect(block()).toBeNull();
+  });
 });

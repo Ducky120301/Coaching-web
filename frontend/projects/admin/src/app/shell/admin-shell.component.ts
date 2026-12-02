@@ -2,9 +2,11 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DomSanitizer } from '@angular/platform-browser';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { AuthService, ICONS, UserMenuComponent } from '@coaching/shared';
-import { catchError, map, of } from 'rxjs';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthService, ICONS, UserMenuComponent, initialsOf } from '@coaching/shared';
+import { catchError, distinctUntilChanged, filter, map, of, startWith, switchMap } from 'rxjs';
+import { StudentsApi } from '../students/students.api';
+import { viewedStudentId } from './viewed-student';
 
 interface CoachProfile { id: string; displayName: string; email: string; }
 
@@ -22,6 +24,18 @@ interface CoachProfile { id: string; displayName: string; email: string; }
           <a routerLink="/dashboard" routerLinkActive ariaCurrentWhenActive="page">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" stroke-linejoin="round" [innerHTML]="homeIcon"></svg>Dashboard</a>
+          @if (viewed(); as v) {
+            <!-- Khối "Đang xem học viên" — prototype AdSoanGiaoAn; F05a chỉ có Hồ sơ + Giáo án -->
+            <div class="viewing">
+              <div class="who">
+                <span aria-hidden="true" class="ava">{{ initials(v.name) }}</span>
+                <span class="who-text"><span class="cap">Đang xem học viên</span><span class="name">{{ v.name }}</span></span>
+              </div>
+              <a class="sub" [routerLink]="['/hoc-vien', v.id]" routerLinkActive [routerLinkActiveOptions]="{ exact: true }"
+                 ariaCurrentWhenActive="page">Hồ sơ</a>
+              <a class="sub" [routerLink]="['/hoc-vien', v.id, 'giao-an']" routerLinkActive ariaCurrentWhenActive="page">Giáo án</a>
+            </div>
+          }
           <a routerLink="/hoc-vien/moi" routerLinkActive ariaCurrentWhenActive="page">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" stroke-linejoin="round" [innerHTML]="userPlusIcon"></svg>Tạo hồ sơ học viên</a>
@@ -48,6 +62,16 @@ interface CoachProfile { id: string; displayName: string; email: string; }
     .area { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
     nav { display: flex; flex-direction: column; gap: 2px; }
     nav a { text-decoration: none; display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 12px; font-size: 15px; font-weight: 600; }
+    /* Khối "Đang xem học viên" — giá trị nguyên văn prototype AdSoanGiaoAn (#C9A9B8 = --coverMuted, #FCEFF4 = --coverInk, #24121D = --ink) */
+    .viewing { margin: 4px 0 10px; border-radius: 14px; background: rgba(255, 255, 255, .05); padding: 10px 8px 8px; display: flex;
+      flex-direction: column; gap: 1px; }
+    .who { display: flex; align-items: center; gap: 9px; padding: 0 4px 8px; }
+    .ava { width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; background: var(--sig); color: var(--ink); display: flex;
+      align-items: center; justify-content: center; font-weight: 700; font-size: 11px; }
+    .who-text { min-width: 0; }
+    .cap { display: block; font-size: 11px; color: var(--coverMuted); }
+    .name { display: block; font-size: 14px; font-weight: 700; color: var(--coverInk); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    nav a.sub { gap: 8px; padding: 7px 10px 7px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 400; }
     .user-block { margin-top: auto; }
     /* Khung thôi: padding + gap do từng trang đặt theo đúng page trong prototype (router-outlet là phần tử con, không được là flex item có gap). */
     main { flex: 999 1 560px; min-width: 0; box-sizing: border-box; }
@@ -56,16 +80,36 @@ interface CoachProfile { id: string; displayName: string; email: string; }
 })
 export class AdminShellComponent {
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly router = inject(Router);
+  private readonly students = inject(StudentsApi);
   protected readonly auth = inject(AuthService);
   protected readonly homeIcon = this.sanitizer.bypassSecurityTrustHtml(ICONS.home);
   protected readonly userPlusIcon = this.sanitizer.bypassSecurityTrustHtml(ICONS.userPlus);
   protected readonly dumbbellIcon = this.sanitizer.bypassSecurityTrustHtml(ICONS.dumbbell);
   protected readonly bowlIcon = this.sanitizer.bypassSecurityTrustHtml(ICONS.bowl);
+  protected readonly initials = initialsOf;
   /** Tên coach lấy từ hệ thống (hồ sơ coach). */
   protected readonly coachName = toSignal(
     inject(HttpClient).get<CoachProfile>(this.auth.apiUrl('/api/admin/profile')).pipe(
       map((p) => p.displayName),
       catchError(() => of(null)),
+    ),
+    { initialValue: null },
+  );
+  /** Học viên đang xem theo URL `/hoc-vien/:id/**`; tên tải lại chỉ khi đổi học viên. */
+  protected readonly viewed = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => viewedStudentId(e.urlAfterRedirects)),
+      startWith(viewedStudentId(this.router.url)),
+      distinctUntilChanged(),
+      switchMap((id) => id === null
+        ? of(null)
+        : this.students.get(id).pipe(
+            map((s) => ({ id, name: s.fullName })),
+            catchError(() => of({ id, name: '' })),
+            startWith({ id, name: '' }),
+          )),
     ),
     { initialValue: null },
   );

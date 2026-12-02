@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import {
+  PhaseDetail, SESSION_TYPES, WEEKDAY_LABELS, addDays, defaultMuscles, formatDateRange, formatDayMonth, phaseEndDate, toSaveBody, todayIso,
+} from './plan.models';
+
+describe('plan dates', () => {
+  it('formats DateOnly as dd/MM and a range with an en dash', () => {
+    expect(formatDayMonth('2026-11-30')).toBe('30/11');
+    expect(formatDateRange('2026-11-30', '2026-12-27')).toBe('30/11–27/12');
+  });
+
+  // @BR-f05a-phase-buoi-tap-007: hiển thị ngày kết thúc trước khi lưu = bắt đầu + 7×số tuần − 1
+  it('computes the end date across months and years', () => {
+    expect(phaseEndDate('2026-11-30', 4)).toBe('2026-12-27');
+    expect(phaseEndDate('2026-12-28', 1)).toBe('2027-01-03');
+    expect(addDays('2026-12-30', 3)).toBe('2027-01-02');
+  });
+
+  it('gives today as yyyy-MM-dd in local time', () => {
+    expect(todayIso(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
+  });
+});
+
+describe('session types', () => {
+  // @BR-f05a-phase-buoi-tap-018: 13 kiểu buổi; nhóm cơ gợi ý theo STYPES của prototype
+  it('lists the 13 codes in prototype order with their default muscles', () => {
+    expect(SESSION_TYPES.map((t) => t.code)).toEqual([
+      'PUSH', 'PULL', 'LEGS', 'UPPER', 'LOWER', 'FULL BODY', 'POS', 'ANT', 'ARMS', 'CHEST + BACK', 'SHOULDERS + ARMS', 'GLUTES', 'QUADS',
+    ]);
+    expect(defaultMuscles('LEGS')).toBe('Đùi trước + Đùi sau + Mông + Bắp chân');
+    expect(defaultMuscles('SHOULDERS + ARMS')).toBe('Vai + Tay');
+    expect(defaultMuscles('')).toBeNull();
+  });
+
+  it('labels weekdays Monday first like the prototype', () => {
+    expect(WEEKDAY_LABELS).toEqual(['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật']);
+  });
+});
+
+describe('toSaveBody', () => {
+  it('turns a phase into a full PUT body, keeping ids and sending RIR only', () => {
+    const detail: PhaseDetail = {
+      id: 'p1', studentId: 's1', name: 'PPL', startDate: '2026-11-30', endDate: '2026-12-27', weeks: 4, sessionsPerWeek: 3,
+      goal: null, scheduleNote: 'Nghỉ CN', status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=',
+      sessions: [{
+        id: 'ss1', position: 1, name: 'Push A', type: 'PUSH', muscleGroups: 'Ngực', durationMinutes: 60, note: null, weekday: 0,
+        exercises: [{
+          id: 'se1', position: 1, exerciseId: 'x1', name: 'Bench', muscleGroup: 'Ngực', equipment: 'Barbell', videoUrl: null,
+          sets: 3, reps: '6-8', rir: '1-2', rpe: '8-9', restSeconds: 150, note: 'Chậm',
+        }],
+      }],
+    };
+
+    expect(toSaveBody(detail)).toEqual({
+      name: 'PPL', startDate: '2026-11-30', weeks: 4, sessionsPerWeek: 3, goal: null, scheduleNote: 'Nghỉ CN', version: 'AAAAAAAAB9E=',
+      sessions: [{
+        id: 'ss1', name: 'Push A', type: 'PUSH', muscleGroups: 'Ngực', durationMinutes: 60, note: null, weekday: 0,
+        exercises: [{ id: 'se1', exerciseId: 'x1', sets: 3, reps: '6-8', rir: '1-2', restSeconds: 150, note: 'Chậm' }],
+      }],
+    });
+  });
+});

@@ -34,6 +34,12 @@ export const routes: Routes = [
         data: { mode: 'edit' },
         title: 'Sửa hồ sơ — Khu vực coach',
       },
+      // F05a: màn theo học viên dưới /hoc-vien/:id/… (@ADR-f02-ho-so-hoc-vien-008)
+      {
+        path: 'hoc-vien/:id/giao-an',
+        loadComponent: () => import('./plans/phase-list.component').then((m) => m.PhaseListComponent),
+        title: 'Giáo án — Khu vực coach',
+      },
       // F03: route tiếng Việt theo @ADR-f02-ho-so-hoc-vien-008
       {
         path: 'thu-vien/bai-tap',

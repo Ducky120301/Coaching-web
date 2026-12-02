@@ -1,0 +1,216 @@
+import { BadgeTone } from '@coaching/shared';
+
+/** F05a — khớp PhaseDtos (tech-design API Contracts). Ngày là DateOnly "yyyy-MM-dd"; reps/rir/rpe là mã dấu "-" ("8-10"), FE hiển thị "–". */
+export type PhaseStatus = 'Draft' | 'Scheduled' | 'Running' | 'Ended';
+
+/** GET /api/admin/students/{studentId}/phases — theo ngày bắt đầu rồi tên. */
+export interface PhaseListItem {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  weeks: number;
+  status: PhaseStatus;
+}
+
+export interface WeekRange {
+  number: number;
+  start: string;
+  end: string;
+}
+
+/** Bài trong buổi = bản chụp thư viện lúc thêm (@BR-f05a-phase-buoi-tap-032) + liều. */
+export interface SessionExercise {
+  id: string;
+  position: number;
+  exerciseId: string;
+  name: string;
+  muscleGroup: string;
+  equipment: string;
+  videoUrl: string | null;
+  sets: number;
+  reps: string;
+  rir: string;
+  rpe: string;
+  restSeconds: number;
+  note: string | null;
+}
+
+/** `weekday`: 0 = Thứ Hai … 6 = Chủ nhật, null = chưa xếp (@ADR-f05a-phase-buoi-tap-002). */
+export interface PhaseSession {
+  id: string;
+  position: number;
+  name: string;
+  type: string | null;
+  muscleGroups: string | null;
+  durationMinutes: number | null;
+  note: string | null;
+  weekday: number | null;
+  exercises: SessionExercise[];
+}
+
+/** GET /api/admin/phases/{id}. */
+export interface PhaseDetail {
+  id: string;
+  studentId: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  weeks: number;
+  sessionsPerWeek: number;
+  goal: string | null;
+  scheduleNote: string | null;
+  status: PhaseStatus;
+  weekRanges: WeekRange[];
+  sessions: PhaseSession[];
+  version: string;
+}
+
+/** Thông tin phase gửi lên (POST và phần đầu của PUT). `startDate` null → server báo phase.start_required. */
+export interface PhaseInfoBody {
+  name: string;
+  startDate: string | null;
+  weeks: number;
+  sessionsPerWeek: number;
+  goal: string | null;
+  scheduleNote: string | null;
+}
+
+export type CreatePhaseBody = PhaseInfoBody;
+
+/** Dòng không `id` = bài mới (server chụp thư viện). Chỉ gửi RIR — RPE suy ra ở server (@ADR-f05a-phase-buoi-tap-004). */
+export interface SessionExerciseBody {
+  id: string | null;
+  exerciseId: string;
+  sets: number | null;
+  reps: string | null;
+  rir: string | null;
+  restSeconds: number | null;
+  note: string | null;
+}
+
+export interface SessionBody {
+  id: string | null;
+  name: string;
+  type: string | null;
+  muscleGroups: string | null;
+  durationMinutes: number | null;
+  note: string | null;
+  weekday: number | null;
+  exercises: SessionExerciseBody[];
+}
+
+/** PUT /api/admin/phases/{id} — trọn phase + version (@ADR-f05a-phase-buoi-tap-003). */
+export interface SavePhaseBody extends PhaseInfoBody {
+  sessions: SessionBody[];
+  version: string;
+}
+
+/** GET /api/admin/phase-exercise-defaults/{exerciseId} (@ADR-f05a-phase-buoi-tap-005). */
+export interface PhaseExerciseDefaults {
+  exerciseId: string;
+  name: string;
+  muscleGroup: string;
+  equipment: string;
+  videoUrl: string | null;
+  sets: number;
+  reps: string;
+  rir: string;
+  rpe: string;
+  restSeconds: number;
+}
+
+// @BR-f05a-phase-buoi-tap-018: kiểu buổi + nhóm cơ gợi ý (STYPES của prototype AdSoanGiaoAn)
+export const SESSION_TYPES: readonly { code: string; muscles: string }[] = [
+  { code: 'PUSH', muscles: 'Ngực + Vai + Tay sau' },
+  { code: 'PULL', muscles: 'Lưng + Vai sau + Tay trước' },
+  { code: 'LEGS', muscles: 'Đùi trước + Đùi sau + Mông + Bắp chân' },
+  { code: 'UPPER', muscles: 'Ngực + Lưng + Vai + Tay' },
+  { code: 'LOWER', muscles: 'Đùi trước + Đùi sau + Mông' },
+  { code: 'FULL BODY', muscles: 'Toàn thân' },
+  { code: 'POS', muscles: 'Vai sau + Đùi sau + Mông' },
+  { code: 'ANT', muscles: 'Ngực + Vai trước + Đùi trước' },
+  { code: 'ARMS', muscles: 'Tay trước + Tay sau' },
+  { code: 'CHEST + BACK', muscles: 'Ngực + Lưng' },
+  { code: 'SHOULDERS + ARMS', muscles: 'Vai + Tay' },
+  { code: 'GLUTES', muscles: 'Mông + Đùi sau' },
+  { code: 'QUADS', muscles: 'Đùi trước + Bắp chân' },
+];
+
+export function defaultMuscles(code: string | null): string | null {
+  return SESSION_TYPES.find((t) => t.code === code)?.muscles ?? null;
+}
+
+// Bộ giá trị liều (@BR-f05a-phase-buoi-tap-023 → 027), mã "-" như API
+export const SETS_OPTIONS: readonly number[] = [1, 2, 3, 4, 5, 6];
+export const REPS_OPTIONS: readonly string[] = ['5-6', '6-8', '8-10', '8-12', '10-12', '12-15', '15-20', '20-30', 'AMRAP'];
+export const RIR_OPTIONS: readonly string[] = ['0', '1', '2', '3', '4', '0-1', '1-2', '2-3'];
+export const RPE_OPTIONS: readonly string[] = ['6', '7', '8', '9', '10', '7-8', '8-9', '9-10'];
+export const REST_OPTIONS: readonly number[] = [45, 60, 90, 120, 150, 180, 240];
+export const DURATION_OPTIONS: readonly number[] = [45, 60, 75];
+/** @BR-f05a-phase-buoi-tap-005: 1–52 tuần. */
+export const WEEK_OPTIONS: readonly number[] = Array.from({ length: 52 }, (_, i) => i + 1);
+/** @BR-f05a-phase-buoi-tap-012: 1–7 buổi mỗi tuần. */
+export const SESSIONS_PER_WEEK_OPTIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7];
+/** Index = `weekday` của API (0 = Thứ Hai). Nhãn theo DOW của prototype. */
+export const WEEKDAY_LABELS: readonly string[] = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
+
+/** @BR-f05a-phase-buoi-tap-034: liều mặc định khi thư viện không có giá trị hợp lệ (3 / 8–10 / 1–2 / 120). */
+export const DEFAULT_DOSE = { sets: 3, reps: '8-10', rir: '1-2', restSeconds: 120 } as const;
+
+export const PHASE_STATUS_LABEL: Record<PhaseStatus, string> = {
+  Draft: 'Nháp',
+  Scheduled: 'Đã lên lịch',
+  Running: 'Đang chạy',
+  Ended: 'Đã kết thúc',
+};
+
+export const PHASE_STATUS_TONE: Record<PhaseStatus, BadgeTone> = { Draft: 'paused', Scheduled: 'warn', Running: 'ok', Ended: 'ended' };
+
+/** @BR-f05a-phase-buoi-tap-031: học viên Đã kết thúc thì chỉ xem. */
+export const STUDENT_ENDED_NOTICE = 'Học viên đã kết thúc coaching. Chỉ xem được giáo án, không tạo, sửa hay xoá phase.';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** "2026-11-30" → "30/11". */
+export function formatDayMonth(date: string): string {
+  const [, month, day] = date.split('-');
+  return `${day}/${month}`;
+}
+
+/** "30/11–27/12" (định dạng tuần CLAUDE.md). */
+export function formatDateRange(start: string, end: string): string {
+  return `${formatDayMonth(start)}–${formatDayMonth(end)}`;
+}
+
+/** Cộng ngày trên DateOnly, không lệch múi giờ. */
+export function addDays(date: string, days: number): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+/** @BR-f05a-phase-buoi-tap-007 (hiển thị trước khi lưu; server là nguồn chuẩn). */
+export function phaseEndDate(start: string, weeks: number): string {
+  return addDays(start, 7 * weeks - 1);
+}
+
+export function todayIso(now: Date = new Date()): string {
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+export function toSessionBody(s: PhaseSession): SessionBody {
+  return {
+    id: s.id, name: s.name, type: s.type, muscleGroups: s.muscleGroups, durationMinutes: s.durationMinutes, note: s.note, weekday: s.weekday,
+    exercises: s.exercises.map((e) => ({
+      id: e.id, exerciseId: e.exerciseId, sets: e.sets, reps: e.reps, rir: e.rir, restSeconds: e.restSeconds, note: e.note,
+    })),
+  };
+}
+
+/** Bản phase hiện tại thành body PUT (Task 8: thêm buổi = GET → toSaveBody → push → PUT). */
+export function toSaveBody(d: PhaseDetail): SavePhaseBody {
+  return {
+    name: d.name, startDate: d.startDate, weeks: d.weeks, sessionsPerWeek: d.sessionsPerWeek, goal: d.goal, scheduleNote: d.scheduleNote,
+    version: d.version, sessions: d.sessions.map(toSessionBody),
+  };
+}

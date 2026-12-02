@@ -375,4 +375,11 @@ describe('StudentProfileComponent', () => {
     expect(buttons()).toContain('Gửi link đặt lại mật khẩu');
     expect(buttons()).not.toContain('Gửi thông tin đăng nhập');
   });
+
+  it('links to the student plan from the header', async () => {
+    const { el } = await setup();
+
+    const link = [...el.querySelectorAll('.head-actions a')].find((a) => a.textContent?.trim() === 'Giáo án');
+    expect(link?.getAttribute('href')).toBe('/hoc-vien/s1/giao-an');
+  });
 });
