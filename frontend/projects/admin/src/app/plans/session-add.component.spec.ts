@@ -6,7 +6,8 @@ import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ExerciseListItem } from '../exercises/exercise.models';
 import { PhaseDetail, SavePhaseBody } from './plan.models';
-import { SESSION_LEAVE_CONFIRM, SessionAddComponent, doseLine, leaveSessionAddGuard } from './session-add.component';
+import { SessionAddComponent, doseLine } from './session-add.component';
+import { UNSAVED_CHANGES_PROMPT, unsavedChangesGuard } from './unsaved-changes.guard';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -37,7 +38,7 @@ const LIBRARY: ExerciseListItem[] = [
 describe('SessionAddComponent', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  async function setup() {
+  async function setup(coachingStatus = 'Active') {
     TestBed.configureTestingModule({
       providers: [
         { provide: APP_CONFIG, useValue: { apiBaseUrl: '' } },
@@ -53,7 +54,7 @@ describe('SessionAddComponent', () => {
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/admin/phases/p1').flush(phase());
-    http.expectOne('/api/admin/students/s1').flush({ id: 's1', fullName: 'Phạm Hoàng Quân', coachingStatus: 'Active' });
+    http.expectOne('/api/admin/students/s1').flush({ id: 's1', fullName: 'Phạm Hoàng Quân', coachingStatus });
     http.expectOne('/api/admin/exercises').flush(LIBRARY);
     http.expectOne('/api/admin/exercise-categories').flush({
       muscleGroups: [{ id: 'm1', name: 'Đùi trước' }, { id: 'm2', name: 'Đùi sau' }, { id: 'm3', name: 'Mông' }], equipment: [],
@@ -256,12 +257,44 @@ describe('SessionAddComponent', () => {
   it('asks before leaving with unsaved input', async () => {
     const { fill, page } = await setup();
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const guard = (c: SessionAddComponent) => TestBed.runInInjectionContext(() => leaveSessionAddGuard(c, null!, null!, null!));
+    const guard = (c: SessionAddComponent) => unsavedChangesGuard(c, null!, null!, null!);
 
     expect(guard(page)).toBe(true);
     expect(confirm).not.toHaveBeenCalled();
     fill('#tb', 'Upper');
     expect(guard(page)).toBe(false);
-    expect(confirm).toHaveBeenCalledWith(SESSION_LEAVE_CONFIRM);
+    expect(confirm).toHaveBeenCalledWith(UNSAVED_CHANGES_PROMPT);
+  });
+
+  it('is read-only for a student whose coaching has ended', async () => {
+    const { el, button, text } = await setup('Ended');
+
+    expect(text('.msg')).toBe('Học viên đã kết thúc coaching. Chỉ xem được giáo án, không tạo, sửa hay xoá phase.');
+    expect((el.querySelector('#tb') as HTMLInputElement).matches(':disabled')).toBe(true);
+    expect(button('Thêm buổi vào lịch').matches(':disabled')).toBe(true);
+  });
+
+  it('resets the form after a successful add and keeps the success message', async () => {
+    const { http, el, render, fill, submit, button, dayButton, page, text } = await setup();
+
+    fill('#tb', 'Upper');
+    fill('#gcb', 'Ghi chú');
+    el.querySelector<HTMLButtonElement>('.chip')!.click();
+    submit();
+    http.expectOne({ method: 'GET', url: '/api/admin/phases/p1' }).flush(phase());
+    await render();
+    const saved = phase({ version: 'AAAAAAAAB9I=' });
+    http.expectOne({ method: 'PUT', url: '/api/admin/phases/p1' }).flush(saved);
+    await render();
+
+    expect((el.querySelector('#tb') as HTMLInputElement).value).toBe('');
+    expect(el.querySelectorAll('.chip.on')).toHaveLength(0);
+    expect(text('.done')).toContain('Đã thêm buổi Upper');
+    expect(page.hasUnsavedChanges()).toBe(false);
+    expect(button('Thêm buổi vào lịch').disabled).toBe(true);
+    expect(dayButton('T3').getAttribute('aria-pressed')).toBe('true');
+    fill('#tb', 'Lower');
+    expect(el.querySelector('.done')).toBeNull();
+    expect(button('Thêm buổi vào lịch').disabled).toBe(false);
   });
 });

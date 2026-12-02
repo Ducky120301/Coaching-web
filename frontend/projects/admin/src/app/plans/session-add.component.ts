@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { CanDeactivateFn, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Categories, ExerciseListItem } from '../exercises/exercise.models';
 import { ExercisesApi, problemTitle } from '../exercises/exercises.api';
 import { StudentDetail } from '../students/student.models';
 import { StudentsApi } from '../students/students.api';
 import { LibraryGroup, groupLibrary } from './exercise-options';
-import { PhaseDetail, PhaseExerciseDefaults, SavePhaseBody } from './plan.models';
+import { PhaseDetail, PhaseExerciseDefaults, SavePhaseBody, STUDENT_ENDED_NOTICE } from './plan.models';
 import { PlansApi } from './plans.api';
 
 /** Nhãn thứ của AdThemBuoi (nút + lịch tuần) — 0 = Thứ Hai … 6 = Chủ nhật (@ADR-f05a-phase-buoi-tap-002). */
@@ -15,8 +15,6 @@ const DAY_SHORT = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] as const;
 const DAY_IN_SENTENCE = ['thứ Hai', 'thứ Ba', 'thứ Tư', 'thứ Năm', 'thứ Sáu', 'thứ Bảy', 'Chủ nhật'] as const;
 /** Thứ tự option của prototype: "Khoảng 60 phút / 45 / 75". */
 const DURATIONS = [60, 45, 75] as const;
-
-export const SESSION_LEAVE_CONFIRM = 'Buổi mới chưa được thêm vào lịch. Rời trang và bỏ những gì đã nhập?';
 
 /** "3 × 8–10" — mã liều dùng gạch nối, hiển thị gạch ngang (en dash). */
 export function doseLine(sets: number, reps: string): string {
@@ -69,6 +67,8 @@ export class SessionAddComponent implements OnInit {
   protected readonly nameError = signal<string | null>(null);
   protected readonly message = signal<string | null>(null);
 
+  protected readonly readOnly = computed(() => this.student()?.coachingStatus === 'Ended');
+  protected readonly endedNotice = STUDENT_ENDED_NOTICE;
   protected readonly durations = DURATIONS;
   protected readonly doseLine = doseLine;
   protected readonly editorLink = computed(() => ['/hoc-vien', this.id(), 'giao-an', this.phaseId()]);
@@ -127,8 +127,7 @@ export class SessionAddComponent implements OnInit {
       this.student.set(student);
       this.library.set(library);
       this.categories.set(categories);
-      const free = [0, 1, 2, 3, 4, 5, 6].find((k) => !phase.sessions.some((s) => s.weekday === k));
-      this.day.set(free ?? null);
+      this.day.set(this.firstFreeDay(phase));
     } catch {
       this.loadFailed.set(true);
     }
@@ -208,7 +207,7 @@ export class SessionAddComponent implements OnInit {
       const weekday = this.day();
       const saved = await firstValueFrom(this.plans.savePhase(fresh.id, this.bodyWithNewSession(fresh, name, weekday)));
       this.phase.set(saved);
-      this.touched.set(false);
+      this.resetForm(saved);
       this.done.set(weekday !== null ? `Đã thêm buổi ${name} vào ${DAY_IN_SENTENCE[weekday]}.` : `Đã thêm buổi ${name}, chưa xếp ngày.`);
     } catch (error) {
       this.message.set(problemTitle(error, 'Không thêm được buổi. Vui lòng thử lại.'));
@@ -247,6 +246,24 @@ export class SessionAddComponent implements OnInit {
     };
   }
 
+  private firstFreeDay(p: PhaseDetail): number | null {
+    return [0, 1, 2, 3, 4, 5, 6].find((k) => !p.sessions.some((s) => s.weekday === k)) ?? null;
+  }
+
+  /** Sau khi thêm: xoá form để bấm lần nữa không thêm trùng buổi. */
+  private resetForm(saved: PhaseDetail): void {
+    this.name.set('');
+    this.duration.set(DURATIONS[0]);
+    this.day.set(this.firstFreeDay(saved));
+    this.groups.set([]);
+    this.items.set([]);
+    this.note.set('');
+    this.picking.set(false);
+    this.pick.set('');
+    this.nameError.set(null);
+    this.touched.set(false);
+  }
+
   private occupant(k: number) {
     return this.phase()?.sessions.find((s) => s.weekday === k) ?? null;
   }
@@ -257,7 +274,3 @@ export class SessionAddComponent implements OnInit {
     this.message.set(null);
   }
 }
-
-/** NFR-f05a-phase-buoi-tap-003: rời trang khi đã nhập mà chưa thêm → hỏi xác nhận. */
-export const leaveSessionAddGuard: CanDeactivateFn<SessionAddComponent> = (component) =>
-  !component.hasUnsavedChanges() || window.confirm(SESSION_LEAVE_CONFIRM);

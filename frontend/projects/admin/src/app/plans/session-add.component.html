@@ -8,8 +8,11 @@
   </nav>
   <h1>Thêm buổi vào lịch tuần</h1>
 
+  @if (readOnly()) {
+    <p class="msg" role="status">{{ endedNotice }}</p>
+  }
   <div class="layout">
-    <form class="form" novalidate (submit)="submit($event)">
+    <form class="form" novalidate (submit)="submit($event)"><fieldset class="edit-area" [disabled]="readOnly()">
       <div class="grid">
         <div class="field">
           <label for="tb">Tên buổi</label>
@@ -104,7 +107,7 @@
         <button type="submit" class="primary" [disabled]="saving() || !!done()">Thêm buổi vào lịch</button>
         <a class="cancel" [routerLink]="editorLink()">Huỷ</a>
       </div>
-    </form>
+    </fieldset></form>
 
     <aside class="side">
       <section class="preview" aria-labelledby="h-week">
