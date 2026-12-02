@@ -8,7 +8,7 @@ status: draft
 ## 1. Problem & Why
 Sau khi có phase, lịch tuần và buổi tập (F05a), coach cần soạn phần dinh dưỡng và chỉ tiêu của phase: thực đơn theo bữa với món chọn từ thư viện thực phẩm, tổng kcal/macro tự tính, đổi món giữ macro chính, thực đơn gốc để khôi phục, thực phẩm bổ sung, chỉ tiêu hoạt động (bước, ngủ, nước, muối, cân nặng) và các chỉ số học viên phải check-in. Hiện coach tính macro bằng tay và quy đổi lượng khi đổi món cũng bằng tay nên dễ sai. PRD: `docs/prd/F04-thu-vien-thuc-pham-thuc-don.md` phần B (quy tắc 24, 25, 26, 27, 86) và `docs/prd/F05-soan-giao-an.md` (chỉ tiêu, check-in).
 
-F05b là phần 2/3 của F05; phase vẫn luôn là Nháp và được lưu cả phase một lần như F05a. Spec này cũng hiện thực hai điều thư viện thực phẩm (F04) đã chốt chờ giáo án: thực đơn giữ bản chụp số liệu thực phẩm, và thực phẩm đang có trong thực đơn thì không xoá được, chỉ ẩn. Mọi quyết định của PO ngày 2026-12-01 nằm ở §6; các điểm chưa chốt (OQ-07 đến OQ-20) cũng ở §6 kèm đề xuất, spec tạm theo đề xuất.
+F05b là phần 2/3 của F05; phase vẫn luôn là Nháp và được lưu cả phase một lần như F05a. Spec này cũng hiện thực hai điều thư viện thực phẩm (F04) đã chốt chờ giáo án: thực đơn giữ bản chụp số liệu thực phẩm, và thực phẩm đang có trong thực đơn thì không xoá được, chỉ ẩn. Mọi quyết định của PO ngày 2026-12-01 nằm ở §6; các điểm chưa chốt (OQ-07 đến OQ-22) cũng ở §6 kèm đề xuất, spec tạm theo đề xuất.
 
 ## 2. User Stories
 | ID | User Story | Related BRs |
@@ -274,6 +274,8 @@ Mọi quy tắc dưới đây là Thêm mới (feature mới, living doc riêng)
 | OQ-18 | Nhóm thực phẩm bổ sung có bắt buộc không (BR-f05b-thuc-don-chi-tieu-030)? Đề xuất: bắt buộc, vì nhóm quyết định ngày áp dụng. | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
 | OQ-19 | Giới hạn số bữa, số món mỗi bữa, số thực phẩm bổ sung? Đề xuất: không giới hạn ở MVP; NFR-f05b-thuc-don-chi-tieu-001 đo ở 8 bữa × 15 món, 20 thực phẩm bổ sung. | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
 | OQ-20 | Phase đã tạo trước F05b nhận chỉ số check-in nào (NFR-f05b-thuc-don-chi-tieu-003)? Đề xuất: mặc định như phase mới. | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
+| OQ-21 | Prototype `AdSoanGiaoAn` không có: nút chốt thực đơn gốc, thêm/sửa tên/xoá/sắp xếp bữa, sắp xếp món, đánh dấu bữa có món bị bỏ, phần thực phẩm bổ sung, ô chỉ tiêu nước và muối; và chốt gốc có hiệu lực ngay hay khi "Lưu nháp"? Đề xuất: theo phần *suy ra* ở tech-design §3 UI (nút "Chốt làm thực đơn gốc"; ↑ ↓ ✕ như bảng bài; "+ Thêm bữa"; khối thực phẩm bổ sung 4 nhóm theo HvDinhDuong; ô Nước, Muối cùng kiểu); chốt gốc là thay đổi của bản nháp, lưu khi bấm "Lưu nháp". | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
+| OQ-22 | Sau khi chốt gốc, coach xoá cả một bữa thì đánh dấu khác gốc ở đâu (BR-f05b-thuc-don-chi-tieu-025 chỉ nói bữa còn lại có món bị bỏ)? Lựa chọn: (a) không đánh dấu riêng, nút "Về thực đơn gốc" vẫn bật và khôi phục bữa đó; (b) thêm dòng báo "Thực đơn có bữa bị bỏ so với gốc". Đề xuất (a). | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
 
 ## 7. Dependencies
 | Dependency | Type | Status |
