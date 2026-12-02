@@ -20,6 +20,9 @@ h1 { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 43px
   color: var(--ink); border: 1px solid var(--field); }
 .chip[aria-selected="true"] { background: var(--primary); color: var(--onPrimary); border: 0; font-weight: 600; }
 
+// Vùng sửa: khoá khi đang lưu hoặc chỉ xem
+.edit-area { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+
 // Tổng quan phase
 .overview { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }

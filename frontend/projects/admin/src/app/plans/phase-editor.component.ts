@@ -114,6 +114,8 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
   protected readonly tab = signal<Tab>('lich');
   private readonly selected = signal(0);
   protected readonly busy = signal(false);
+  /** Số yêu cầu liều mặc định thư viện đang chờ — chưa lưu khi còn chờ để dòng không lưu với liều tạm. */
+  protected readonly pendingDefaults = signal(0);
   protected readonly loadFailed = signal(false);
   protected readonly conflict = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -217,6 +219,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     return String.fromCharCode(65 + row);
   }
 
+  /** Cũng là "Tải lại" sau 409: lấy bản mới nhất (bỏ bản đang soạn — coach đã đọc câu báo). */
   protected async load(): Promise<void> {
     try {
       this.apply(await firstValueFrom(this.plans.getPhase(this.phaseId())));
@@ -295,6 +298,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
       x.name = item?.name ?? '';
     });
     if (!exerciseId) return;
+    this.pendingDefaults.update((n) => n + 1);
     try {
       const defaults = await firstValueFrom(this.plans.exerciseDefaults(exerciseId));
       this.editRow(key, (x) => {
@@ -308,6 +312,8 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
       });
     } catch {
       // Giữ liều đang hiện; bài ẩn/không tồn tại sẽ bị server từ chối khi lưu (plan.exercise_unavailable).
+    } finally {
+      this.pendingDefaults.update((n) => n - 1);
     }
   }
 
@@ -352,7 +358,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
   protected async save(): Promise<void> {
     const d = this.draft();
     const p = this.phase();
-    if (!d || !p) return;
+    if (!d || !p || this.busy() || this.pendingDefaults() > 0) return;
     this.error.set(null);
     this.conflict.set(null);
     const blank = d.sessions.findIndex((s) => s.exercises.some((e) => !e.exerciseId));
@@ -372,11 +378,6 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     } finally {
       this.busy.set(false);
     }
-  }
-
-  /** "Tải lại" sau 409: lấy bản mới nhất (bỏ bản đang soạn — coach đã đọc câu báo). */
-  protected async reload(): Promise<void> {
-    await this.load();
   }
 
   private apply(p: PhaseDetail): void {

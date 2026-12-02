@@ -383,11 +383,46 @@ describe('PhaseEditorComponent', () => {
 
   // @BR-f05a-phase-buoi-tap-031
   it('is read-only for a student whose coaching has ended', async () => {
-    const { q, button } = await setup(phase(), 'Ended');
+    const { q, button, field, cell, tab } = await setup(phase(), 'Ended');
 
     expect(q('.msg').textContent?.trim()).toBe('Học viên đã kết thúc coaching. Chỉ xem được giáo án, không tạo, sửa hay xoá phase.');
     expect(button('Lưu nháp')!.disabled).toBe(true);
     expect(button('Xoá buổi')).toBeUndefined();
+    expect(field('Tên buổi').matches(':disabled')).toBe(true);
+    expect(cell(0, 'Sets').matches(':disabled')).toBe(true);
+    expect(button('+ Thêm bài')!.matches(':disabled')).toBe(true);
+    expect(tab('Các buổi tập', 'Buổi 2: PULL').matches(':disabled')).toBe(false);
+  });
+
+  it('locks every input while saving so edits are not lost', async () => {
+    const { button, http, render, field, cell, day } = await setup();
+
+    button('Lưu nháp')!.click();
+    await render();
+    expect(field('Tên buổi').matches(':disabled')).toBe(true);
+    expect(cell(0, 'Sets').matches(':disabled')).toBe(true);
+    expect(day('Thứ 2').matches(':disabled')).toBe(true);
+    expect(button('+ Thêm bài')!.matches(':disabled')).toBe(true);
+
+    http.expectOne({ method: 'PUT', url: PHASE }).flush(phase());
+    await render();
+    expect(field('Tên buổi').matches(':disabled')).toBe(false);
+  });
+
+  it('disables saving while the library defaults of a chosen exercise are pending', async () => {
+    const { button, cell, choose, http, render } = await setup();
+
+    button('+ Thêm bài')!.click();
+    await render();
+    choose(cell(2, 'Bài tập C'), 'x3');
+    await render();
+    expect(button('Lưu nháp')!.disabled).toBe(true);
+
+    http.expectOne('/api/admin/phase-exercise-defaults/x3').flush({
+      exerciseId: 'x3', name: 'Pec Deck', muscleGroup: 'Ngực', equipment: 'Máy', videoUrl: null, sets: 3, reps: '10-12', rir: '2', rpe: '8', restSeconds: 90,
+    });
+    await render();
+    expect(button('Lưu nháp')!.disabled).toBe(false);
   });
 
   it('shows the empty schedule when the phase has no session yet', async () => {

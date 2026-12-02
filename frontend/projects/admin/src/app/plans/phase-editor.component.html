@@ -15,7 +15,7 @@
     </div>
     <div class="head-actions">
       <span class="draft-badge">{{ statusLabel[phase()!.status] }}</span>
-      <button type="button" class="secondary" [disabled]="busy() || readOnly()" (click)="save()">Lưu nháp</button>
+      <button type="button" class="secondary" [disabled]="busy() || readOnly() || pendingDefaults() > 0" (click)="save()">Lưu nháp</button>
     </div>
   </header>
 
@@ -23,7 +23,7 @@
     <p class="msg" role="status">{{ endedNotice }}</p>
   }
   @if (conflict(); as c) {
-    <p class="msg" role="alert">{{ c }} <button type="button" class="reload" (click)="reload()">Tải lại</button></p>
+    <p class="msg" role="alert">{{ c }} <button type="button" class="reload" (click)="load()">Tải lại</button></p>
   }
   @if (error(); as e) {
     <p class="msg" role="alert">{{ e }}</p>
@@ -35,7 +35,7 @@
   </div>
 
   @if (tab() === 'tong') {
-    <section class="overview">
+    <section class="overview"><fieldset class="edit-area" [disabled]="busy() || readOnly()">
       <div class="field">
         <label for="tp">Tên phase</label>
         <input id="tp" class="big" maxlength="100" [value]="d.name" (input)="setInfo('name', $any($event.target).value)">
@@ -56,13 +56,14 @@
         <label for="mtp">Mục tiêu phase</label>
         <textarea id="mtp" class="big area" rows="3" maxlength="200" [value]="d.goal" (input)="setInfo('goal', $any($event.target).value)"></textarea>
       </div>
-    </section>
+    </fieldset></section>
   }
 
   @if (tab() === 'lich') {
     <div class="schedule">
       <section class="card" aria-labelledby="h-tl">
         <div class="card-head"><h2 id="h-tl">Thiết lập phase</h2><span class="range">{{ range() }}</span></div>
+        <fieldset class="edit-area" [disabled]="busy() || readOnly()">
         <div class="grid-setup">
           <label class="lbl">Số tuần của phase
             <select class="ctl" (change)="setNumber('weeks', $any($event.target).value)">
@@ -102,6 +103,7 @@
             <p class="unplaced">{{ unplaced() }}</p>
           }
         </div>
+        </fieldset>
       </section>
 
       @if (current(); as cur) {
@@ -111,6 +113,7 @@
               <button type="button" role="tab" class="chip" [attr.aria-selected]="i === cur.index" (click)="pickSession(i)">{{ sessionLabel(i, s) }}</button>
             }
           </div>
+          <fieldset class="edit-area" [disabled]="busy() || readOnly()">
           <div class="card-head">
             <h2 id="h-ed">{{ title(cur.index, cur.session) }}</h2>
             @if (!readOnly()) {
@@ -217,6 +220,7 @@
             <button type="button" class="add" (click)="addExercise()">+ Thêm bài</button>
             <span class="hint">Chọn RIR thì RPE tự nhảy theo (RIR + RPE = 10), và ngược lại.</span>
           </div>
+          </fieldset>
         </section>
       } @else {
         <section class="card">
