@@ -26,6 +26,7 @@ h1 { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 43px
 // Tổng quan phase
 .overview { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.overview > .edit-area { grid-column: 1 / -1; display: grid; grid-template-columns: inherit; gap: inherit; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: 14px; font-weight: 600; }
 .wide { grid-column: 1 / -1; }
