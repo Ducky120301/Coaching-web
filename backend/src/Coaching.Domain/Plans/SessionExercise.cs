@@ -1,0 +1,76 @@
+using Coaching.Domain.Common;
+
+namespace Coaching.Domain.Plans;
+
+/// <summary>
+/// Một dòng bài trong buổi. @BR-f05a-phase-buoi-tap-032 @ADR-f05a-phase-buoi-tap-005: giữ ExerciseId gốc + bản chụp bài lúc thêm,
+/// không tham chiếu sống tới thư viện. @BR-f05a-phase-buoi-tap-021: cùng bài được lặp trong buổi, mỗi dòng liều/ghi chú riêng.
+/// </summary>
+public sealed class SessionExercise : Entity<Guid>
+{
+    public const int NoteMaxLength = 500;
+
+    /// <summary>@BR-f05a-phase-buoi-tap-022: vị trí 1..n trong buổi.</summary>
+    public int Position { get; private set; }
+
+    public Guid ExerciseId { get; private set; }
+
+    public ExerciseSnapshot Snapshot { get; private set; } = default!;
+
+    public PlanDose Dose { get; private set; } = default!;
+
+    public string? Note { get; private set; }
+
+    private SessionExercise() { }
+
+    private SessionExercise(Guid id) : base(id) { }
+
+    /// <summary>
+    /// Kiểm một dòng gửi lên, chưa ghi gì (Phase kiểm hết mọi dòng rồi mới đổi). Dòng cũ = Id thuộc chính buổi đó, cùng bài, chưa
+    /// được dòng khác của lần lưu dùng → giữ bản chụp, liều thiếu lấy liều đang có. Còn lại là dòng mới.
+    /// </summary>
+    internal static Pending Check(SessionExerciseDraft draft, IReadOnlyDictionary<Guid, SessionExercise> current,
+        ISet<Guid> claimed, Func<Guid, ExerciseSnapshot?> snapshotFor, Func<Guid, PlanDose> defaultDoseFor)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        var note = CleanNote(draft.Note);
+
+        if (draft.Id is { } id && current.TryGetValue(id, out var existing) && existing.ExerciseId == draft.ExerciseId
+            && claimed.Add(id))
+            return new Pending(existing, existing.ExerciseId, existing.Snapshot,
+                PlanDose.Create(draft.Sets, draft.Reps, draft.Rir, draft.Rpe, draft.RestSeconds, existing.Dose), note);
+
+        // @BR-f05a-phase-buoi-tap-020: bài ẩn / không có / của coach khác → thư viện không trả bản chụp
+        var snapshot = snapshotFor(draft.ExerciseId)
+            ?? throw new DomainException("plan.exercise_unavailable", "Bài tập không có trong thư viện hoặc đang ẩn.");
+
+        // @BR-f05a-phase-buoi-tap-034: phần liều không gửi lấy từ liều mặc định của bài
+        var dose = PlanDose.Create(draft.Sets, draft.Reps, draft.Rir, draft.Rpe, draft.RestSeconds,
+            defaultDoseFor(draft.ExerciseId));
+        return new Pending(null, draft.ExerciseId, snapshot, dose, note);
+    }
+
+    // @BR-f05a-phase-buoi-tap-028: không bắt buộc, ≤ 500 ký tự sau trim
+    private static string? CleanNote(string? note)
+    {
+        if (string.IsNullOrWhiteSpace(note))
+            return null;
+        var trimmed = note.Trim();
+        if (trimmed.Length > NoteMaxLength)
+            throw new DomainException("plan.note_too_long", $"Ghi chú của bài tối đa {NoteMaxLength} ký tự.");
+        return trimmed;
+    }
+
+    /// <summary>Dòng đã kiểm hợp lệ, chờ ghi vào buổi.</summary>
+    internal sealed record Pending(SessionExercise? Existing, Guid ExerciseId, ExerciseSnapshot Snapshot, PlanDose Dose, string? Note)
+    {
+        public SessionExercise Apply(int position)
+        {
+            var row = Existing ?? new SessionExercise(Guid.CreateVersion7()) { ExerciseId = ExerciseId, Snapshot = Snapshot };
+            row.Position = position;
+            row.Dose = Dose;
+            row.Note = Note;
+            return row;
+        }
+    }
+}

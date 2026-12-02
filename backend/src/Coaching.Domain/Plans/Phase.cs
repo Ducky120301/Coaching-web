@@ -109,11 +109,50 @@ public sealed class Phase : AggregateRoot<Guid>
     }
 
     /// <summary>
+    /// Thay buổi (Task 3) và bài trong buổi. @BR-f05a-phase-buoi-tap-020 @BR-f05a-phase-buoi-tap-021 @BR-f05a-phase-buoi-tap-022
+    /// @BR-f05a-phase-buoi-tap-032 @BR-f05a-phase-buoi-tap-034 @ADR-f05a-phase-buoi-tap-005: dòng mới chụp bản từ thư viện
+    /// (<paramref name="snapshotFor"/> null = bài ẩn/không thuộc coach → từ chối) và nhận liều mặc định
+    /// (<paramref name="defaultDoseFor"/>); dòng cũ giữ bản chụp. Mọi dòng được kiểm trước khi phase bị đổi.
+    /// </summary>
+    public void ReplaceSessions(IReadOnlyList<SessionDraft> sessions, Func<Guid, ExerciseSnapshot?> snapshotFor,
+        Func<Guid, PlanDose> defaultDoseFor)
+    {
+        ArgumentNullException.ThrowIfNull(sessions);
+        ArgumentNullException.ThrowIfNull(snapshotFor);
+        ArgumentNullException.ThrowIfNull(defaultDoseFor);
+
+        var current = Sessions.ToDictionary(s => s.Id);
+        var pending = new List<IReadOnlyList<SessionExercise.Pending>>(sessions.Count);
+        foreach (var draft in sessions)
+        {
+            IReadOnlyDictionary<Guid, SessionExercise> rows = draft.Id is { } id && current.TryGetValue(id, out var session)
+                ? session.Exercises.ToDictionary(e => e.Id)
+                : new Dictionary<Guid, SessionExercise>();
+            var claimed = new HashSet<Guid>();
+            pending.Add((draft.Exercises ?? [])
+                .Select(row => SessionExercise.Check(row, rows, claimed, snapshotFor, defaultDoseFor))
+                .ToList());
+        }
+
+        ApplySessions(sessions);
+
+        var ordered = Sessions;
+        if (ordered.Count != pending.Count)
+            throw new InvalidOperationException("Số buổi sau khi thay không khớp số buổi gửi lên.");
+        for (var i = 0; i < ordered.Count; i++)
+            ordered[i].ReplaceExercises(pending[i]);
+    }
+
+    /// <summary>Thay buổi khi không có thư viện bài tập: dòng bài cũ giữ nguyên, mọi dòng bài mới bị từ chối.</summary>
+    public void ReplaceSessions(IReadOnlyList<SessionDraft> sessions) =>
+        ReplaceSessions(sessions, _ => null, _ => PlanDose.Default);
+
+    /// <summary>
     /// @ADR-f05a-phase-buoi-tap-002 @ADR-f05a-phase-buoi-tap-003: thay toàn bộ buổi theo danh sách gửi lên — thứ tự danh sách là
     /// Position 1..n; buổi có Id đang thuộc phase được sửa tại chỗ (giữ Id), không Id hoặc Id lạ là buổi mới, buổi vắng mặt bị xoá.
-    /// Bỏ qua <see cref="SessionDraft.Exercises"/> (bài trong buổi: Task 4). Kiểm hết rồi mới ghi — lỗi thì phase giữ nguyên.
+    /// Chỉ dựng buổi, bỏ qua <see cref="SessionDraft.Exercises"/> (bài do ReplaceSessions 3 tham số xử lý). Kiểm hết rồi mới ghi — lỗi thì phase giữ nguyên.
     /// </summary>
-    public void ReplaceSessions(IReadOnlyList<SessionDraft> sessions)
+    private void ApplySessions(IReadOnlyList<SessionDraft> sessions)
     {
         ArgumentNullException.ThrowIfNull(sessions);
 

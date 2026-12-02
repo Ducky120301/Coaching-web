@@ -13,8 +13,8 @@ public sealed record PhaseListItemDto(Guid Id, string Name, DateOnly StartDate, 
 public sealed record WeekRangeDto(int Number, DateOnly Start, DateOnly End);
 
 /// <summary>
-/// Bài trong buổi: bản chụp + liều. Reps/Rir/Rpe là mã gạch nối ("8-10"); web hiển thị "–". Task 1–3 chưa có dòng bài
-/// (danh sách rỗng); Task 4 map từ SessionExercise.
+/// Bài trong buổi: bản chụp + liều. Reps/Rir/Rpe là mã gạch nối ("8-10"); web hiển thị "–". Dựng
+/// từ SessionExercise (SessionExerciseMapping).
 /// </summary>
 public sealed record SessionExerciseDto(
     Guid Id,
@@ -43,10 +43,10 @@ public sealed record PhaseSessionDto(
     int? Weekday,
     IReadOnlyList<SessionExerciseDto> Exercises)
 {
-    // @ADR-f05a-phase-buoi-tap-002: bài trong buổi map ở Task 4
+    // @ADR-f05a-phase-buoi-tap-002 @BR-f05a-phase-buoi-tap-022 @BR-f05a-phase-buoi-tap-032: bài trong buổi theo Position, từ bản chụp
     public static PhaseSessionDto From(PhaseSession s) => new(
         s.Id, s.Position, s.Name, s.Type is { } type ? SessionTypes.ToCode(type) : null, s.MuscleGroups, s.DurationMinutes,
-        s.Note, s.Weekday, Array.Empty<SessionExerciseDto>());
+        s.Note, s.Weekday, SessionExerciseMapping.ToDtos(s.Exercises));
 }
 
 /// <summary>Chi tiết phase. <see cref="Version"/>: base64 của rowversion (BR-f05a-phase-buoi-tap-029).</summary>

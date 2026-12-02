@@ -7,7 +7,7 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
 {
     // NFR-f05a-phase-buoi-tap-002: lọc CoachId; buổi nạp cùng phase trong 1 truy vấn (NFR-f05a-phase-buoi-tap-001)
     public Task<Phase?> GetAsync(Guid id, Guid coachId, CancellationToken ct = default) =>
-        db.Phases.Include(p => p.Sessions)
+        db.Phases.Include(p => p.Sessions).ThenInclude(s => s.Exercises)
             .SingleOrDefaultAsync(p => p.Id == id && p.CoachId == coachId, ct);
 
     public async Task<Phase?> GetForUpdateAsync(Guid id, Guid coachId, byte[] expectedVersion, CancellationToken ct = default)

@@ -32,6 +32,19 @@ public sealed class PhaseSession : Entity<Guid>
 
     public int? Weekday { get; private set; }
 
+    private readonly List<SessionExercise> _exercises = [];
+
+    /// <summary>@BR-f05a-phase-buoi-tap-022: các dòng bài, sắp theo Position khi đọc.</summary>
+    public IReadOnlyList<SessionExercise> Exercises => _exercises.OrderBy(e => e.Position).ToList();
+
+    // @BR-f05a-phase-buoi-tap-022: ghi theo đúng thứ tự gửi lên, Position = 1..n; dòng không còn bị bỏ khỏi buổi
+    internal void ReplaceExercises(IReadOnlyList<SessionExercise.Pending> rows)
+    {
+        var applied = rows.Select((row, index) => row.Apply(index + 1)).ToList();
+        _exercises.Clear();
+        _exercises.AddRange(applied);
+    }
+
     private PhaseSession() { }
 
     private PhaseSession(Guid id) : base(id) { }

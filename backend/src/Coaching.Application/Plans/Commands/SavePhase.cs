@@ -2,6 +2,7 @@ using Coaching.Application.Abstractions;
 using Coaching.Application.Coaches;
 using Coaching.Application.Common;
 using Coaching.Application.Students;
+using Coaching.Domain.Exercises;
 using Coaching.Domain.Plans;
 using Coaching.Domain.Students;
 
@@ -28,6 +29,8 @@ public sealed class SavePhaseHandler(
     CurrentCoach currentCoach,
     IStudentRepository students,
     IPhaseRepository phases,
+    IExerciseRepository exercises,
+    IExerciseCategoryRepository categories,
     IUnitOfWork unitOfWork)
 {
     public async Task<Result<PhaseDetailDto>> HandleAsync(Guid id, SavePhaseCommand command, CancellationToken ct = default)
@@ -56,7 +59,13 @@ public sealed class SavePhaseHandler(
         // @BR-f05a-phase-buoi-tap-013 @BR-f05a-phase-buoi-tap-014 @BR-f05a-phase-buoi-tap-015 @BR-f05a-phase-buoi-tap-016 @BR-f05a-phase-buoi-tap-017 @BR-f05a-phase-buoi-tap-018 @BR-f05a-phase-buoi-tap-019 @ADR-f05a-phase-buoi-tap-002:
         // Sessions null → giữ nguyên buổi; có → thay trọn danh sách buổi (DomainException → 400 trước khi lưu)
         if (command.Sessions is not null)
-            phase.ReplaceSessions(command.Sessions);
+        {
+            // @BR-f05a-phase-buoi-tap-020 @BR-f05a-phase-buoi-tap-032 @BR-f05a-phase-buoi-tap-034 @ADR-f05a-phase-buoi-tap-005:
+            // server chụp bản + áp liều mặc định, không tin client; một truy vấn bài + một truy vấn danh mục (NFR-f05a-phase-buoi-tap-001)
+            var library = await PlanExerciseLibrary.LoadAsync(exercises, categories, coach.Id,
+                PlanExerciseLibrary.ExerciseIdsOf(command.Sessions), ct);
+            phase.ReplaceSessions(command.Sessions, library.SnapshotFor, library.DefaultDoseFor);
+        }
 
         // @BR-f05a-phase-buoi-tap-008 @BR-f05a-phase-buoi-tap-009
         if (await PhaseOverlap.FindAsync(phases, phase, ct) is { } overlap)

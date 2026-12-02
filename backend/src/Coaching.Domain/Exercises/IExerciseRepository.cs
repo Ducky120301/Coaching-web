@@ -12,6 +12,12 @@ public interface IExerciseRepository
     Task<Exercise?> FindByKeyAsync(Guid coachId, string nameKey, Guid equipmentId, CancellationToken ct = default);
 
     /// <summary>
+    /// @ADR-f05a-phase-buoi-tap-005: các bài của coach theo Id (kể cả bài ẩn), không theo dõi — một truy vấn cho mọi dòng của lần
+    /// lưu phase. Id không có hoặc của coach khác bị bỏ qua.
+    /// </summary>
+    Task<IReadOnlyList<Exercise>> ListByIdsAsync(Guid coachId, IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
+
+    /// <summary>
     /// @BR-f03-thu-vien-bai-tap-016 @BR-f03-thu-vien-bai-tap-018 @BR-f03-thu-vien-bai-tap-019: bài của coach thoả MỌI điều kiện
     /// của <paramref name="filter"/>, sắp theo tên.
     /// </summary>
