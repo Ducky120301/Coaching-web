@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { LoginPageComponent, authGuard, guestGuard } from '@coaching/shared';
+import { unsavedChangesGuard } from './plans/unsaved-changes.guard';
 import { AdminShellComponent } from './shell/admin-shell.component';
 
 // @ADR-f02-ho-so-hoc-vien-008: route tiếng Việt; dashboard (danh sách tạm) là trang đích thay trang-chu
@@ -39,6 +40,12 @@ export const routes: Routes = [
         path: 'hoc-vien/:id/giao-an',
         loadComponent: () => import('./plans/phase-list.component').then((m) => m.PhaseListComponent),
         title: 'Giáo án — Khu vực coach',
+      },
+      {
+        path: 'hoc-vien/:id/giao-an/:phaseId',
+        loadComponent: () => import('./plans/phase-editor.component').then((m) => m.PhaseEditorComponent),
+        canDeactivate: [unsavedChangesGuard],
+        title: 'Soạn phase — Khu vực coach',
       },
       // F03: route tiếng Việt theo @ADR-f02-ho-so-hoc-vien-008
       {

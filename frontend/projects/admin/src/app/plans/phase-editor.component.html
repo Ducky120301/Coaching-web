@@ -1,0 +1,228 @@
+@if (loadFailed()) {
+  <p class="msg" role="alert">Không tải được phase. <button type="button" class="reload" (click)="load()">Tải lại</button></p>
+}
+@if (draft(); as d) {
+  <nav aria-label="Đường dẫn" class="crumbs">
+    <a [routerLink]="['/hoc-vien', id()]">{{ student()?.fullName ?? 'Học viên' }}</a><span aria-hidden="true">/</span>
+    <a [routerLink]="['/hoc-vien', id(), 'giao-an']">Giáo án</a><span aria-hidden="true">/</span>
+    <span class="here">Soạn {{ phase()!.name }}</span>
+  </nav>
+
+  <header class="head">
+    <div>
+      <h1>Soạn {{ phase()!.name }}</h1>
+      <p class="lead">{{ lead() }}</p>
+    </div>
+    <div class="head-actions">
+      <span class="draft-badge">{{ statusLabel[phase()!.status] }}</span>
+      <button type="button" class="secondary" [disabled]="busy() || readOnly()" (click)="save()">Lưu nháp</button>
+    </div>
+  </header>
+
+  @if (readOnly()) {
+    <p class="msg" role="status">{{ endedNotice }}</p>
+  }
+  @if (conflict(); as c) {
+    <p class="msg" role="alert">{{ c }} <button type="button" class="reload" (click)="reload()">Tải lại</button></p>
+  }
+  @if (error(); as e) {
+    <p class="msg" role="alert">{{ e }}</p>
+  }
+
+  <div role="tablist" aria-label="Phần giáo án" class="tabs">
+    <button type="button" role="tab" class="chip" [attr.aria-selected]="tab() === 'tong'" (click)="tab.set('tong')">Tổng quan phase</button>
+    <button type="button" role="tab" class="chip" [attr.aria-selected]="tab() === 'lich'" (click)="tab.set('lich')">Lịch và buổi tập</button>
+  </div>
+
+  @if (tab() === 'tong') {
+    <section class="overview">
+      <div class="field">
+        <label for="tp">Tên phase</label>
+        <input id="tp" class="big" maxlength="100" [value]="d.name" (input)="setInfo('name', $any($event.target).value)">
+      </div>
+      <div class="field">
+        <label for="bd">Ngày bắt đầu</label>
+        <input id="bd" class="big" type="date" [value]="d.startDate" (input)="setInfo('startDate', $any($event.target).value)">
+      </div>
+      <div class="field">
+        <label for="tl">Thời lượng</label>
+        <select id="tl" class="big" (change)="setNumber('weeks', $any($event.target).value)">
+          @for (w of weekOptions; track w) {
+            <option [value]="w" [selected]="w === d.weeks">{{ w }} tuần</option>
+          }
+        </select>
+      </div>
+      <div class="field wide">
+        <label for="mtp">Mục tiêu phase</label>
+        <textarea id="mtp" class="big area" rows="3" maxlength="200" [value]="d.goal" (input)="setInfo('goal', $any($event.target).value)"></textarea>
+      </div>
+    </section>
+  }
+
+  @if (tab() === 'lich') {
+    <div class="schedule">
+      <section class="card" aria-labelledby="h-tl">
+        <div class="card-head"><h2 id="h-tl">Thiết lập phase</h2><span class="range">{{ range() }}</span></div>
+        <div class="grid-setup">
+          <label class="lbl">Số tuần của phase
+            <select class="ctl" (change)="setNumber('weeks', $any($event.target).value)">
+              @for (w of weekOptions; track w) {
+                <option [value]="w" [selected]="w === d.weeks">{{ w }} tuần</option>
+              }
+            </select>
+          </label>
+          <label class="lbl">Số buổi tập mỗi tuần
+            <select class="ctl" (change)="setNumber('sessionsPerWeek', $any($event.target).value)">
+              @for (n of sessionsPerWeekOptions; track n) {
+                <option [value]="n" [selected]="n === d.sessionsPerWeek">{{ n }} buổi</option>
+              }
+            </select>
+          </label>
+        </div>
+        <label class="lbl">Ghi chú lịch tuần
+          <input class="ctl text" maxlength="2000" [value]="d.scheduleNote" (input)="setInfo('scheduleNote', $any($event.target).value)"
+                 placeholder="Vd: Nghỉ Thứ 4 và Chủ nhật, lệch lịch thì giữ đúng thứ tự buổi">
+        </label>
+        <div class="days-wrap">
+          <p class="days-title">Xếp buổi vào ngày</p>
+          <div class="days">
+            @for (c of days(); track c.day) {
+              <label class="day" [class.on]="c.session >= 0">
+                <span class="dow">{{ c.label }}</span>
+                <select class="cell" [attr.aria-label]="'Buổi tập ' + c.label" (change)="placeSession(c.day, $any($event.target).value)">
+                  <option value="" [selected]="c.session < 0">OFF</option>
+                  @for (o of sessionOptions(); track o.index) {
+                    <option [value]="o.index" [selected]="o.index === c.session">{{ o.label }}</option>
+                  }
+                </select>
+              </label>
+            }
+          </div>
+          @if (unplaced()) {
+            <p class="unplaced">{{ unplaced() }}</p>
+          }
+        </div>
+      </section>
+
+      @if (current(); as cur) {
+        <section class="card" aria-labelledby="h-ed">
+          <div role="tablist" aria-label="Các buổi tập" class="tabs">
+            @for (s of d.sessions; track s.key; let i = $index) {
+              <button type="button" role="tab" class="chip" [attr.aria-selected]="i === cur.index" (click)="pickSession(i)">{{ sessionLabel(i, s) }}</button>
+            }
+          </div>
+          <div class="card-head">
+            <h2 id="h-ed">{{ title(cur.index, cur.session) }}</h2>
+            @if (!readOnly()) {
+              <button type="button" class="danger" (click)="removeSession()">Xoá buổi</button>
+            }
+          </div>
+          <div class="grid-session">
+            <label class="lbl">Tên buổi
+              <input class="ctl text" maxlength="100" [value]="cur.session.name" (input)="setSessionText('name', $any($event.target).value)">
+            </label>
+            <label class="lbl">Kiểu buổi
+              <select class="ctl" (change)="setType($any($event.target).value)">
+                <option value="" [selected]="!cur.session.type">Chọn kiểu buổi</option>
+                @for (t of typeOptions; track t.code) {
+                  <option [value]="t.code" [selected]="t.code === cur.session.type">{{ t.code }}</option>
+                }
+              </select>
+            </label>
+            <label class="lbl">Nhóm cơ
+              <input class="ctl text" maxlength="200" [value]="cur.session.muscleGroups" placeholder="Vd: Ngực + Vai + Tay sau"
+                     (input)="setSessionText('muscleGroups', $any($event.target).value)">
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">#</th><th scope="col">Bài tập</th><th scope="col">Sets</th><th scope="col">Reps</th><th scope="col">RIR</th>
+                  <th scope="col">RPE</th><th scope="col">Nghỉ</th><th scope="col">Ghi chú</th><th scope="col"><span class="sr-only">Thao tác</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of cur.session.exercises; track e.key; let j = $index, first = $first, last = $last) {
+                  <tr>
+                    <td class="letter">{{ letter(j) }}</td>
+                    <td>
+                      <select class="cell ex" [attr.aria-label]="'Bài tập ' + letter(j)" (change)="pickExercise(j, $any($event.target).value)">
+                        <option value="" [selected]="!e.exerciseId">Chọn bài tập</option>
+                        @for (g of library(); track g.group) {
+                          <optgroup [label]="g.group">
+                            @for (o of g.items; track o.id) {
+                              <option [value]="o.id" [selected]="o.id === e.exerciseId">{{ o.name }}</option>
+                            }
+                          </optgroup>
+                        }
+                        @if (e.exerciseId && !libraryIds().has(e.exerciseId)) {
+                          <optgroup label="Khác"><option [value]="e.exerciseId" selected>{{ e.name }}</option></optgroup>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <select class="cell" aria-label="Sets" (change)="setDose(j, 'sets', $any($event.target).value)">
+                        @for (o of setsOptions; track o) {
+                          <option [value]="o" [selected]="o === e.sets">{{ o }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <select class="cell" aria-label="Reps" (change)="setDose(j, 'reps', $any($event.target).value)">
+                        @for (o of repsOptions; track o) {
+                          <option [value]="o" [selected]="o === e.reps">{{ displayRange(o) }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <select class="cell" aria-label="RIR" (change)="setDose(j, 'rir', $any($event.target).value)">
+                        @for (o of rirOptions; track o) {
+                          <option [value]="o" [selected]="o === e.rir">{{ displayRange(o) }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <select class="cell" aria-label="RPE" (change)="setDose(j, 'rpe', $any($event.target).value)">
+                        @for (o of rpeOptions; track o) {
+                          <option [value]="o" [selected]="o === e.rpe">{{ displayRange(o) }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <select class="cell" aria-label="Nghỉ" (change)="setDose(j, 'restSeconds', $any($event.target).value)">
+                        @for (o of restOptions; track o) {
+                          <option [value]="o" [selected]="o === e.restSeconds">{{ restLabel(o) }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <input class="note" maxlength="500" [value]="e.note" placeholder="Viết ghi chú" [attr.aria-label]="'Ghi chú ' + letter(j)"
+                             (input)="setExerciseNote(j, $any($event.target).value)">
+                    </td>
+                    <td class="ops">
+                      <button type="button" class="op" title="Lên" aria-label="Đưa bài lên" [disabled]="first" (click)="moveExercise(j, -1)">↑</button>
+                      <button type="button" class="op" title="Xuống" aria-label="Đưa bài xuống" [disabled]="last" (click)="moveExercise(j, 1)">↓</button>
+                      <button type="button" class="op del" title="Xoá bài" aria-label="Xoá bài" (click)="removeExercise(j)">✕</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (cur.session.exercises.length === 0) {
+            <p class="empty">Buổi này chưa có bài. Bấm Thêm bài để bắt đầu.</p>
+          }
+          <div class="add-row">
+            <button type="button" class="add" (click)="addExercise()">+ Thêm bài</button>
+            <span class="hint">Chọn RIR thì RPE tự nhảy theo (RIR + RPE = 10), và ngược lại.</span>
+          </div>
+        </section>
+      } @else {
+        <section class="card">
+          <p class="empty">Phase chưa có buổi tập.</p>
+        </section>
+      }
+    </div>
+  }
+}

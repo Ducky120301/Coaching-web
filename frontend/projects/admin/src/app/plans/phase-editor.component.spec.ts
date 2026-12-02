@@ -1,0 +1,400 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Categories, ExerciseListItem } from '../exercises/exercise.models';
+import { CoachingStatus } from '../students/student.models';
+import { PhaseEditorComponent, VERSION_CONFLICT } from './phase-editor.component';
+import { PhaseDetail, SessionExercise } from './plan.models';
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const PHASE = '/api/admin/phases/p1';
+
+const bench: SessionExercise = {
+  id: 'se1', position: 1, exerciseId: 'x1', name: 'Barbell Bench Press', muscleGroup: 'Ngực', equipment: 'Barbell', videoUrl: null,
+  sets: 3, reps: '6-8', rir: '1-2', rpe: '8-9', restSeconds: 150, note: null,
+};
+const arnold: SessionExercise = {
+  id: 'se2', position: 2, exerciseId: 'x2', name: 'Arnold Press', muscleGroup: 'Vai', equipment: 'Dumbbell', videoUrl: null,
+  sets: 3, reps: '8-10', rir: '2', rpe: '8', restSeconds: 90, note: 'Chậm',
+};
+
+function phase(overrides: Partial<PhaseDetail> = {}): PhaseDetail {
+  return {
+    id: 'p1', studentId: 's1', name: 'PPL + Upper', startDate: '2026-11-30', endDate: '2026-12-27', weeks: 4, sessionsPerWeek: 4,
+    goal: 'Recomp · giảm mỡ, tăng cơ', scheduleNote: null, status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=',
+    sessions: [
+      { id: 'ss1', position: 1, name: 'Push A', type: 'PUSH', muscleGroups: 'Ngực + Vai + Tay sau', durationMinutes: 60, note: null, weekday: 0,
+        exercises: [bench, arnold] },
+      { id: 'ss2', position: 2, name: 'Pull A', type: 'PULL', muscleGroups: 'Lưng + Vai sau + Tay trước', durationMinutes: null, note: null,
+        weekday: 1, exercises: [] },
+      { id: 'ss3', position: 3, name: 'Legs', type: null, muscleGroups: null, durationMinutes: null, note: null, weekday: null, exercises: [] },
+    ],
+    ...overrides,
+  };
+}
+
+const LIBRARY: ExerciseListItem[] = [
+  { id: 'x2', name: 'Arnold Press', muscleGroup: 'Vai', equipment: 'Dumbbell', hasVideo: false, isHidden: false },
+  { id: 'x1', name: 'Barbell Bench Press', muscleGroup: 'Ngực', equipment: 'Barbell', hasVideo: false, isHidden: false },
+  { id: 'x3', name: 'Pec Deck', muscleGroup: 'Ngực', equipment: 'Máy', hasVideo: true, isHidden: false },
+];
+const CATEGORIES: Categories = { muscleGroups: [{ id: 'g1', name: 'Ngực' }, { id: 'g2', name: 'Vai' }], equipment: [] };
+
+describe('PhaseEditorComponent', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  async function setup(initial: PhaseDetail = phase(), coachingStatus: CoachingStatus = 'Active') {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: APP_CONFIG, useValue: { apiBaseUrl: '' } },
+        { provide: CLIENT_APP, useValue: 'admin' },
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    const fixture = TestBed.createComponent(PhaseEditorComponent);
+    fixture.componentRef.setInput('id', 's1');
+    fixture.componentRef.setInput('phaseId', 'p1');
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(PHASE).flush(initial);
+    http.expectOne('/api/admin/students/s1').flush({ id: 's1', fullName: 'Phạm Hoàng Quân', coachingStatus });
+    http.expectOne((r) => r.url === '/api/admin/exercises').flush(LIBRARY);
+    http.expectOne('/api/admin/exercise-categories').flush(CATEGORIES);
+    const el = fixture.nativeElement as HTMLElement;
+    const render = async () => {
+      await settle();
+      fixture.detectChanges();
+    };
+    await render();
+    const q = <T extends Element>(selector: string, root: ParentNode = el) => root.querySelector(selector) as T;
+    const choose = (target: string | HTMLSelectElement, value: string) => {
+      const c = typeof target === 'string' ? q<HTMLSelectElement>(target) : target;
+      c.value = value;
+      c.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+    const type = (target: string | HTMLInputElement | HTMLTextAreaElement, value: string) => {
+      const c = typeof target === 'string' ? q<HTMLInputElement>(target) : target;
+      c.value = value;
+      c.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    const button = (text: string, root: ParentNode = el) =>
+      [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === text) as HTMLButtonElement | undefined;
+    const tabs = (list: string) => [...el.querySelectorAll(`[role="tablist"][aria-label="${list}"] [role="tab"]`)] as HTMLButtonElement[];
+    const tab = (list: string, label: string) => tabs(list).find((t) => t.textContent?.trim() === label)!;
+    const field = (label: string) =>
+      [...el.querySelectorAll('label.lbl')].find((l) => l.textContent?.trim().startsWith(label))!
+        .querySelector('input, select') as HTMLInputElement & HTMLSelectElement;
+    const day = (label: string) => q<HTMLSelectElement>(`select[aria-label="Buổi tập ${label}"]`);
+    const rows = () => [...el.querySelectorAll('tbody tr')];
+    const rowValues = (n: number) => [...rows()[n].querySelectorAll('select')].map((s) => s.value);
+    const cell = (n: number, label: string) => q<HTMLSelectElement>(`select[aria-label="${label}"]`, rows()[n]);
+    const component = fixture.componentInstance;
+    return { fixture, http, el, render, q, choose, type, button, tabs, tab, field, day, rows, rowValues, cell, component };
+  }
+
+  it('shows the header, the two plan tabs and opens on the schedule tab', async () => {
+    const { el, q, tabs, button, component } = await setup();
+
+    expect(q('h1').textContent?.trim()).toBe('Soạn PPL + Upper');
+    expect(q('.lead').textContent?.trim()).toBe('Giáo án của Phạm Hoàng Quân.');
+    expect(q('.draft-badge').textContent?.trim()).toBe('Nháp');
+    expect(button('Lưu nháp')).toBeDefined();
+    expect([...el.querySelectorAll('.crumbs a')].map((a) => [a.textContent?.trim(), a.getAttribute('href')])).toEqual([
+      ['Phạm Hoàng Quân', '/hoc-vien/s1'],
+      ['Giáo án', '/hoc-vien/s1/giao-an'],
+    ]);
+    expect(tabs('Phần giáo án').map((t) => [t.textContent?.trim(), t.getAttribute('aria-selected')])).toEqual([
+      ['Tổng quan phase', 'false'],
+      ['Lịch và buổi tập', 'true'],
+    ]);
+    expect(el.textContent).not.toContain('Dinh dưỡng');
+    expect(component.hasUnsavedChanges()).toBe(false);
+  });
+
+  it('shows the overview fields of the phase', async () => {
+    const { tab, q, fixture } = await setup();
+
+    tab('Phần giáo án', 'Tổng quan phase').click();
+    fixture.detectChanges();
+
+    expect(q<HTMLInputElement>('#tp').value).toBe('PPL + Upper');
+    expect(q<HTMLInputElement>('#bd').value).toBe('2026-11-30');
+    expect(q<HTMLSelectElement>('#tl').value).toBe('4');
+    expect(q<HTMLSelectElement>('#tl').selectedOptions[0].textContent?.trim()).toBe('4 tuần');
+    expect(q<HTMLSelectElement>('#tl').options.length).toBe(52);
+    expect(q<HTMLTextAreaElement>('#mtp').value).toBe('Recomp · giảm mỡ, tăng cơ');
+  });
+
+  // @BR-f05a-phase-buoi-tap-006 @BR-f05a-phase-buoi-tap-007 @BR-f05a-phase-buoi-tap-013 @BR-f05a-phase-buoi-tap-016
+  it('shows the phase range, the weekly template and the sessions not placed yet', async () => {
+    const { q, day, tabs } = await setup();
+
+    expect(q('.range').textContent?.trim()).toBe('30/11 đến 27/12, 4 tuần, 4 buổi mỗi tuần');
+    expect(['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'].map((d) => day(d).value)).toEqual(['0', '1', '', '', '', '', '']);
+    expect(day('Thứ 2').selectedOptions[0].textContent?.trim()).toBe('PUSH');
+    expect([...day('Thứ 4').options].map((o) => o.textContent?.trim())).toEqual(['OFF', 'PUSH', 'PULL', 'Buổi 3']);
+    expect(q('.unplaced').textContent?.trim()).toBe('Chưa xếp ngày cho: Buổi 3 (Chưa chọn)');
+    expect(tabs('Các buổi tập').map((t) => t.textContent?.trim())).toEqual(['Buổi 1: PUSH', 'Buổi 2: PULL', 'Buổi 3: Chưa chọn']);
+    expect(q('#h-ed').textContent?.trim()).toBe('Buổi 1: PUSH');
+  });
+
+  // @BR-f05a-phase-buoi-tap-014 @BR-f05a-phase-buoi-tap-015 (@web "Chuyển buổi sang thứ khác")
+  it('moves a session to another weekday and turns the old day off', async () => {
+    const { el, day, choose, button, http, component } = await setup();
+
+    choose(day('Thứ 4'), '0');
+
+    expect(day('Thứ 2').value).toBe('');
+    expect(day('Thứ 4').value).toBe('0');
+    expect(el.querySelectorAll('.day.on').length).toBe(2);
+    expect(component.hasUnsavedChanges()).toBe(true);
+
+    choose(day('Thứ 4'), '1'); // buổi 2 rời Thứ 3, buổi 1 thành chưa xếp
+    expect(day('Thứ 3').value).toBe('');
+    expect(day('Thứ 4').value).toBe('1');
+
+    button('Lưu nháp')!.click();
+    const body = http.expectOne({ method: 'PUT', url: PHASE }).request.body;
+    expect(body.sessions.map((s: { weekday: number | null }) => s.weekday)).toEqual([null, 2, null]);
+  });
+
+  // @BR-f05a-phase-buoi-tap-018
+  it('prefills the muscle groups when a session type is chosen', async () => {
+    const { tab, field, choose, tabs, q, fixture } = await setup();
+
+    tab('Các buổi tập', 'Buổi 3: Chưa chọn').click();
+    fixture.detectChanges();
+    expect(field('Kiểu buổi').value).toBe('');
+    expect(field('Tên buổi').value).toBe('Legs');
+
+    choose(field('Kiểu buổi'), 'LEGS');
+
+    expect(field('Nhóm cơ').value).toBe('Đùi trước + Đùi sau + Mông + Bắp chân');
+    expect(tabs('Các buổi tập').map((t) => t.textContent?.trim())).toEqual(['Buổi 1: PUSH', 'Buổi 2: PULL', 'Buổi 3: LEGS']);
+    expect(q('.unplaced').textContent?.trim()).toBe('Chưa xếp ngày cho: Buổi 3 (LEGS)');
+    expect(q('#h-ed').textContent?.trim()).toBe('Buổi 3: LEGS');
+  });
+
+  // @BR-f05a-phase-buoi-tap-023 @BR-f05a-phase-buoi-tap-024 @BR-f05a-phase-buoi-tap-025 @BR-f05a-phase-buoi-tap-027
+  it('lists the exercises with the plan dose values shown with en dashes', async () => {
+    const { rows, rowValues, cell } = await setup();
+
+    expect(rows().map((r) => r.querySelector('.letter')?.textContent?.trim())).toEqual(['A', 'B']);
+    expect(rowValues(0)).toEqual(['x1', '3', '6-8', '1-2', '8-9', '150']);
+    expect(rowValues(1)).toEqual(['x2', '3', '8-10', '2', '8', '90']);
+    expect(cell(0, 'Reps').selectedOptions[0].textContent?.trim()).toBe('6–8');
+    expect([...cell(0, 'Sets').options].map((o) => o.value)).toEqual(['1', '2', '3', '4', '5', '6']);
+    expect([...cell(0, 'Reps').options].map((o) => o.textContent?.trim()))
+      .toEqual(['5–6', '6–8', '8–10', '8–12', '10–12', '12–15', '15–20', '20–30', 'AMRAP']);
+    expect([...cell(0, 'RIR').options].map((o) => o.textContent?.trim())).toEqual(['0', '1', '2', '3', '4', '0–1', '1–2', '2–3']);
+    expect([...cell(0, 'RPE').options].map((o) => o.textContent?.trim())).toEqual(['6', '7', '8', '9', '10', '7–8', '8–9', '9–10']);
+    expect([...cell(0, 'Nghỉ').options].map((o) => o.textContent?.trim())).toEqual(['45s', '60s', '90s', '120s', '150s', '180s', '240s']);
+    expect((rows()[1].querySelector('input') as HTMLInputElement).value).toBe('Chậm');
+  });
+
+  // @BR-f05a-phase-buoi-tap-020: chỉ bài không ẩn, nhóm theo nhóm cơ; bài đã ẩn sau khi thêm vẫn hiện tên bản chụp
+  it('offers the visible library grouped by muscle group and keeps a snapshot that left the library', async () => {
+    const { cell } = await setup(phase({
+      sessions: [{
+        id: 'ss1', position: 1, name: 'Push A', type: 'PUSH', muscleGroups: null, durationMinutes: null, note: null, weekday: 0,
+        exercises: [{ ...bench, exerciseId: 'x9', name: 'Old Fly' }],
+      }],
+    }));
+
+    const select = cell(0, 'Bài tập A');
+    expect([...select.querySelectorAll('optgroup')].map((g) => [g.label, [...g.querySelectorAll('option')].map((o) => o.textContent?.trim())]))
+      .toEqual([
+        ['Ngực', ['Barbell Bench Press', 'Pec Deck']],
+        ['Vai', ['Arnold Press']],
+        ['Khác', ['Old Fly']],
+      ]);
+    expect(select.value).toBe('x9');
+    expect(select.options[0].textContent?.trim()).toBe('Chọn bài tập');
+  });
+
+  // @BR-f05a-phase-buoi-tap-026 (@web "Nhập một chỉ số, chỉ số còn lại tự tính")
+  it.each([
+    ['RIR', '2', 'RPE', '8'],
+    ['RIR', '0-1', 'RPE', '9-10'],
+    ['RPE', '7', 'RIR', '3'],
+    ['RPE', '7-8', 'RIR', '2-3'],
+  ])('choosing %s %s sets %s to %s', async (from, value, other, expected) => {
+    const { cell, choose } = await setup();
+
+    choose(cell(0, from), value);
+
+    expect(cell(0, other).value).toBe(expected);
+  });
+
+  // @BR-f05a-phase-buoi-tap-021 @BR-f05a-phase-buoi-tap-034
+  it('adds a row with the default dose, fills the library default dose once an exercise is chosen, and blocks saving a blank row', async () => {
+    const { button, rows, rowValues, cell, choose, http, render, q } = await setup();
+
+    button('+ Thêm bài')!.click();
+    await render();
+    expect(rows().length).toBe(3);
+    expect(rowValues(2)).toEqual(['', '3', '8-10', '1-2', '8-9', '120']);
+
+    button('Lưu nháp')!.click();
+    await render();
+    expect(q('[role="alert"]').textContent?.trim()).toBe('Chọn bài tập cho mọi dòng của Buổi 1 trước khi lưu.');
+    http.expectNone({ method: 'PUT' });
+
+    choose(cell(2, 'Bài tập C'), 'x1'); // cùng bài với dòng A — được lặp
+    http.expectOne('/api/admin/phase-exercise-defaults/x1').flush({
+      exerciseId: 'x1', name: 'Barbell Bench Press', muscleGroup: 'Ngực', equipment: 'Barbell', videoUrl: null,
+      sets: 4, reps: '10-12', rir: '2', rpe: '8', restSeconds: 90,
+    });
+    await render();
+
+    expect(rowValues(2)).toEqual(['x1', '4', '10-12', '2', '8', '90']);
+  });
+
+  // @BR-f05a-phase-buoi-tap-022
+  it('reorders and removes exercises', async () => {
+    const { rows, rowValues, button, fixture, q } = await setup();
+
+    expect(button('↑', rows()[0])!.disabled).toBe(true);
+    expect(button('↓', rows()[1])!.disabled).toBe(true);
+
+    button('↓', rows()[0])!.click();
+    fixture.detectChanges();
+    expect([rowValues(0)[0], rowValues(1)[0]]).toEqual(['x2', 'x1']);
+
+    button('✕', rows()[0])!.click();
+    fixture.detectChanges();
+    button('✕', rows()[0])!.click();
+    fixture.detectChanges();
+    expect(rows().length).toBe(0);
+    expect(q('.empty').textContent?.trim()).toBe('Buổi này chưa có bài. Bấm Thêm bài để bắt đầu.');
+  });
+
+  // @BR-f05a-phase-buoi-tap-019
+  it('removes a session after confirmation and frees its weekday', async () => {
+    const { button, tabs, day, fixture } = await setup();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    button('Xoá buổi')!.click();
+    fixture.detectChanges();
+
+    expect(confirm).toHaveBeenCalledWith('Xoá Buổi 1: PUSH? Các bài trong buổi cũng bị xoá.');
+    expect(tabs('Các buổi tập').map((t) => t.textContent?.trim())).toEqual(['Buổi 1: PULL', 'Buổi 2: Chưa chọn']);
+    expect(day('Thứ 2').value).toBe('');
+    expect(day('Thứ 3').value).toBe('0');
+  });
+
+  // @BR-f05a-phase-buoi-tap-003 @BR-f05a-phase-buoi-tap-010 @ADR-f05a-phase-buoi-tap-003: lưu trọn phase, chỉ gửi RIR
+  it('saves the whole phase as a draft and shows the save time', async () => {
+    const { tab, type, fixture, button, http, render, q, rows, component } = await setup();
+
+    tab('Phần giáo án', 'Tổng quan phase').click();
+    fixture.detectChanges();
+    type('#tp', 'PPL + Upper v2');
+    type('#mtp', '   ');
+    tab('Phần giáo án', 'Lịch và buổi tập').click();
+    fixture.detectChanges();
+    type(rows()[0].querySelector('input') as HTMLInputElement, 'Siết bụng');
+
+    button('Lưu nháp')!.click();
+    fixture.detectChanges();
+    const req = http.expectOne({ method: 'PUT', url: PHASE });
+    expect(req.request.body).toEqual({
+      name: 'PPL + Upper v2', startDate: '2026-11-30', weeks: 4, sessionsPerWeek: 4, goal: null, scheduleNote: null, version: 'AAAAAAAAB9E=',
+      sessions: [
+        {
+          id: 'ss1', name: 'Push A', type: 'PUSH', muscleGroups: 'Ngực + Vai + Tay sau', durationMinutes: 60, note: null, weekday: 0,
+          exercises: [
+            { id: 'se1', exerciseId: 'x1', sets: 3, reps: '6-8', rir: '1-2', restSeconds: 150, note: 'Siết bụng' },
+            { id: 'se2', exerciseId: 'x2', sets: 3, reps: '8-10', rir: '2', restSeconds: 90, note: 'Chậm' },
+          ],
+        },
+        { id: 'ss2', name: 'Pull A', type: 'PULL', muscleGroups: 'Lưng + Vai sau + Tay trước', durationMinutes: null, note: null, weekday: 1, exercises: [] },
+        { id: 'ss3', name: 'Legs', type: null, muscleGroups: null, durationMinutes: null, note: null, weekday: null, exercises: [] },
+      ],
+    });
+    expect(button('Lưu nháp')!.disabled).toBe(true);
+
+    req.flush(phase({ name: 'PPL + Upper v2', goal: null, version: 'AAAAAAAAB9I=' }));
+    await render();
+
+    expect(q('h1').textContent?.trim()).toBe('Soạn PPL + Upper v2');
+    expect(q('.lead').textContent?.trim()).toMatch(/^Đã lưu nháp lúc \d{2}:\d{2}\.$/);
+    expect(component.hasUnsavedChanges()).toBe(false);
+  });
+
+  // @BR-f05a-phase-buoi-tap-029
+  it('reports a version conflict and reloads the latest phase', async () => {
+    const { button, type, rows, http, render, q, component } = await setup();
+    type(rows()[0].querySelector('input') as HTMLInputElement, 'Siết bụng');
+
+    button('Lưu nháp')!.click();
+    http.expectOne({ method: 'PUT', url: PHASE }).flush(
+      { code: 'phase.version_conflict', title: VERSION_CONFLICT },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await render();
+    expect(q('[role="alert"]').textContent).toContain(VERSION_CONFLICT);
+    expect(component.hasUnsavedChanges()).toBe(true);
+
+    button('Tải lại')!.click();
+    http.expectOne({ method: 'GET', url: PHASE }).flush(phase({ name: 'Bản mới', version: 'AAAAAAAAB9M=' }));
+    await render();
+
+    expect(q('h1').textContent?.trim()).toBe('Soạn Bản mới');
+    expect(q('[role="alert"]')).toBeNull();
+    expect(component.hasUnsavedChanges()).toBe(false);
+  });
+
+  // @BR-f05a-phase-buoi-tap-008: câu báo của server, không có "Tải lại"
+  it('shows other save errors from the server', async () => {
+    const { button, http, render, q } = await setup();
+
+    button('Lưu nháp')!.click();
+    http.expectOne({ method: 'PUT', url: PHASE }).flush(
+      { code: 'phase.overlaps', title: 'Trùng ngày với phase Phase 1 (30/11–27/12).' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await render();
+
+    expect(q('[role="alert"]').textContent?.trim()).toBe('Trùng ngày với phase Phase 1 (30/11–27/12).');
+    expect(button('Tải lại')).toBeUndefined();
+  });
+
+  // NFR-f05a-phase-buoi-tap-003
+  it('asks the browser to confirm leaving only when there are unsaved changes', async () => {
+    const { choose, cell } = await setup();
+    const leave = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    expect(leave()).toBe(false);
+    choose(cell(0, 'Sets'), '5');
+    expect(leave()).toBe(true);
+  });
+
+  // @BR-f05a-phase-buoi-tap-031
+  it('is read-only for a student whose coaching has ended', async () => {
+    const { q, button } = await setup(phase(), 'Ended');
+
+    expect(q('.msg').textContent?.trim()).toBe('Học viên đã kết thúc coaching. Chỉ xem được giáo án, không tạo, sửa hay xoá phase.');
+    expect(button('Lưu nháp')!.disabled).toBe(true);
+    expect(button('Xoá buổi')).toBeUndefined();
+  });
+
+  it('shows the empty schedule when the phase has no session yet', async () => {
+    const { q, el } = await setup(phase({ sessions: [] }));
+
+    expect(q('.empty').textContent?.trim()).toBe('Phase chưa có buổi tập.');
+    expect(el.querySelector('[role="tablist"][aria-label="Các buổi tập"]')).toBeNull();
+    expect(q('.unplaced')).toBeNull();
+  });
+});

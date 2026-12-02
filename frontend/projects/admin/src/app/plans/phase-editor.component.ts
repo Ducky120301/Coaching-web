@@ -1,0 +1,431 @@
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
+import { ExercisesApi, problemCode, problemTitle } from '../exercises/exercises.api';
+import { StudentDetail } from '../students/student.models';
+import { StudentsApi } from '../students/students.api';
+import { displayRange, restLabel, rirFromRpe, rpeFromRir } from './dose';
+import { LibraryGroup, groupLibrary } from './exercise-options';
+import {
+  DEFAULT_DOSE, PHASE_STATUS_LABEL, PhaseDetail, REPS_OPTIONS, REST_OPTIONS, RIR_OPTIONS, RPE_OPTIONS, SESSIONS_PER_WEEK_OPTIONS, SESSION_TYPES,
+  SETS_OPTIONS, STUDENT_ENDED_NOTICE, SavePhaseBody, WEEKDAY_LABELS, WEEK_OPTIONS, defaultMuscles, formatDayMonth, phaseEndDate,
+} from './plan.models';
+import { PlansApi } from './plans.api';
+import { HasUnsavedChanges } from './unsaved-changes.guard';
+
+export const VERSION_CONFLICT = 'Phase vừa được lưu ở nơi khác. Tải lại để xem bản mới nhất.';
+
+/** Bản đang soạn (chưa lưu). `key` chỉ để track trong @for, không so khi tính "có thay đổi". */
+interface DraftExercise {
+  key: number;
+  id: string | null;
+  exerciseId: string | null;
+  name: string;
+  sets: number;
+  reps: string;
+  rir: string;
+  rpe: string;
+  restSeconds: number;
+  note: string;
+}
+
+interface DraftSession {
+  key: number;
+  id: string | null;
+  name: string;
+  type: string | null;
+  muscleGroups: string;
+  durationMinutes: number | null;
+  note: string | null;
+  weekday: number | null;
+  exercises: DraftExercise[];
+}
+
+interface DraftPhase {
+  name: string;
+  startDate: string;
+  weeks: number;
+  sessionsPerWeek: number;
+  goal: string;
+  scheduleNote: string;
+  sessions: DraftSession[];
+}
+
+type Tab = 'tong' | 'lich';
+type DoseField = 'sets' | 'reps' | 'rir' | 'rpe' | 'restSeconds';
+
+let nextKey = 0;
+const pad = (n: number) => String(n).padStart(2, '0');
+const serialize = (d: DraftPhase) => JSON.stringify(d, (k, v) => (k === 'key' ? undefined : v));
+
+function toDraft(p: PhaseDetail): DraftPhase {
+  return {
+    name: p.name, startDate: p.startDate, weeks: p.weeks, sessionsPerWeek: p.sessionsPerWeek, goal: p.goal ?? '', scheduleNote: p.scheduleNote ?? '',
+    sessions: p.sessions.map((s) => ({
+      key: ++nextKey, id: s.id, name: s.name, type: s.type, muscleGroups: s.muscleGroups ?? '', durationMinutes: s.durationMinutes, note: s.note,
+      weekday: s.weekday,
+      exercises: s.exercises.map((e) => ({
+        key: ++nextKey, id: e.id, exerciseId: e.exerciseId, name: e.name, sets: e.sets, reps: e.reps, rir: e.rir, rpe: e.rpe,
+        restSeconds: e.restSeconds, note: e.note ?? '',
+      })),
+    })),
+  };
+}
+
+/** @ADR-f05a-phase-buoi-tap-003: gửi trọn phase; dòng không `id` là bài mới; chỉ gửi RIR (@ADR-f05a-phase-buoi-tap-004). */
+function toBody(d: DraftPhase, version: string): SavePhaseBody {
+  return {
+    name: d.name.trim(), startDate: d.startDate || null, weeks: d.weeks, sessionsPerWeek: d.sessionsPerWeek,
+    goal: d.goal.trim() || null, scheduleNote: d.scheduleNote.trim() || null, version,
+    sessions: d.sessions.map((s) => ({
+      id: s.id, name: s.name.trim(), type: s.type, muscleGroups: s.muscleGroups.trim() || null, durationMinutes: s.durationMinutes, note: s.note,
+      weekday: s.weekday,
+      exercises: s.exercises.map((e) => ({
+        id: e.id, exerciseId: e.exerciseId as string, sets: e.sets, reps: e.reps, rir: e.rir, restSeconds: e.restSeconds, note: e.note.trim() || null,
+      })),
+    })),
+  };
+}
+
+/** Soạn phase — prototype AdSoanGiaoAn (tab Tổng quan phase, Lịch và buổi tập). */
+@Component({
+  selector: 'app-phase-editor',
+  imports: [RouterLink],
+  templateUrl: './phase-editor.component.html',
+  styleUrl: './phase-editor.component.scss',
+  host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
+  /** Route param `:id` (học viên). */
+  readonly id = input.required<string>();
+  /** Route param `:phaseId`. */
+  readonly phaseId = input.required<string>();
+
+  private readonly plans = inject(PlansApi);
+  private readonly students = inject(StudentsApi);
+  private readonly exercises = inject(ExercisesApi);
+
+  protected readonly phase = signal<PhaseDetail | null>(null);
+  protected readonly draft = signal<DraftPhase | null>(null);
+  private readonly baseline = signal('');
+  protected readonly student = signal<StudentDetail | null>(null);
+  protected readonly library = signal<LibraryGroup[]>([]);
+  protected readonly tab = signal<Tab>('lich');
+  private readonly selected = signal(0);
+  protected readonly busy = signal(false);
+  protected readonly loadFailed = signal(false);
+  protected readonly conflict = signal<string | null>(null);
+  protected readonly error = signal<string | null>(null);
+  private readonly savedAt = signal<Date | null>(null);
+
+  protected readonly weekOptions = WEEK_OPTIONS;
+  protected readonly sessionsPerWeekOptions = SESSIONS_PER_WEEK_OPTIONS;
+  protected readonly typeOptions = SESSION_TYPES;
+  protected readonly setsOptions = SETS_OPTIONS;
+  protected readonly repsOptions = REPS_OPTIONS;
+  protected readonly rirOptions = RIR_OPTIONS;
+  protected readonly rpeOptions = RPE_OPTIONS;
+  protected readonly restOptions = REST_OPTIONS;
+  protected readonly statusLabel = PHASE_STATUS_LABEL;
+  protected readonly endedNotice = STUDENT_ENDED_NOTICE;
+  protected readonly displayRange = displayRange;
+  protected readonly restLabel = restLabel;
+
+  // NFR-f05a-phase-buoi-tap-003
+  protected readonly dirty = computed(() => {
+    const d = this.draft();
+    return d !== null && serialize(d) !== this.baseline();
+  });
+  // @BR-f05a-phase-buoi-tap-031: server vẫn chặn (409 phase.student_ended); màn chỉ tắt Lưu nháp
+  protected readonly readOnly = computed(() => this.student()?.coachingStatus === 'Ended');
+  protected readonly libraryIds = computed(() => new Set(this.library().flatMap((g) => g.items.map((i) => i.id))));
+
+  protected readonly lead = computed(() => {
+    const at = this.savedAt();
+    if (at) return `Đã lưu nháp lúc ${pad(at.getHours())}:${pad(at.getMinutes())}.`;
+    const s = this.student();
+    return s ? `Giáo án của ${s.fullName}.` : '';
+  });
+
+  // @BR-f05a-phase-buoi-tap-006 @BR-f05a-phase-buoi-tap-007: hiển thị theo bản đang soạn
+  protected readonly range = computed(() => {
+    const d = this.draft();
+    if (!d || !d.startDate) return '';
+    return `${formatDayMonth(d.startDate)} đến ${formatDayMonth(phaseEndDate(d.startDate, d.weeks))}, ${d.weeks} tuần, ${d.sessionsPerWeek} buổi mỗi tuần`;
+  });
+
+  /** Nhãn buổi trong ô thứ (prototype): CODE, trùng CODE thì "CODE (n)", chưa có kiểu thì "Buổi n". */
+  protected readonly sessionOptions = computed(() => {
+    const sessions = this.draft()?.sessions ?? [];
+    return sessions.map((s, index) => ({
+      index,
+      label: s.type
+        ? (sessions.filter((x) => x.type === s.type).length > 1 ? `${s.type} (${index + 1})` : s.type)
+        : `Buổi ${index + 1}`,
+    }));
+  });
+
+  // @BR-f05a-phase-buoi-tap-013: một lịch tuần mẫu cho mọi tuần
+  protected readonly days = computed(() => {
+    const sessions = this.draft()?.sessions ?? [];
+    return WEEKDAY_LABELS.map((label, day) => ({ day, label, session: sessions.findIndex((s) => s.weekday === day) }));
+  });
+
+  // @BR-f05a-phase-buoi-tap-016: chỉ nhắc, không chặn lưu
+  protected readonly unplaced = computed(() => {
+    const sessions = this.draft()?.sessions ?? [];
+    const missing = sessions.map((s, i) => ({ s, i })).filter(({ s }) => s.weekday === null);
+    return missing.length
+      ? 'Chưa xếp ngày cho: ' + missing.map(({ s, i }) => `Buổi ${i + 1} (${s.type ?? 'Chưa chọn'})`).join(', ')
+      : '';
+  });
+
+  protected readonly current = computed(() => {
+    const sessions = this.draft()?.sessions ?? [];
+    if (sessions.length === 0) return null;
+    const index = Math.min(this.selected(), sessions.length - 1);
+    return { index, session: sessions[index] };
+  });
+
+  ngOnInit(): void {
+    void this.load();
+    void this.loadStudent();
+    void this.loadLibrary();
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.dirty();
+  }
+
+  /** NFR-f05a-phase-buoi-tap-003: đóng tab / tải lại trang khi còn thay đổi → trình duyệt hỏi. */
+  protected onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (!this.dirty()) return;
+    event.preventDefault();
+    event.returnValue = '';
+  }
+
+  protected sessionLabel(index: number, s: DraftSession): string {
+    return `Buổi ${index + 1}: ${s.type ?? 'Chưa chọn'}`;
+  }
+
+  protected title(index: number, s: DraftSession): string {
+    return `Buổi ${index + 1}${s.type ? `: ${s.type}` : ''}`;
+  }
+
+  protected letter(row: number): string {
+    return String.fromCharCode(65 + row);
+  }
+
+  protected async load(): Promise<void> {
+    try {
+      this.apply(await firstValueFrom(this.plans.getPhase(this.phaseId())));
+      this.loadFailed.set(false);
+    } catch {
+      this.loadFailed.set(true);
+    }
+  }
+
+  protected setInfo(field: 'name' | 'startDate' | 'goal' | 'scheduleNote', value: string): void {
+    this.edit((d) => {
+      d[field] = value;
+    });
+  }
+
+  protected setNumber(field: 'weeks' | 'sessionsPerWeek', value: string): void {
+    this.edit((d) => {
+      d[field] = Number(value);
+    });
+  }
+
+  // @BR-f05a-phase-buoi-tap-014 @BR-f05a-phase-buoi-tap-015
+  protected placeSession(day: number, value: string): void {
+    this.edit((d) => {
+      for (const s of d.sessions) if (s.weekday === day) s.weekday = null; // thứ ≤ 1 buổi
+      if (value !== '') d.sessions[Number(value)].weekday = day; // buổi ≤ 1 thứ: thứ cũ của buổi thành OFF
+    });
+  }
+
+  protected pickSession(index: number): void {
+    this.selected.set(index);
+  }
+
+  // @BR-f05a-phase-buoi-tap-018: chọn kiểu thì điền sẵn nhóm cơ (STYPES)
+  protected setType(value: string): void {
+    this.editSession((s) => {
+      s.type = value || null;
+      const muscles = defaultMuscles(s.type);
+      if (muscles) s.muscleGroups = muscles;
+    });
+  }
+
+  protected setSessionText(field: 'name' | 'muscleGroups', value: string): void {
+    this.editSession((s) => {
+      s[field] = value;
+    });
+  }
+
+  // @BR-f05a-phase-buoi-tap-019
+  protected removeSession(): void {
+    const cur = this.current();
+    if (!cur) return;
+    if (!window.confirm(`Xoá ${this.title(cur.index, cur.session)}? Các bài trong buổi cũng bị xoá.`)) return;
+    this.edit((d) => {
+      d.sessions.splice(cur.index, 1);
+    });
+    this.selected.set(Math.max(0, cur.index - 1));
+  }
+
+  protected addExercise(): void {
+    this.editSession((s) => {
+      s.exercises.push({
+        key: ++nextKey, id: null, exerciseId: null, name: '', sets: DEFAULT_DOSE.sets, reps: DEFAULT_DOSE.reps, rir: DEFAULT_DOSE.rir,
+        rpe: rpeFromRir(DEFAULT_DOSE.rir), restSeconds: DEFAULT_DOSE.restSeconds, note: '',
+      });
+    });
+  }
+
+  // @BR-f05a-phase-buoi-tap-020 @BR-f05a-phase-buoi-tap-021 @BR-f05a-phase-buoi-tap-032 @BR-f05a-phase-buoi-tap-034
+  protected async pickExercise(row: number, exerciseId: string): Promise<void> {
+    const key = this.current()!.session.exercises[row].key;
+    const item = this.library().flatMap((g) => g.items).find((i) => i.id === exerciseId);
+    this.editRow(key, (x) => {
+      x.id = null; // bài khác = dòng mới, server chụp lại thư viện
+      x.exerciseId = exerciseId || null;
+      x.name = item?.name ?? '';
+    });
+    if (!exerciseId) return;
+    try {
+      const defaults = await firstValueFrom(this.plans.exerciseDefaults(exerciseId));
+      this.editRow(key, (x) => {
+        if (x.exerciseId !== exerciseId) return; // coach đã chọn bài khác trong lúc chờ
+        x.name = defaults.name;
+        x.sets = defaults.sets;
+        x.reps = defaults.reps;
+        x.rir = defaults.rir;
+        x.rpe = defaults.rpe;
+        x.restSeconds = defaults.restSeconds;
+      });
+    } catch {
+      // Giữ liều đang hiện; bài ẩn/không tồn tại sẽ bị server từ chối khi lưu (plan.exercise_unavailable).
+    }
+  }
+
+  // @BR-f05a-phase-buoi-tap-022
+  protected moveExercise(row: number, delta: number): void {
+    this.editSession((s) => {
+      const target = row + delta;
+      if (target < 0 || target >= s.exercises.length) return;
+      [s.exercises[row], s.exercises[target]] = [s.exercises[target], s.exercises[row]];
+    });
+  }
+
+  protected removeExercise(row: number): void {
+    this.editSession((s) => {
+      s.exercises.splice(row, 1);
+    });
+  }
+
+  // @BR-f05a-phase-buoi-tap-026: nhập một chỉ số, chỉ số còn lại tự tính
+  protected setDose(row: number, field: DoseField, value: string): void {
+    this.editSession((s) => {
+      const x = s.exercises[row];
+      if (field === 'sets' || field === 'restSeconds') x[field] = Number(value);
+      else if (field === 'reps') x.reps = value;
+      else if (field === 'rir') {
+        x.rir = value;
+        x.rpe = rpeFromRir(value);
+      } else {
+        x.rpe = value;
+        x.rir = rirFromRpe(value);
+      }
+    });
+  }
+
+  protected setExerciseNote(row: number, value: string): void {
+    this.editSession((s) => {
+      s.exercises[row].note = value;
+    });
+  }
+
+  // @BR-f05a-phase-buoi-tap-016 @BR-f05a-phase-buoi-tap-029
+  protected async save(): Promise<void> {
+    const d = this.draft();
+    const p = this.phase();
+    if (!d || !p) return;
+    this.error.set(null);
+    this.conflict.set(null);
+    const blank = d.sessions.findIndex((s) => s.exercises.some((e) => !e.exerciseId));
+    if (blank >= 0) {
+      this.tab.set('lich');
+      this.selected.set(blank);
+      this.error.set(`Chọn bài tập cho mọi dòng của Buổi ${blank + 1} trước khi lưu.`);
+      return;
+    }
+    this.busy.set(true);
+    try {
+      this.apply(await firstValueFrom(this.plans.savePhase(p.id, toBody(d, p.version))));
+      this.savedAt.set(new Date());
+    } catch (error) {
+      if (problemCode(error) === 'phase.version_conflict') this.conflict.set(problemTitle(error, VERSION_CONFLICT));
+      else this.error.set(problemTitle(error, 'Không lưu được. Vui lòng thử lại.'));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** "Tải lại" sau 409: lấy bản mới nhất (bỏ bản đang soạn — coach đã đọc câu báo). */
+  protected async reload(): Promise<void> {
+    await this.load();
+  }
+
+  private apply(p: PhaseDetail): void {
+    const d = toDraft(p);
+    this.phase.set(p);
+    this.draft.set(d);
+    this.baseline.set(serialize(d));
+    this.conflict.set(null);
+    this.error.set(null);
+  }
+
+  private edit(fn: (d: DraftPhase) => void): void {
+    const d = JSON.parse(JSON.stringify(this.draft())) as DraftPhase;
+    fn(d);
+    this.draft.set(d);
+  }
+
+  private editSession(fn: (s: DraftSession) => void): void {
+    const cur = this.current();
+    if (!cur) return;
+    this.edit((d) => fn(d.sessions[cur.index]));
+  }
+
+  private editRow(key: number, fn: (x: DraftExercise) => void): void {
+    this.edit((d) => {
+      for (const s of d.sessions) {
+        const x = s.exercises.find((e) => e.key === key);
+        if (x) fn(x);
+      }
+    });
+  }
+
+  private async loadStudent(): Promise<void> {
+    try {
+      this.student.set(await firstValueFrom(this.students.get(this.id())));
+    } catch {
+      // Không có tên vẫn soạn được.
+    }
+  }
+
+  private async loadLibrary(): Promise<void> {
+    try {
+      const { items, categories } = await firstValueFrom(forkJoin({
+        items: this.exercises.list(),
+        categories: this.exercises.categories().pipe(catchError(() => of(null))),
+      }));
+      this.library.set(groupLibrary(items, categories));
+    } catch {
+      this.library.set([]);
+    }
+  }
+}

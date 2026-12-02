@@ -1,0 +1,80 @@
+// Giá trị nguyên văn prototype AdSoanGiaoAn (tpl + factory chip()).
+:host { display: flex; flex-direction: column; gap: 22px; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 44px) 48px; }
+.crumbs { font-size: 14px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; }
+.crumbs a { color: var(--muted); }
+.crumbs .here { color: var(--ink); }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: flex-end; }
+h1 { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 43px; line-height: 1.05; }
+.lead { margin: 6px 0 0; font-size: 14px; color: var(--ink2); }
+.head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.draft-badge { border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; background: var(--pausedBg); color: var(--ink2); }
+.secondary { height: 44px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--field); background: var(--surface); color: var(--ink);
+  font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
+.secondary:disabled { opacity: .6; cursor: default; }
+.msg { margin: 0; border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 600; background: var(--warnBg); color: var(--warn); }
+.reload { margin-left: 8px; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--field); background: var(--surface);
+  color: var(--ink); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { height: 40px; padding: 0 16px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer; background: var(--surface);
+  color: var(--ink); border: 1px solid var(--field); }
+.chip[aria-selected="true"] { background: var(--primary); color: var(--onPrimary); border: 0; font-weight: 600; }
+
+// Tổng quan phase
+.overview { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 14px; font-weight: 600; }
+.wide { grid-column: 1 / -1; }
+.big { box-sizing: border-box; width: 100%; height: 48px; border-radius: 14px; border: 1px solid var(--field); background: var(--surface);
+  color: var(--ink); padding: 0 14px; font: inherit; font-size: 15px; }
+.big.area { height: auto; padding: 12px 14px; line-height: 1.5; resize: vertical; }
+
+// Lịch và buổi tập
+.schedule { display: flex; flex-direction: column; gap: 18px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+h2 { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 28px; }
+.range { font-size: 13px; color: var(--muted); }
+.grid-setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.grid-session { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.lbl { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+.ctl { height: 44px; border-radius: 12px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); padding: 0 10px;
+  font: inherit; font-size: 15px; box-sizing: border-box; width: 100%; }
+.ctl.text { font-weight: 400; }
+.days-wrap { display: flex; flex-direction: column; gap: 8px; }
+.days-title { margin: 0; font-size: 14px; font-weight: 600; }
+.days { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+.day { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+.day.on { background: var(--soft); border: 1px solid var(--soft); }
+.dow { font-size: 13px; color: var(--muted); }
+.cell { height: 38px; border-radius: 10px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); padding: 0 6px;
+  font: inherit; font-size: 14px; }
+.day .cell { width: 100%; font-weight: 600; }
+.unplaced { margin: 0; font-size: 13px; color: var(--alert); }
+
+// Bảng bài
+.table-wrap { overflow-x: auto; }
+table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 14px; }
+th { padding: 10px 8px; font-weight: 500; font-size: 13px; color: var(--muted); text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 8px; border-bottom: 1px solid var(--rowLine); vertical-align: middle; }
+.letter { font-weight: 700; color: var(--muted); }
+.cell.ex { min-width: 190px; max-width: 260px; width: 100%; font-weight: 600; }
+.note { height: 38px; border-radius: 10px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); font: inherit;
+  font-size: 14px; min-width: 150px; width: 100%; padding: 0 10px; box-sizing: border-box; }
+.ops { white-space: nowrap; }
+.op { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--field); background: var(--surface); color: var(--ink);
+  cursor: pointer; font: inherit; font-weight: 700; }
+.op + .op { margin-left: 4px; }
+.op.del { color: var(--alert); }
+.op:disabled { cursor: default; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.empty { margin: 0; font-size: 14px; color: var(--muted); }
+.add-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.add { height: 44px; padding: 0 18px; border-radius: 999px; border: 1px dashed var(--dashed); background: var(--surface); color: var(--primary);
+  font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+.hint { font-size: 13px; color: var(--muted); }
+.danger { height: 40px; padding: 0 12px; border: 0; background: transparent; color: var(--alert); font: inherit; font-weight: 600;
+  font-size: 14px; text-decoration: underline; cursor: pointer; }
+
+@media (max-width: 879.98px) { h1 { font-size: 38px; } }
