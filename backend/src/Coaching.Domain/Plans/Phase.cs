@@ -106,4 +106,10 @@ public sealed class Phase : AggregateRoot<Guid>
         Goal = goal;
         ScheduleNote = note;
     }
+
+    /// <summary>
+    /// @BR-f05a-phase-buoi-tap-008: khoảng ngày của phase này (StartDate…EndDate) chung ít nhất một ngày với khoảng kia.
+    /// Phase nào cần so (Đã lên lịch / Đang chạy cùng chương trình — BR-f05a-phase-buoi-tap-009) do handler chọn.
+    /// </summary>
+    public bool OverlapsWith(DateOnly otherStart, DateOnly otherEnd) => StartDate <= otherEnd && otherStart <= EndDate;
 }

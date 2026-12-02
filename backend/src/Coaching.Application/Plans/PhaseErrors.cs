@@ -1,3 +1,4 @@
+using System.Globalization;
 using Coaching.Application.Common;
 
 namespace Coaching.Application.Plans;
@@ -14,4 +15,22 @@ public static class PhaseErrors
     // @BR-f05a-phase-buoi-tap-031 @ADR-f05a-phase-buoi-tap-007
     public static readonly Error StudentEnded =
         new("phase.student_ended", "Học viên đã kết thúc coaching.", ErrorKind.Conflict);
+
+    // @BR-f05a-phase-buoi-tap-008: "Trùng ngày với phase {tên} ({dd/MM}–{dd/MM})."
+    public static Error Overlaps(string name, DateOnly from, DateOnly to) =>
+        new("phase.overlaps",
+            $"Trùng ngày với phase {name} ({from.ToString("dd/MM", CultureInfo.InvariantCulture)}–{to.ToString("dd/MM", CultureInfo.InvariantCulture)}).",
+            ErrorKind.Conflict);
+
+    // @BR-f05a-phase-buoi-tap-029
+    public static readonly Error VersionRequired =
+        new("phase.version_required", "Thiếu phiên bản phase. Tải lại phase rồi thử lại.");
+
+    // @BR-f05a-phase-buoi-tap-029
+    public static readonly Error VersionConflict =
+        new("phase.version_conflict", "Phase vừa được lưu ở nơi khác. Tải lại để xem bản mới nhất.", ErrorKind.Conflict);
+
+    // @BR-f05a-phase-buoi-tap-030
+    public static readonly Error NotDraft =
+        new("phase.not_draft", "Chỉ xoá được phase Nháp.", ErrorKind.Conflict);
 }

@@ -49,6 +49,11 @@ public sealed class CreatePhaseHandler(
 
         // @BR-f05a-phase-buoi-tap-002…007 @BR-f05a-phase-buoi-tap-010 @BR-f05a-phase-buoi-tap-011 → 400 phase.*
         var phase = Phase.CreateDraft(program.Id, coach.Id, student.Id, command.ToInfo());
+
+        // @BR-f05a-phase-buoi-tap-008 @BR-f05a-phase-buoi-tap-009: không chồng phase Đã lên lịch / Đang chạy; nháp thì được
+        if (await PhaseOverlap.FindAsync(phases, phase, ct) is { } overlap)
+            return overlap;
+
         phases.Add(phase);
         await unitOfWork.SaveChangesAsync(ct);
 

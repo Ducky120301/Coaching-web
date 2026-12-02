@@ -35,4 +35,20 @@ public sealed class PhasesController : AdminControllerBase
     [ProducesResponseType<PhaseDetailDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get(Guid id, [FromServices] GetPhaseHandler handler, CancellationToken cancellationToken) =>
         (await handler.HandleAsync(id, cancellationToken)).ToActionResult(this);
+
+    // @ADR-f05a-phase-buoi-tap-003 @BR-f05a-phase-buoi-tap-029: lưu nháp gửi trọn phase + version
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType<PhaseDetailDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Save(Guid id, [FromBody] SavePhaseCommand command, [FromServices] SavePhaseHandler handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, command, cancellationToken)).ToActionResult(this);
+
+    // @BR-f05a-phase-buoi-tap-030
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Delete(Guid id, [FromServices] DeletePhaseHandler handler, CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(id, cancellationToken);
+        return result.IsSuccess ? NoContent() : result.Error!.ToProblem(this);
+    }
 }

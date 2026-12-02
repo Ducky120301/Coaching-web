@@ -84,6 +84,40 @@ public sealed class PhaseApi(AcceptanceContext ctx, StudentApi students)
         return (programs, ofPhases);
     }
 
+    /// <summary>Lệnh lưu nháp từ bản đã mở: giữ nguyên mọi thứ (buổi null = giữ nguyên), version của bản đó.</summary>
+    public static SavePhaseCommand ToCommand(PhaseDetailDto opened) =>
+        new(opened.Name, opened.StartDate, opened.Weeks, opened.SessionsPerWeek, opened.Goal, opened.ScheduleNote, null,
+            opened.Version);
+
+    /// <summary>
+    /// PUT phase <paramref name="phaseName"/> dựa trên bản <paramref name="opened"/> (mặc định: bản mới nhất), áp
+    /// <paramref name="change"/>. Ghi ctx.LastResponse; đổi tên thành công thì nhớ Id theo tên mới.
+    /// </summary>
+    public async Task<HttpResponseMessage> TrySaveAsync(string phaseName, Func<SavePhaseCommand, SavePhaseCommand> change,
+        PhaseDetailDto? opened = null)
+    {
+        var id = IdOf(phaseName);
+        var command = change(ToCommand(opened ?? await GetAsync(phaseName)));
+        var response = await ctx.SendJsonAsync(HttpMethod.Put, $"{Url}/{id}", command, students.AdminToken);
+        if (response.StatusCode == HttpStatusCode.OK && command.Name?.Trim() is { Length: > 0 } name)
+        {
+            Ids[name] = id;
+            CurrentPhase = name;
+        }
+        return response;
+    }
+
+    /// <summary>DELETE phase. Ghi ctx.LastResponse.</summary>
+    public Task<HttpResponseMessage> TryDeleteAsync(string phaseName) =>
+        ctx.SendJsonAsync(HttpMethod.Delete, $"{Url}/{IdOf(phaseName)}", null, students.AdminToken);
+
+    /// <summary>Mã HTTP khi GET phase (không ghi ctx.LastResponse).</summary>
+    public async Task<HttpStatusCode> GetStatusAsync(string phaseName)
+    {
+        using var response = await SendAsync(HttpMethod.Get, $"{Url}/{IdOf(phaseName)}");
+        return response.StatusCode;
+    }
+
     public Task AssertErrorAsync(HttpStatusCode status, string code) => students.AssertErrorAsync(status, code);
 
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string url)

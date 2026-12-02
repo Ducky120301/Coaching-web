@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Coaching.Api.IntegrationTests.Students;
 using Coaching.Application.Plans;
 using Coaching.Application.Plans.Commands;
@@ -42,6 +43,36 @@ internal static class PhaseRequests
         var response = await admin.PostAsJsonAsync($"{StudentRequests.Url}/{studentId}/coaching-status",
             new { status, reason = "Kiểm thử phase", version = current.Version });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    /// <summary>Lệnh lưu nháp giữ nguyên bản <paramref name="d"/> (buổi null = giữ nguyên), kèm version của bản đó.</summary>
+    public static SavePhaseCommand SaveCommand(PhaseDetailDto d) =>
+        new(d.Name, d.StartDate, d.Weeks, d.SessionsPerWeek, d.Goal, d.ScheduleNote, null, d.Version);
+
+    public static Task<HttpResponseMessage> SaveAsync(HttpClient client, Guid id, SavePhaseCommand command) =>
+        client.PutAsJsonAsync(PhaseUrl(id), command);
+
+    public static async Task<PhaseDetailDto> SaveOkAsync(HttpClient client, PhaseDetailDto current,
+        Func<SavePhaseCommand, SavePhaseCommand> change)
+    {
+        var response = await SaveAsync(client, current.Id, change(SaveCommand(current)));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<PhaseDetailDto>())!;
+    }
+
+    /// <summary>@ADR-f05a-phase-buoi-tap-007: F05 chỉ tạo Nháp — đặt trạng thái thẳng trong DB (phát hành có ở F06).</summary>
+    public static async Task SetStatusAsync(ApiFactory factory, Guid id, string status)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE [Phases] SET [Status] = {status} WHERE [Id] = {id}");
+    }
+
+    /// <summary>Câu báo lỗi (ProblemDetails.title).</summary>
+    public static async Task<string?> TitleAsync(HttpResponseMessage response)
+    {
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return json.RootElement.TryGetProperty("title", out var title) ? title.GetString() : null;
     }
 
     public static async Task<int> CountAsync(ApiFactory factory, FormattableString sql)

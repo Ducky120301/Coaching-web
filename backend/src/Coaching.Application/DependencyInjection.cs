@@ -62,6 +62,8 @@ public static class DependencyInjection
         services.AddScoped<CreatePhaseHandler>(); // @ADR-f05a-phase-buoi-tap-001 @BR-f05a-phase-buoi-tap-001
         services.AddScoped<GetPhaseHandler>();
         services.AddScoped<ListPhasesHandler>();
+        services.AddScoped<SavePhaseHandler>(); // @ADR-f05a-phase-buoi-tap-003 @BR-f05a-phase-buoi-tap-029
+        services.AddScoped<DeletePhaseHandler>(); // @BR-f05a-phase-buoi-tap-030
         // @ADR-f03-thu-vien-bai-tap-004: F05 đăng ký lại IExerciseUsage bằng truy vấn giáo án (đăng ký sau thắng)
         services.AddScoped<IExerciseUsage, NoExerciseUsage>();
         // @ADR-f04-thu-vien-thuc-pham-005: F05 đăng ký lại IFoodUsage bằng truy vấn thực đơn (đăng ký sau thắng)

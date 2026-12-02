@@ -5,8 +5,22 @@ public interface IPhaseRepository
     /// <summary>Phase (kèm buổi tập) của coach; phase của coach khác coi như không tồn tại.</summary>
     Task<Phase?> GetAsync(Guid id, Guid coachId, CancellationToken ct = default);
 
+    /// <summary>
+    /// @BR-f05a-phase-buoi-tap-029: như <see cref="GetAsync"/>, lấy <paramref name="expectedVersion"/> (version lúc mở) làm giá trị
+    /// gốc để lần lưu bị từ chối nếu phase vừa được lưu ở nơi khác.
+    /// </summary>
+    Task<Phase?> GetForUpdateAsync(Guid id, Guid coachId, byte[] expectedVersion, CancellationToken ct = default);
+
     /// <summary>Mọi phase của học viên, theo ngày bắt đầu rồi tên.</summary>
     Task<IReadOnlyList<Phase>> ListByStudentAsync(Guid studentId, Guid coachId, CancellationToken ct = default);
 
+    /// <summary>
+    /// @BR-f05a-phase-buoi-tap-008 @BR-f05a-phase-buoi-tap-009: phase Đã lên lịch / Đang chạy của chương trình, trừ
+    /// <paramref name="exceptPhaseId"/> (chỉ đọc). Phase Nháp không bao giờ có trong danh sách.
+    /// </summary>
+    Task<IReadOnlyList<Phase>> ListPublishedInProgramAsync(Guid programId, Guid exceptPhaseId, CancellationToken ct = default);
+
     void Add(Phase p);
+
+    void Remove(Phase p);
 }
