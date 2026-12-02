@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-12-01-f05a-phase-buoi-tap
-status: draft
+status: ready
 ---
 
 # F05a — Phase và buổi tập: Implementation Plan
@@ -9103,7 +9103,9 @@ Soạn phase (Task 7):
 
 ### Task 8: [UI] Thêm buổi
 
-> **Ghép plan (bắt buộc):** Task 6–7 đã tạo `plans/unsaved-changes.guard.ts` (`unsavedChangesGuard`), `plans/exercise-options.ts` (`groupLibrary`) và `toSaveBody`/`toSessionBody` trong `plan.models.ts`. Task 8 DÙNG LẠI các hàm này thay cho bản viết riêng trong task này (canDeactivate inline, nhóm bài, dựng body) — giữ hành vi như mô tả bên dưới; nếu chữ ký khác, theo code thật của Task 6–7 và ghi vào report.
+> **Ghép plan (bắt buộc):**
+> 1. Task 8 giữ bộ dựng body, spec và guard riêng như viết bên dưới (`bodyWithNewSession`, `leaveSessionAddGuard`, `SESSION_LEAVE_CONFIRM`) — KHÔNG thay bằng `toSaveBody`/`unsavedChangesGuard` của Task 6–7 (spec của Task 8 phụ thuộc). Chỉ dùng lại `groupLibrary` nếu khớp hành vi.
+> 2. Task 8 sở hữu lối vào màn Thêm buổi: sửa thêm `frontend/projects/admin/src/app/plans/phase-editor.component.html` — đặt `<a class="add-session" [routerLink]="['/hoc-vien', id(), 'giao-an', phaseId(), 'them-buoi']">+ Thêm buổi</a>` ngay sau nút `+ Thêm bài` trong card buổi VÀ ngay sau `<p class="empty">Phase chưa có buổi tập.</p>` trong card rỗng (input `id`, `phaseId` của `PhaseEditorComponent` Task 7). Kiểu `.add-session` như nút `.add`: 44px, `padding: 0 18px`, radius 999px, viền nét đứt `var(--dashed)`, chữ `var(--primary)` 600 14px, `text-decoration: none`, `display: inline-flex; align-items: center`. Thêm vào `phase-editor.component.spec.ts` một test: phase không có buổi → có link "+ Thêm buổi" với `href` kết thúc bằng `/giao-an/<phaseId>/them-buoi`; phase có buổi → link cũng có trong card buổi. Đưa 2 file này vào commit của Task 8.
 
 Màn hình **Thêm buổi** `/hoc-vien/:id/giao-an/:phaseId/them-buoi` theo prototype `AdThemBuoi` (extract `.kv/sdd/proto/AdThemBuoi.md`, tpl dòng 43–92, factory dòng 105–135). Chép nguyên văn giá trị inline:
 
