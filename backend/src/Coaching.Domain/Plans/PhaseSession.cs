@@ -3,14 +3,20 @@ using Coaching.Domain.Common;
 namespace Coaching.Domain.Plans;
 
 /// <summary>
-/// Một buổi tập của phase (bảng PhaseSessions). <see cref="Weekday"/>: 0 = Thứ Hai … 6 = Chủ nhật, null = chưa xếp ngày.
-/// Chỉ Phase tạo/sửa buổi.
+/// Buổi tập của phase (bảng PhaseSessions); chỉ <see cref="Phase"/> tạo/sửa buổi.
+/// @ADR-f05a-phase-buoi-tap-002 @BR-f05a-phase-buoi-tap-013: <see cref="Weekday"/> là chỗ của buổi trong lịch tuần mẫu dùng chung
+/// cho mọi tuần của phase — 0 = Thứ Hai … 6 = Chủ nhật, null = chưa xếp ngày. Một cột nên mỗi buổi tối đa một thứ (BR-015).
 /// </summary>
 public sealed class PhaseSession : Entity<Guid>
 {
     public const int NameMaxLength = 100;
     public const int MuscleGroupsMaxLength = 200;
     public const int NoteMaxLength = 2000;
+    public const int Monday = 0;
+    public const int Sunday = 6;
+
+    /// <summary>Thời lượng dự kiến được chọn (phút): "Khoảng 45/60/75 phút"; null = chưa chọn.</summary>
+    public static readonly IReadOnlyList<int> DurationsAllowed = [45, 60, 75];
 
     public int Position { get; private set; }
 
@@ -29,4 +35,64 @@ public sealed class PhaseSession : Entity<Guid>
     private PhaseSession() { }
 
     private PhaseSession(Guid id) : base(id) { }
+
+    /// <summary>@BR-f05a-phase-buoi-tap-013: thứ của một ngày theo quy ước <see cref="Weekday"/> (0 = Thứ Hai … 6 = Chủ nhật).</summary>
+    public static int WeekdayOf(DateOnly date) => ((int)date.DayOfWeek + 6) % 7;
+
+    internal static PhaseSession New() => new(Guid.CreateVersion7());
+
+    /// <summary>Kiểm một buổi gửi lên; lỗi → DomainException và chưa buổi nào bị đổi.</summary>
+    internal static Details Check(SessionDraft? draft)
+    {
+        // @BR-f05a-phase-buoi-tap-017
+        var name = draft?.Name?.Trim();
+        if (string.IsNullOrEmpty(name))
+            throw new DomainException("session.name_required", "Nhập tên buổi.");
+        if (name.Length > NameMaxLength)
+            throw new DomainException("session.name_too_long", $"Tên buổi tối đa {NameMaxLength} ký tự.");
+
+        // @BR-f05a-phase-buoi-tap-018: trống → không có kiểu; mã ngoài 13 kiểu → từ chối
+        var type = SessionTypes.Parse(draft!.Type);
+        if (type is null && !string.IsNullOrWhiteSpace(draft.Type))
+            throw new DomainException("session.type_invalid", "Kiểu buổi không có trong danh sách.");
+
+        var muscleGroups = Optional(draft.MuscleGroups, MuscleGroupsMaxLength, "session.muscle_groups_too_long",
+            $"Nhóm cơ chính tối đa {MuscleGroupsMaxLength} ký tự.");
+
+        if (draft.DurationMinutes is { } minutes && !DurationsAllowed.Contains(minutes))
+            throw new DomainException("session.duration_invalid", "Thời lượng dự kiến là 45, 60 hoặc 75 phút.");
+
+        var note = Optional(draft.Note, NoteMaxLength, "session.note_too_long",
+            $"Ghi chú cho học viên tối đa {NoteMaxLength} ký tự.");
+
+        // @ADR-f05a-phase-buoi-tap-002
+        if (draft.Weekday is { } weekday && weekday is < Monday or > Sunday)
+            throw new DomainException("session.weekday_invalid", "Ngày trong tuần không hợp lệ.");
+
+        return new Details(name, type, muscleGroups, draft.DurationMinutes, note, draft.Weekday);
+    }
+
+    internal void Apply(Details details, int position)
+    {
+        Position = position;
+        Name = details.Name;
+        Type = details.Type;
+        MuscleGroups = details.MuscleGroups;
+        DurationMinutes = details.DurationMinutes;
+        Note = details.Note;
+        Weekday = details.Weekday;
+    }
+
+    private static string? Optional(string? text, int maxLength, string code, string message)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return null;
+        var trimmed = text.Trim();
+        if (trimmed.Length > maxLength)
+            throw new DomainException(code, message);
+        return trimmed;
+    }
+
+    /// <summary>Buổi đã kiểm hợp lệ, chờ ghi.</summary>
+    internal sealed record Details(string Name, SessionType? Type, string? MuscleGroups, int? DurationMinutes, string? Note, int? Weekday);
 }

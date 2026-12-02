@@ -53,6 +53,11 @@ public sealed class SavePhaseHandler(
         // thay toàn bộ thông tin → 400 phase.* (phase giữ nguyên)
         phase.UpdateInfo(command.ToInfo());
 
+        // @BR-f05a-phase-buoi-tap-013 @BR-f05a-phase-buoi-tap-014 @BR-f05a-phase-buoi-tap-015 @BR-f05a-phase-buoi-tap-016 @BR-f05a-phase-buoi-tap-017 @BR-f05a-phase-buoi-tap-018 @BR-f05a-phase-buoi-tap-019 @ADR-f05a-phase-buoi-tap-002:
+        // Sessions null → giữ nguyên buổi; có → thay trọn danh sách buổi (DomainException → 400 trước khi lưu)
+        if (command.Sessions is not null)
+            phase.ReplaceSessions(command.Sessions);
+
         // @BR-f05a-phase-buoi-tap-008 @BR-f05a-phase-buoi-tap-009
         if (await PhaseOverlap.FindAsync(phases, phase, ct) is { } overlap)
             return overlap;

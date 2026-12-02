@@ -75,7 +75,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     {
         try
         {
-            return await SaveChangesAsync(cancellationToken);
+            // @ADR-f05a-phase-buoi-tap-002: đổi chỗ thứ giữa các buổi không đụng chỉ mục (PhaseId, Weekday) giữa chừng
+            return await WeekdaySlots.SaveAsync(this, cancellationToken);
         }
         catch (DbUpdateConcurrencyException ex)
         {

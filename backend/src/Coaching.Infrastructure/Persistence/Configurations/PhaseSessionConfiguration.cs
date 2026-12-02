@@ -21,7 +21,7 @@ internal sealed class PhaseSessionConfiguration : IEntityTypeConfiguration<Phase
 
         builder.Property<Guid>("PhaseId"); // FK bóng — quan hệ ở PhaseConfiguration
         builder.HasIndex("PhaseId");
-        // @ADR-f05a-phase-buoi-tap-002: mỗi thứ tối đa một buổi (khớp index Liquibase) — EF biết để xếp thứ tự lệnh khi buổi nhường thứ
+        // @BR-f05a-phase-buoi-tap-014 @ADR-f05a-phase-buoi-tap-002: mỗi thứ tối đa một buổi (khớp index Liquibase) — EF biết để xếp thứ tự lệnh khi buổi nhường thứ
         builder.HasIndex("PhaseId", nameof(PhaseSession.Weekday))
             .IsUnique()
             .HasFilter("[Weekday] IS NOT NULL")

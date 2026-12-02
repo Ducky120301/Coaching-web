@@ -87,6 +87,7 @@ public sealed class Phase : AggregateRoot<Guid>
         if (info.Weeks is not { } weeks || weeks is < MinWeeks or > MaxWeeks)
             throw new DomainException("phase.weeks_out_of_range", $"Số tuần phải từ {MinWeeks} đến {MaxWeeks}.");
 
+        // @BR-f05a-phase-buoi-tap-012: số buổi mỗi tuần là số nguyên 1–7
         if (info.SessionsPerWeek is not { } sessionsPerWeek || sessionsPerWeek is < MinSessions or > MaxSessions)
             throw new DomainException("phase.sessions_per_week_out_of_range",
                 $"Số buổi mỗi tuần phải từ {MinSessions} đến {MaxSessions}.");
@@ -106,6 +107,50 @@ public sealed class Phase : AggregateRoot<Guid>
         Goal = goal;
         ScheduleNote = note;
     }
+
+    /// <summary>
+    /// @ADR-f05a-phase-buoi-tap-002 @ADR-f05a-phase-buoi-tap-003: thay toàn bộ buổi theo danh sách gửi lên — thứ tự danh sách là
+    /// Position 1..n; buổi có Id đang thuộc phase được sửa tại chỗ (giữ Id), không Id hoặc Id lạ là buổi mới, buổi vắng mặt bị xoá.
+    /// Bỏ qua <see cref="SessionDraft.Exercises"/> (bài trong buổi: Task 4). Kiểm hết rồi mới ghi — lỗi thì phase giữ nguyên.
+    /// </summary>
+    public void ReplaceSessions(IReadOnlyList<SessionDraft> sessions)
+    {
+        ArgumentNullException.ThrowIfNull(sessions);
+
+        // @BR-f05a-phase-buoi-tap-016: chỉ kiểm từng buổi — số buổi đã xếp ngày không phải bằng số buổi mỗi tuần,
+        // buổi chưa xếp ngày hay chưa có bài vẫn lưu được ở nháp
+        var details = sessions.Select(PhaseSession.Check).ToList();
+
+        // @BR-f05a-phase-buoi-tap-015: buổi ≤ 1 thứ — buổi có một cột Weekday, nên chỉ còn chặn cùng buổi gửi hai lần
+        var ids = sessions.Where(s => s.Id is not null).Select(s => s.Id!.Value).ToList();
+        if (ids.Count != ids.Distinct().Count())
+            throw new DomainException("session.duplicate", "Mỗi buổi chỉ xếp vào một thứ.");
+
+        // @BR-f05a-phase-buoi-tap-014: thứ ≤ 1 buổi
+        var weekdays = details.Where(d => d.Weekday is not null).Select(d => d.Weekday!.Value).ToList();
+        if (weekdays.Count != weekdays.Distinct().Count())
+            throw new DomainException("session.weekday_taken", "Mỗi thứ chỉ có một buổi.");
+
+        var current = _sessions.ToDictionary(s => s.Id);
+        var next = new List<PhaseSession>(sessions.Count);
+        for (var i = 0; i < sessions.Count; i++)
+        {
+            var session = sessions[i].Id is { } id && current.TryGetValue(id, out var existing) ? existing : PhaseSession.New();
+            session.Apply(details[i], i + 1);
+            next.Add(session);
+        }
+
+        // @BR-f05a-phase-buoi-tap-019: buổi không còn trong danh sách bị bỏ cùng bài trong buổi (FK cascade), thứ của nó thành ngày nghỉ
+        var kept = next.Select(s => s.Id).ToHashSet();
+        _sessions.RemoveAll(s => !kept.Contains(s.Id));
+        _sessions.AddRange(next.Where(s => !current.ContainsKey(s.Id)));
+    }
+
+    /// <summary>@BR-f05a-phase-buoi-tap-013: lịch tuần mẫu áp y hệt mọi tuần — ngày trong phase có buổi xếp vào thứ của ngày đó.</summary>
+    public PhaseSession? SessionOn(DateOnly date) =>
+        date < StartDate || date > EndDate
+            ? null
+            : _sessions.SingleOrDefault(s => s.Weekday == PhaseSession.WeekdayOf(date));
 
     /// <summary>
     /// @BR-f05a-phase-buoi-tap-008: khoảng ngày của phase này (StartDate…EndDate) chung ít nhất một ngày với khoảng kia.
