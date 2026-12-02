@@ -131,6 +131,23 @@ describe('PhaseListComponent', () => {
     expect([...el.querySelectorAll('li.phase a')].map((a) => a.textContent?.trim())).toEqual(['Cut']);
   });
 
+  it('labels each delete button with its phase and announces a failed delete as an alert', async () => {
+    const { el, http, button, render } = await setup();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    expect([...el.querySelectorAll('button.danger')].map((b) => b.getAttribute('aria-label'))).toEqual(['Xoá phase PPL + Upper', 'Xoá phase Cut']);
+    expect(el.querySelector('.msg.ok')).toBeNull();
+
+    button('Xoá phase')!.click();
+    http.expectOne({ method: 'DELETE', url: '/api/admin/phases/p1' }).flush({ title: 'Phase đã được phát hành.' }, { status: 409, statusText: 'Conflict' });
+    await render();
+    http.expectOne(LIST).flush([draft, draft2]);
+    await render();
+
+    const msg = el.querySelector('p.msg[role="alert"]');
+    expect(msg?.textContent?.trim()).toBe('Phase đã được phát hành.');
+  });
+
   // @BR-f05a-phase-buoi-tap-031
   it('is read-only for a student whose coaching has ended', async () => {
     const { el, button } = await setup([draft], 'Ended');

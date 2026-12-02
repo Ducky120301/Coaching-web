@@ -35,7 +35,7 @@ import { PlansApi } from './plans.api';
       <p class="msg" role="status">{{ endedNotice }}</p>
     }
     @if (notice(); as n) {
-      <p class="msg" [class.ok]="n.ok" role="status">{{ n.text }}</p>
+      <p class="msg" [class.ok]="n.ok" [attr.role]="n.ok ? 'status' : 'alert'">{{ n.text }}</p>
     }
 
     @if (creating()) {
@@ -93,7 +93,7 @@ import { PlansApi } from './plans.api';
               </div>
               <dbx-status-badge [tone]="statusTone[p.status]" [dense]="true">{{ statusLabel[p.status] }}</dbx-status-badge>
               @if (p.status === 'Draft' && !readOnly()) {
-                <button type="button" class="danger" [disabled]="busy()" (click)="remove(p)">Xoá phase</button>
+                <button type="button" class="danger" [attr.aria-label]="'Xoá phase ' + p.name" [disabled]="busy()" (click)="remove(p)">Xoá phase</button>
               }
             </li>
           }

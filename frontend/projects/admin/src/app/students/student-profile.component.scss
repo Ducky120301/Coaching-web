@@ -11,14 +11,14 @@ h1 { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 43px
 .head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .secondary { height: 44px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--field); background: var(--surface); color: var(--ink);
   font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
-.plan-link { display: inline-flex; align-items: center; text-decoration: none; }
+.plan-link { box-sizing: border-box; display: inline-flex; align-items: center; text-decoration: none; }
+.plan-link:hover { color: var(--ink); }
 .primary { height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: var(--primary); color: var(--onPrimary);
   font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
-.primary:disabled { opacity: .6; cursor: default; }
+.primary:disabled, .secondary:disabled { opacity: .6; cursor: default; }
 .msg { margin: 0; border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 600; background: var(--warnBg); color: var(--warn); }
 .msg.ok { background: var(--okBg); color: var(--okInk); }
 .activated { font-size: 13px; color: var(--muted); }
-.secondary:disabled { opacity: .6; cursor: default; }
 .reload { margin-left: 8px; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--field); background: var(--surface);
   color: var(--ink); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
 .layout { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
