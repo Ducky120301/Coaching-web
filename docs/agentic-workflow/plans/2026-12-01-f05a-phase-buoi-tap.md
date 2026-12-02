@@ -129,7 +129,7 @@ Ghi chú bind step (đã soát mọi `Steps/*.cs` — không trùng regex; mọi
 | `phase không được tạo vì học viên đã kết thúc coaching` | **mới** `RejectedStudentEnded` |
 | BR-010 ×2, BR-011 ×2, BR-031 "Phase nháp cũ của học viên đã kết thúc coaching không sửa được" | bind ở **Task 2** (cần `PUT`); tới lúc đó fail `No matching step definition found` |
 
-- [ ] **Step 1: Viết Domain test cho `Program`, `Phase`, `PhaseCalendar`**
+- [x] **Step 1: Viết Domain test cho `Program`, `Phase`, `PhaseCalendar`**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseTests.cs`:
 ```csharp
@@ -310,12 +310,12 @@ public sealed class PhaseCalendarTests
 }
 ```
 
-- [ ] **Step 2: Chạy — kỳ vọng FAIL**
+- [x] **Step 2: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans"`
 Expected: FAIL — build error `CS0234: The type or namespace name 'Plans' does not exist in the namespace 'Coaching.Domain'`.
 
-- [ ] **Step 3: Domain — `Coaching.Domain/Plans/**`**
+- [x] **Step 3: Domain — `Coaching.Domain/Plans/**`**
 
 `backend/src/Coaching.Domain/Plans/PhaseStatus.cs`:
 ```csharp
@@ -693,12 +693,12 @@ public interface IPhaseRepository
 }
 ```
 
-- [ ] **Step 4: Chạy lại — kỳ vọng PASS**
+- [x] **Step 4: Chạy lại — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans"`
 Expected: PASS — 22 test (`PhaseTests` 18, `PhaseCalendarTests` 4), build 0 warning.
 
-- [ ] **Step 5: Viết schema test cho v0.7.0**
+- [x] **Step 5: Viết schema test cho v0.7.0**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseSchemaTests.cs`:
 ```csharp
@@ -816,12 +816,12 @@ bằng
         Assert.Equal("v0.6.0-tag", v060[^1]);
 ```
 
-- [ ] **Step 6: Chạy — kỳ vọng FAIL**
+- [x] **Step 6: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.PhaseSchemaTests|FullyQualifiedName~Coaching.Api.IntegrationTests.Foods.FoodSchemaTests"`
 Expected: FAIL — `Changelog_v0_7_0_creates_the_plan_tables` (`Assert.Equal() Failure: Expected 1, Actual 0`), `Changelog_ends_with_the_v0_7_0_tag` (`Expected "v0.7.0-tag", Actual "v0.6.0-tag"`); 3 test `FoodSchemaTests` PASS.
 
-- [ ] **Step 7: Liquibase v0.7.0**
+- [x] **Step 7: Liquibase v0.7.0**
 
 `database/changelog/v0.7.0/changelog.xml`:
 ```xml
@@ -971,12 +971,12 @@ Sửa `database/changelog/db.changelog-master.xml` — thêm sau dòng include v
   <include file="v0.7.0/changelog.xml" relativeToChangelogFile="true"/>
 ```
 
-- [ ] **Step 8: Chạy lại — kỳ vọng PASS**
+- [x] **Step 8: Chạy lại — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.PhaseSchemaTests|FullyQualifiedName~Coaching.Api.IntegrationTests.Foods.FoodSchemaTests"`
 Expected: PASS — 5 test (2 `PhaseSchemaTests`, 3 `FoodSchemaTests`).
 
-- [ ] **Step 9: Viết integration test API tạo/xem/danh sách phase**
+- [x] **Step 9: Viết integration test API tạo/xem/danh sách phase**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseRequests.cs`:
 ```csharp
@@ -1218,12 +1218,12 @@ public sealed class PhaseCrudTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 10: Chạy — kỳ vọng FAIL**
+- [x] **Step 10: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.PhaseCrudTests"`
 Expected: FAIL — build error `CS0234: The type or namespace name 'Plans' does not exist in the namespace 'Coaching.Application'`.
 
-- [ ] **Step 11: Application — lỗi, DTO, tạo/xem/danh sách**
+- [x] **Step 11: Application — lỗi, DTO, tạo/xem/danh sách**
 
 `backend/src/Coaching.Application/Plans/PhaseErrors.cs`:
 ```csharp
@@ -1446,7 +1446,7 @@ và trước dòng `// @ADR-f03-thu-vien-bai-tap-004: F05 đăng ký lại IExer
         services.AddScoped<ListPhasesHandler>();
 ```
 
-- [ ] **Step 12: Infrastructure — cấu hình EF, repository, DbSet, DI**
+- [x] **Step 12: Infrastructure — cấu hình EF, repository, DbSet, DI**
 
 `backend/src/Coaching.Infrastructure/Persistence/Configurations/ProgramConfiguration.cs`:
 ```csharp
@@ -1604,7 +1604,7 @@ Sửa `backend/src/Coaching.Infrastructure/DependencyInjection.cs` — thêm `us
         services.AddScoped<IPhaseRepository, PhaseRepository>(); // @ADR-f05a-phase-buoi-tap-001
 ```
 
-- [ ] **Step 13: Api — `PhasesController`**
+- [x] **Step 13: Api — `PhasesController`**
 
 `backend/src/Coaching.Api/Controllers/Admin/PhasesController.cs`:
 ```csharp
@@ -1648,12 +1648,12 @@ public sealed class PhasesController : AdminControllerBase
 }
 ```
 
-- [ ] **Step 14: Chạy integration — kỳ vọng PASS**
+- [x] **Step 14: Chạy integration — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans"`
 Expected: PASS — 9 test (`PhaseSchemaTests` 2, `PhaseCrudTests` 7).
 
-- [ ] **Step 15: Acceptance — `PlanText`, `PhaseApi`, `PhaseSteps`**
+- [x] **Step 15: Acceptance — `PlanText`, `PhaseApi`, `PhaseSteps`**
 
 `backend/tests/Coaching.Acceptance/Support/PlanText.cs`:
 ```csharp
@@ -1957,17 +1957,17 @@ public sealed class PhaseSteps(AcceptanceContext ctx, StudentApi students, Phase
 ```
 > Lưu ý: KHÔNG đặt tên method là `Coaching` (che namespace `Coaching.*` trong thân class).
 
-- [ ] **Step 16: Chạy acceptance — kỳ vọng PASS cho phần Task 1**
+- [x] **Step 16: Chạy acceptance — kỳ vọng PASS cho phần Task 1**
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05a-phase-buoi-tap-001|Category=BR-f05a-phase-buoi-tap-002|Category=BR-f05a-phase-buoi-tap-003|Category=BR-f05a-phase-buoi-tap-004|Category=BR-f05a-phase-buoi-tap-005|Category=BR-f05a-phase-buoi-tap-006|Category=BR-f05a-phase-buoi-tap-007|Category=BR-f05a-phase-buoi-tap-010|Category=BR-f05a-phase-buoi-tap-011|Category=BR-f05a-phase-buoi-tap-031)&Category!=web&Category!=manual"`
 Expected: 17 scenario/example `Passed` (BR-001 ×1, BR-002 ×2, BR-003 ×3, BR-004 ×2, BR-005 ×4, BR-006 ×1, BR-007 ×2, BR-031 ×2 — "Học viên đang tạm dừng…", "Học viên đã kết thúc coaching thì không tạo được phase"). Đúng 5 `Failed` với `No matching step definition found`: BR-010 ×2, BR-011 ×2, BR-031 "Phase nháp cũ của học viên đã kết thúc coaching không sửa được" (bind ở Task 2). Không lỗi khác.
 
-- [ ] **Step 17: Verify tổng backend**
+- [x] **Step 17: Verify tổng backend**
 
 Run: `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
 Expected: Build thành công (0 warning). Mọi test `Passed` trừ 38 scenario `@api` của `phase-buoi-tap.feature` fail `No matching step definition found` (interim rule): BR-009 ×1, BR-010 ×2, BR-011 ×2, BR-031 ×1, BR-029 ×1, BR-030 ×1 (Task 2); BR-012 ×3, BR-013 ×1, BR-014 ×2, BR-015 ×1, BR-016 ×2, BR-017 ×2, BR-018 ×1, BR-019 ×1 (Task 3); BR-020 ×2, BR-021 ×1, BR-022 ×1, BR-023 ×1, BR-024 ×2, BR-025 ×1, BR-027 ×1, BR-028 ×1, BR-034 ×3, BR-032 ×2 (Task 4); BR-033 ×2 (Task 5). Không lỗi khác.
 
-- [ ] **Step 18: Commit**
+- [x] **Step 18: Commit**
 
 ```bash
 git add database/changelog/db.changelog-master.xml database/changelog/v0.7.0 backend/src/Coaching.Domain/Plans backend/src/Coaching.Application/Plans backend/src/Coaching.Application/DependencyInjection.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/ProgramConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/PhaseConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/PhaseSessionConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Repositories/ProgramRepository.cs backend/src/Coaching.Infrastructure/Persistence/Repositories/PhaseRepository.cs backend/src/Coaching.Infrastructure/Persistence/AppDbContext.cs backend/src/Coaching.Infrastructure/DependencyInjection.cs backend/src/Coaching.Api/Controllers/Admin/PhasesController.cs backend/tests/Coaching.Domain.Tests/Plans backend/tests/Coaching.Api.IntegrationTests/Plans backend/tests/Coaching.Api.IntegrationTests/Foods/FoodSchemaTests.cs backend/tests/Coaching.Acceptance/Support/PlanText.cs backend/tests/Coaching.Acceptance/Support/PhaseApi.cs backend/tests/Coaching.Acceptance/Steps/PhaseSteps.cs
@@ -2037,7 +2037,7 @@ Ghi chú bind step (đã soát `Steps/*.cs`: `FoodNutritionSteps` `^coach mở "
 | `coach xoá phase "…"` (When) / `chương trình của học viên "…" không còn phase "…"` | **mới** `Delete` / `ProgramNoLongerHas` |
 | BR-008 ×2 `@manual` | không bind (không chạy) |
 
-- [ ] **Step 1: Viết Domain test cho chồng ngày**
+- [x] **Step 1: Viết Domain test cho chồng ngày**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseOverlapTests.cs`:
 ```csharp
@@ -2072,12 +2072,12 @@ public sealed class PhaseOverlapTests
 }
 ```
 
-- [ ] **Step 2: Chạy — kỳ vọng FAIL**
+- [x] **Step 2: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans"`
 Expected: FAIL — build error `CS1061: 'Phase' does not contain a definition for 'OverlapsWith'`.
 
-- [ ] **Step 3: Domain — `Phase.OverlapsWith`**
+- [x] **Step 3: Domain — `Phase.OverlapsWith`**
 
 `backend/src/Coaching.Domain/Plans/Phase.cs` — thêm ngay trước dấu `}` đóng class `Phase` (sau method `UpdateInfo`):
 ```csharp
@@ -2089,12 +2089,12 @@ Expected: FAIL — build error `CS1061: 'Phase' does not contain a definition fo
     public bool OverlapsWith(DateOnly otherStart, DateOnly otherEnd) => StartDate <= otherEnd && otherStart <= EndDate;
 ```
 
-- [ ] **Step 4: Chạy lại — kỳ vọng PASS**
+- [x] **Step 4: Chạy lại — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans"`
 Expected: PASS — 29 test (`PhaseTests` 18, `PhaseCalendarTests` 4, `PhaseOverlapTests` 7).
 
-- [ ] **Step 5: Viết integration test lưu nháp, chồng ngày, xoá nháp**
+- [x] **Step 5: Viết integration test lưu nháp, chồng ngày, xoá nháp**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseRequests.cs` — thêm `using System.Text.Json;` vào nhóm using, rồi thêm ngay trước method `CountAsync`:
 ```csharp
@@ -2444,12 +2444,12 @@ public sealed class PhaseDeleteTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 6: Chạy — kỳ vọng FAIL**
+- [x] **Step 6: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans"`
 Expected: FAIL — build error `CS0246: The type or namespace name 'SavePhaseCommand' could not be found`.
 
-- [ ] **Step 7: Domain/Application/Infrastructure/Api — lưu nháp, chồng ngày, xoá nháp**
+- [x] **Step 7: Domain/Application/Infrastructure/Api — lưu nháp, chồng ngày, xoá nháp**
 
 `backend/src/Coaching.Domain/Plans/IPhaseRepository.cs` (thay toàn bộ):
 ```csharp
@@ -2762,7 +2762,7 @@ public sealed class DeletePhaseHandler(
     }
 ```
 
-- [ ] **Step 8: Chạy integration + Domain — kỳ vọng PASS**
+- [x] **Step 8: Chạy integration + Domain — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans"`
 Expected: PASS — 27 test (`PhaseSchemaTests` 2, `PhaseCrudTests` 7, `PhaseSaveTests` 8, `PhaseOverlapApiTests` 4, `PhaseDeleteTests` 6).
@@ -2770,7 +2770,7 @@ Expected: PASS — 27 test (`PhaseSchemaTests` 2, `PhaseCrudTests` 7, `PhaseSave
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans"`
 Expected: PASS — 29 test.
 
-- [ ] **Step 9: Acceptance — `PhaseApi` (lưu/xoá) + `PhaseDraftSteps`**
+- [x] **Step 9: Acceptance — `PhaseApi` (lưu/xoá) + `PhaseDraftSteps`**
 
 `backend/tests/Coaching.Acceptance/Support/PhaseApi.cs` — thêm ngay trước method `public Task AssertErrorAsync(...)`:
 ```csharp
@@ -2930,17 +2930,17 @@ public sealed class PhaseDraftSteps(AcceptanceContext ctx, StudentApi students, 
 }
 ```
 
-- [ ] **Step 10: Chạy acceptance — kỳ vọng PASS cho phần Task 1 + Task 2**
+- [x] **Step 10: Chạy acceptance — kỳ vọng PASS cho phần Task 1 + Task 2**
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05a-phase-buoi-tap-001|Category=BR-f05a-phase-buoi-tap-002|Category=BR-f05a-phase-buoi-tap-003|Category=BR-f05a-phase-buoi-tap-004|Category=BR-f05a-phase-buoi-tap-005|Category=BR-f05a-phase-buoi-tap-006|Category=BR-f05a-phase-buoi-tap-007|Category=BR-f05a-phase-buoi-tap-008|Category=BR-f05a-phase-buoi-tap-009|Category=BR-f05a-phase-buoi-tap-010|Category=BR-f05a-phase-buoi-tap-011|Category=BR-f05a-phase-buoi-tap-029|Category=BR-f05a-phase-buoi-tap-030|Category=BR-f05a-phase-buoi-tap-031)&Category!=web&Category!=manual"`
 Expected: `Passed: 25, Failed: 0` — Task 1: BR-001 ×1, BR-002 ×2, BR-003 ×3, BR-004 ×2, BR-005 ×4, BR-006 ×1, BR-007 ×2; Task 2 bind thêm: BR-009 ×1, BR-010 ×2, BR-011 ×2, BR-029 ×1, BR-030 ×1, BR-031 ×3 (2 của Task 1 + "Phase nháp cũ của học viên đã kết thúc coaching không sửa được"). BR-008 chỉ có `@manual` → không chạy.
 
-- [ ] **Step 11: Verify tổng backend**
+- [x] **Step 11: Verify tổng backend**
 
 Run: `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
 Expected: Build thành công (0 warning). Mọi test `Passed` trừ đúng 30 scenario `@api` của `phase-buoi-tap.feature` fail `No matching step definition found` (interim rule): BR-012 ×3, BR-013 ×1, BR-014 ×2, BR-015 ×1, BR-016 ×2, BR-017 ×2, BR-018 ×1, BR-019 ×1 (Task 3); BR-020 ×2, BR-021 ×1, BR-022 ×1, BR-023 ×1, BR-024 ×2, BR-025 ×1, BR-027 ×1, BR-028 ×1, BR-032 ×2, BR-034 ×3 (Task 4); BR-033 ×2 (Task 5). Không lỗi khác (đặc biệt không có `Ambiguous step definitions`).
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/Phase.cs backend/src/Coaching.Domain/Plans/IPhaseRepository.cs backend/src/Coaching.Application/Plans/PhaseErrors.cs backend/src/Coaching.Application/Plans/PhaseOverlap.cs backend/src/Coaching.Application/Plans/Commands/CreatePhase.cs backend/src/Coaching.Application/Plans/Commands/SavePhase.cs backend/src/Coaching.Application/Plans/Commands/DeletePhase.cs backend/src/Coaching.Application/DependencyInjection.cs backend/src/Coaching.Infrastructure/Persistence/Repositories/PhaseRepository.cs backend/src/Coaching.Api/Controllers/Admin/PhasesController.cs backend/tests/Coaching.Domain.Tests/Plans/PhaseOverlapTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseRequests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseSaveTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseOverlapApiTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseDeleteTests.cs backend/tests/Coaching.Acceptance/Support/PhaseApi.cs backend/tests/Coaching.Acceptance/Steps/PhaseDraftSteps.cs
@@ -3023,7 +3023,7 @@ Ghi chú bind step (regex neo `^…$`; đã soát mẫu Task 1 `^học viên "�
 | `phase không được lưu vì mỗi thứ chỉ có một buổi` / `… vì mỗi buổi chỉ xếp vào một thứ` / `… vì thiếu tên buổi` | **mới** `RejectedWeekdayTaken` / `RejectedDuplicate` / `RejectedNoName` |
 | `phase "PPL + Upper" được lưu` / `buổi "Upper" là buổi chưa xếp ngày` / `phase "…" được lưu với buổi "Upper" chưa có bài` / `phase "…" có buổi "Legs"` / `buổi "Legs" có kiểu "LEGS"` / `phase "…" không còn buổi "Legs"` | **mới** `Saved` / `IsUnscheduled` / `SavedWithEmptySession` / `HasSession` / `HasType` / `HasNoSession` |
 
-- [ ] **Step 1: Viết Domain test cho buổi tập và lịch tuần mẫu**
+- [x] **Step 1: Viết Domain test cho buổi tập và lịch tuần mẫu**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseSessionTests.cs`:
 ```csharp
@@ -3357,12 +3357,12 @@ public sealed class PhaseSessionTests
 }
 ```
 
-- [ ] **Step 2: Chạy — kỳ vọng FAIL**
+- [x] **Step 2: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans.PhaseSessionTests"`
 Expected: FAIL — build error `CS1061: 'Phase' does not contain a definition for 'ReplaceSessions'` (và `'SessionOn'`), `CS0117: 'PhaseSession' does not contain a definition for 'Monday'` / `'WeekdayOf'`.
 
-- [ ] **Step 3: Domain — `PhaseSession` đầy đủ, `Phase.ReplaceSessions`, `Phase.SessionOn`**
+- [x] **Step 3: Domain — `PhaseSession` đầy đủ, `Phase.ReplaceSessions`, `Phase.SessionOn`**
 
 `backend/src/Coaching.Domain/Plans/PhaseSession.cs` — thay trọn file (bản tối thiểu của Task 1):
 ```csharp
@@ -3524,12 +3524,12 @@ public sealed class PhaseSession : Entity<Guid>
 
 Lưu ý cho Task 4: dòng khai báo `    public void ReplaceSessions(IReadOnlyList<SessionDraft> sessions)` ở trên là dòng Task 4 đổi thành `    private void ApplySessions(IReadOnlyList<SessionDraft> sessions)` (thân giữ nguyên); `Check` ném trước khi đổi gì, `next` có đúng `sessions.Count` buổi, Position = vị trí trong danh sách → khớp `Sessions.OrderBy(s => s.Position)` theo chỉ số như Task 4 giả định.
 
-- [ ] **Step 4: Chạy lại — kỳ vọng PASS**
+- [x] **Step 4: Chạy lại — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans"`
 Expected: `Failed: 0`; `PhaseSessionTests` 34 test/case `Passed` (BR012 3 + 3, ADR002 1, BR013 2, BR014 2, BR015 2, BR016 1, BR017 3 + 1, BR018 1 + 2, BR019 1, ADR002 weekday 2, Duration 4 + 3, Muscle/note 1, ADR003 1, Unknown id 1); test `Plans` của Task 1–2 vẫn `Passed`.
 
-- [ ] **Step 5: Viết integration test — lưu buổi qua `PUT`, lịch tuần, xoá buổi**
+- [x] **Step 5: Viết integration test — lưu buổi qua `PUT`, lịch tuần, xoá buổi**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseSessionRequests.cs`:
 ```csharp
@@ -3864,12 +3864,12 @@ public sealed class PhaseSessionApiTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 6: Chạy — kỳ vọng FAIL**
+- [x] **Step 6: Chạy — kỳ vọng FAIL**
 
 Run (cần Docker cho Testcontainers): `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.PhaseSessionApiTests"`
 Expected: 12 FAIL — `SavePhaseHandler` (Task 2) chưa gọi `ReplaceSessions` và DTO chưa map buổi: các test đọc buổi báo `Sequence contains no matching element` / `Assert.Single() Failure: The collection was empty`; `BR014_…`, `BR015_The_same_session…`, `BR017_…`, `BR018_…`, `Session_field_limits…`, `ADR003_Rejected…` nhận `200` thay vì `400`. 1 PASS: `BR012_Sessions_per_week_must_be_1_to_7` (Task 1 đã kiểm 1–7).
 
-- [ ] **Step 7: Application + Infrastructure — map buổi, gọi `ReplaceSessions`, nạp buổi, cấu hình EF**
+- [x] **Step 7: Application + Infrastructure — map buổi, gọi `ReplaceSessions`, nạp buổi, cấu hình EF**
 
 `backend/src/Coaching.Application/Plans/PhaseDtos.cs` (Task 1) — (a) thay khai báo record `PhaseSessionDto` bằng:
 ```csharp
@@ -3954,12 +3954,12 @@ Nếu `PhaseConfiguration` (Task 1) cũng khai báo quan hệ `HasMany(p => p.Se
 ```
 `GetForUpdateAsync` gọi `GetAsync` (mẫu `FoodRepository`) nên cũng nạp buổi; nếu Task 1 viết truy vấn riêng trong `GetForUpdateAsync`, thêm `.Include(p => p.Sessions)` vào đó y như trên.
 
-- [ ] **Step 8: Chạy lại — kỳ vọng PASS**
+- [x] **Step 8: Chạy lại — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans"`
 Expected: `PhaseSessionApiTests` 13 test `Passed`; mọi test `Plans` của Task 1–2 (`PhaseSchemaTests`, CRUD/lưu nháp/xoá) vẫn `Passed`, `Failed: 0`. Nếu `PhaseSchemaTests` (Task 1) so mô hình EF với schema và báo lệch chỉ mục `IX_PhaseSessions_PhaseId_Weekday`: sửa tên chỉ mục trong `HasIndex(...).HasDatabaseName("<tên trong scripts/0001-phases.sql>")` cho khớp Liquibase, không sửa changelog.
 
-- [ ] **Step 9: Viết test đổi chỗ thứ của hai buổi — kỳ vọng FAIL**
+- [x] **Step 9: Viết test đổi chỗ thứ của hai buổi — kỳ vọng FAIL**
 
 Thêm vào `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseSessionApiTests.cs` (trong class, sau `BR015_The_same_session_on_two_weekdays_is_rejected`):
 ```csharp
@@ -3990,7 +3990,7 @@ Thêm vào `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseSessionApiTes
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.PhaseSessionApiTests.ADR002_Swapping_weekdays_between_sessions_saves"`
 Expected: FAIL — `Assert.True() Failure` với thân lỗi 500 `"Đã có lỗi xảy ra. Vui lòng thử lại sau."` ở lần lưu đổi chỗ đầu tiên (log API: `InvalidOperationException: Unable to save changes because a circular dependency was detected in the data to be saved` của EF — hai UPDATE đổi giá trị chỉ mục duy nhất của nhau; nếu mô hình EF không có chỉ mục thì là `SqlException 2601` trên `PhaseSessions`).
 
-- [ ] **Step 10: Infrastructure — `WeekdaySlots` (lưu hai lượt khi buổi đổi/xếp thứ)**
+- [x] **Step 10: Infrastructure — `WeekdaySlots` (lưu hai lượt khi buổi đổi/xếp thứ)**
 
 `backend/src/Coaching.Infrastructure/Persistence/WeekdaySlots.cs`:
 ```csharp
@@ -4076,12 +4076,12 @@ bằng
 ```
 (các khối `catch` giữ nguyên — `DbUpdateConcurrencyException` → `ConcurrencyConflictException`, 2601/2627 → `UniqueConstraintException`; Task 5 thêm `catch` 547 sau đó).
 
-- [ ] **Step 11: Chạy lại — kỳ vọng PASS**
+- [x] **Step 11: Chạy lại — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans|FullyQualifiedName~Coaching.Api.IntegrationTests.Students|FullyQualifiedName~Coaching.Api.IntegrationTests.Foods"`
 Expected: `PhaseSessionApiTests` 14 test `Passed` (gồm `ADR002_Swapping_weekdays_between_sessions_saves`); test `Plans` Task 1–2 và `Students`/`Foods` (đi qua `IUnitOfWork.SaveChangesAsync`, không có buổi → nhánh `moves.Count == 0`) vẫn `Passed`, `Failed: 0`.
 
-- [ ] **Step 12: Acceptance — `PhaseSessionApi`, `PhaseSessionSteps`**
+- [x] **Step 12: Acceptance — `PhaseSessionApi`, `PhaseSessionSteps`**
 
 `backend/tests/Coaching.Acceptance/Support/PhaseSessionApi.cs`:
 ```csharp
@@ -4487,7 +4487,7 @@ public sealed class PhaseSessionSteps(AcceptanceContext ctx, PhaseSessionApi ses
 }
 ```
 
-- [ ] **Step 13: Chạy acceptance — kỳ vọng PASS cho phần Task 3**
+- [x] **Step 13: Chạy acceptance — kỳ vọng PASS cho phần Task 3**
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05a-phase-buoi-tap-012|Category=BR-f05a-phase-buoi-tap-013|Category=BR-f05a-phase-buoi-tap-014|Category=BR-f05a-phase-buoi-tap-015|Category=BR-f05a-phase-buoi-tap-016|Category=BR-f05a-phase-buoi-tap-017|Category=BR-f05a-phase-buoi-tap-018|Category=BR-f05a-phase-buoi-tap-019)&Category!=web&Category!=manual"`
 Expected: 13 scenario/example `Passed` (BR-012 ×3 — "Số buổi mỗi tuần hợp lệ được lưu" + outline 0, 8; BR-013 ×1; BR-014 ×2; BR-015 ×1 "Một buổi ở hai thứ thì không được lưu"; BR-016 ×2; BR-017 ×2; BR-018 ×1; BR-019 ×1), `Failed: 0`, không step `No matching step definition found` / `Ambiguous`.
@@ -4495,12 +4495,12 @@ Expected: 13 scenario/example `Passed` (BR-012 ×3 — "Số buổi mỗi tuần
 Run (scenario `@web` BR-015 chạy cả lane Reqnroll): `cd backend && dotnet test tests/Coaching.Acceptance --filter "Category=BR-f05a-phase-buoi-tap-015"`
 Expected: 2 `Passed` ("Chuyển buổi sang thứ khác", "Một buổi ở hai thứ thì không được lưu").
 
-- [ ] **Step 14: Verify tổng backend**
+- [x] **Step 14: Verify tổng backend**
 
 Run (dừng docker compose trước nếu máy ít RAM): `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
 Expected: Build thành công (0 warning). Mọi test `Passed` trừ đúng 17 scenario `@api` của `phase-buoi-tap.feature` fail `No matching step definition found` (interim rule — trước Task 3 là 30, Task 3 bind 13): BR-020 ×2, BR-021 ×1, BR-022 ×1, BR-023 ×1, BR-024 ×2, BR-025 ×1, BR-027 ×1, BR-028 ×1, BR-032 ×2, BR-034 ×3 (Task 4); BR-033 ×2 (Task 5). Không lỗi khác (không `Ambiguous step definitions`).
 
-- [ ] **Step 15: Commit**
+- [x] **Step 15: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/PhaseSession.cs backend/src/Coaching.Domain/Plans/Phase.cs backend/src/Coaching.Application/Plans/PhaseDtos.cs backend/src/Coaching.Application/Plans/Commands/SavePhase.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/PhaseSessionConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Repositories/PhaseRepository.cs backend/src/Coaching.Infrastructure/Persistence/WeekdaySlots.cs backend/src/Coaching.Infrastructure/Persistence/AppDbContext.cs backend/tests/Coaching.Domain.Tests/Plans/PhaseSessionTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseSessionRequests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseSessionApiTests.cs backend/tests/Coaching.Acceptance/Support/PhaseSessionApi.cs backend/tests/Coaching.Acceptance/Steps/PhaseSessionSteps.cs
@@ -4574,7 +4574,7 @@ Ghi chú bind step (đã soát `Steps/*.cs`: `ExerciseListSteps`, `ExerciseSteps
 | Then của BR-020, 021, 022, 023, 024, 025, 027, 028, 032, 034 | **mới** (bảng regex trong Step 12) |
 | BR-033 (`coach xoá bài "…" khỏi thư viện`, `đó là phase duy nhất …`, …) | Task 5 |
 
-- [ ] **Step 1: Viết Domain test cho `PlanDose`**
+- [x] **Step 1: Viết Domain test cho `PlanDose`**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PlanDoseTests.cs`:
 ```csharp
@@ -4725,12 +4725,12 @@ public sealed class PlanDoseTests
 }
 ```
 
-- [ ] **Step 2: Chạy test — kỳ vọng FAIL (chưa có `PlanDose`)**
+- [x] **Step 2: Chạy test — kỳ vọng FAIL (chưa có `PlanDose`)**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans.PlanDoseTests"`
 Expected: build FAIL — `error CS0246: The type or namespace name 'PlanDose' could not be found`.
 
-- [ ] **Step 3: Viết `PlanDose` và `ExerciseSnapshot`**
+- [x] **Step 3: Viết `PlanDose` và `ExerciseSnapshot`**
 
 `backend/src/Coaching.Domain/Plans/PlanDose.cs`:
 ```csharp
@@ -4884,12 +4884,12 @@ namespace Coaching.Domain.Plans;
 public sealed record ExerciseSnapshot(string Name, string MuscleGroup, string Equipment, string? VideoUrl);
 ```
 
-- [ ] **Step 4: Chạy test — kỳ vọng PASS**
+- [x] **Step 4: Chạy test — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans.PlanDoseTests"`
 Expected: `Passed!  - Failed: 0, Passed: 53`.
 
-- [ ] **Step 5: Viết Domain test cho dòng bài trong buổi (`Phase.ReplaceSessions` 3 tham số)**
+- [x] **Step 5: Viết Domain test cho dòng bài trong buổi (`Phase.ReplaceSessions` 3 tham số)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/SessionExerciseTests.cs`:
 ```csharp
@@ -5091,12 +5091,12 @@ public sealed class SessionExerciseTests
 }
 ```
 
-- [ ] **Step 6: Chạy test — kỳ vọng FAIL**
+- [x] **Step 6: Chạy test — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans.SessionExerciseTests"`
 Expected: build FAIL — `error CS0246: The type or namespace name 'SessionExercise' could not be found` và `error CS1501: No overload for method 'ReplaceSessions' takes 3 arguments`.
 
-- [ ] **Step 7: Viết `SessionExercise`, mở rộng `PhaseSession` và `Phase`**
+- [x] **Step 7: Viết `SessionExercise`, mở rộng `PhaseSession` và `Phase`**
 
 `backend/src/Coaching.Domain/Plans/SessionExercise.cs`:
 ```csharp
@@ -5244,12 +5244,12 @@ thành
         ReplaceSessions(sessions, _ => null, _ => PlanDose.Default);
 ```
 
-- [ ] **Step 8: Chạy Domain test — kỳ vọng PASS**
+- [x] **Step 8: Chạy Domain test — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans"`
 Expected: `Failed: 0`; `PlanDoseTests` 53 + `SessionExerciseTests` 11 Passed, test Plans của Task 1–3 vẫn Passed (overload 1 tham số giữ hành vi cũ cho buổi không có bài).
 
-- [ ] **Step 9: Viết integration test — lưu bài qua `PUT`, liều mặc định, phân quyền endpoint liều mặc định**
+- [x] **Step 9: Viết integration test — lưu bài qua `PUT`, liều mặc định, phân quyền endpoint liều mặc định**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/SessionExerciseRequests.cs`:
 ```csharp
@@ -5507,12 +5507,12 @@ public sealed class SessionExerciseApiTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 10: Chạy integration test — kỳ vọng FAIL**
+- [x] **Step 10: Chạy integration test — kỳ vọng FAIL**
 
 Run (cần Docker cho Testcontainers): `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.SessionExerciseApiTests"`
 Expected: build FAIL — `error CS0246: The type or namespace name 'PhaseExerciseDefaultsDto' could not be found`.
 
-- [ ] **Step 11: Viết Application, Infrastructure, Api**
+- [x] **Step 11: Viết Application, Infrastructure, Api**
 
 `backend/src/Coaching.Domain/Exercises/IExerciseRepository.cs` — thêm vào interface (sau `FindByKeyAsync`):
 ```csharp
@@ -5765,7 +5765,7 @@ public sealed class PhaseExerciseDefaultsController : AdminControllerBase
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.SessionExerciseApiTests"`
 Expected: `Passed!  - Failed: 0, Passed: 13`.
 
-- [ ] **Step 12: Bind step living doc — support + steps**
+- [x] **Step 12: Bind step living doc — support + steps**
 
 `backend/tests/Coaching.Acceptance/Support/PlanExerciseApi.cs`:
 ```csharp
@@ -6140,17 +6140,17 @@ public sealed class SessionExerciseSteps(AcceptanceContext ctx, PlanExerciseApi 
 }
 ```
 
-- [ ] **Step 13: Chạy acceptance — kỳ vọng PASS các Rule của Task 4**
+- [x] **Step 13: Chạy acceptance — kỳ vọng PASS các Rule của Task 4**
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05a-phase-buoi-tap-020|Category=BR-f05a-phase-buoi-tap-021|Category=BR-f05a-phase-buoi-tap-022|Category=BR-f05a-phase-buoi-tap-023|Category=BR-f05a-phase-buoi-tap-024|Category=BR-f05a-phase-buoi-tap-025|Category=BR-f05a-phase-buoi-tap-027|Category=BR-f05a-phase-buoi-tap-028|Category=BR-f05a-phase-buoi-tap-032|Category=BR-f05a-phase-buoi-tap-034)&Category!=web&Category!=manual"`
 Expected: `Failed: 0, Passed: 16` (BR-020 ×2, 021 ×1, 022 ×1, 023 ×1, 024 ×2, 025 ×1, 027 ×1, 028 ×1, 032 ×2, 034 ×3). Không có `Ambiguous step definitions`.
 
-- [ ] **Step 14: Verify tổng backend**
+- [x] **Step 14: Verify tổng backend**
 
 Run (dừng docker compose trước nếu máy ít RAM): `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
 Expected: build 0 warning. Mọi test `Passed` trừ đúng **2** scenario `@api` của `phase-buoi-tap.feature` fail `No matching step definition found` (interim rule — Task 5): BR-033 "Bài đang có trong phase nháp không xoá được" (step `coach xoá bài "Hack Squat" khỏi thư viện`) và "Xoá phase nháp thì bài trong đó xoá được khỏi thư viện" (step `đó là phase duy nhất có bài "Hack Squat"`). Không lỗi khác (F03 `ADR004_Default_usage_is_never_used` vẫn Passed — chưa đổi đăng ký).
 
-- [ ] **Step 15: Commit**
+- [x] **Step 15: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/PlanDose.cs backend/src/Coaching.Domain/Plans/ExerciseSnapshot.cs backend/src/Coaching.Domain/Plans/SessionExercise.cs backend/src/Coaching.Domain/Plans/PhaseSession.cs backend/src/Coaching.Domain/Plans/Phase.cs backend/src/Coaching.Domain/Exercises/IExerciseRepository.cs backend/src/Coaching.Infrastructure/Persistence/Repositories/ExerciseRepository.cs backend/src/Coaching.Application/Plans/PlanExerciseLibrary.cs backend/src/Coaching.Application/Plans/SessionExerciseMapping.cs backend/src/Coaching.Application/Plans/PhaseExerciseDefaultsDto.cs backend/src/Coaching.Application/Plans/Queries/GetPhaseExerciseDefaults.cs backend/src/Coaching.Application/Plans/PhaseDtos.cs backend/src/Coaching.Application/Plans/Commands/SavePhase.cs backend/src/Coaching.Application/DependencyInjection.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/SessionExerciseConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Repositories/PhaseRepository.cs backend/src/Coaching.Api/Controllers/Admin/PhaseExerciseDefaultsController.cs backend/tests/Coaching.Domain.Tests/Plans/PlanDoseTests.cs backend/tests/Coaching.Domain.Tests/Plans/SessionExerciseTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/SessionExerciseRequests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/SessionExerciseApiTests.cs backend/tests/Coaching.Acceptance/Support/PlanExerciseApi.cs backend/tests/Coaching.Acceptance/Steps/SessionExerciseSteps.cs
@@ -6195,7 +6195,7 @@ Ghi chú bind step (regex F03 neo `^…$`: `^coach xoá bài "([^"]*)"$`, `^thư
 | `coach xoá bài "…" khỏi thư viện` | **mới** `DeleteFromLibrary` |
 | `bài không bị xoá vì đang có trong giáo án` / `coach được gợi ý ẩn bài đó` / `thư viện không còn bài "…"` | **mới** `NotDeleted` / `SuggestedToHide` / `LibraryNoLongerHas` |
 
-- [ ] **Step 1: Viết integration test cho bài đang dùng + đổi test mặc định của F03**
+- [x] **Step 1: Viết integration test cho bài đang dùng + đổi test mặc định của F03**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/ExerciseInUseTests.cs`:
 ```csharp
@@ -6314,12 +6314,12 @@ public sealed class ExerciseInUseTests(ApiFactory factory)
     }
 ```
 
-- [ ] **Step 2: Chạy test — kỳ vọng FAIL**
+- [x] **Step 2: Chạy test — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.ExerciseInUseTests|FullyQualifiedName~Coaching.Api.IntegrationTests.Exercises.ExerciseHideDeleteTests"`
 Expected: build FAIL — `error CS0246: The type or namespace name 'PhaseExerciseUsage' could not be found`.
 
-- [ ] **Step 3: Viết `ReferenceConstraintException`, map SQL 547, `PhaseExerciseUsage`, DI, bắt FK khi xoá**
+- [x] **Step 3: Viết `ReferenceConstraintException`, map SQL 547, `PhaseExerciseUsage`, DI, bắt FK khi xoá**
 
 `backend/src/Coaching.Application/Common/ReferenceConstraintException.cs`:
 ```csharp
@@ -6423,12 +6423,12 @@ thành
     // @BR-f03-thu-vien-bai-tap-017 @ADR-f03-thu-vien-bai-tap-004: bài chưa nằm trong phase nào — PhaseExerciseUsage trả false
 ```
 
-- [ ] **Step 4: Chạy test — kỳ vọng PASS**
+- [x] **Step 4: Chạy test — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.ExerciseInUseTests|FullyQualifiedName~Coaching.Api.IntegrationTests.Exercises.ExerciseHideDeleteTests"`
 Expected: `Failed: 0, Passed: 11` (ExerciseInUseTests 4 + ExerciseHideDeleteTests 7, gồm `ADR004_Default_usage_is_the_phase_query`).
 
-- [ ] **Step 5: Bind step BR-033**
+- [x] **Step 5: Bind step BR-033**
 
 `backend/tests/Coaching.Acceptance/Steps/ExerciseInUseSteps.cs`:
 ```csharp
@@ -6501,12 +6501,12 @@ public sealed class ExerciseInUseSteps(AcceptanceContext ctx, PlanExerciseApi pl
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05a-phase-buoi-tap-033|Category=BR-f03-thu-vien-bai-tap-017)&Category!=web&Category!=manual"`
 Expected: `Failed: 0`; BR-033 ×2 Passed, các scenario `@api` BR-f03-thu-vien-bai-tap-017 vẫn Passed.
 
-- [ ] **Step 6: Verify tổng backend**
+- [x] **Step 6: Verify tổng backend**
 
 Run (dừng docker compose trước nếu máy ít RAM): `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
 Expected: build 0 warning; **0 Failed** — mọi scenario `@api` của `features/giao-an/soan/phase-buoi-tap.feature` đã bind (không còn `No matching step definition found`), mọi Domain/Application/integration test Passed.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Common/ReferenceConstraintException.cs backend/src/Coaching.Application/Plans/PhaseExerciseUsage.cs backend/src/Coaching.Domain/Plans/IPhaseRepository.cs backend/src/Coaching.Infrastructure/Persistence/Repositories/PhaseRepository.cs backend/src/Coaching.Infrastructure/Persistence/AppDbContext.cs backend/src/Coaching.Application/Exercises/IExerciseUsage.cs backend/src/Coaching.Application/Exercises/Commands/DeleteExercise.cs backend/src/Coaching.Application/DependencyInjection.cs backend/tests/Coaching.Api.IntegrationTests/Exercises/ExerciseHideDeleteTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/ExerciseInUseTests.cs backend/tests/Coaching.Acceptance/Steps/ExerciseInUseSteps.cs backend/tests/Coaching.Acceptance/Steps/ExerciseVisibilitySteps.cs
