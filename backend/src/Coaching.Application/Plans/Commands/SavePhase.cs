@@ -60,6 +60,10 @@ public sealed class SavePhaseHandler(
         // Sessions null → giữ nguyên buổi; có → thay trọn danh sách buổi (DomainException → 400 trước khi lưu)
         if (command.Sessions is not null)
         {
+            // phần tử null (thân JSON lỗi) → 400 thay vì NullReferenceException
+            if (command.Sessions.Any(s => s is null || (s.Exercises?.Any(e => e is null) ?? false)))
+                return PhaseErrors.SessionsInvalid;
+
             // @BR-f05a-phase-buoi-tap-020 @BR-f05a-phase-buoi-tap-032 @BR-f05a-phase-buoi-tap-034 @ADR-f05a-phase-buoi-tap-005:
             // server chụp bản + áp liều mặc định, không tin client; một truy vấn bài + một truy vấn danh mục (NFR-f05a-phase-buoi-tap-001)
             var library = await PlanExerciseLibrary.LoadAsync(exercises, categories, coach.Id,
@@ -78,6 +82,10 @@ public sealed class SavePhaseHandler(
         catch (ConcurrencyConflictException)
         {
             return PhaseErrors.VersionConflict; // @BR-f05a-phase-buoi-tap-029
+        }
+        catch (ReferenceConstraintException)
+        {
+            return PhaseErrors.ExerciseUnavailable; // bài bị xoá khỏi thư viện giữa lúc kiểm và lúc ghi (FK SQL 547)
         }
 
         return PhaseDetailDto.From(phase);

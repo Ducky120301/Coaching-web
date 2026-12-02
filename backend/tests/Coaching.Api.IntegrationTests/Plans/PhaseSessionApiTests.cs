@@ -258,4 +258,20 @@ public sealed class PhaseSessionApiTests(ApiFactory factory)
         var untouched = Named(await GetAsync(admin, other.Id), "Push");
         Assert.Equal((foreign.Id, (int?)null), (untouched.Id, untouched.Weekday));
     }
+
+    // Thân lưu có phần tử null trong danh sách buổi / bài → 400 phase.sessions_invalid (không 500), phase giữ nguyên
+    [Fact]
+    public async Task Null_session_or_exercise_entries_are_rejected_with_400()
+    {
+        var admin = await factory.AdminClientAsync();
+        var saved = await SaveOkAsync(admin, await NewPhaseAsync(admin), Session("Legs", 4));
+
+        await AssertProblemAsync(await SaveAsync(admin, saved, [null!]), HttpStatusCode.BadRequest, "phase.sessions_invalid");
+        await AssertProblemAsync(await SaveAsync(admin, saved, [new { name = "Push", weekday = 0, exercises = new object?[] { null } }]),
+            HttpStatusCode.BadRequest, "phase.sessions_invalid");
+
+        var read = await GetAsync(admin, saved.Id);
+        Assert.Equal("Legs", NameOn(read, 4));
+        Assert.Single(read.Sessions);
+    }
 }

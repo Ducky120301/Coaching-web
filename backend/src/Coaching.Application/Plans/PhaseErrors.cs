@@ -30,6 +30,14 @@ public static class PhaseErrors
     public static readonly Error VersionConflict =
         new("phase.version_conflict", "Phase vừa được lưu ở nơi khác. Tải lại để xem bản mới nhất.", ErrorKind.Conflict);
 
+    // Thân lưu có phần tử null trong danh sách buổi hoặc bài
+    public static readonly Error SessionsInvalid =
+        new("phase.sessions_invalid", "Danh sách buổi tập không hợp lệ. Tải lại phase rồi thử lại.");
+
+    // Bài vừa bị xoá khỏi thư viện trong lúc lưu (FK SQL 547) — cùng mã với bài ẩn/không có
+    public static readonly Error ExerciseUnavailable =
+        new("plan.exercise_unavailable", "Bài tập không có trong thư viện hoặc đang ẩn.");
+
     // @BR-f05a-phase-buoi-tap-030
     public static readonly Error NotDraft =
         new("phase.not_draft", "Chỉ xoá được phase Nháp.", ErrorKind.Conflict);
