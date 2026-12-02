@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Coaching.Api.IntegrationTests.Students;
 using Coaching.Application.Exercises;
+using Coaching.Application.Plans;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -74,14 +75,15 @@ public sealed class ExerciseHideDeleteTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync(Url(exercise.Id, "hide"), null)).StatusCode);
     }
 
-    // @ADR-f03-thu-vien-bai-tap-004: P1 chưa có giáo án — cài đặt mặc định luôn "chưa được dùng"
+    // @ADR-f03-thu-vien-bai-tap-004 @ADR-f05a-phase-buoi-tap-006: F05a đăng ký lại bằng truy vấn giáo án thật —
+    // bài chưa có trong phase nào là "chưa dùng"
     [Fact]
-    public async Task ADR004_Default_usage_is_never_used()
+    public async Task ADR004_Default_usage_is_the_phase_query()
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var usage = scope.ServiceProvider.GetRequiredService<IExerciseUsage>();
 
-        Assert.IsType<NoExerciseUsage>(usage);
+        Assert.IsType<PhaseExerciseUsage>(usage);
         Assert.False(await usage.IsUsedAsync(Guid.NewGuid()));
     }
 

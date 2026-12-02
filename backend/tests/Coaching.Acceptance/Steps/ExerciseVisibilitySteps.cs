@@ -33,7 +33,7 @@ public sealed class ExerciseVisibilitySteps(AcceptanceContext ctx, ExerciseApi e
         Assert.False((await exercises.GetAsync(name)).IsHidden);
     }
 
-    // @BR-f03-thu-vien-bai-tap-017 @ADR-f03-thu-vien-bai-tap-004: P1 chưa có giáo án — NoExerciseUsage
+    // @BR-f03-thu-vien-bai-tap-017 @ADR-f03-thu-vien-bai-tap-004: bài chưa nằm trong phase nào — PhaseExerciseUsage trả false
     [Given(@"^thư viện có bài ""([^""]*)"" dụng cụ ""([^""]*)"" chưa có giáo án nào dùng$")]
     public Task LibraryHasUnused(string name, string equipment) => exercises.CreateOkAsync(name, "Ngực", equipment);
 

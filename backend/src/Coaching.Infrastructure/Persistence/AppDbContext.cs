@@ -87,7 +87,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             // @BR-f03-thu-vien-bai-tap-006: hai request đua nhau qua bước kiểm trùng → use case trả 409 thay vì 500
             throw new UniqueConstraintException(ex);
         }
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 547 } sql && IsReferenceViolation(sql))
+        {
+            // @ADR-f05a-phase-buoi-tap-006: FK chặn xoá bài đang có trong phase → use case trả 409 thay vì 500
+            throw new ReferenceConstraintException(ex);
+        }
     }
+
+    // SQL 547 gồm cả CHECK constraint; chỉ vi phạm khoá ngoại ("REFERENCE"/"FOREIGN KEY") mới là "đang được tham chiếu"
+    private static bool IsReferenceViolation(SqlException sql) =>
+        sql.Message.Contains("REFERENCE constraint", StringComparison.Ordinal)
+        || sql.Message.Contains("FOREIGN KEY constraint", StringComparison.Ordinal);
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

@@ -20,6 +20,9 @@ public interface IPhaseRepository
     /// </summary>
     Task<IReadOnlyList<Phase>> ListPublishedInProgramAsync(Guid programId, Guid exceptPhaseId, CancellationToken ct = default);
 
+    /// <summary>@BR-f05a-phase-buoi-tap-033: có dòng bài nào (phase bất kỳ trạng thái, kể cả Nháp) trỏ tới bài thư viện này.</summary>
+    Task<bool> UsesExerciseAsync(Guid exerciseId, CancellationToken ct = default);
+
     void Add(Phase p);
 
     void Remove(Phase p);

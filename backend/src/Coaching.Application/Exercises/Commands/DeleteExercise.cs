@@ -33,6 +33,11 @@ public sealed class DeleteExerciseHandler(
         {
             return Result.Failure(ExerciseErrors.VersionConflict);
         }
+        catch (ReferenceConstraintException)
+        {
+            // @BR-f05a-phase-buoi-tap-033 @ADR-f05a-phase-buoi-tap-006: phase vừa thêm bài giữa bước kiểm và lệnh xoá → FK chặn
+            return Result.Failure(ExerciseErrors.InUse);
+        }
         return Result.Success();
     }
 }

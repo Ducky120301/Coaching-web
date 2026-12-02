@@ -7,6 +7,7 @@ using Coaching.Application.Foods.Queries;
 using Coaching.Application.Accounts;
 using Coaching.Application.Accounts.Commands;
 using Coaching.Application.Coaches;
+using Coaching.Application.Plans;
 using Coaching.Application.Plans.Commands;
 using Coaching.Application.Plans.Queries;
 using Coaching.Application.Students;
@@ -65,8 +66,8 @@ public static class DependencyInjection
         services.AddScoped<SavePhaseHandler>(); // @ADR-f05a-phase-buoi-tap-003 @BR-f05a-phase-buoi-tap-029
         services.AddScoped<DeletePhaseHandler>(); // @BR-f05a-phase-buoi-tap-030
         services.AddScoped<GetPhaseExerciseDefaultsHandler>(); // @ADR-f05a-phase-buoi-tap-005
-        // @ADR-f03-thu-vien-bai-tap-004: F05 đăng ký lại IExerciseUsage bằng truy vấn giáo án (đăng ký sau thắng)
-        services.AddScoped<IExerciseUsage, NoExerciseUsage>();
+        // @ADR-f03-thu-vien-bai-tap-004 @ADR-f05a-phase-buoi-tap-006: bài đang có trong phase bất kỳ không xoá được
+        services.AddScoped<IExerciseUsage, PhaseExerciseUsage>();
         // @ADR-f04-thu-vien-thuc-pham-005: F05 đăng ký lại IFoodUsage bằng truy vấn thực đơn (đăng ký sau thắng)
         services.AddScoped<IFoodUsage, NoFoodUsage>();
         return services;

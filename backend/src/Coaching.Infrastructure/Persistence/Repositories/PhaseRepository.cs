@@ -40,6 +40,10 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
             .OrderBy(p => p.StartDate).ThenBy(p => p.Id)
             .ToListAsync(ct);
 
+    // @BR-f05a-phase-buoi-tap-033 @ADR-f05a-phase-buoi-tap-006: EXISTS theo index (ExerciseId) của SessionExercises
+    public Task<bool> UsesExerciseAsync(Guid exerciseId, CancellationToken ct = default) =>
+        db.Set<SessionExercise>().AnyAsync(e => e.ExerciseId == exerciseId, ct);
+
     public void Add(Phase p) => db.Phases.Add(p);
 
     // buổi tập xoá theo (cascade trong model + FK DB)
