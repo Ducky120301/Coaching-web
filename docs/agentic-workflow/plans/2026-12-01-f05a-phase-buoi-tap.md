@@ -6551,7 +6551,7 @@ Helper dùng chung cho Task 7–8 (giữ đúng tên): `plans.api.ts`, `plan.mod
   - `viewedStudentId(url)`; route `/hoc-vien/:id/giao-an` (`PhaseListComponent`); rail `.viewing` với link "Hồ sơ", "Giáo án".
   - Selector cho Task 9: H1 "Giáo án", nút "Tạo phase mới", nhãn "Tên phase" / "Ngày bắt đầu" / "Số tuần của phase" / "Số buổi tập mỗi tuần", nút "Tạo phase"; `li.phase` có link tên phase.
 
-- [ ] **Step 1: Viết spec cho models, liều, API, viewedStudentId**
+- [x] **Step 1: Viết spec cho models, liều, API, viewedStudentId**
 
 `frontend/projects/admin/src/app/plans/dose.spec.ts`:
 ```ts
@@ -6730,12 +6730,12 @@ describe('viewedStudentId', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy — kỳ vọng FAIL**
+- [x] **Step 2: Chạy — kỳ vọng FAIL**
 
 Run: `cd frontend && npm run test:ci`
 Expected: FAIL — `Failed to resolve import "./dose"` / `"./plan.models"` / `"./plans.api"` / `"./viewed-student"`.
 
-- [ ] **Step 3: Viết models, liều, API, viewedStudentId**
+- [x] **Step 3: Viết models, liều, API, viewedStudentId**
 
 `frontend/projects/admin/src/app/plans/plan.models.ts`:
 ```ts
@@ -7043,12 +7043,12 @@ export function viewedStudentId(url: string): string | null {
 }
 ```
 
-- [ ] **Step 4: Chạy — kỳ vọng PASS (helper)**
+- [x] **Step 4: Chạy — kỳ vọng PASS (helper)**
 
 Run: `cd frontend && npm run test:ci`
 Expected: PASS — `dose`, `plan dates`, `session types`, `toSaveBody`, `PlansApi`, `viewedStudentId` xanh; spec cũ không đổi.
 
-- [ ] **Step 5: Viết spec màn Giáo án, khối rail, nút Giáo án trên hồ sơ**
+- [x] **Step 5: Viết spec màn Giáo án, khối rail, nút Giáo án trên hồ sơ**
 
 `frontend/projects/admin/src/app/plans/phase-list.component.spec.ts`:
 ```ts
@@ -7282,12 +7282,12 @@ describe('PhaseListComponent', () => {
   });
 ```
 
-- [ ] **Step 6: Chạy — kỳ vọng FAIL**
+- [x] **Step 6: Chạy — kỳ vọng FAIL**
 
 Run: `cd frontend && npm run test:ci`
 Expected: FAIL — `Failed to resolve import "./phase-list.component"`; `AdminShellComponent` test mới fail (`.viewing` null); `StudentProfileComponent` test mới fail (không có link "Giáo án").
 
-- [ ] **Step 7: Viết màn Giáo án, khối rail, nút hồ sơ, route**
+- [x] **Step 7: Viết màn Giáo án, khối rail, nút hồ sơ, route**
 
 `frontend/projects/admin/src/app/plans/phase-list.component.ts`:
 ```ts
@@ -7677,7 +7677,7 @@ export class AdminShellComponent {
       },
 ```
 
-- [ ] **Step 8: Chạy — kỳ vọng PASS**
+- [x] **Step 8: Chạy — kỳ vọng PASS**
 
 Run: `cd frontend && npm run test:ci`
 Expected: PASS — `PhaseListComponent` 7 test, `AdminShellComponent` 6 test, `StudentProfileComponent` (+1), helper Step 4 xanh; shared, client không đổi; không test nào failed.
@@ -7692,7 +7692,7 @@ Kiểm tay (compose chạy Task 1–5): `docker compose -f deploy/docker-compose
 - Học viên "Đã kết thúc": hộp vàng câu báo, không có "Tạo phase mới"/"Xoá phase".
 - Tab qua link/nút/ô: viền focus 2px `--primary` offset 2px (trên rail `#FF5C9D`).
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 ```bash
 git add frontend/projects/admin/src/app/plans frontend/projects/admin/src/app/shell frontend/projects/admin/src/app/students/student-profile.component.html frontend/projects/admin/src/app/students/student-profile.component.scss frontend/projects/admin/src/app/students/student-profile.component.spec.ts frontend/projects/admin/src/app/app.routes.ts
 git commit -F - <<'EOF'
@@ -7726,7 +7726,7 @@ Chọn bài: thư viện = `GET /api/admin/exercises` (chỉ bài không ẩn) n
 - Consumes: Task 6 — `PlansApi` (`getPhase`, `savePhase`, `exerciseDefaults`), `PhaseDetail`, `SavePhaseBody`, `SESSION_TYPES`, `defaultMuscles`, `SETS_OPTIONS`, `REPS_OPTIONS`, `RIR_OPTIONS`, `RPE_OPTIONS`, `REST_OPTIONS`, `WEEK_OPTIONS`, `SESSIONS_PER_WEEK_OPTIONS`, `WEEKDAY_LABELS`, `DEFAULT_DOSE`, `PHASE_STATUS_LABEL`, `STUDENT_ENDED_NOTICE`, `formatDayMonth`, `phaseEndDate`, `rpeFromRir`, `rirFromRpe`, `displayRange`, `restLabel`, rail `.viewing` (link "Giáo án" active ở route này). Task 2–4 — `PUT /api/admin/phases/{id}` → `200 PhaseDetailDto`, `409 { code: "phase.version_conflict", title: "Phase vừa được lưu ở nơi khác. Tải lại để xem bản mới nhất." }`, `409 phase.overlaps|phase.student_ended`, `400 phase.*|session.*|plan.*`; `GET /api/admin/phase-exercise-defaults/{exerciseId}`. F03 — `ExercisesApi.list()`, `ExercisesApi.categories()`, `ExerciseListItem`, `Categories`, `problemCode`, `problemTitle`. F02 — `StudentsApi.get`.
 - Produces: `PhaseEditorComponent` (route `/hoc-vien/:id/giao-an/:phaseId`, `hasUnsavedChanges()`), `VERSION_CONFLICT`; `unsavedChangesGuard`, `HasUnsavedChanges`, `UNSAVED_CHANGES_PROMPT` (Task 8 dùng lại cho Thêm buổi); `groupLibrary`, `LibraryGroup`, `LibraryItem` (Task 8 dùng lại cho "Chọn từ thư viện"). Selector cho Task 9: tablist "Phần giáo án" tab "Lịch và buổi tập"; select `aria-label="Buổi tập Thứ 2"` … `"Buổi tập Chủ nhật"` (giá trị = index buổi, OFF = ""); tablist "Các buổi tập" tab "Buổi n: CODE"; bảng: select `aria-label` "Bài tập A", "Sets", "Reps", "RIR", "RPE", "Nghỉ"; nút "+ Thêm bài", "Lưu nháp". Điểm cắm Task 8: trong card buổi (cạnh "+ Thêm bài") và trong card rỗng "Phase chưa có buổi tập." — Task 8 thêm link "Thêm buổi tập" tới `them-buoi`.
 
-- [ ] **Step 1: Viết spec cho nhóm thư viện và guard**
+- [x] **Step 1: Viết spec cho nhóm thư viện và guard**
 
 `frontend/projects/admin/src/app/plans/exercise-options.spec.ts`:
 ```ts
@@ -7791,12 +7791,12 @@ describe('unsavedChangesGuard', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy — kỳ vọng FAIL**
+- [x] **Step 2: Chạy — kỳ vọng FAIL**
 
 Run: `cd frontend && npm run test:ci`
 Expected: FAIL — `Failed to resolve import "./exercise-options"` / `"./unsaved-changes.guard"`.
 
-- [ ] **Step 3: Viết nhóm thư viện và guard**
+- [x] **Step 3: Viết nhóm thư viện và guard**
 
 `frontend/projects/admin/src/app/plans/exercise-options.ts`:
 ```ts
@@ -7847,12 +7847,12 @@ export const unsavedChangesGuard: CanDeactivateFn<HasUnsavedChanges> = (componen
   !component.hasUnsavedChanges() || window.confirm(UNSAVED_CHANGES_PROMPT);
 ```
 
-- [ ] **Step 4: Chạy — kỳ vọng PASS (helper)**
+- [x] **Step 4: Chạy — kỳ vọng PASS (helper)**
 
 Run: `cd frontend && npm run test:ci`
 Expected: PASS — `groupLibrary` 2 test, `unsavedChangesGuard` 2 test; spec Task 6 và cũ vẫn xanh.
 
-- [ ] **Step 5: Viết spec màn Soạn phase**
+- [x] **Step 5: Viết spec màn Soạn phase**
 
 `frontend/projects/admin/src/app/plans/phase-editor.component.spec.ts`:
 ```ts
@@ -8258,12 +8258,12 @@ describe('PhaseEditorComponent', () => {
 });
 ```
 
-- [ ] **Step 6: Chạy — kỳ vọng FAIL**
+- [x] **Step 6: Chạy — kỳ vọng FAIL**
 
 Run: `cd frontend && npm run test:ci`
 Expected: FAIL — `Failed to resolve import "./phase-editor.component"`.
 
-- [ ] **Step 7: Viết màn Soạn phase + route**
+- [x] **Step 7: Viết màn Soạn phase + route**
 
 `frontend/projects/admin/src/app/plans/phase-editor.component.ts`:
 ```ts
@@ -9033,7 +9033,7 @@ và route ngay sau `hoc-vien/:id/giao-an` (Task 6):
       },
 ```
 
-- [ ] **Step 8: Chạy — kỳ vọng PASS**
+- [x] **Step 8: Chạy — kỳ vọng PASS**
 
 Run: `cd frontend && npm run test:ci`
 Expected: PASS — `PhaseEditorComponent` 20 test (16 `it` + `it.each` 4 dòng RIR↔RPE), `groupLibrary`, `unsavedChangesGuard`, spec Task 6 và cũ xanh; không test nào failed.
@@ -9050,7 +9050,7 @@ Kiểm tay (compose chạy Task 1–5; tạo phase ở màn Giáo án; Task 8 ch
 - 390px: H1 38px; nhóm "Nháp" + "Lưu nháp" xuống dưới tiêu đề; chip xuống dòng; ô thứ 2 cột; bảng cuộn ngang trong card, trang không cuộn ngang.
 - Tab qua chip/select/nút: viền focus 2px `--primary` offset 2px.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 ```bash
 git add frontend/projects/admin/src/app/plans frontend/projects/admin/src/app/app.routes.ts
 git commit -F - <<'EOF'
@@ -9139,7 +9139,7 @@ Hành vi:
 - Consumes (F03/F02): `ExercisesApi.list()` → `ExerciseListItem[]` (`{ id, name, muscleGroup, equipment, hasVideo, isHidden }`, mặc định không gồm bài ẩn), `ExercisesApi.categories()` → `{ muscleGroups: Category[], equipment }`, `problemTitle(error, fallback)` (`../exercises/exercises.api`); `StudentsApi.get(id)` → `StudentDetail.fullName`.
 - Produces: `SessionAddComponent` (public `hasUnsavedChanges()`), `leaveSessionAddGuard: CanDeactivateFn<SessionAddComponent>`, `SESSION_LEAVE_CONFIRM`, `doseLine(sets, reps)`; route `hoc-vien/:id/giao-an/:phaseId/them-buoi`.
 
-- [ ] **Step 1: Viết spec màn Thêm buổi**
+- [x] **Step 1: Viết spec màn Thêm buổi**
 
 `frontend/projects/admin/src/app/plans/session-add.component.spec.ts`:
 ```ts
@@ -9412,12 +9412,12 @@ describe('SessionAddComponent', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy — kỳ vọng FAIL**
+- [x] **Step 2: Chạy — kỳ vọng FAIL**
 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: FAIL — build lỗi `Cannot find module './session-add.component'` (spec Task 6–7 và F02–F04 vẫn xanh).
 
-- [ ] **Step 3: Viết component**
+- [x] **Step 3: Viết component**
 
 `frontend/projects/admin/src/app/plans/session-add.component.ts`:
 ```ts
@@ -9900,7 +9900,7 @@ legend { font-size: 14px; font-weight: 600; margin-bottom: 8px; padding: 0; }
 @media (max-width: 879.98px) { h1 { font-size: 38px; } }
 ```
 
-- [ ] **Step 4: Đăng ký route**
+- [x] **Step 4: Đăng ký route**
 
 `frontend/projects/admin/src/app/app.routes.ts` — thêm ngay sau route `hoc-vien/:id/giao-an/:phaseId` của Task 7 (route cụ thể hơn, không xung đột vì Angular so khớp đủ đoạn):
 ```ts
@@ -9914,7 +9914,7 @@ legend { font-size: 14px; font-weight: 600; margin-bottom: 8px; padding: 0; }
 ```
 > Không import tĩnh `leaveSessionAddGuard` vào `app.routes.ts` (sẽ kéo component ra khỏi lazy chunk). Nếu Task 7 đã có `unsavedChangesGuard` generic dạng `CanDeactivateFn<{ hasUnsavedChanges(): boolean }>` thì dùng nó thay cho hàm inline trên — khi đó câu xác nhận là câu của Task 7 và `SESSION_LEAVE_CONFIRM` chỉ còn dùng trong `leaveSessionAddGuard` (giữ cho spec). Ghi lại lựa chọn trong commit message.
 
-- [ ] **Step 5: Chạy — kỳ vọng PASS**
+- [x] **Step 5: Chạy — kỳ vọng PASS**
 
 Run: `cd frontend && npm run test:ci`
 Expected: PASS — `SessionAddComponent` 8 test xanh; spec Task 6–7 và F01–F04 không đổi; `0 failed`.
@@ -9928,7 +9928,7 @@ Kiểm tay (compose chạy Task 1–7; từ Soạn phase bấm "+ Thêm buổi")
 - Nhập tên rồi bấm "Huỷ" → hộp xác nhận; bấm Huỷ trong hộp → ở lại, dữ liệu còn nguyên. Tải lại trang (F5) khi đã nhập → trình duyệt hỏi.
 - 390px: aside xuống dưới form; 7 nút ngày vẫn một hàng, tên buổi dài cắt "…"; H1 38px; trang không cuộn ngang.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 ```bash
 git add frontend/projects/admin/src/app/plans/session-add.component.ts frontend/projects/admin/src/app/plans/session-add.component.html \
   frontend/projects/admin/src/app/plans/session-add.component.scss frontend/projects/admin/src/app/plans/session-add.component.spec.ts \
@@ -9976,7 +9976,7 @@ Cập nhật `CLAUDE.md`: 2 dòng `AdSoanGiaoAn`/`AdThemBuoi` của bảng page 
 
   Không trùng step cũ (đã grep `frontend/e2e/steps`); regex neo `^…$` và chỉ nhận RIR|RPE nên không khớp "coach đặt thời gian nghỉ của …" (scenario `@api`, không chạy ở CucumberJS).
 
-- [ ] **Step 1: Chạy e2e soạn phase — kỳ vọng FAIL (undefined)**
+- [x] **Step 1: Chạy e2e soạn phase — kỳ vọng FAIL (undefined)**
 
 Run (compose chạy Task 1–8; `deploy/.env` có `AUTH_PERMIT_PER_MINUTE=1000`):
 ```bash
@@ -9987,7 +9987,7 @@ cd frontend && npm run e2e -- --tags "@web and not @manual and (@BR-f05a-phase-b
 
 Expected: FAIL — `4 scenarios (4 undefined)`; Background đã bind; các step `học viên "Phạm Hoàng Quân" có phase nháp …`, `coach xếp buổi …`, `coach đặt RIR …`, `"Hack Squat" có RIR …` báo `Undefined`.
 
-- [ ] **Step 2: Thêm state vào world**
+- [x] **Step 2: Thêm state vào world**
 
 `frontend/e2e/support/world.ts` — thêm field trong `E2EWorld`, sau `foodSuffix`:
 ```ts
@@ -9997,7 +9997,7 @@ Expected: FAIL — `4 scenarios (4 undefined)`; Background đã bind; các step 
   planExercises: Record<string, string> = {};
 ```
 
-- [ ] **Step 3: Viết step definitions + cập nhật CLAUDE.md**
+- [x] **Step 3: Viết step definitions + cập nhật CLAUDE.md**
 
 `frontend/e2e/steps/plan-editor.steps.ts`:
 ```ts
@@ -10204,7 +10204,7 @@ và câu route web admin (dòng 143 hiện tại):
 +Route web admin dùng tiếng Việt (ADR-f02-ho-so-hoc-vien-008): đã có `/dashboard` (trang đích), `/hoc-vien/moi`, `/hoc-vien/:id`, `/hoc-vien/:id/sua`, `/hoc-vien/:id/giao-an`, `/hoc-vien/:id/giao-an/:phaseId`, `/hoc-vien/:id/giao-an/:phaseId/them-buoi`, `/thu-vien/bai-tap` (`?bai=<id>` chọn sẵn bài), `/thu-vien/bai-tap/moi`, `/thu-vien/bai-tap/:id/sua`, `/thu-vien/thuc-pham`, `/thu-vien/thuc-pham/moi`, `/thu-vien/thuc-pham/:id/sua`. Khi ở `/hoc-vien/:id/**`, rail có khối "Đang xem học viên" (Hồ sơ, Giáo án). Route của màn chưa làm trong bảng vẫn là gợi ý — khi làm, đặt tiếng Việt dưới tiền tố `/hoc-vien/:id/…` (màn theo học viên) hoặc `/thu-vien/…` (thư viện dùng chung).
 ```
 
-- [ ] **Step 4: Chạy — kỳ vọng PASS**
+- [x] **Step 4: Chạy — kỳ vọng PASS**
 
 Run:
 ```bash
@@ -10229,7 +10229,7 @@ cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual
 ```
 Expected: PASS — 0 failed; mọi scenario `@api` của `phase-buoi-tap.feature` đã bind ở Task 1–5 (không còn missing step); 2 scenario `@web` và 2 `@manual` bị lọc.
 
-- [ ] **Step 5: Kiểm tay (bắt buộc trước khi coi là xong)**
+- [x] **Step 5: Kiểm tay (bắt buộc trước khi coi là xong)**
 
 Bật lại compose: `docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --wait`.
 
@@ -10295,7 +10295,7 @@ report('PUT phase', puts);
 ```
    Expected: `GET phase … p95=` và `PUT phase … p95=` đều < `500ms`. Mở thêm Soạn phase của phase này ở 1280px: chuyển tab/buổi không giật, "Lưu nháp" xong không chờ lâu. Nếu p95 ≥ 500 ms thì dừng và báo lại (không đổi index/truy vấn ngoài Task 1–4 khi chưa bàn). Học viên "Perf F05a" để lại trong DB compose, không ảnh hưởng e2e.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 ```bash
 git add frontend/e2e/steps/plan-editor.steps.ts frontend/e2e/support/world.ts CLAUDE.md
 git commit -F - <<'EOF'
