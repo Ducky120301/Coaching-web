@@ -77,6 +77,8 @@ td { padding: 8px; border-bottom: 1px solid var(--rowLine); vertical-align: midd
 .add-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .add { height: 44px; padding: 0 18px; border-radius: 999px; border: 1px dashed var(--dashed); background: var(--surface); color: var(--primary);
   font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+.add-session { display: inline-flex; align-items: center; box-sizing: border-box; height: 44px; padding: 0 18px; border-radius: 999px;
+  border: 1px dashed var(--dashed); background: var(--surface); color: var(--primary); font-weight: 600; font-size: 14px; text-decoration: none; }
 .hint { font-size: 13px; color: var(--muted); }
 .danger { height: 40px; padding: 0 12px; border: 0; background: transparent; color: var(--alert); font: inherit; font-weight: 600;
   font-size: 14px; text-decoration: underline; cursor: pointer; }

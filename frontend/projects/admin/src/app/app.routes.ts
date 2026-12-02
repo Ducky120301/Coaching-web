@@ -47,6 +47,12 @@ export const routes: Routes = [
         canDeactivate: [unsavedChangesGuard],
         title: 'Soạn phase — Khu vực coach',
       },
+      {
+        path: 'hoc-vien/:id/giao-an/:phaseId/them-buoi',
+        loadComponent: () => import('./plans/session-add.component').then((m) => m.SessionAddComponent),
+        canDeactivate: [unsavedChangesGuard],
+        title: 'Thêm buổi — Khu vực coach',
+      },
       // F03: route tiếng Việt theo @ADR-f02-ho-so-hoc-vien-008
       {
         path: 'thu-vien/bai-tap',

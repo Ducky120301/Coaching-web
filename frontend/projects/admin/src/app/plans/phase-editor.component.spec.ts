@@ -432,4 +432,24 @@ describe('PhaseEditorComponent', () => {
     expect(el.querySelector('[role="tablist"][aria-label="Các buổi tập"]')).toBeNull();
     expect(q('.unplaced')).toBeNull();
   });
+
+  it('links to the add-session screen from the empty schedule', async () => {
+    const { q } = await setup(phase({ sessions: [] }));
+
+    const link = q<HTMLAnchorElement>('a.add-session');
+    expect(link.textContent?.trim()).toBe('+ Thêm buổi');
+    expect(link.getAttribute('href')).toMatch(/\/giao-an\/p1\/them-buoi$/);
+  });
+
+  it('links to the add-session screen from the session card and hides it when read-only', async () => {
+    const first = await setup();
+    const link = first.q<HTMLAnchorElement>('a.add-session');
+    expect(link.textContent?.trim()).toBe('+ Thêm buổi');
+    expect(link.getAttribute('href')).toMatch(/\/giao-an\/p1\/them-buoi$/);
+    first.fixture.destroy();
+    TestBed.resetTestingModule();
+
+    const ended = await setup(phase(), 'Ended');
+    expect(ended.q('a.add-session')).toBeNull();
+  });
 });

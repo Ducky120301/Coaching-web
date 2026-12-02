@@ -1,0 +1,121 @@
+@if (loadFailed()) {
+  <p class="msg" role="status">Không tải được phase. Vui lòng tải lại trang.</p>
+} @else if (phase(); as p) {
+  <nav aria-label="Đường dẫn" class="crumbs">
+    <a [routerLink]="['/hoc-vien', id()]">{{ student()?.fullName }}</a><span aria-hidden="true">/</span>
+    <a [routerLink]="editorLink()">Soạn {{ p.name }}</a><span aria-hidden="true">/</span>
+    <span class="here">Thêm buổi</span>
+  </nav>
+  <h1>Thêm buổi vào lịch tuần</h1>
+
+  <div class="layout">
+    <form class="form" novalidate (submit)="submit($event)">
+      <div class="grid">
+        <div class="field">
+          <label for="tb">Tên buổi</label>
+          <input class="big" id="tb" type="text" maxlength="100" [value]="name()" [class.err]="!!nameError()"
+                 [attr.aria-invalid]="!!nameError()" [attr.aria-describedby]="nameError() ? 'tb-err' : null"
+                 (input)="setName($any($event.target).value)" />
+          @if (nameError(); as e) {
+            <span class="field-err" id="tb-err">{{ e }}</span>
+          }
+        </div>
+        <div class="field">
+          <label for="tg">Thời lượng dự kiến</label>
+          <select class="big" id="tg" (change)="setDuration($any($event.target).value)">
+            @for (m of durations; track m) {
+              <option [value]="m" [selected]="m === duration()">Khoảng {{ m }} phút</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <fieldset class="group">
+        <legend>Ngày trong tuần</legend>
+        <div class="days">
+          @for (d of days(); track d.k) {
+            <button type="button" class="day" [class.sel]="d.sel" [class.free]="d.free" [attr.aria-pressed]="d.sel" (click)="pickDay(d.k)">
+              <span class="dow">{{ d.dow }}</span><span class="now">{{ d.now }}</span>
+            </button>
+          }
+        </div>
+        @if (dayNote(); as n) {
+          <span class="day-note" [class.ok]="n.tone === 'ok'" [class.warn]="n.tone === 'warn'">{{ n.text }}</span>
+        }
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Nhóm cơ chính</legend>
+        <div class="chips">
+          @for (g of muscleChoices(); track g) {
+            <button type="button" class="chip" [class.on]="groups().includes(g)" [attr.aria-pressed]="groups().includes(g)"
+                    (click)="toggleGroup(g)">{{ g }}</button>
+          }
+        </div>
+      </fieldset>
+
+      <section class="exs" aria-labelledby="h-bt">
+        <div class="exs-head">
+          <h2 id="h-bt">Bài tập trong buổi</h2>
+          <button type="button" class="link" [attr.aria-expanded]="picking()" (click)="picking.set(!picking())">Chọn từ thư viện</button>
+        </div>
+        @if (picking()) {
+          <div class="picker">
+            <select class="cell" aria-label="Bài tập từ thư viện" (change)="pick.set($any($event.target).value)">
+              <option value="" [selected]="pick() === ''">Chọn bài tập</option>
+              @for (g of libraryGroups(); track g.group) {
+                <optgroup [label]="g.group">
+                  @for (o of g.items; track o.id) {
+                    <option [value]="o.id" [selected]="o.id === pick()">{{ o.name }}</option>
+                  }
+                </optgroup>
+              }
+            </select>
+            <button type="button" class="small" [disabled]="!pick()" (click)="addPicked()">Thêm vào buổi</button>
+          </div>
+        }
+        @if (items().length > 0) {
+          <ol class="list">
+            @for (e of items(); track $index; let i = $index) {
+              <li>
+                <span class="i">{{ i + 1 }}</span><span class="n">{{ e.name }}</span><span class="rx">{{ doseLine(e.sets, e.reps) }}</span>
+                <button type="button" class="icon-btn" [attr.aria-label]="'Bỏ ' + e.name" (click)="removeItem(i)">✕</button>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="empty">Buổi trống. Chọn bài từ thư viện để bắt đầu.</p>
+        }
+      </section>
+
+      <div class="field">
+        <label for="gcb">Ghi chú cho học viên</label>
+        <textarea class="big" id="gcb" rows="2" maxlength="2000" [value]="note()" (input)="setNote($any($event.target).value)"></textarea>
+      </div>
+
+      @if (done(); as m) {
+        <p class="done" role="status">{{ m }} <a [routerLink]="editorLink()">Quay lại soạn giáo án</a></p>
+      }
+      @if (message(); as m) {
+        <p class="msg" role="status">{{ m }}</p>
+      }
+
+      <div class="actions">
+        <button type="submit" class="primary" [disabled]="saving() || !!done()">Thêm buổi vào lịch</button>
+        <a class="cancel" [routerLink]="editorLink()">Huỷ</a>
+      </div>
+    </form>
+
+    <aside class="side">
+      <section class="preview" aria-labelledby="h-week">
+        <h2 id="h-week">Lịch tuần sau khi thêm</h2>
+        <ol>
+          @for (w of week(); track w.k) {
+            <li [class.new]="w.isNew"><span class="w-dow">{{ w.dow }}</span><span class="w-n">{{ w.n }}</span><span class="w-tag">{{ w.tag }}</span></li>
+          }
+        </ol>
+      </section>
+      <section class="impact">{{ impact() }}</section>
+    </aside>
+  </div>
+}

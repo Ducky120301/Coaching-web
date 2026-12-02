@@ -1,0 +1,80 @@
+// AdThemBuoi — giá trị inline của prototype chép nguyên văn (tpl dòng 43–92, style trong factory dòng 105–135)
+:host { display: flex; flex-direction: column; gap: 22px; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 44px) 48px; }
+.crumbs { font-size: 14px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; }
+.crumbs a { color: var(--muted); }
+.crumbs .here { color: var(--ink); }
+h1 { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 43px; line-height: 1.05; }
+h2 { margin: 0; }
+.layout { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+.form { flex: 999 1 540px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px;
+  display: flex; flex-direction: column; gap: 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 14px; font-weight: 600; }
+.big { box-sizing: border-box; width: 100%; height: 48px; border-radius: 14px; border: 1px solid var(--field); background: var(--surface);
+  color: var(--ink); padding: 0 14px; font: inherit; font-size: 15px; }
+.big.err { border-color: var(--alert); }
+textarea.big { height: auto; padding: 12px 14px; line-height: 1.5; resize: vertical; }
+.field-err { font-size: 12px; color: var(--alert); font-weight: 600; }
+.group { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+legend { font-size: 14px; font-weight: 600; margin-bottom: 8px; padding: 0; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.day { padding: 8px 2px; border-radius: 12px; font: inherit; font-size: 14px; cursor: pointer; min-width: 0;
+  background: var(--bg); color: var(--ink2); border: 1px solid var(--line); }
+.day.free { background: var(--surface); color: var(--ink); border: 1px dashed var(--dashed); }
+.day.sel { background: var(--primary); color: var(--onPrimary); border: 0; }
+.dow { display: block; font-weight: 700; }
+// tên buổi dài ở 390px: cắt "…" để 7 nút vẫn một hàng (prototype không có tên dài)
+.now { display: block; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.day-note { font-size: 13px; color: var(--muted); }
+.day-note.ok { color: var(--ok); }
+.day-note.warn { color: var(--warn); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { height: 40px; padding: 0 16px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--field); }
+.chip.on { background: var(--primary); color: var(--onPrimary); border: 0; font-weight: 600; }
+.exs { display: flex; flex-direction: column; gap: 8px; }
+.exs-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.exs-head h2 { font-family: var(--font-head); font-weight: 700; font-size: 24px; }
+// "Chọn từ thư viện": link trong prototype → nút dáng link
+.link { border: 0; background: transparent; padding: 0; color: var(--primary); font: inherit; font-size: 14px; font-weight: 600;
+  text-decoration: underline; cursor: pointer; }
+.link:hover { color: var(--linkHover); }
+.picker { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+// ô chọn bài: kiểu select trong bảng của AdSoanGiaoAn (38px, radius 10, 14px 600)
+.cell { height: 38px; border-radius: 10px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); padding: 0 6px;
+  font: inherit; font-size: 14px; font-weight: 600; min-width: 190px; max-width: 100%; }
+.small { height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--field); background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.small:disabled { opacity: .6; cursor: default; }
+.list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.list li { display: flex; align-items: center; gap: 12px; background: var(--bg); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.list .i { width: 20px; color: var(--muted); }
+.list .n { flex: 1; font-weight: 600; }
+.list .rx { color: var(--ink2); }
+// nút ✕: kiểu nút "Xoá bài" 32px của bảng AdSoanGiaoAn
+.icon-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--field); background: var(--surface); color: var(--alert);
+  cursor: pointer; font: inherit; font-weight: 700; }
+.empty { margin: 0; padding: 16px; border: 1px dashed var(--dashed); border-radius: 12px; font-size: 14px; color: var(--ink2); text-align: center; }
+.done { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--okBg); color: var(--okInk); font-size: 14px; }
+.done a { color: var(--okInk); font-weight: 600; }
+.msg { margin: 0; border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 600; background: var(--warnBg); color: var(--warn); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.primary { box-sizing: border-box; height: 50px; padding: 0 26px; border-radius: 999px; border: 0; background: var(--primary); color: var(--onPrimary);
+  font-family: var(--font-head); font-weight: 700; font-size: 20px; cursor: pointer; }
+.primary:disabled { opacity: .6; cursor: default; }
+.cancel { box-sizing: border-box; display: inline-flex; align-items: center; height: 50px; padding: 0 22px; border-radius: 999px;
+  border: 1px solid var(--field); color: var(--ink); text-decoration: none; font-weight: 600; }
+.cancel:hover { color: var(--ink); }
+.side { flex: 1 1 300px; max-width: 400px; display: flex; flex-direction: column; gap: 12px; }
+.preview { background: var(--soft); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.preview h2 { font-size: 16px; font-weight: 600; color: var(--navInk); }
+.preview ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.preview li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; font-size: 14px; background: var(--surface); }
+.preview li.new { background: var(--primary); color: var(--onPrimary); }
+.w-dow { width: 32px; color: var(--muted); }
+.preview li.new .w-dow { color: inherit; }
+.w-n { flex: 1; font-weight: 600; }
+.w-tag { font-size: 12px; }
+.impact { background: var(--warnBg); border-radius: 12px; padding: 14px 16px; font-size: 14px; line-height: 1.55; }
+@media (max-width: 879.98px) { h1 { font-size: 38px; } }
