@@ -82,9 +82,10 @@ public sealed class FoodSchemaTests(ApiFactory factory)
             .ToListAsync()).Order(StringComparer.Ordinal).ToArray();
         Assert.Equal(new[] { "CoachId", "FoodsAdded", "SeededAt" }, columns);
 
-        var last = await db.Database
-            .SqlQuery<string>($"SELECT TOP 1 [ID] AS [Value] FROM [DATABASECHANGELOG] ORDER BY [ORDEREXECUTED] DESC")
-            .SingleAsync();
-        Assert.Equal("v0.6.0-tag", last);
+        // tag v0.6.0 là changeset cuối của v0.6.0 (v0.7.0 trở đi chạy sau nó)
+        var v060 = await db.Database
+            .SqlQuery<string>($"SELECT [ID] AS [Value] FROM [DATABASECHANGELOG] WHERE [ID] LIKE {"v0.6.0-%"} ORDER BY [ORDEREXECUTED]")
+            .ToListAsync();
+        Assert.Equal("v0.6.0-tag", v060[^1]);
     }
 }

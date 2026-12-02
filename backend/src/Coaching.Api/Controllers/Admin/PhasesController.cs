@@ -1,0 +1,38 @@
+using Coaching.Api.Common;
+using Coaching.Application.Plans;
+using Coaching.Application.Plans.Commands;
+using Coaching.Application.Plans.Queries;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Coaching.Api.Controllers.Admin;
+
+/// <summary>
+/// Giáo án — phase của học viên (AdminOnly — NFR-f05a-phase-buoi-tap-002). /api/admin/phases/{id} và
+/// /api/admin/students/{studentId}/phases.
+/// </summary>
+public sealed class PhasesController : AdminControllerBase
+{
+    // @BR-f05a-phase-buoi-tap-001
+    [HttpGet("~/api/admin/students/{studentId:guid}/phases")]
+    [ProducesResponseType<IReadOnlyList<PhaseListItemDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> List(Guid studentId, [FromServices] ListPhasesHandler handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(studentId, cancellationToken)).ToActionResult(this);
+
+    // @BR-f05a-phase-buoi-tap-002 @BR-f05a-phase-buoi-tap-031
+    [HttpPost("~/api/admin/students/{studentId:guid}/phases")]
+    [ProducesResponseType<PhaseDetailDto>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> Create(Guid studentId, [FromBody] CreatePhaseCommand command,
+        [FromServices] CreatePhaseHandler handler, CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(studentId, command, cancellationToken);
+        return result.IsSuccess
+            ? CreatedAtAction(nameof(Get), new { id = result.Value.Id }, result.Value)
+            : result.Error!.ToProblem(this);
+    }
+
+    [HttpGet("{id:guid}")]
+    [ProducesResponseType<PhaseDetailDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Get(Guid id, [FromServices] GetPhaseHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, cancellationToken)).ToActionResult(this);
+}

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+  <!-- @ADR-f05a-phase-buoi-tap-001: Programs, Phases, PhaseSessions, SessionExercises -->
+  <changeSet id="v0.7.0-0001-phases" author="duc.hm4@kiotviet.com">
+    <comment>F05a: chương trình (1/học viên), phase (rowversion), buổi tập (thứ trong tuần), bài trong buổi (bản chụp + liều, FK tới thư viện)</comment>
+    <sqlFile path="scripts/0001-phases.sql" relativeToChangelogFile="true" splitStatements="true" endDelimiter="\nGO" stripComments="false"/>
+    <rollback>
+      <sqlFile path="rollback/0001-phases.rollback.sql" relativeToChangelogFile="true" splitStatements="true" endDelimiter="\nGO"/>
+    </rollback>
+  </changeSet>
+</databaseChangeLog>

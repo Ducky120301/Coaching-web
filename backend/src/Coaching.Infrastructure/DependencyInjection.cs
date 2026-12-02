@@ -6,6 +6,7 @@ using Coaching.Application.Students.Import;
 using Coaching.Domain.Coaches;
 using Coaching.Domain.Exercises;
 using Coaching.Domain.Foods;
+using Coaching.Domain.Plans;
 using Coaching.Domain.Students;
 using Coaching.Infrastructure.Persistence.Repositories;
 using Coaching.Infrastructure.Audit;
@@ -68,6 +69,8 @@ public static class DependencyInjection
         services.AddScoped<IExerciseCategoryRepository, ExerciseCategoryRepository>(); // @ADR-f03-thu-vien-bai-tap-003
         services.AddScoped<IExerciseRepository, ExerciseRepository>(); // @ADR-f03-thu-vien-bai-tap-001
         services.AddScoped<IFoodRepository, FoodRepository>(); // @ADR-f04-thu-vien-thuc-pham-001
+        services.AddScoped<IProgramRepository, ProgramRepository>(); // @ADR-f05a-phase-buoi-tap-001
+        services.AddScoped<IPhaseRepository, PhaseRepository>(); // @ADR-f05a-phase-buoi-tap-001
         services.AddScoped<IStudentAccounts, StudentAccounts>();
         services.AddScoped<IAccountCredentials, AccountCredentials>();
         services.AddScoped<SessionRevoker>();
