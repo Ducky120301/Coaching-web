@@ -101,6 +101,26 @@ export interface MenuModel {
 /** Thực đơn trống (phase mới, phase có trước F05b — NFR-f05b-thuc-don-chi-tieu-003). */
 export const EMPTY_MENU: MenuModel = { meals: [], totals: { kcal: 0, carb: 0, fat: 0, protein: 0 } };
 
+/** @ADR-f05b-thuc-don-chi-tieu-011: mã nhóm thực phẩm bổ sung (tên enum server). */
+export type SupplementGroupCode = 'PreWorkout' | 'PostWorkout' | 'Vitamin' | 'Micronutrient';
+
+/** Thực phẩm bổ sung (GET có `schedule` suy ra từ nhóm; PUT bỏ qua `schedule`). Không có Id — thay trọn danh sách mỗi lần lưu. */
+export interface SupplementModel {
+  name: string;
+  dose: string | null;
+  group: SupplementGroupCode;
+  timing: string | null;
+  schedule?: 'TrainingDays' | 'EveryDay';
+}
+
+/** @BR-f05b-thuc-don-chi-tieu-030 @BR-f05b-thuc-don-chi-tieu-032 @BR-f05b-thuc-don-chi-tieu-033: thứ tự nhóm + chữ phụ ngày áp dụng. */
+export const SUPPLEMENT_GROUPS: { code: SupplementGroupCode; label: string; scheduleLabel: string }[] = [
+  { code: 'PreWorkout', label: 'Pre-workout', scheduleLabel: 'Chỉ ngày tập' },
+  { code: 'PostWorkout', label: 'Post-workout', scheduleLabel: 'Chỉ ngày tập' },
+  { code: 'Vitamin', label: 'Vitamin', scheduleLabel: 'Hằng ngày' },
+  { code: 'Micronutrient', label: 'Vi chất', scheduleLabel: 'Hằng ngày' },
+];
+
 /** GET /api/admin/phases/{id}. */
 export interface PhaseDetail {
   id: string;
@@ -120,6 +140,8 @@ export interface PhaseDetail {
   menu: MenuModel;
   /** @BR-f05b-thuc-don-chi-tieu-026: null = chưa chốt thực đơn gốc (bản gốc không cờ, không lineage). */
   originalMenu: MenuModel | null;
+  /** @BR-f05b-thuc-don-chi-tieu-034: theo thứ tự coach sắp. */
+  supplements: SupplementModel[];
 }
 
 /** Thông tin phase gửi lên (POST và phần đầu của PUT). `startDate` null → server báo phase.start_required. */
@@ -162,6 +184,8 @@ export interface SavePhaseBody extends PhaseInfoBody {
   version: string;
   /** @ADR-f05b-thuc-don-chi-tieu-006: true = chốt thực đơn của lần lưu này làm thực đơn gốc. */
   pinOriginalMenu?: boolean;
+  /** null/thiếu = giữ nguyên; có = thay trọn danh sách (@ADR-f05b-thuc-don-chi-tieu-011). */
+  supplements?: SupplementModel[];
 }
 
 /** GET /api/admin/phase-exercise-defaults/{exerciseId} (@ADR-f05a-phase-buoi-tap-005). */

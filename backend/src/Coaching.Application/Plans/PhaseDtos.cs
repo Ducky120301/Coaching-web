@@ -89,6 +89,16 @@ public sealed record MealDto(
 /// <summary>@BR-f05b-thuc-don-chi-tieu-001: thực đơn duy nhất của phase; <see cref="Totals"/> = tổng ngày.</summary>
 public sealed record MenuDto(IReadOnlyList<MealDto> Meals, MacroDto Totals);
 
+/// <summary>
+/// Thực phẩm bổ sung. <see cref="Group"/>: "PreWorkout"|"PostWorkout"|"Vitamin"|"Micronutrient"; <see cref="Schedule"/>: "TrainingDays"|"EveryDay"
+/// (@BR-f05b-thuc-don-chi-tieu-032 @BR-f05b-thuc-don-chi-tieu-033).
+/// </summary>
+public sealed record SupplementDto(int Position, string Name, string? Dose, string Group, string? Timing, string Schedule)
+{
+    public static SupplementDto From(PhaseSupplement s) =>
+        new(s.Position, s.Name, s.Dose, s.Group.ToString(), s.Timing, s.Schedule.ToString());
+}
+
 /// <summary>Chi tiết phase. <see cref="Version"/>: base64 của rowversion (BR-f05a-phase-buoi-tap-029).</summary>
 public sealed record PhaseDetailDto(
     Guid Id,
@@ -105,7 +115,8 @@ public sealed record PhaseDetailDto(
     IReadOnlyList<PhaseSessionDto> Sessions,
     string Version,
     MenuDto Menu,
-    MenuDto? OriginalMenu) // @BR-f05b-thuc-don-chi-tieu-026 @BR-f05b-thuc-don-chi-tieu-027: null = chưa chốt
+    MenuDto? OriginalMenu, // @BR-f05b-thuc-don-chi-tieu-026 @BR-f05b-thuc-don-chi-tieu-027: null = chưa chốt
+    IReadOnlyList<SupplementDto> Supplements) // @BR-f05b-thuc-don-chi-tieu-034: theo Position
 {
     public static PhaseDetailDto From(Phase p) => new(
         p.Id, p.StudentId, p.Name, p.StartDate, p.EndDate, p.Weeks, p.SessionsPerWeek, p.Goal, p.ScheduleNote, p.Status.ToString(),
@@ -113,5 +124,6 @@ public sealed record PhaseDetailDto(
         p.Sessions.OrderBy(s => s.Position).Select(PhaseSessionDto.From).ToList(), // @ADR-f05a-phase-buoi-tap-002
         StudentVersion.Format(p.Version), // cùng định dạng version base64 với hồ sơ (ADR-f02-ho-so-hoc-vien-004)
         MenuMapping.ToMenu(p), // @ADR-f05b-thuc-don-chi-tieu-002
-        MenuMapping.ToOriginalMenu(p));
+        MenuMapping.ToOriginalMenu(p),
+        p.Supplements.Select(SupplementDto.From).ToList());
 }

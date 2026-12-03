@@ -25,7 +25,9 @@ public sealed record SavePhaseCommand(
     string? Version,
     IReadOnlyList<MealCommand?>? Meals = null,
     // @ADR-f05b-thuc-don-chi-tieu-006: true = chốt thực đơn (sau khi thay) làm thực đơn gốc; null/false = không chốt
-    bool? PinOriginalMenu = null)
+    bool? PinOriginalMenu = null,
+    // @ADR-f05b-thuc-don-chi-tieu-002: null = giữ nguyên; có = thay trọn danh sách
+    IReadOnlyList<SupplementCommand?>? Supplements = null)
 {
     internal PhaseInfo ToInfo() => new(Name, StartDate, Weeks, SessionsPerWeek, Goal, ScheduleNote);
 }
@@ -41,6 +43,9 @@ public sealed record MealCommand(
 
 /// <summary>Món trong thân PUT. <see cref="Id"/> null = món mới (server chụp bản thư viện — Task 2).</summary>
 public sealed record MealItemCommand(Guid? Id, Guid? OriginalItemId, Guid FoodId, decimal? Quantity);
+
+/// <summary>@ADR-f05b-thuc-don-chi-tieu-011: một thực phẩm bổ sung gửi lên — không Id; <see cref="Group"/> = "PreWorkout"|"PostWorkout"|"Vitamin"|"Micronutrient".</summary>
+public sealed record SupplementCommand(string? Name, string? Dose, string? Group, string? Timing);
 
 public sealed class SavePhaseHandler(
     CurrentCoach currentCoach,
@@ -75,6 +80,10 @@ public sealed class SavePhaseHandler(
         if (command.Meals is not null && (menu = MenuMapping.ToDrafts(command.Meals)) is null)
             return PhaseErrors.MenuInvalid;
 
+        // phần tử null trong supplements (thân JSON lỗi) → 400 thay vì NullReferenceException
+        if (command.Supplements?.Any(s => s is null) ?? false)
+            return PhaseErrors.MenuInvalid;
+
         // @ADR-f05a-phase-buoi-tap-003 @BR-f05a-phase-buoi-tap-003…007 @BR-f05a-phase-buoi-tap-010 @BR-f05a-phase-buoi-tap-011:
         // thay toàn bộ thông tin → 400 phase.* (phase giữ nguyên)
         phase.UpdateInfo(command.ToInfo());
@@ -105,6 +114,12 @@ public sealed class SavePhaseHandler(
         // @BR-f05b-thuc-don-chi-tieu-023 @ADR-f05b-thuc-don-chi-tieu-006: chốt sau khi thay thực đơn — bản gốc là thực đơn của lần lưu này
         if (command.PinOriginalMenu == true)
             phase.PinOriginalMenu();
+
+        // @BR-f05b-thuc-don-chi-tieu-028…034 @ADR-f05b-thuc-don-chi-tieu-011: thay trọn danh sách (DomainException supplement.* → 400)
+        if (command.Supplements is { } supplements)
+            phase.ReplaceSupplements(supplements
+                .Select(s => new SupplementDraft(s!.Name, s.Dose, s.Group, s.Timing))
+                .ToList());
 
         // @BR-f05a-phase-buoi-tap-008 @BR-f05a-phase-buoi-tap-009
         if (await PhaseOverlap.FindAsync(phases, phase, ct) is { } overlap)

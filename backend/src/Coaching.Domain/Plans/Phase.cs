@@ -61,6 +61,11 @@ public sealed class Phase : AggregateRoot<Guid>
     // @BR-f05b-thuc-don-chi-tieu-026: không cột cờ riêng — chốt thực đơn rỗng = chưa có gốc (PO OQ-23)
     public bool HasOriginalMenu => _originalMeals.Count > 0;
 
+    private readonly List<PhaseSupplement> _supplements = [];
+
+    /// <summary>@BR-f05b-thuc-don-chi-tieu-034: thực phẩm bổ sung theo Position.</summary>
+    public IReadOnlyList<PhaseSupplement> Supplements => _supplements.OrderBy(s => s.Position).ToList();
+
     private Phase() { }
 
     private Phase(Guid id) : base(id) { }
@@ -265,6 +270,18 @@ public sealed class Phase : AggregateRoot<Guid>
             foreach (var (item, original) in meal.Items.Zip(copy.Items))
                 item.LinkOriginal(original.Id);
         }
+    }
+
+    /// <summary>
+    /// @BR-f05b-thuc-don-chi-tieu-028…034 @ADR-f05b-thuc-don-chi-tieu-002 @ADR-f05b-thuc-don-chi-tieu-011: thay trọn danh sách thực phẩm bổ
+    /// sung — thứ tự gửi lên là Position 1..n, Id mới mỗi lần lưu. Kiểm hết rồi mới ghi — lỗi thì phase giữ nguyên.
+    /// </summary>
+    public void ReplaceSupplements(IReadOnlyList<SupplementDraft> drafts)
+    {
+        ArgumentNullException.ThrowIfNull(drafts);
+        var next = drafts.Select((draft, index) => PhaseSupplement.Create(draft, index + 1)).ToList();
+        _supplements.Clear();
+        _supplements.AddRange(next);
     }
 
     /// <summary>

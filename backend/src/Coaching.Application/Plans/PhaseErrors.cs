@@ -34,7 +34,7 @@ public static class PhaseErrors
     public static readonly Error SessionsInvalid =
         new("phase.sessions_invalid", "Danh sách buổi tập không hợp lệ. Tải lại phase rồi thử lại.");
 
-    // Thân lưu có phần tử null trong meals/items (Task 5: supplements) hoặc giờ ăn không phải "HH:mm"
+    // Thân lưu có phần tử null trong meals / items / supplements (F05b) hoặc giờ ăn không phải "HH:mm"
     public static readonly Error MenuInvalid =
         new("phase.menu_invalid", "Thực đơn không hợp lệ. Tải lại phase rồi thử lại.");
 

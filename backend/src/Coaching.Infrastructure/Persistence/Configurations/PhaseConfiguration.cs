@@ -35,6 +35,9 @@ internal sealed class PhaseConfiguration : IEntityTypeConfiguration<Phase>
         builder.HasMany(p => p.OriginalMeals).WithOne().HasForeignKey("PhaseId").IsRequired().OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(p => p.OriginalMeals).UsePropertyAccessMode(PropertyAccessMode.Field); // field _originalMeals
         builder.Ignore(p => p.HasOriginalMenu);
+        // @ADR-f05b-thuc-don-chi-tieu-011: thay trọn danh sách → dòng cũ bị xoá (orphan delete), xoá theo phase
+        builder.HasMany(p => p.Supplements).WithOne().HasForeignKey("PhaseId").IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(p => p.Supplements).UsePropertyAccessMode(PropertyAccessMode.Field); // field _supplements
         builder.Ignore(p => p.DomainEvents);
     }
 }

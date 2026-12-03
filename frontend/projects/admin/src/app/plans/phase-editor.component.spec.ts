@@ -24,7 +24,7 @@ const arnold: SessionExercise = {
 function phase(overrides: Partial<PhaseDetail> = {}): PhaseDetail {
   return {
     id: 'p1', studentId: 's1', name: 'PPL + Upper', startDate: '2026-11-30', endDate: '2026-12-27', weeks: 4, sessionsPerWeek: 4,
-    goal: 'Recomp · giảm mỡ, tăng cơ', scheduleNote: null, status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=', originalMenu: null, menu: EMPTY_MENU,
+    goal: 'Recomp · giảm mỡ, tăng cơ', scheduleNote: null, status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=', originalMenu: null, supplements: [], menu: EMPTY_MENU,
     sessions: [
       { id: 'ss1', position: 1, name: 'Push A', type: 'PUSH', muscleGroups: 'Ngực + Vai + Tay sau', durationMinutes: 60, note: null, weekday: 0,
         exercises: [bench, arnold] },

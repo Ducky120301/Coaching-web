@@ -146,6 +146,17 @@ public sealed class MenuApi(StudentApi students, PhaseApi phases, FoodApi foods)
         return await phases.TrySaveAsync(phaseName, c => c with { Meals = meals }, opened);
     }
 
+    /// <summary>@BR-f05b-thuc-don-chi-tieu-028…034: PUT phase với danh sách thực phẩm bổ sung thay trọn. Ghi ctx.LastResponse.</summary>
+    public Task<HttpResponseMessage> TrySaveSupplementsAsync(string phaseName, IReadOnlyList<SupplementCommand> supplements) =>
+        phases.TrySaveAsync(phaseName, c => c with { Supplements = supplements.Cast<SupplementCommand?>().ToList() });
+
+    public async Task<PhaseDetailDto> SaveSupplementsAsync(string phaseName, IReadOnlyList<SupplementCommand> supplements)
+    {
+        var response = await TrySaveSupplementsAsync(phaseName, supplements);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<PhaseDetailDto>())!;
+    }
+
     /// <summary>Bữa đầu tiên có món tên <paramref name="food"/>.</summary>
     public async Task<MealDto> MealWithItemAsync(string phaseName, string food) =>
         (await phases.GetAsync(phaseName)).Menu.Meals.OrderBy(m => m.Position).First(m => m.Items.Any(i => i.Name == food));

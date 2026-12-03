@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   EMPTY_MENU, PhaseDetail, SESSION_TYPES, WEEKDAY_LABELS, addDays, defaultMuscles, formatDateRange, formatDayMonth, phaseEndDate, toSaveBody, todayIso,
 } from './plan.models';
+import { SUPPLEMENT_GROUPS } from './plan.models';
 
 describe('plan dates', () => {
   it('formats DateOnly as dd/MM and a range with an en dash', () => {
@@ -41,7 +42,7 @@ describe('toSaveBody', () => {
   it('turns a phase into a full PUT body, keeping ids and sending RIR only', () => {
     const detail: PhaseDetail = {
       id: 'p1', studentId: 's1', name: 'PPL', startDate: '2026-11-30', endDate: '2026-12-27', weeks: 4, sessionsPerWeek: 3,
-      goal: null, scheduleNote: 'Nghỉ CN', status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=', originalMenu: null, menu: EMPTY_MENU,
+      goal: null, scheduleNote: 'Nghỉ CN', status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=', originalMenu: null, supplements: [], menu: EMPTY_MENU,
       sessions: [{
         id: 'ss1', position: 1, name: 'Push A', type: 'PUSH', muscleGroups: 'Ngực', durationMinutes: 60, note: null, weekday: 0,
         exercises: [{
@@ -64,10 +65,22 @@ describe('toSaveBody', () => {
   it('leaves the menu out of the PUT body until the menu editor sends it', () => {
     const detail: PhaseDetail = {
       id: 'p1', studentId: 's1', name: 'PPL', startDate: '2026-11-30', endDate: '2026-12-27', weeks: 4, sessionsPerWeek: 3,
-      goal: null, scheduleNote: null, status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=', originalMenu: null, sessions: [],
+      goal: null, scheduleNote: null, status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=', originalMenu: null, supplements: [], sessions: [],
       menu: { meals: [{ id: 'm1', name: 'Bữa sáng', startTime: '07:00', endTime: '08:00', items: [] }], totals: EMPTY_MENU.totals },
     };
 
     expect('meals' in toSaveBody(detail)).toBe(false);
+  });
+});
+
+// @BR-f05b-thuc-don-chi-tieu-030 @BR-f05b-thuc-don-chi-tieu-032 @BR-f05b-thuc-don-chi-tieu-033: 4 nhóm, đúng thứ tự + chữ phụ ngày áp dụng
+describe('SUPPLEMENT_GROUPS', () => {
+  it('lists the four groups in order with their schedule labels', () => {
+    expect(SUPPLEMENT_GROUPS.map((g) => [g.code, g.label, g.scheduleLabel])).toEqual([
+      ['PreWorkout', 'Pre-workout', 'Chỉ ngày tập'],
+      ['PostWorkout', 'Post-workout', 'Chỉ ngày tập'],
+      ['Vitamin', 'Vitamin', 'Hằng ngày'],
+      ['Micronutrient', 'Vi chất', 'Hằng ngày'],
+    ]);
   });
 });
