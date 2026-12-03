@@ -189,4 +189,38 @@ public sealed class PhaseOriginalMenuTests
         var after = phase.Meals[1].Items[0];
         Assert.Equal((before.Id, before.OriginalItemId, "Cá trắng"), (after.Id, after.OriginalItemId, after.Snapshot.Name));
     }
+
+    /// <summary>Đổi thực phẩm của món đang là <paramref name="from"/> (giữ Id + lineage) sang <paramref name="to"/>.</summary>
+    private void SwapRow(Phase phase, Guid from, Guid to) => Save(phase, Current(phase).Select(m => m with
+    {
+        Items = m.Items.Select(i => i.FoodId == from ? i with { FoodId = to } : i).ToList(),
+    }));
+
+    // @ADR-f05b-thuc-don-chi-tieu-003 @BR-f05b-thuc-don-chi-tieu-008: nhánh (a) đổi món về thực phẩm gốc chỉ chụp từ thư viện — đã ẩn thì từ chối
+    [Fact]
+    public void ADR003_Swapping_a_row_back_to_a_hidden_original_food_is_rejected()
+    {
+        var phase = PinnedPhase();
+        SwapRow(phase, UcGa, CaTrang);
+        _library.Remove(UcGa); // ẩn trong thư viện
+
+        Assert.Equal("plan.food_unavailable", ErrorOf(() => SwapRow(phase, CaTrang, UcGa)));
+        Assert.Equal("Cá trắng", phase.Meals[1].Items[0].Snapshot.Name);
+    }
+
+    // @ADR-f05b-thuc-don-chi-tieu-003 @BR-f05b-thuc-don-chi-tieu-010: nhánh (a) đổi món về thực phẩm gốc lấy bản chụp hiện tại của thư viện
+    [Fact]
+    public void ADR003_Swapping_a_row_back_to_an_edited_original_food_takes_the_current_library_snapshot()
+    {
+        var phase = PinnedPhase();
+        SwapRow(phase, UcGa, CaTrang);
+        var edited = _library[UcGa] with { Nutrition = new FoodNutrition(124m, 0m, 2.6m, 23m) };
+        _library[UcGa] = edited;
+
+        SwapRow(phase, CaTrang, UcGa);
+
+        var row = phase.Meals[1].Items[0];
+        Assert.Equal(phase.OriginalMeals[1].Items[0].Id, row.OriginalItemId);
+        Assert.Equal(edited, row.Snapshot);
+    }
 }

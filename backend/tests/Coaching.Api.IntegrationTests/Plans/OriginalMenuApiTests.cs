@@ -195,6 +195,46 @@ public sealed class OriginalMenuApiTests(ApiFactory factory)
         Assert.True(saved.Menu.Meals[0].Items[0].DiffersFromOriginal);
     }
 
+    /// <summary>Đổi thực phẩm của món đang là <paramref name="from"/> sang <paramref name="to"/>, giữ Id + lineage (như web "Lưu nháp").</summary>
+    private static IEnumerable<object> SwapRow(PhaseDetailDto phase, Guid from, Guid to) =>
+        phase.Menu.Meals.Select(m => KeepMeal(m, m.Items.Select(i => i.FoodId == from
+            ? new { id = i.Id, originalItemId = i.OriginalItemId, foodId = to, quantity = i.Quantity }
+            : KeepItem(i))));
+
+    // @ADR-f05b-thuc-don-chi-tieu-003 @BR-f05b-thuc-don-chi-tieu-008: nhánh (a) đổi món về thực phẩm gốc đã ẩn → từ chối,
+    // không lấy bản chụp lúc chốt
+    [Fact]
+    public async Task ADR003_Swapping_a_row_back_to_a_hidden_original_food_is_rejected()
+    {
+        var admin = await factory.AdminClientAsync();
+        var f = await FoodsAsync(admin);
+        var pinned = await PinnedAsync(admin, f);
+        var swapped = await PutOkAsync(admin, pinned, SwapRow(pinned, f.UcGa.Id, f.CaTrang.Id));
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"{FoodRequests.Url}/{f.UcGa.Id}/hide", null)).StatusCode);
+
+        await PhaseRequests.AssertProblemAsync(await PutAsync(admin, swapped, SwapRow(swapped, f.CaTrang.Id, f.UcGa.Id)),
+            HttpStatusCode.BadRequest, "plan.food_unavailable");
+    }
+
+    // @ADR-f05b-thuc-don-chi-tieu-003 @BR-f05b-thuc-don-chi-tieu-010: nhánh (a) đổi món về thực phẩm gốc đã sửa → bản chụp hiện tại
+    // của thư viện, không lấy bản chụp lúc chốt
+    [Fact]
+    public async Task ADR003_Swapping_a_row_back_to_an_edited_original_food_takes_the_current_library_snapshot()
+    {
+        var admin = await factory.AdminClientAsync();
+        var f = await FoodsAsync(admin);
+        var pinned = await PinnedAsync(admin, f);
+        var swapped = await PutOkAsync(admin, pinned, SwapRow(pinned, f.UcGa.Id, f.CaTrang.Id));
+        var edited = await FoodRequests.UpdateAsync(admin, await FoodRequests.GetAsync(admin, f.UcGa.Id),
+            c => c with { Kcal = 124m, Protein = 23m });
+        Assert.Equal(HttpStatusCode.OK, edited.StatusCode);
+
+        var back = await PutOkAsync(admin, swapped, SwapRow(swapped, f.CaTrang.Id, f.UcGa.Id));
+
+        var ucGa = Items(back.Menu).Single(i => i.FoodId == f.UcGa.Id);
+        Assert.Equal((23m, 124m), (ucGa.Per!.Protein, ucGa.Per.Kcal));
+    }
+
     // @BR-f05b-thuc-don-chi-tieu-026 NFR-f05b-thuc-don-chi-tieu-003: phase chưa chốt → originalMenu null, không đánh dấu
     [Fact]
     public async Task BR026_Phase_without_original_has_null_original_and_no_marks()

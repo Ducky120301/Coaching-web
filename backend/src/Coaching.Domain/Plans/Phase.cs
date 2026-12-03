@@ -230,8 +230,8 @@ public sealed class Phase : AggregateRoot<Guid>
             IReadOnlyDictionary<Guid, MealItem> rows = existing?.Items.ToDictionary(i => i.Id) ?? new Dictionary<Guid, MealItem>();
             var claimedItems = new HashSet<Guid>();
             pending.Add((draft.Items ?? [])
-                // @ADR-f05b-thuc-don-chi-tieu-003: (b) bản chụp món gốc → (c) thư viện
-                .Select(item => MealItem.Check(item, rows, claimedItems, foodId => OriginalSnapshotFor(item) ?? snapshotFor(foodId)))
+                // @ADR-f05b-thuc-don-chi-tieu-003: (b) bản chụp món gốc chỉ cho dòng mới → (c) thư viện
+                .Select(item => MealItem.Check(item, rows, claimedItems, snapshotFor, OriginalSnapshotFor(item)))
                 .ToList());
         }
 
@@ -298,11 +298,11 @@ public sealed class Phase : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// @BR-f05b-thuc-don-chi-tieu-027 @ADR-f05b-thuc-don-chi-tieu-003 nhánh (b): dòng mang lineage món gốc cùng thực phẩm → bản chụp lúc chốt
+    /// @BR-f05b-thuc-don-chi-tieu-027 @ADR-f05b-thuc-don-chi-tieu-003 nhánh (b): dòng mới mang lineage món gốc cùng thực phẩm → bản chụp lúc chốt
     /// (kể cả khi thư viện đã sửa số liệu hoặc ẩn thực phẩm). Lineage đã được <see cref="LinkToOriginal"/> làm sạch.
     /// </summary>
     private FoodSnapshot? OriginalSnapshotFor(MealItemDraft row) =>
-        row.OriginalItemId is { } id
+        row is { OriginalItemId: { } id }
         && _originalMeals.SelectMany(m => m.Items).FirstOrDefault(i => i.Id == id) is { } original
         && original.FoodId == row.FoodId
             ? original.Snapshot

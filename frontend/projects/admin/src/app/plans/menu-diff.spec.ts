@@ -111,6 +111,13 @@ describe('diffMenu — đã có thực đơn gốc', () => {
     expect(diffMenu(reordered, ORIGINAL)).toEqual({ mealDiffers: [false, false], itemDiffers: [[false], [false, false]], identical: false });
   });
 
+  // như Meal.Time (C#): giờ kết thúc không có giờ bắt đầu = không có giờ ăn
+  it('ignores an end time without a start time when comparing meal times', () => {
+    const meals = pinned();
+    meals[1].endTime = '13:00';
+    expect(diffMenu(meals, ORIGINAL).identical).toBe(true);
+  });
+
   it('treats an empty item quantity as changed', () => {
     const meals = pinned();
     meals[1].items[0].quantity = null;

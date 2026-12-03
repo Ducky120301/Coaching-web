@@ -47,23 +47,23 @@ public sealed class MealItem : Entity<Guid>
     /// <summary>
     /// Kiểm một món gửi lên, chưa ghi gì (Phase kiểm hết mọi món rồi mới đổi). Thứ tự quyết bản chụp (ADR-f05b-thuc-don-chi-tieu-003):
     /// (a) Id là món của chính bữa đó, chưa món khác của lần lưu nhận → giữ Id; cùng FoodId thì giữ bản chụp, khác FoodId (đổi món)
-    /// thì chụp lại theo (c); (b) món gốc — Phase truyền <paramref name="snapshotFor"/> đã ưu tiên bản chụp món gốc (Task 4);
-    /// (c) chụp từ thư viện — không có bản chụp thì từ chối.
+    /// thì chụp lại theo (c) — chỉ thư viện, không lấy bản chụp món gốc; (b) dòng mới: <paramref name="originalSnapshot"/> = bản chụp
+    /// món gốc (Phase tính từ lineage đã làm sạch, null = không có); (c) chụp từ thư viện — không có bản chụp thì từ chối.
     /// </summary>
     internal static Pending Check(MealItemDraft draft, IReadOnlyDictionary<Guid, MealItem> current, ISet<Guid> claimed,
-        Func<Guid, FoodSnapshot?> snapshotFor)
+        Func<Guid, FoodSnapshot?> snapshotFor, FoodSnapshot? originalSnapshot)
     {
         ArgumentNullException.ThrowIfNull(draft);
 
-        // (a)
+        // (a) @ADR-f05b-thuc-don-chi-tieu-003: đổi foodId giữ Id + lineage, chỉ chụp lại từ thư viện
         if (draft.Id is { } id && current.TryGetValue(id, out var existing) && claimed.Add(id))
         {
             var kept = existing.FoodId == draft.FoodId ? existing.Snapshot : FromLibrary(draft.FoodId, snapshotFor);
             return new Pending(existing, draft.FoodId, kept, FoodQuantity.Create(kept.Unit, draft.Quantity), draft.OriginalItemId);
         }
 
-        // (c)
-        var snapshot = FromLibrary(draft.FoodId, snapshotFor);
+        // (b) @BR-f05b-thuc-don-chi-tieu-027 → (c)
+        var snapshot = originalSnapshot ?? FromLibrary(draft.FoodId, snapshotFor);
         // @BR-f05b-thuc-don-chi-tieu-011 @BR-f05b-thuc-don-chi-tieu-012: lượng kiểm theo đơn vị của bản chụp
         return new Pending(null, draft.FoodId, snapshot, FoodQuantity.Create(snapshot.Unit, draft.Quantity), draft.OriginalItemId);
     }

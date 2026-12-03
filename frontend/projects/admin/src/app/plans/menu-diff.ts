@@ -63,6 +63,11 @@ export function diffMenu(meals: MealModel[], original: MenuModel | null): MenuDi
   return { mealDiffers, itemDiffers, identical: !flagged && sameContent(meals, original.meals) };
 }
 
+/** Giờ ăn chuẩn hoá như Meal.Time (C#): không có giờ bắt đầu → không có giờ ăn (bỏ giờ kết thúc lẻ). */
+function timeOf(m: MealModel): string | null {
+  return m.startTime ? `${m.startTime}–${m.endTime || ''}` : null;
+}
+
 // @BR-f05b-thuc-don-chi-tieu-027 / OQ-22: giống hệt = cùng bữa (thứ tự, tên, giờ ăn) và cùng món (thứ tự, thực phẩm, lượng)
 function sameContent(meals: MealModel[], originals: MealModel[]): boolean {
   return (
@@ -71,8 +76,7 @@ function sameContent(meals: MealModel[], originals: MealModel[]): boolean {
       const o = originals[i];
       return (
         m.name === o.name &&
-        m.startTime === o.startTime &&
-        m.endTime === o.endTime &&
+        timeOf(m) === timeOf(o) &&
         m.items.length === o.items.length &&
         m.items.every((it, k) => same(it, o.items[k]))
       );
