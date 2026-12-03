@@ -157,7 +157,8 @@
                         @for (g of library(); track g.group) {
                           <optgroup [label]="g.group">
                             @for (o of g.items; track o.id) {
-                              <option [value]="o.id" [selected]="o.id === e.exerciseId">{{ o.name }}</option>
+                              <!-- @BR-f05a-phase-buoi-tap-032: bài đang chọn hiện tên bản chụp, không lấy tên sống của thư viện -->
+                              <option [value]="o.id" [selected]="o.id === e.exerciseId">{{ o.id === e.exerciseId ? e.name : o.name }}</option>
                             }
                           </optgroup>
                         }

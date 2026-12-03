@@ -150,6 +150,14 @@ describe('MenuEditorComponent', () => {
   });
 
   // @BR-f05b-thuc-don-chi-tieu-008 @BR-f05b-thuc-don-chi-tieu-010
+  // @BR-f05b-thuc-don-chi-tieu-010: sửa tên thực phẩm trong thư viện không đổi thực đơn — ô chọn hiện tên bản chụp
+  it('shows the snapshot name of an item even after the library renamed the food', async () => {
+    const { rows } = await setup([meal('Bữa trưa', [item('f-uc', 200, { name: 'Ức gà (tên lúc thêm)' })])]);
+    const select = rows()[0].querySelector<HTMLSelectElement>('[data-testid="item-food"]')!;
+    expect(select.value).toBe('f-uc');
+    expect(select.querySelector('option:checked')?.textContent?.trim()).toBe('Ức gà (tên lúc thêm)');
+  });
+
   it('offers only visible foods, same group first, but keeps the current item even if its food is hidden now', async () => {
     const { rows } = await setup([meal('Bữa trưa', [item('f-tom', 200), item('f-com', 100)])]);
 

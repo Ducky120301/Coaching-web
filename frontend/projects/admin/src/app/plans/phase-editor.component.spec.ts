@@ -113,6 +113,15 @@ describe('PhaseEditorComponent', () => {
     return { fixture, http, el, render, q, choose, type, button, tabs, tab, field, day, rows, rowValues, cell, component };
   }
 
+  // @BR-f05a-phase-buoi-tap-032: đổi tên bài trong thư viện không đổi giáo án — ô chọn hiện tên bản chụp lúc thêm
+  it('shows the snapshot name of a session exercise even after the library renamed it', async () => {
+    const renamed = phase({ sessions: [{ ...phase().sessions[0], exercises: [{ ...bench, name: 'Bench (tên lúc thêm)' }] }] });
+    const { rows } = await setup(renamed);
+    const select = rows()[0].querySelector<HTMLSelectElement>('select.cell.ex')!;
+    expect(select.value).toBe('x1');
+    expect(select.querySelector('option:checked')?.textContent?.trim()).toBe('Bench (tên lúc thêm)');
+  });
+
   it('shows the header, the plan tabs and opens on the schedule tab', async () => {
     const { el, q, tabs, button, component } = await setup();
 

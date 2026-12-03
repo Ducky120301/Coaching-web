@@ -85,7 +85,8 @@ export class MenuEditorComponent {
   protected optionGroups(item: MealItemModel): { label: string; options: { id: string; name: string }[] }[] {
     const visible = this.visible();
     const order = [item.group, ...FOOD_GROUPS.map((g) => g.value).filter((g) => g !== item.group)];
-    const groups = order.map((g) => ({ label: groupLabel(g), options: (visible.get(g) ?? []).map((f) => ({ id: f.id, name: f.name })) }));
+    const groups = order.map((g) => ({ label: groupLabel(g), options: (visible.get(g) ?? []).map((f) => ({ id: f.id, name: f.id === item.foodId ? item.name : f.name })) }));
+    // @BR-f05b-thuc-don-chi-tieu-010: món đang chọn hiện tên bản chụp, không lấy tên sống của thư viện
     if (!groups[0].options.some((o) => o.id === item.foodId)) groups[0].options.unshift({ id: item.foodId, name: item.name });
     return groups.filter((g) => g.options.length > 0);
   }
