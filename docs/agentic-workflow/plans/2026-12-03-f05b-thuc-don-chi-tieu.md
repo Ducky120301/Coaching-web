@@ -6451,7 +6451,7 @@ Ghi chú bind step (regex neo `^…$`; trường chỉ tiêu luôn là nhóm `(b
 | `học viên phải check-in đúng hai chỉ số …`, `… không phải check-in chỉ số nào`, `học viên check-in "…" mỗi (ngày|tuần) …`, `chỉ số check-in của phase "…" là …` | **mới** |
 | `học viên đó đã kết thúc coaching` / `phase không được lưu vì học viên đã kết thúc coaching` (BR-048, Task 7) | F05a `PhaseDraftSteps` (có sẵn) |
 
-- [ ] **Step 1: Viết domain test cho chỉ tiêu và chỉ số check-in**
+- [x] **Step 1: Viết domain test cho chỉ tiêu và chỉ số check-in**
 
 `backend/tests/Coaching.Domain.Tests/Plans/ActivityTargetTests.cs`:
 ```csharp
@@ -6697,12 +6697,12 @@ public sealed class CheckInMetricsTests
 }
 ```
 
-- [ ] **Step 2: Chạy test — kỳ vọng FAIL**
+- [x] **Step 2: Chạy test — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans.ActivityTargetTests|FullyQualifiedName~Coaching.Domain.Tests.Plans.CheckInMetricsTests"`
 Expected: FAIL — build error `CS0246: The type or namespace name 'ActivityTarget' could not be found` (và `TargetType`, `CheckInMetric`, `CheckInMetrics`…).
 
-- [ ] **Step 3: Viết value object chỉ tiêu, chỉ số check-in, `Field` của `DomainException`, sửa `Phase`**
+- [x] **Step 3: Viết value object chỉ tiêu, chỉ số check-in, `Field` của `DomainException`, sửa `Phase`**
 
 `backend/src/Coaching.Domain/Common/DomainException.cs` — thay toàn bộ file:
 ```csharp
@@ -7028,12 +7028,12 @@ public static class CheckInMetrics
     }
 ```
 
-- [ ] **Step 4: Chạy test — kỳ vọng PASS**
+- [x] **Step 4: Chạy test — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans"`
 Expected: PASS — `ActivityTargetTests` 29 test (8 Fact + Theory 3 + 8 + 2 + 4 + 4 dòng) và `CheckInMetricsTests` 12, cùng mọi test `Plans` của F05a/Task 1–5 vẫn Passed; build 0 warning.
 
-- [ ] **Step 5: Viết integration test cho chỉ tiêu và chỉ số check-in qua API**
+- [x] **Step 5: Viết integration test cho chỉ tiêu và chỉ số check-in qua API**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseTargetApiTests.cs`:
 ```csharp
@@ -7192,12 +7192,12 @@ public sealed class PhaseTargetApiTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 6: Chạy test — kỳ vọng FAIL**
+- [x] **Step 6: Chạy test — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.PhaseTargetApiTests"`
 Expected: FAIL — build error `CS0246: The type or namespace name 'TargetsCommand' could not be found` (và `TargetCommand`, `TargetsDto`, `TargetDto`, `CheckInMetricDto`).
 
-- [ ] **Step 7: Viết lệnh/DTO, handler, map EF, `extensions.field`**
+- [x] **Step 7: Viết lệnh/DTO, handler, map EF, `extensions.field`**
 
 `backend/src/Coaching.Application/Plans/Commands/SavePhase.cs` — 3 chỗ sửa:
 
@@ -7331,12 +7331,12 @@ và thêm method private trong class:
                 problem.Extensions["field"] = field;
 ```
 
-- [ ] **Step 8: Chạy test — kỳ vọng PASS**
+- [x] **Step 8: Chạy test — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans"`
 Expected: PASS — `PhaseTargetApiTests` 6 test; mọi test `Plans` của F05a và Task 1–5 vẫn Passed (`Assert.Equivalent(..., strict: true)` của F05a so cả `Targets`/`CheckInMetrics` mới — bằng nhau vì cùng nguồn).
 
-- [ ] **Step 9: Viết support đọc chữ chỉ tiêu của living doc (`TargetText`)**
+- [x] **Step 9: Viết support đọc chữ chỉ tiêu của living doc (`TargetText`)**
 
 `backend/tests/Coaching.Acceptance/Support/TargetText.cs`:
 ```csharp
@@ -7430,7 +7430,7 @@ public static class TargetText
 }
 ```
 
-- [ ] **Step 10: Viết step definitions cho Rule BR-035 … BR-046**
+- [x] **Step 10: Viết step definitions cho Rule BR-035 … BR-046**
 
 `backend/tests/Coaching.Acceptance/Steps/PhaseTargetSteps.cs`:
 ```csharp
@@ -7660,7 +7660,7 @@ public sealed class PhaseTargetSteps(AcceptanceContext ctx, StudentApi students,
 
 Ghi chú: `SaveMetricsAsync([.. codes.Append(…)])` — `codes` là `IReadOnlyList<string>`, collection expression tạo `List<string?>` (chuyển ngầm `string` → `string?`). `RejectedAsync` khẳng định chỉ tiêu vẫn trống vì mọi scenario lỗi của Rule 036–042 bắt đầu từ phase nháp mới (chưa có chỉ tiêu).
 
-- [ ] **Step 11: Chạy acceptance của Task 6 — kỳ vọng PASS**
+- [x] **Step 11: Chạy acceptance của Task 6 — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05b-thuc-don-chi-tieu-035|Category=BR-f05b-thuc-don-chi-tieu-036|Category=BR-f05b-thuc-don-chi-tieu-037|Category=BR-f05b-thuc-don-chi-tieu-038|Category=BR-f05b-thuc-don-chi-tieu-039|Category=BR-f05b-thuc-don-chi-tieu-040|Category=BR-f05b-thuc-don-chi-tieu-041|Category=BR-f05b-thuc-don-chi-tieu-042|Category=BR-f05b-thuc-don-chi-tieu-043|Category=BR-f05b-thuc-don-chi-tieu-044|Category=BR-f05b-thuc-don-chi-tieu-045|Category=BR-f05b-thuc-don-chi-tieu-046)&Category!=web&Category!=manual"`
 Expected: `Failed: 0` — 25 scenario Passed (BR-035 ×2, 036 ×4, 037 ×2, 038 ×2, 039 ×1, 040 ×3, 041 ×3, 042 ×2, 043 ×2, 044 ×1, 045 ×1, 046 ×2); không có `Ambiguous step definitions` (câu `phase "…" có chỉ tiêu …` của task này không đè `phase "…" có mục tiêu …` của F05a, câu `coach lưu phase đó với …` không đè `coach lưu phase đó` của Task 1 vì neo `$`).
@@ -7668,7 +7668,7 @@ Expected: `Failed: 0` — 25 scenario Passed (BR-035 ×2, 036 ×4, 037 ×2, 038 
 Run (missing step còn lại của living doc): `cd backend && dotnet test tests/Coaching.Acceptance --filter "Category=BR-f05b-thuc-don-chi-tieu-047|Category=BR-f05b-thuc-don-chi-tieu-048|Category=BR-f05b-thuc-don-chi-tieu-049"`
 Expected: 6 scenario FAIL `No matching step definition found`, chờ Task 7 — BR-047 ×1 (`nơi thứ nhất đã lưu phase với chỉ tiêu bước …`), BR-048 "Học viên đang tạm dừng vẫn được soạn thực đơn" ×1 (`học viên đó đang tạm dừng coaching`), BR-049 ×4 (`coach xoá thực phẩm "…" khỏi thư viện`); BR-048 "Học viên đã kết thúc coaching thì không đổi được chỉ tiêu" đã **Passed** (câu `coach đặt chỉ tiêu ngủ là "từ 7 giờ" cho phase đó` của task này + câu F05a; handler kiểm Ended trước chỉ tiêu).
 
-- [ ] **Step 12: Viết model và spec `target-text` (web) — chữ ↔ cấu trúc theo cùng ví dụ**
+- [x] **Step 12: Viết model và spec `target-text` (web) — chữ ↔ cấu trúc theo cùng ví dụ**
 
 `frontend/projects/admin/src/app/plans/plan.models.ts` — 4 chỗ sửa:
 
@@ -7838,12 +7838,12 @@ describe('CHECKIN_METRICS', () => {
 });
 ```
 
-- [ ] **Step 13: Chạy spec web — kỳ vọng FAIL**
+- [x] **Step 13: Chạy spec web — kỳ vọng FAIL**
 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: FAIL — `target-text.spec.ts`: `Failed to resolve import "./target-text"`; các spec khác vẫn xanh (fixture đã có `targets`/`checkInMetrics`).
 
-- [ ] **Step 14: Viết `target-text.ts`**
+- [x] **Step 14: Viết `target-text.ts`**
 
 `frontend/projects/admin/src/app/plans/target-text.ts`:
 ```ts
@@ -7967,17 +7967,17 @@ export function formatTarget(field: TargetField, t: TargetModel | null): string 
 }
 ```
 
-- [ ] **Step 15: Chạy spec web — kỳ vọng PASS**
+- [x] **Step 15: Chạy spec web — kỳ vọng PASS**
 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: PASS — `target-text.spec.ts` 45 test (ô trống 4, hợp lệ 17, bị từ chối 13, format 9, round-trip 1, `CHECKIN_METRICS` 1) xanh; mọi spec có sẵn (`phase-editor`, `session-add`, `plan.models`, `nutrition-math`, `menu-diff`) vẫn xanh; `npx ng build admin` 0 lỗi kiểu.
 
-- [ ] **Step 16: Verify tổng backend**
+- [x] **Step 16: Verify tổng backend**
 
 Run: `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
 Expected: build 0 warning; Domain/Application/integration test Passed (gồm `ActivityTargetTests`, `CheckInMetricsTests`, `PhaseTargetApiTests` và mọi test F05a/Task 1–5); acceptance chỉ còn đúng 6 scenario FAIL `No matching step definition found` của BR-047/048/049 như Step 11 — không lỗi nào khác.
 
-- [ ] **Step 17: Commit**
+- [x] **Step 17: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Common/DomainException.cs backend/src/Coaching.Domain/Plans/ActivityTarget.cs backend/src/Coaching.Domain/Plans/TargetKind.cs backend/src/Coaching.Domain/Plans/TargetRule.cs backend/src/Coaching.Domain/Plans/ActivityTargets.cs backend/src/Coaching.Domain/Plans/CheckInMetric.cs backend/src/Coaching.Domain/Plans/CheckInMetrics.cs backend/src/Coaching.Domain/Plans/Phase.cs backend/src/Coaching.Application/Plans/PhaseDtos.cs backend/src/Coaching.Application/Plans/Commands/SavePhase.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/PhaseConfiguration.cs backend/src/Coaching.Api/Common/GlobalExceptionHandler.cs backend/tests/Coaching.Domain.Tests/Plans/ActivityTargetTests.cs backend/tests/Coaching.Domain.Tests/Plans/CheckInMetricsTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseTargetApiTests.cs backend/tests/Coaching.Acceptance/Support/TargetText.cs backend/tests/Coaching.Acceptance/Steps/PhaseTargetSteps.cs frontend/projects/admin/src/app/plans/plan.models.ts frontend/projects/admin/src/app/plans/target-text.ts frontend/projects/admin/src/app/plans/target-text.spec.ts frontend/projects/admin/src/app/plans/phase-editor.component.spec.ts frontend/projects/admin/src/app/plans/session-add.component.spec.ts frontend/projects/admin/src/app/plans/plan.models.spec.ts
