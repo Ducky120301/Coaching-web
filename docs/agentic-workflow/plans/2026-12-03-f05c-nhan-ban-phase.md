@@ -2022,7 +2022,7 @@ Ghi chú bind step (regex neo `^…$`; `Q = @"""([^""]*)"""`; `Amount = @"([\d,]
 | `bản của học viên Q vẫn có món Q Amount` | **mới** `CloneStillHasItem` |
 | `học viên Q vẫn có phase nháp Q với đủ nội dung đã nhân bản` | **mới** `CloneIntactAfterSourceDeleted` |
 
-- [ ] **Step 1: Viết Domain test chép thực đơn, thực đơn gốc (RED)**
+- [x] **Step 1: Viết Domain test chép thực đơn, thực đơn gốc (RED)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseCloneTests.cs` — thêm `using System.Reflection;` và `using Coaching.Domain.Foods;` vào đầu file (nếu Task 1/2 chưa có), rồi THÊM các member sau vào cuối class `PhaseCloneTests`:
 ```csharp
@@ -2380,12 +2380,12 @@ Ghi chú bind step (regex neo `^…$`; `Q = @"""([^""]*)"""`; `Amount = @"([\d,]
     }
 ```
 
-- [ ] **Step 2: Chạy Domain test — thấy FAIL**
+- [x] **Step 2: Chạy Domain test — thấy FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~PhaseCloneTests"`
 Expected: FAIL — `BR020_Clone_copies_meals_…`, `BR021_…`, `BR022_Clone_copies_original_menu_identically`, `BR023_…` (×3), `BR024_…`, `BR025_Clone_copies_targets_…`, `BR025_Clone_keeps_empty_…` (bản nhận mặc định 4 chỉ số), `BR028_…`, `BR020_BR025_Clone_copies_every_public_content_property` (bản chưa có bữa/gốc/bổ sung). Hai test "nguồn rỗng" (`BR020_Clone_of_phase_without_menu_…`, `BR022_Clone_of_unpinned_…`) đã xanh; test của Task 1/2 vẫn xanh.
 
-- [ ] **Step 3: Thêm `CopyOf` cho bữa gốc, món gốc, bữa, món, thực phẩm bổ sung**
+- [x] **Step 3: Thêm `CopyOf` cho bữa gốc, món gốc, bữa, món, thực phẩm bổ sung**
 
 `backend/src/Coaching.Domain/Plans/OriginalMealItem.cs` — thêm overload mới ngay dưới `CopyOf(MealItem item)` (overload F05b giữ nguyên):
 ```csharp
@@ -2508,7 +2508,7 @@ Expected: FAIL — `BR020_Clone_copies_meals_…`, `BR021_…`, `BR022_Clone_cop
     }
 ```
 
-- [ ] **Step 4: Mở rộng thân `Phase.CloneTo` — thực đơn gốc trước, rồi thực đơn, thực phẩm bổ sung, chỉ tiêu, check-in**
+- [x] **Step 4: Mở rộng thân `Phase.CloneTo` — thực đơn gốc trước, rồi thực đơn, thực phẩm bổ sung, chỉ tiêu, check-in**
 
 `backend/src/Coaching.Domain/Plans/Phase.cs` — trong `CloneTo` (chữ ký của Task 1 KHÔNG đổi), chèn khối sau ngay sau dòng chép buổi của Task 2 (`clone._sessions.AddRange(_sessions.OrderBy(s => s.Position).Select(PhaseSession.CopyOf));`) và trước `return clone;`:
 ```csharp
@@ -2533,12 +2533,12 @@ Expected: FAIL — `BR020_Clone_copies_meals_…`, `BR021_…`, `BR022_Clone_cop
 ```
 Sau bước này thân `CloneTo` có thứ tự: `CreateDraft` (thông tin — Task 1) → buổi (Task 2) → thực đơn gốc + `idMap` → thực đơn → thực phẩm bổ sung → `Targets` → `CheckInMetrics` → `return clone;`. Bổ sung `@BR-f05c-nhan-ban-phase-020`…`025` vào `<summary>` của `CloneTo` (giữ phần chữ của Task 1/2).
 
-- [ ] **Step 5: Chạy Domain test — thấy PASS**
+- [x] **Step 5: Chạy Domain test — thấy PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests`
 Expected: PASS — toàn bộ `PhaseCloneTests` (Task 1/2/3) và mọi test Domain F05a/F05b (`PhaseOriginalMenuTests`, `MenuComparisonTests`, `PhaseSupplementTests`…) vẫn xanh (overload `CopyOf(Meal)`/`CopyOf(MealItem)` của F05b không đổi).
 
-- [ ] **Step 6: Viết integration test chép thực đơn qua API, độc lập khi xoá nguồn, thực phẩm đang dùng (RED → GREEN)**
+- [x] **Step 6: Viết integration test chép thực đơn qua API, độc lập khi xoá nguồn, thực phẩm đang dùng (RED → GREEN)**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseCloneApiTests.cs` — thêm `using System.Text.Json;`, `using Coaching.Api.IntegrationTests.Foods;`, `using Coaching.Application.Foods;`, `using Coaching.Application.Plans.Commands;` (nếu Task 1/2 chưa có), rồi THÊM các member sau vào cuối class `PhaseCloneApiTests(ApiFactory factory)` của Task 1:
 ```csharp
@@ -2740,7 +2740,7 @@ Ghi chú: `MenuKeep(…, edit)` trả `MealItemCommand?` — kiểu phần tử 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~PhaseCloneApiTests"`
 Expected: PASS (Domain đã xong ở Step 4; nếu chạy trước Step 3–4 thì `BR021_…`, `BR023_…`, `BR025_…`, `BR028_…` (bản rỗng) và `BR030_Food_only_in_the_clone_original_menu_…` FAIL). Test Task 1/2 trong file vẫn xanh. Hồi quy: `--filter "FullyQualifiedName~FoodInUseTests|FullyQualifiedName~OriginalMenuApiTests|FullyQualifiedName~PhaseMenuApiTests"` → PASS (không đổi `PhaseFoodUsage`/`UsesFoodAsync`).
 
-- [ ] **Step 7: Thêm `CloneMealAsync` vào `PhaseCloneApi`**
+- [x] **Step 7: Thêm `CloneMealAsync` vào `PhaseCloneApi`**
 
 `backend/tests/Coaching.Acceptance/Support/PhaseCloneApi.cs` — thêm vào class `PhaseCloneApi` của Task 1 (sau `CloneSessionAsync` của Task 2):
 ```csharp
@@ -2750,7 +2750,7 @@ Expected: PASS (Domain đã xong ở Step 4; nếu chạy trước Step 3–4 th
 ```
 (`using Coaching.Application.Plans;` đã có từ Task 1 vì `CloneOfAsync` trả `PhaseDetailDto`.)
 
-- [ ] **Step 8: Bind step Reqnroll của Rule BR-020…025, 028, 030**
+- [x] **Step 8: Bind step Reqnroll của Rule BR-020…025, 028, 030**
 
 Create `backend/tests/Coaching.Acceptance/Steps/PhaseCloneMenuSteps.cs`:
 ```csharp
@@ -3054,7 +3054,7 @@ public sealed class PhaseCloneMenuSteps(PhaseApi phases, MenuApi menus, FoodApi 
 }
 ```
 
-- [ ] **Step 9: Chạy acceptance — 14 pickle của Task 3 xanh, còn 5 thiếu step**
+- [x] **Step 9: Chạy acceptance — 14 pickle của Task 3 xanh, còn 5 thiếu step**
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "Category=BR-f05c-nhan-ban-phase-020|Category=BR-f05c-nhan-ban-phase-021|Category=BR-f05c-nhan-ban-phase-022|Category=BR-f05c-nhan-ban-phase-023|Category=BR-f05c-nhan-ban-phase-024|Category=BR-f05c-nhan-ban-phase-025|Category=BR-f05c-nhan-ban-phase-028|Category=BR-f05c-nhan-ban-phase-030"`
 Expected: PASS — 14 test (BR-020 ×2, 021 ×2, 022 ×2, 023, 024, 025 ×2, 028 ×2, 030 ×2).
@@ -3062,12 +3062,12 @@ Expected: PASS — 14 test (BR-020 ×2, 021 ×2, 022 ×2, 023, 024, 025 ×2, 028
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "Category!=web&Category!=manual"`
 Expected: FAIL đúng 5 scenario `@api` với lỗi missing step (`coach tìm phase để nhân bản với từ khoá …`, `kết quả tìm …`, `không phase nào và không học viên nào …`) của BR-001 (1), BR-002 (2), BR-003 (2) — Task 5 bind; mọi scenario khác (F01…F05b + F05c Task 1/2/3) PASS. Lỗi khác "missing step" phải sửa trước khi đi tiếp.
 
-- [ ] **Step 10: Chạy suite backend (trừ acceptance thiếu step của Task 5)**
+- [x] **Step 10: Chạy suite backend (trừ acceptance thiếu step của Task 5)**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests && dotnet test tests/Coaching.Application.Tests && dotnet test tests/Coaching.Api.IntegrationTests`
 Expected: PASS toàn bộ (gồm hồi quy `FoodInUseTests`, `OriginalMenuApiTests`, `PhaseMenuApiTests`, `PhaseSupplementApiTests`, `PhaseTargetApiTests`, `ExerciseInUseTests`). `git status database/` sạch (ADR-008 — không changeset).
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/Phase.cs backend/src/Coaching.Domain/Plans/Meal.cs backend/src/Coaching.Domain/Plans/MealItem.cs \
