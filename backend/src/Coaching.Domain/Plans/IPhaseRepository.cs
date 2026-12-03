@@ -23,6 +23,12 @@ public interface IPhaseRepository
     /// <summary>@BR-f05a-phase-buoi-tap-033: có dòng bài nào (phase bất kỳ trạng thái, kể cả Nháp) trỏ tới bài thư viện này.</summary>
     Task<bool> UsesExerciseAsync(Guid exerciseId, CancellationToken ct = default);
 
+    /// <summary>
+    /// @BR-f05b-thuc-don-chi-tieu-049 @ADR-f05b-thuc-don-chi-tieu-012: có món trong thực đơn HOẶC thực đơn gốc của phase bất kỳ
+    /// (kể cả Nháp) trỏ tới thực phẩm. Thực phẩm chỉ thuộc một coach nên không cần lọc thêm theo coach.
+    /// </summary>
+    Task<bool> UsesFoodAsync(Guid foodId, CancellationToken ct = default);
+
     void Add(Phase p);
 
     void Remove(Phase p);

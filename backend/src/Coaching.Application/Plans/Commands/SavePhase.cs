@@ -82,7 +82,8 @@ public sealed class SavePhaseHandler(
         if (await currentCoach.GetAsync(ct) is not { } coach)
             return StudentErrors.CoachNotFound;
 
-        // @BR-f05a-phase-buoi-tap-029: bắt buộc version lúc mở
+        // @BR-f05a-phase-buoi-tap-029 @BR-f05b-thuc-don-chi-tieu-047: bắt buộc version lúc mở — GetForUpdateAsync luôn ghi dòng Phases
+        // nên bản cũ bị từ chối cả khi chỉ thực đơn, gốc, bổ sung, chỉ tiêu hay check-in đổi
         if (StudentVersion.Parse(command.Version) is not { } version)
             return PhaseErrors.VersionRequired;
 
@@ -90,7 +91,8 @@ public sealed class SavePhaseHandler(
         if (await phases.GetForUpdateAsync(id, coach.Id, version, ct) is not { } phase)
             return PhaseErrors.NotFound;
 
-        // @BR-f05a-phase-buoi-tap-031 @ADR-f05a-phase-buoi-tap-007: học viên đã kết thúc coaching → không sửa phase nào
+        // @BR-f05a-phase-buoi-tap-031 @ADR-f05a-phase-buoi-tap-007 @BR-f05b-thuc-don-chi-tieu-048: học viên đã kết thúc coaching → không
+        // sửa phase nào (kiểm TRƯỚC mọi phần mới); Tạm dừng vẫn soạn được
         if (await students.GetAsync(phase.StudentId, coach.Id, ct) is not { } student)
             return StudentErrors.NotFound;
         if (student.CoachingStatus == CoachingStatus.Ended)

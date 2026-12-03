@@ -51,6 +51,12 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
     public Task<bool> UsesExerciseAsync(Guid exerciseId, CancellationToken ct = default) =>
         db.Set<SessionExercise>().AnyAsync(e => e.ExerciseId == exerciseId, ct);
 
+    // @BR-f05b-thuc-don-chi-tieu-049 @ADR-f05b-thuc-don-chi-tieu-012: hai EXISTS theo IX_PhaseMealItems_FoodId và
+    // IX_PhaseOriginalMealItems_FoodId
+    public async Task<bool> UsesFoodAsync(Guid foodId, CancellationToken ct = default) =>
+        await db.Set<MealItem>().AnyAsync(i => i.FoodId == foodId, ct)
+        || await db.Set<OriginalMealItem>().AnyAsync(i => i.FoodId == foodId, ct);
+
     public void Add(Phase p) => db.Phases.Add(p);
 
     // buổi tập xoá theo (cascade trong model + FK DB)

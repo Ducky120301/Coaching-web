@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Coaching.Api.IntegrationTests.Exercises;
 using Coaching.Application.Foods;
+using Coaching.Application.Plans;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -74,14 +75,15 @@ public sealed class FoodHideDeleteTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync(Url(food.Id, "hide"), null)).StatusCode);
     }
 
-    // @ADR-f04-thu-vien-thuc-pham-005: P1 chưa có thực đơn — cài đặt mặc định luôn "chưa được dùng"
+    // @ADR-f04-thu-vien-thuc-pham-005 @ADR-f05b-thuc-don-chi-tieu-012: F05b đăng ký lại IFoodUsage bằng truy vấn thực đơn (đăng ký sau
+    // thắng NoFoodUsage); thực phẩm chưa vào thực đơn nào → "chưa được dùng"
     [Fact]
-    public async Task ADR005_Default_usage_is_never_used()
+    public async Task ADR005_Registered_usage_is_the_menu_query()
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var usage = scope.ServiceProvider.GetRequiredService<IFoodUsage>();
 
-        Assert.IsType<NoFoodUsage>(usage);
+        Assert.IsType<PhaseFoodUsage>(usage);
         Assert.False(await usage.IsUsedAsync(Guid.NewGuid()));
     }
 

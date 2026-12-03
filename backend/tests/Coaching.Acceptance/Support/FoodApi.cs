@@ -50,6 +50,12 @@ public sealed class FoodApi(AcceptanceContext ctx, StudentApi coach)
 
     public Dictionary<string, Guid> Ids { get; } = new();
 
+    /// <summary>
+    /// @BR-f04-thu-vien-thuc-pham-009 @BR-f05b-thuc-don-chi-tieu-049: thực phẩm của lần xoá trong scenario (chụp trước khi xoá) —
+    /// câu "thư viện không còn thực phẩm …" của F04 đọc lại theo Id lúc xoá, dù câu xoá nằm ở lớp step nào.
+    /// </summary>
+    public Dictionary<string, FoodDetailDto> Deleted { get; } = new();
+
     public Guid IdOf(string name) =>
         Ids.TryGetValue(name, out var id) ? id : throw new InvalidOperationException($"Scenario chưa tạo thực phẩm \"{name}\".");
 

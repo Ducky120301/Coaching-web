@@ -25,6 +25,12 @@ public sealed class PhaseApi(AcceptanceContext ctx, StudentApi students)
 
     public string? CurrentPhase { get; set; }
 
+    /// <summary>
+    /// @BR-f05a-phase-buoi-tap-029 @BR-f05b-thuc-don-chi-tieu-047: bản phase lúc "coach mở phase … ở hai nơi" — [0] nơi thứ nhất,
+    /// [1] nơi thứ hai. Ở support (DI theo scenario) để mọi lớp step dùng chung.
+    /// </summary>
+    public PhaseDetailDto?[] Opened { get; } = new PhaseDetailDto?[2];
+
     public string Student => CurrentStudent ?? throw new InvalidOperationException("Scenario chưa nói tới học viên nào.");
 
     public string Phase => CurrentPhase ?? throw new InvalidOperationException("Scenario chưa nói tới phase nào.");

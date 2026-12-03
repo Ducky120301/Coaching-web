@@ -33,6 +33,12 @@ public sealed class DeleteFoodHandler(
         {
             return Result.Failure(FoodErrors.VersionConflict);
         }
+        catch (ReferenceConstraintException)
+        {
+            // @BR-f05b-thuc-don-chi-tieu-049 @ADR-f05b-thuc-don-chi-tieu-012: phase vừa thêm món giữa bước kiểm và lệnh xoá →
+            // FK NO ACTION của PhaseMealItems/PhaseOriginalMealItems chặn (SQL 547)
+            return Result.Failure(FoodErrors.InUse);
+        }
         return Result.Success();
     }
 }

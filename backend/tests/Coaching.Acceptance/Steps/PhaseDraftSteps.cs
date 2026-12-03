@@ -9,7 +9,6 @@ namespace Coaching.Acceptance.Steps;
 [Binding]
 public sealed class PhaseDraftSteps(AcceptanceContext ctx, StudentApi students, PhaseApi phases)
 {
-    private readonly PhaseDetailDto?[] _places = new PhaseDetailDto?[2];
     private string? _scheduleNote;
 
     // @BR-f05a-phase-buoi-tap-009
@@ -84,18 +83,18 @@ public sealed class PhaseDraftSteps(AcceptanceContext ctx, StudentApi students, 
     public async Task OpenTwice(string phaseName)
     {
         phases.CurrentPhase = phaseName;
-        _places[0] = await phases.GetAsync(phaseName);
-        _places[1] = await phases.GetAsync(phaseName);
+        phases.Opened[0] = await phases.GetAsync(phaseName);
+        phases.Opened[1] = await phases.GetAsync(phaseName);
     }
 
     // @BR-f05a-phase-buoi-tap-029
     [Given(@"^nơi thứ nhất đã lưu phase với mục tiêu ""([^""]*)""$")]
     public async Task FirstPlaceSaved(string goal) =>
-        Assert.Equal(HttpStatusCode.OK, (await phases.TrySaveAsync(phases.Phase, c => c with { Goal = goal }, _places[0])).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await phases.TrySaveAsync(phases.Phase, c => c with { Goal = goal }, phases.Opened[0])).StatusCode);
 
     // @BR-f05a-phase-buoi-tap-029: nơi thứ hai vẫn gửi version lúc mở (đã cũ)
     [When(@"^nơi thứ hai lưu phase với mục tiêu ""([^""]*)""$")]
-    public Task SecondPlaceSaves(string goal) => phases.TrySaveAsync(phases.Phase, c => c with { Goal = goal }, _places[1]);
+    public Task SecondPlaceSaves(string goal) => phases.TrySaveAsync(phases.Phase, c => c with { Goal = goal }, phases.Opened[1]);
 
     // @BR-f05a-phase-buoi-tap-029
     [Then("thay đổi của nơi thứ hai bị từ chối vì phase vừa được lưu ở nơi khác")]

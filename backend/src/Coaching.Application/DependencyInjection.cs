@@ -70,6 +70,8 @@ public static class DependencyInjection
         services.AddScoped<IExerciseUsage, PhaseExerciseUsage>();
         // @ADR-f04-thu-vien-thuc-pham-005: F05 đăng ký lại IFoodUsage bằng truy vấn thực đơn (đăng ký sau thắng)
         services.AddScoped<IFoodUsage, NoFoodUsage>();
+        // @ADR-f05b-thuc-don-chi-tieu-012 @BR-f05b-thuc-don-chi-tieu-049: thực phẩm đang có trong thực đơn/thực đơn gốc chỉ ẩn được
+        services.AddScoped<IFoodUsage, PhaseFoodUsage>();
         return services;
     }
 }
