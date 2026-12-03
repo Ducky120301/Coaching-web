@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Coaching.Api.IntegrationTests.Exercises;
+using Coaching.Api.IntegrationTests.Foods;
 using Coaching.Api.IntegrationTests.Students;
+using Coaching.Application.Foods;
 using Coaching.Application.Plans;
 using Coaching.Application.Plans.Commands;
 using Coaching.Domain.Plans;
@@ -422,5 +425,200 @@ public sealed class PhaseCloneApiTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync(PhaseRequests.PhaseUrl(clone.Id))).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"{ExerciseRequests.Url}/{hackSquat.Id}")).StatusCode);
+    }
+
+    // ===== Task 3: thực đơn, thực đơn gốc, thực phẩm bổ sung, chỉ tiêu; độc lập khi xoá nguồn; thực phẩm đang dùng =====
+
+    private static readonly DateOnly MenuCloneStart = new(2026, 12, 8);
+
+    private static MealCommand MenuMeal(string name, string? start, string? end, params (Guid Food, decimal Quantity)[] items) =>
+        new(null, null, name, start, end, items.Select(i => (MealItemCommand?)new MealItemCommand(null, null, i.Food, i.Quantity)).ToList());
+
+    /// <summary>Thực đơn đang lưu thành lệnh giữ Id bữa/món + lineage (như web "Lưu nháp"); <paramref name="edit"/> sửa từng món.</summary>
+    private static List<MealCommand?> MenuKeep(MenuDto menu, Func<MealItemDto, MealItemCommand?>? edit = null) =>
+        menu.Meals.OrderBy(m => m.Position).Select(m => (MealCommand?)new MealCommand(m.Id, m.OriginalMealId, m.Name, m.StartTime, m.EndTime,
+            m.Items.OrderBy(i => i.Position)
+                .Select(i => edit is null ? new MealItemCommand(i.Id, i.OriginalItemId, i.FoodId, i.Quantity) : edit(i))
+                .Where(c => c is not null).ToList()))
+            .ToList();
+
+    private static Task<FoodDetailDto> MenuFoodAsync(HttpClient admin, string label, string group, decimal kcal, decimal carb, decimal fat,
+        decimal protein) =>
+        FoodRequests.CreateAsync(admin, FoodRequests.UniqueName(label), group, "Gram",
+            c => c with { Kcal = kcal, Carb = carb, Fat = fat, Protein = protein });
+
+    /// <summary>Cờ khác gốc theo vị trí: (bữa, khác gốc, [món khác gốc]).</summary>
+    private static List<string> MenuFlags(PhaseDetailDto phase) => phase.Menu.Meals.OrderBy(m => m.Position)
+        .Select(m => $"{m.Position}:{m.DiffersFromOriginal}:" + string.Join(",", m.Items.OrderBy(i => i.Position).Select(i => i.DiffersFromOriginal)))
+        .ToList();
+
+    /// <summary>Nội dung phase không kể định danh (Id dòng, lineage, version, ngày, học viên) — để so nguồn ↔ bản qua JSON.</summary>
+    private static string MenuContent(PhaseDetailDto p) => JsonSerializer.Serialize(new
+    {
+        p.Name, p.Weeks, p.SessionsPerWeek, p.Goal, p.ScheduleNote,
+        Sessions = p.Sessions.Select(s => s with { Id = Guid.Empty, Exercises = s.Exercises.Select(e => e with { Id = Guid.Empty }).ToList() }),
+        Meals = p.Menu.Meals.Select(m => new { m.Position, m.Name, m.StartTime, m.EndTime, m.DiffersFromOriginal, m.Totals,
+            Items = m.Items.Select(i => i with { Id = Guid.Empty, OriginalItemId = null }) }),
+        p.Menu.Totals,
+        Original = p.OriginalMenu?.Meals.Select(m => new { m.Position, m.Name, m.StartTime, m.EndTime, m.Totals,
+            Items = m.Items.Select(i => i with { Id = Guid.Empty, OriginalItemId = null }) }),
+        p.Supplements, p.Targets, p.CheckInMetrics,
+    });
+
+    // @BR-f05c-nhan-ban-phase-021: thực phẩm đã sửa Protein + thực phẩm đang ẩn trong thư viện → bản giữ bản chụp cũ, tổng ngày bằng nguồn
+    [Fact]
+    public async Task BR021_Clone_keeps_old_food_snapshots_after_library_edit_and_hide()
+    {
+        var admin = await factory.AdminClientAsync();
+        var ucGa = await MenuFoodAsync(admin, "Ức gà", "Protein", 120m, 0m, 2.6m, 22.5m);
+        var dua = await MenuFoodAsync(admin, "Dứa", "Fruit", 50m, 13.1m, 0.1m, 0.5m);
+        var owner = await StudentRequests.CreateAsync(admin, "Trần Thu Hà");
+        var target = await StudentRequests.CreateAsync(admin, "Phạm Hoàng Quân");
+        var source = await PhaseRequests.SaveOkAsync(admin, await PhaseRequests.CreateAsync(admin, owner.Id),
+            c => c with { Meals = [MenuMeal("Bữa trưa", null, null, (ucGa.Id, 200m)), MenuMeal("Bữa phụ", null, null, (dua.Id, 100m))] });
+        Assert.Equal(HttpStatusCode.OK, (await FoodRequests.UpdateAsync(admin, ucGa, c => c with { Protein = 23m })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"{FoodRequests.Url}/{dua.Id}/hide", null)).StatusCode);
+
+        var created = await PhaseCloneRequests.CloneOkAsync(admin, target.Id, source.Id, MenuCloneStart);
+
+        var clone = await PhaseRequests.GetAsync(admin, created.Id);
+        var chicken = clone.Menu.Meals.Single(m => m.Name == "Bữa trưa").Items.Single();
+        Assert.Equal(22.5m, chicken.Per!.Protein);
+        Assert.Equal(ucGa.Name, chicken.Name);
+        var pineapple = clone.Menu.Meals.Single(m => m.Name == "Bữa phụ").Items.Single();
+        Assert.Equal((dua.Id, dua.Name, 100m), (pineapple.FoodId, pineapple.Name, pineapple.Quantity));
+        Assert.Equal(source.Menu.Totals, clone.Menu.Totals);
+    }
+
+    // @BR-f05c-nhan-ban-phase-022 @BR-f05c-nhan-ban-phase-023 @ADR-f05c-nhan-ban-phase-002: GET bản ngay sau khi tạo có đúng thực đơn gốc
+    // và đúng cờ khác gốc như nguồn; lưu lại bản không đổi gì (giữ Id + lineage) thì cờ vẫn y nguyên
+    [Fact]
+    public async Task BR023_Clone_shows_the_same_differs_from_original_flags_as_the_source()
+    {
+        var admin = await factory.AdminClientAsync();
+        var trung = await MenuFoodAsync(admin, "Trứng gà", "Protein", 72m, 0.4m, 4.8m, 6.3m);
+        var hanhNhan = await MenuFoodAsync(admin, "Hạnh nhân", "Fat", 579m, 21.6m, 49.9m, 21.2m);
+        var ucGa = await MenuFoodAsync(admin, "Ức gà", "Protein", 120m, 0m, 2.6m, 22.5m);
+        var caTrang = await MenuFoodAsync(admin, "Cá trắng", "Protein", 90m, 0m, 1m, 19.6m);
+        var owner = await StudentRequests.CreateAsync(admin, "Trần Thu Hà");
+        var target = await StudentRequests.CreateAsync(admin, "Phạm Hoàng Quân");
+        var pinned = await PhaseRequests.SaveOkAsync(admin, await PhaseRequests.CreateAsync(admin, owner.Id), c => c with
+        {
+            Meals = [MenuMeal("Bữa sáng", "07:00", "08:00", (trung.Id, 100m), (hanhNhan.Id, 20m)), MenuMeal("Bữa trưa", null, null, (ucGa.Id, 200m))],
+            PinOriginalMenu = true,
+        });
+        var source = await PhaseRequests.SaveOkAsync(admin, pinned, c => c with
+        {
+            Meals = MenuKeep(pinned.Menu, i => i.FoodId == hanhNhan.Id ? null
+                : i.FoodId == ucGa.Id ? new MealItemCommand(i.Id, i.OriginalItemId, caTrang.Id, i.Quantity)
+                : new MealItemCommand(i.Id, i.OriginalItemId, i.FoodId, i.Quantity)),
+        });
+        Assert.Equal(new[] { "1:True:False", "2:False:True" }, MenuFlags(source));
+
+        var created = await PhaseCloneRequests.CloneOkAsync(admin, target.Id, source.Id, MenuCloneStart);
+
+        var clone = await PhaseRequests.GetAsync(admin, created.Id);
+        Assert.Equal(MenuFlags(source), MenuFlags(clone));
+        // so với nguồn đọc lại từ DB (response của PUT giữ decimal chưa qua cột DB → khác scale khi serialize)
+        Assert.Equal(MenuContent(await PhaseRequests.GetAsync(admin, source.Id)), MenuContent(clone));
+        Assert.All(clone.Menu.Meals, m => Assert.Contains(m.OriginalMealId!.Value, clone.OriginalMenu!.Meals.Select(o => o.Id)));
+        Assert.DoesNotContain(clone.OriginalMenu!.Meals.Select(o => o.Id), id => source.OriginalMenu!.Meals.Any(o => o.Id == id));
+
+        var resaved = await PhaseRequests.SaveOkAsync(admin, clone, c => c with { Meals = MenuKeep(clone.Menu) });
+        Assert.Equal(MenuFlags(source), MenuFlags(resaved));
+    }
+
+    // @BR-f05c-nhan-ban-phase-024 @BR-f05c-nhan-ban-phase-025: thực phẩm bổ sung, chỉ tiêu, tập chỉ số check-in rỗng chép qua API
+    [Fact]
+    public async Task BR025_Clone_copies_supplements_targets_and_empty_check_in_metrics()
+    {
+        var admin = await factory.AdminClientAsync();
+        var owner = await StudentRequests.CreateAsync(admin, "Trần Thu Hà");
+        var target = await StudentRequests.CreateAsync(admin, "Phạm Hoàng Quân");
+        var source = await PhaseRequests.SaveOkAsync(admin, await PhaseRequests.CreateAsync(admin, owner.Id), c => c with
+        {
+            Supplements = [new SupplementCommand("Creatine", "5 gram", "PreWorkout", "Trước buổi tập"), new SupplementCommand("Omega 3", null, "Micronutrient", null)],
+            Targets = new TargetsCommand(new TargetCommand("Range", 10000, 12000), new TargetCommand("AtLeast", 7, null), null, null, "Giảm 0,2–0,3 kg/tuần"),
+            CheckInMetrics = [],
+        });
+        Assert.Empty(source.CheckInMetrics);
+
+        var created = await PhaseCloneRequests.CloneOkAsync(admin, target.Id, source.Id, MenuCloneStart);
+
+        var clone = await PhaseRequests.GetAsync(admin, created.Id);
+        Assert.Equal(source.Supplements, clone.Supplements);
+        Assert.Equal(source.Targets, clone.Targets);
+        Assert.Empty(clone.CheckInMetrics);
+    }
+
+    // @BR-f05c-nhan-ban-phase-028: xoá phase nguồn → bản còn nguyên (GET 200, nội dung bằng lúc vừa nhân bản)
+    [Fact]
+    public async Task BR028_Deleting_the_source_leaves_the_clone_intact()
+    {
+        var admin = await factory.AdminClientAsync();
+        var com = await MenuFoodAsync(admin, "Cơm trắng", "Carb", 130m, 28.7m, 0.3m, 2.7m);
+        var owner = await StudentRequests.CreateAsync(admin, "Trần Thu Hà");
+        var target = await StudentRequests.CreateAsync(admin, "Phạm Hoàng Quân");
+        var source = await PhaseRequests.SaveOkAsync(admin, await PhaseRequests.CreateAsync(admin, owner.Id), c => c with
+        {
+            Meals = [MenuMeal("Bữa trưa", "12:00", null, (com.Id, 250m))],
+            PinOriginalMenu = true,
+            Supplements = [new SupplementCommand("Creatine", "5 gram", "PreWorkout", null)],
+        });
+        var created = await PhaseCloneRequests.CloneOkAsync(admin, target.Id, source.Id, MenuCloneStart);
+        var before = await PhaseRequests.GetAsync(admin, created.Id);
+        var saved = await PhaseRequests.GetAsync(admin, source.Id); // nguồn đọc từ DB (cùng scale decimal với bản)
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync(PhaseRequests.PhaseUrl(source.Id))).StatusCode);
+
+        var after = await PhaseRequests.GetAsync(admin, created.Id);
+        Assert.Equal(JsonSerializer.Serialize(before), JsonSerializer.Serialize(after));
+        Assert.Equal(MenuContent(saved), MenuContent(after));
+    }
+
+    private static async Task MenuAssertFoodInUseAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("food.in_use", await StudentRequests.ErrorCodeAsync(response));
+        Assert.Equal("Thực phẩm đang có trong thực đơn, chỉ ẩn được.", await PhaseRequests.TitleAsync(response));
+    }
+
+    // @BR-f05c-nhan-ban-phase-030 @ADR-f05c-nhan-ban-phase-007: thực phẩm còn trong thực đơn bản nhân bản (Nháp) → 409 dù nguồn đã xoá
+    [Fact]
+    public async Task BR030_Food_in_the_clone_menu_cannot_be_deleted_after_source_deleted()
+    {
+        var admin = await factory.AdminClientAsync();
+        var com = await MenuFoodAsync(admin, "Cơm trắng", "Carb", 130m, 28.7m, 0.3m, 2.7m);
+        var owner = await StudentRequests.CreateAsync(admin, "Trần Thu Hà");
+        var target = await StudentRequests.CreateAsync(admin, "Phạm Hoàng Quân");
+        var source = await PhaseRequests.SaveOkAsync(admin, await PhaseRequests.CreateAsync(admin, owner.Id),
+            c => c with { Meals = [MenuMeal("Bữa trưa", null, null, (com.Id, 250m))] });
+        await PhaseCloneRequests.CloneOkAsync(admin, target.Id, source.Id, MenuCloneStart);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync(PhaseRequests.PhaseUrl(source.Id))).StatusCode);
+
+        await MenuAssertFoodInUseAsync(await admin.DeleteAsync($"{FoodRequests.Url}/{com.Id}"));
+
+        Assert.Equal(com.Name, (await FoodRequests.GetAsync(admin, com.Id)).Name);
+    }
+
+    // @BR-f05c-nhan-ban-phase-030: thực phẩm chỉ còn trong thực đơn GỐC của bản nhân bản → vẫn 409
+    [Fact]
+    public async Task BR030_Food_only_in_the_clone_original_menu_cannot_be_deleted()
+    {
+        var admin = await factory.AdminClientAsync();
+        var hanhNhan = await MenuFoodAsync(admin, "Hạnh nhân", "Fat", 579m, 21.6m, 49.9m, 21.2m);
+        var owner = await StudentRequests.CreateAsync(admin, "Trần Thu Hà");
+        var target = await StudentRequests.CreateAsync(admin, "Phạm Hoàng Quân");
+        var source = await PhaseRequests.SaveOkAsync(admin, await PhaseRequests.CreateAsync(admin, owner.Id),
+            c => c with { Meals = [MenuMeal("Bữa sáng", null, null, (hanhNhan.Id, 20m))], PinOriginalMenu = true });
+        var created = await PhaseCloneRequests.CloneOkAsync(admin, target.Id, source.Id, MenuCloneStart);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync(PhaseRequests.PhaseUrl(source.Id))).StatusCode);
+        var clone = await PhaseRequests.GetAsync(admin, created.Id);
+        var dropped = await PhaseRequests.SaveOkAsync(admin, clone,
+            c => c with { Meals = MenuKeep(clone.Menu, i => i.FoodId == hanhNhan.Id ? null : new MealItemCommand(i.Id, i.OriginalItemId, i.FoodId, i.Quantity)) });
+        Assert.DoesNotContain(dropped.Menu.Meals.SelectMany(m => m.Items), i => i.FoodId == hanhNhan.Id);
+        Assert.Contains(dropped.OriginalMenu!.Meals.SelectMany(m => m.Items), i => i.FoodId == hanhNhan.Id);
+
+        await MenuAssertFoodInUseAsync(await admin.DeleteAsync($"{FoodRequests.Url}/{hanhNhan.Id}"));
     }
 }

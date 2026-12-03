@@ -75,6 +75,32 @@ public sealed class MealItem : Entity<Guid>
     /// <summary>@ADR-f05b-thuc-don-chi-tieu-006: chốt gốc trỏ món hiện tại vào bản chép của chính nó.</summary>
     internal void LinkOriginal(Guid originalItemId) => OriginalItemId = originalItemId;
 
+    /// <summary>
+    /// @BR-f05c-nhan-ban-phase-020 @BR-f05c-nhan-ban-phase-021 @ADR-f05c-nhan-ban-phase-001: chép món của phase nguồn — Id mới; giữ vị trí,
+    /// thực phẩm, bản chụp (không lấy lại từ thư viện, kể cả thực phẩm đang ẩn) và lượng.
+    /// @ADR-f05c-nhan-ban-phase-002: lineage trỏ món gốc của BẢN qua <paramref name="remap"/> (không có trong bảng ánh xạ → null).
+    /// </summary>
+    internal static MealItem CopyOf(MealItem source, Func<Guid, Guid?> remap)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(remap);
+
+        return new MealItem(Guid.CreateVersion7())
+        {
+            Position = source.Position,
+            FoodId = source.FoodId,
+            Name = source.Name,
+            FoodGroup = source.FoodGroup,
+            Unit = source.Unit,
+            Kcal = source.Kcal,
+            Carb = source.Carb,
+            Fat = source.Fat,
+            Protein = source.Protein,
+            Quantity = source.Quantity, // record bất biến (EF complex type) — dùng chung instance an toàn
+            OriginalItemId = source.OriginalItemId is { } original ? remap(original) : null,
+        };
+    }
+
     private void SetSnapshot(FoodSnapshot snapshot)
     {
         Name = snapshot.Name;

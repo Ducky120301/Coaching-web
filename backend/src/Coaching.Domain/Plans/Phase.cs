@@ -140,6 +140,8 @@ public sealed class Phase : AggregateRoot<Guid>
     /// @ADR-f05c-nhan-ban-phase-001: nhân bản phase này thành một phase Nháp MỚI thuộc chương trình/học viên đích. Phase này
     /// (nguồn) không đổi. Chỉ <paramref name="startDate"/> do coach nhập; mọi thứ khác chép từ nguồn đã lưu. Thứ tự trong thân:
     /// thông tin → buổi (+ bài) → thực đơn gốc + bảng ánh xạ → thực đơn → thực phẩm bổ sung → chỉ tiêu → chỉ số check-in.
+    /// @BR-f05c-nhan-ban-phase-020 @BR-f05c-nhan-ban-phase-021 @BR-f05c-nhan-ban-phase-022 @BR-f05c-nhan-ban-phase-023
+    /// @BR-f05c-nhan-ban-phase-024 @BR-f05c-nhan-ban-phase-025: thực đơn, thực đơn gốc (lineage remap), thực phẩm bổ sung, chỉ tiêu, check-in.
     /// </summary>
     public Phase CloneTo(Guid programId, Guid coachId, Guid studentId, DateOnly? startDate)
     {
@@ -154,6 +156,25 @@ public sealed class Phase : AggregateRoot<Guid>
         // @BR-f05c-nhan-ban-phase-016 @BR-f05c-nhan-ban-phase-017 @BR-f05c-nhan-ban-phase-018 @BR-f05c-nhan-ban-phase-019: chép
         // thẳng buổi + bài (Id mới, giữ bản chụp) — không qua ReplaceSessions nên bài đang ẩn/đã sửa trong thư viện vẫn giữ (OQ-06)
         clone._sessions.AddRange(_sessions.OrderBy(s => s.Position).Select(PhaseSession.CopyOf));
+
+        // @BR-f05c-nhan-ban-phase-022 @ADR-f05c-nhan-ban-phase-002: chép thực đơn gốc TRƯỚC, ghi bảng ánh xạ Id gốc nguồn → Id gốc bản
+        var idMap = new Dictionary<Guid, Guid>();
+        clone._originalMeals.AddRange(_originalMeals.Select(meal => OriginalMeal.CopyOf(meal, idMap)));
+        Func<Guid, Guid?> remap = id => idMap.TryGetValue(id, out var mapped) ? mapped : null;
+
+        // @BR-f05c-nhan-ban-phase-020 @BR-f05c-nhan-ban-phase-021 @BR-f05c-nhan-ban-phase-023: bữa/món giữ bản chụp, lineage trỏ gốc của bản
+        // @BR-f05c-nhan-ban-phase-028: mọi dòng con là đối tượng mới, Id mới — sửa/xoá nguồn không chạm bản và ngược lại
+        // @BR-f05c-nhan-ban-phase-030: món (thực đơn và thực đơn gốc) của bản giữ FoodId → PhaseFoodUsage/UsesFoodAsync (F05b, không đổi —
+        // @ADR-f05c-nhan-ban-phase-007) thấy bản nhân bản như mọi phase Nháp khác
+        clone._meals.AddRange(_meals.Select(meal => Meal.CopyOf(meal, remap)));
+
+        // @BR-f05c-nhan-ban-phase-024
+        clone._supplements.AddRange(_supplements.Select(PhaseSupplement.CopyOf));
+
+        // @BR-f05c-nhan-ban-phase-025: gán thẳng (không qua SetTargets/SetCheckInMetrics — nguồn đã hợp lệ), kể cả tập chỉ số rỗng:
+        // ghi đè mặc định 4 chỉ số mà CreateDraft vừa đặt
+        clone.Targets = Targets;
+        clone.CheckInMetrics = CheckInMetrics;
 
         return clone;
     }

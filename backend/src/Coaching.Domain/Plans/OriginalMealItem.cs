@@ -55,4 +55,20 @@ public sealed class OriginalMealItem : Entity<Guid>
         Protein = item.Snapshot.Nutrition?.Protein,
         QuantityValue = item.Quantity.Value,
     };
+
+    // @BR-f05c-nhan-ban-phase-022 @ADR-f05c-nhan-ban-phase-001: chép món gốc của phase nguồn sang thực đơn gốc của bản nhân bản —
+    // Id mới; giữ vị trí, thực phẩm, bản chụp (kể cả không tính macro) và lượng; không đọc thư viện
+    internal static OriginalMealItem CopyOf(OriginalMealItem source) => new(Guid.CreateVersion7())
+    {
+        Position = source.Position,
+        FoodId = source.FoodId,
+        Name = source.Name,
+        FoodGroup = source.FoodGroup,
+        Unit = source.Unit,
+        Kcal = source.Kcal,
+        Carb = source.Carb,
+        Fat = source.Fat,
+        Protein = source.Protein,
+        QuantityValue = source.QuantityValue,
+    };
 }

@@ -69,6 +69,28 @@ public sealed class Meal : Entity<Guid>
     /// <summary>@ADR-f05b-thuc-don-chi-tieu-006: chốt gốc trỏ bữa hiện tại vào bản chép của chính nó.</summary>
     internal void LinkOriginal(Guid originalMealId) => OriginalMealId = originalMealId;
 
+    /// <summary>
+    /// @BR-f05c-nhan-ban-phase-020 @ADR-f05c-nhan-ban-phase-001: chép bữa của phase nguồn — Id mới; giữ vị trí, tên, giờ ăn và mọi món theo
+    /// thứ tự. @ADR-f05c-nhan-ban-phase-002 @BR-f05c-nhan-ban-phase-023: lineage bữa/món trỏ vào thực đơn gốc của BẢN qua
+    /// <paramref name="remap"/> để đánh dấu khác gốc (tính lúc đọc) ra đúng như nguồn.
+    /// </summary>
+    internal static Meal CopyOf(Meal source, Func<Guid, Guid?> remap)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(remap);
+
+        var copy = new Meal(Guid.CreateVersion7())
+        {
+            Position = source.Position,
+            Name = source.Name,
+            StartTime = source.StartTime,
+            EndTime = source.EndTime,
+            OriginalMealId = source.OriginalMealId is { } original ? remap(original) : null,
+        };
+        copy._items.AddRange(source._items.Select(item => MealItem.CopyOf(item, remap)));
+        return copy;
+    }
+
     // @BR-f05b-thuc-don-chi-tieu-006: ghi theo đúng thứ tự gửi lên, Position = 1..n; món không còn bị bỏ khỏi bữa
     internal void ReplaceItems(IReadOnlyList<MealItem.Pending> rows)
     {

@@ -1,4 +1,6 @@
+using System.Reflection;
 using Coaching.Domain.Common;
+using Coaching.Domain.Foods;
 using Coaching.Domain.Plans;
 
 namespace Coaching.Domain.Tests.Plans;
@@ -239,10 +241,10 @@ public sealed class PhaseCloneTests
         Assert.Equal(3, FirstHackSquatSets(cloneB));
     }
 
-    // @BR-f05c-nhan-ban-phase-027 @ADR-f05c-nhan-ban-phase-001: bỏ buổi ở nguồn sau khi nhân bản không đổi bản (không dùng chung
+    // @BR-f05c-nhan-ban-phase-028 @ADR-f05c-nhan-ban-phase-001: bỏ buổi ở nguồn sau khi nhân bản không đổi bản (không dùng chung
     // đối tượng buổi/bài)
     [Fact]
-    public void BR027_Editing_the_source_after_cloning_leaves_the_clone_unchanged()
+    public void BR028_Editing_the_source_after_cloning_leaves_the_clone_unchanged()
     {
         var source = SourceWithSessions();
         var clone = CloneOf(source);
@@ -253,5 +255,358 @@ public sealed class PhaseCloneTests
         var legs = clone.Sessions.Single(s => s.Name == "Legs");
         Assert.Equal(3, legs.Exercises.Count);
         Assert.Equal(3, legs.Exercises[0].Dose.Sets);
+    }
+
+    // ===== Task 3: thực đơn, thực đơn gốc, thực phẩm bổ sung, chỉ tiêu, check-in =====
+
+    private static readonly Guid MenuUcGa = Guid.NewGuid();
+    private static readonly Guid MenuCaTrang = Guid.NewGuid();
+    private static readonly Guid MenuComTrang = Guid.NewGuid();
+    private static readonly Guid MenuHanhNhan = Guid.NewGuid();
+    private static readonly Guid MenuTrungGa = Guid.NewGuid();
+    private static readonly Guid MenuMuoi = Guid.NewGuid();
+    private static readonly Guid MenuHackSquat = Guid.NewGuid();
+    private static readonly DateOnly MenuCloneStart = new(2026, 12, 8);
+
+    // Thư viện giả của từng test (xUnit tạo instance mới mỗi test): sửa/ẩn thực phẩm = đổi/xoá khỏi từ điển
+    private readonly Dictionary<Guid, FoodSnapshot> _menuLibrary = new()
+    {
+        [MenuUcGa] = new("Ức gà", FoodGroup.Protein, FoodUnit.Gram, new FoodNutrition(120m, 0m, 2.6m, 22.5m)),
+        [MenuCaTrang] = new("Cá trắng", FoodGroup.Protein, FoodUnit.Gram, new FoodNutrition(90m, 0m, 1m, 19.6m)),
+        [MenuComTrang] = new("Cơm trắng", FoodGroup.Carb, FoodUnit.Gram, new FoodNutrition(130m, 28.7m, 0.3m, 2.7m)),
+        [MenuHanhNhan] = new("Hạnh nhân", FoodGroup.Fat, FoodUnit.Gram, new FoodNutrition(579m, 21.6m, 49.9m, 21.2m)),
+        [MenuTrungGa] = new("Trứng gà", FoodGroup.Protein, FoodUnit.Piece, new FoodNutrition(72m, 0.4m, 4.8m, 6.3m)),
+        [MenuMuoi] = new("Muối hồng", FoodGroup.Other, FoodUnit.Gram, null), // không tính macro
+    };
+
+    private static Phase MenuSource() => Phase.CreateDraft(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+        new PhaseInfo("PPL + Upper", new DateOnly(2026, 11, 10), 4, 4, "Giảm mỡ", "Nghỉ thứ Tư"));
+
+    private static Phase MenuCloneOf(Phase source) =>
+        source.CloneTo(Guid.NewGuid(), source.CoachId, Guid.NewGuid(), MenuCloneStart);
+
+    private static MealItemDraft MenuItem(Guid food, decimal quantity) => new(null, null, food, quantity);
+
+    private void MenuSave(Phase phase, params MealDraft[] meals) => phase.ReplaceMenu(meals, _menuLibrary.GetValueOrDefault);
+
+    /// <summary>Thực đơn hiện tại thành bản nháp giữ Id + lineage (như web gửi lại khi "Lưu nháp").</summary>
+    private static List<MealDraft> MenuCurrent(Phase phase) => phase.Meals
+        .Select(m => new MealDraft(m.Id, m.OriginalMealId, m.Name, m.Time?.Start, m.Time?.End,
+            m.Items.Select(i => new MealItemDraft(i.Id, i.OriginalItemId, i.FoodId, i.Quantity.Value)).ToList()))
+        .ToList();
+
+    /// <summary>"Về thực đơn gốc" như web: chép bản gốc, bỏ Id hiện tại, mang lineage của bản gốc.</summary>
+    private static List<MealDraft> MenuRestore(Phase phase) => phase.OriginalMeals
+        .Select(m => new MealDraft(null, m.Id, m.Name, m.Time?.Start, m.Time?.End,
+            m.Items.Select(i => new MealItemDraft(null, i.Id, i.FoodId, i.Quantity.Value)).ToList()))
+        .ToList();
+
+    /// <summary>Nguồn chuẩn: 2 bữa (bữa sáng có giờ), chốt gốc, rồi đổi Ức gà → Cá trắng (giữ Id + lineage) và bỏ Hạnh nhân khỏi Bữa sáng.</summary>
+    private Phase MenuPinnedAndEdited()
+    {
+        var source = MenuSource();
+        MenuSave(source,
+            new MealDraft(null, null, "Bữa sáng", new TimeOnly(7, 0), new TimeOnly(8, 0),
+                [MenuItem(MenuTrungGa, 2m), MenuItem(MenuHanhNhan, 20m)]),
+            new MealDraft(null, null, "Bữa trưa", null, null, [MenuItem(MenuUcGa, 200m), MenuItem(MenuComTrang, 250m)]));
+        source.PinOriginalMenu();
+        var edited = MenuCurrent(source);
+        edited[0] = edited[0] with { Items = [edited[0].Items[0]] };
+        edited[1] = edited[1] with { Items = [edited[1].Items[0] with { FoodId = MenuCaTrang }, edited[1].Items[1]] };
+        source.ReplaceMenu(edited, _menuLibrary.GetValueOrDefault);
+        return source;
+    }
+
+    private static string MenuShape(Meal m) =>
+        $"{m.Position}|{m.Name}|{m.Time}|" + string.Join(";", m.Items.Select(i => $"{i.Position}:{i.FoodId}:{i.Snapshot}:{i.Quantity.Value}"));
+
+    private static string MenuShape(OriginalMeal m) =>
+        $"{m.Position}|{m.Name}|{m.Time}|" + string.Join(";", m.Items.Select(i => $"{i.Position}:{i.FoodId}:{i.Snapshot}:{i.Quantity.Value}"));
+
+    // @BR-f05c-nhan-ban-phase-020: đủ bữa, đúng thứ tự, tên, giờ ăn, món theo thứ tự với lượng; Id mới ở mọi dòng
+    [Fact]
+    public void BR020_Clone_copies_meals_in_order_with_time_items_and_quantities()
+    {
+        var source = MenuSource();
+        MenuSave(source,
+            new MealDraft(null, null, "Bữa sáng", new TimeOnly(7, 0), new TimeOnly(8, 0),
+                [MenuItem(MenuTrungGa, 2m), MenuItem(MenuComTrang, 50m)]),
+            new MealDraft(null, null, "Bữa trưa", new TimeOnly(12, 0), null, [MenuItem(MenuUcGa, 200m)]),
+            new MealDraft(null, null, "Bữa phụ", null, null, []));
+
+        var clone = MenuCloneOf(source);
+
+        Assert.Equal(source.Meals.Select(MenuShape), clone.Meals.Select(MenuShape));
+        Assert.Equal(new[] { "Bữa sáng", "Bữa trưa", "Bữa phụ" }, clone.Meals.Select(m => m.Name));
+        Assert.Equal(new MealTime(new TimeOnly(7, 0), new TimeOnly(8, 0)), clone.Meals[0].Time);
+        Assert.Equal(new MealTime(new TimeOnly(12, 0), null), clone.Meals[1].Time);
+        Assert.Null(clone.Meals[2].Time);
+        Assert.Empty(clone.Meals[2].Items);
+        Assert.Empty(clone.Meals.Select(m => m.Id).Intersect(source.Meals.Select(m => m.Id)));
+        Assert.Empty(clone.Meals.SelectMany(m => m.Items).Select(i => i.Id)
+            .Intersect(source.Meals.SelectMany(m => m.Items).Select(i => i.Id)));
+    }
+
+    // @BR-f05c-nhan-ban-phase-020: nguồn chưa có thực đơn → bản chưa có bữa nào
+    [Fact]
+    public void BR020_Clone_of_phase_without_menu_has_no_meals()
+    {
+        var clone = MenuCloneOf(MenuSource());
+
+        Assert.Empty(clone.Meals);
+        Assert.Equal(MacroAmounts.Zero, clone.MenuTotals);
+    }
+
+    // @BR-f05c-nhan-ban-phase-021 @ADR-f05c-nhan-ban-phase-001: bản chụp chép từ nguồn — thư viện đã sửa Protein và đã ẩn thực phẩm
+    // không ảnh hưởng (CloneTo không nhận thư viện nên không thể đọc lại)
+    [Fact]
+    public void BR021_Clone_keeps_food_snapshots_even_after_library_changed_or_hidden()
+    {
+        var source = MenuSource();
+        MenuSave(source, new MealDraft(null, null, "Bữa trưa", null, null, [MenuItem(MenuUcGa, 200m), MenuItem(MenuMuoi, 2m)]));
+        _menuLibrary[MenuUcGa] = _menuLibrary[MenuUcGa] with { Nutrition = new FoodNutrition(120m, 0m, 2.6m, 23m) };
+        _menuLibrary.Remove(MenuMuoi);
+
+        var clone = MenuCloneOf(source);
+
+        var items = clone.Meals[0].Items;
+        Assert.Equal(22.5m, items[0].Snapshot.Nutrition!.Protein);
+        Assert.Equal(source.Meals[0].Items[0].Snapshot, items[0].Snapshot);
+        Assert.Equal(new FoodSnapshot("Muối hồng", FoodGroup.Other, FoodUnit.Gram, null), items[1].Snapshot);
+        Assert.Equal(source.MenuTotals, clone.MenuTotals);
+        Assert.Equal(45m, clone.MenuTotals.Protein); // 22,5 × 200 / 100; muối không tính macro
+    }
+
+    // @BR-f05c-nhan-ban-phase-022: thực đơn gốc y hệt (bữa, giờ ăn, món, lượng, thứ tự, bản chụp), Id mới
+    [Fact]
+    public void BR022_Clone_copies_original_menu_identically()
+    {
+        var source = MenuPinnedAndEdited();
+
+        var clone = MenuCloneOf(source);
+
+        Assert.True(clone.HasOriginalMenu);
+        Assert.Equal(source.OriginalMeals.Select(MenuShape), clone.OriginalMeals.Select(MenuShape));
+        Assert.Equal(source.OriginalMeals.Select(m => m.Totals), clone.OriginalMeals.Select(m => m.Totals));
+        Assert.Empty(clone.OriginalMeals.Select(m => m.Id).Intersect(source.OriginalMeals.Select(m => m.Id)));
+        Assert.Empty(clone.OriginalMeals.SelectMany(m => m.Items).Select(i => i.Id)
+            .Intersect(source.OriginalMeals.SelectMany(m => m.Items).Select(i => i.Id)));
+    }
+
+    // @BR-f05c-nhan-ban-phase-022: nguồn chưa chốt → bản chưa có thực đơn gốc, không lineage
+    [Fact]
+    public void BR022_Clone_of_unpinned_phase_has_no_original_menu()
+    {
+        var source = MenuSource();
+        MenuSave(source, new MealDraft(null, null, "Bữa trưa", null, null, [MenuItem(MenuUcGa, 200m)]));
+
+        var clone = MenuCloneOf(source);
+
+        Assert.False(clone.HasOriginalMenu);
+        Assert.All(clone.Meals, m => Assert.Null(m.OriginalMealId));
+        Assert.All(clone.Meals.SelectMany(m => m.Items), i => Assert.Null(i.OriginalItemId));
+    }
+
+    // @BR-f05c-nhan-ban-phase-023 @ADR-f05c-nhan-ban-phase-002: lineage của bản trỏ vào thực đơn gốc CỦA BẢN (remap), không trỏ về nguồn
+    [Fact]
+    public void BR023_Clone_lineage_points_to_the_clone_original_menu()
+    {
+        var source = MenuPinnedAndEdited();
+
+        var clone = MenuCloneOf(source);
+
+        var originalMealIds = clone.OriginalMeals.Select(m => m.Id).ToHashSet();
+        var originalItemIds = clone.OriginalMeals.SelectMany(m => m.Items).Select(i => i.Id).ToHashSet();
+        Assert.All(clone.Meals, m => Assert.Contains(m.OriginalMealId!.Value, originalMealIds));
+        Assert.All(clone.Meals.SelectMany(m => m.Items), i => Assert.Contains(i.OriginalItemId!.Value, originalItemIds));
+        // cùng vị trí: bữa/món của bản trỏ bữa/món gốc ở cùng vị trí như nguồn
+        Assert.Equal(
+            source.Meals.Select(m => source.OriginalMeals.Single(o => o.Id == m.OriginalMealId).Position),
+            clone.Meals.Select(m => clone.OriginalMeals.Single(o => o.Id == m.OriginalMealId).Position));
+        Assert.Equal(
+            source.Meals.SelectMany(m => m.Items).Select(i => source.OriginalMeals.SelectMany(o => o.Items).Single(o => o.Id == i.OriginalItemId).FoodId),
+            clone.Meals.SelectMany(m => m.Items).Select(i => clone.OriginalMeals.SelectMany(o => o.Items).Single(o => o.Id == i.OriginalItemId).FoodId));
+    }
+
+    // @BR-f05c-nhan-ban-phase-023 @ADR-f05c-nhan-ban-phase-002: MenuComparison trên bản cho đúng các cờ khác gốc như nguồn —
+    // chỉ món "Cá trắng" (đổi từ Ức gà) và bữa "Bữa sáng" (bỏ Hạnh nhân)
+    [Fact]
+    public void BR023_Clone_marks_the_same_items_and_meals_as_differing_from_original()
+    {
+        var source = MenuPinnedAndEdited();
+
+        var clone = MenuCloneOf(source);
+
+        var sourceDiff = MenuComparison.Compare(source.Meals, source.OriginalMeals);
+        var cloneDiff = MenuComparison.Compare(clone.Meals, clone.OriginalMeals);
+        Assert.Equal(new[] { "Bữa sáng" }, clone.Meals.Where(m => cloneDiff.DifferentMealIds.Contains(m.Id)).Select(m => m.Name));
+        Assert.Equal(new[] { "Cá trắng" },
+            clone.Meals.SelectMany(m => m.Items).Where(i => cloneDiff.DifferentItemIds.Contains(i.Id)).Select(i => i.Snapshot.Name));
+        Assert.Equal(
+            source.Meals.Select(m => sourceDiff.DifferentMealIds.Contains(m.Id)),
+            clone.Meals.Select(m => cloneDiff.DifferentMealIds.Contains(m.Id)));
+        Assert.Equal(
+            source.Meals.SelectMany(m => m.Items).Select(i => sourceDiff.DifferentItemIds.Contains(i.Id)),
+            clone.Meals.SelectMany(m => m.Items).Select(i => cloneDiff.DifferentItemIds.Contains(i.Id)));
+        Assert.Equal(sourceDiff.Identical, cloneDiff.Identical);
+    }
+
+    // @BR-f05c-nhan-ban-phase-022 @BR-f05c-nhan-ban-phase-023: "về thực đơn gốc" trên bản cho ra đúng thực đơn gốc của nguồn — kể cả
+    // khi thư viện trống (bản chụp lấy từ thực đơn gốc của BẢN qua lineage đã remap)
+    [Fact]
+    public void BR023_Restoring_the_clone_gives_the_source_original_menu()
+    {
+        var source = MenuPinnedAndEdited();
+        var clone = MenuCloneOf(source);
+
+        clone.ReplaceMenu(MenuRestore(clone), _ => null);
+
+        Assert.Equal(source.OriginalMeals.Select(MenuShape), clone.Meals.Select(m => MenuShape(m)));
+        Assert.True(MenuComparison.Compare(clone.Meals, clone.OriginalMeals).Identical);
+    }
+
+    // @BR-f05c-nhan-ban-phase-024: thực phẩm bổ sung theo thứ tự, đủ tên, liều, nhóm, thời điểm
+    [Fact]
+    public void BR024_Clone_copies_supplements_in_order()
+    {
+        var source = MenuSource();
+        source.ReplaceSupplements([
+            new SupplementDraft("Creatine", "5 gram", "PreWorkout", "Trước buổi tập"),
+            new SupplementDraft("Omega 3", null, "Micronutrient", null),
+        ]);
+
+        var clone = MenuCloneOf(source);
+
+        Assert.Equal(
+            new (int, string, string?, SupplementGroup, string?)[]
+            {
+                (1, "Creatine", "5 gram", SupplementGroup.PreWorkout, "Trước buổi tập"),
+                (2, "Omega 3", null, SupplementGroup.Micronutrient, null),
+            },
+            clone.Supplements.Select(s => (s.Position, s.Name, s.Dose, s.Group, s.Timing)));
+        Assert.Empty(clone.Supplements.Select(s => s.Id).Intersect(source.Supplements.Select(s => s.Id)));
+    }
+
+    // @BR-f05c-nhan-ban-phase-025: cùng chỉ tiêu hoạt động và cùng tập chỉ số check-in
+    [Fact]
+    public void BR025_Clone_copies_targets_and_check_in_metrics()
+    {
+        var source = MenuSource();
+        source.SetTargets(ActivityTargets.Create(
+            ActivityTarget.Create(TargetType.Steps, "Range", 10000, 12000),
+            ActivityTarget.Create(TargetType.Sleep, "AtLeast", 7, null),
+            null, null, "Giảm 0,2–0,3 kg/tuần"));
+        source.SetCheckInMetrics(CheckInMetric.Weight | CheckInMetric.Waist);
+
+        var clone = MenuCloneOf(source);
+
+        Assert.Equal(source.Targets, clone.Targets);
+        Assert.Equal(new ActivityTarget(TargetKind.Range, 10000, 12000), clone.Targets.Steps);
+        Assert.Equal("Giảm 0,2–0,3 kg/tuần", clone.Targets.Weight);
+        Assert.Equal(CheckInMetric.Weight | CheckInMetric.Waist, clone.CheckInMetrics);
+    }
+
+    // @BR-f05c-nhan-ban-phase-025: nguồn không chọn chỉ số check-in nào → bản cũng không, KHÔNG nhận mặc định của CreateDraft
+    [Fact]
+    public void BR025_Clone_keeps_empty_check_in_metrics_instead_of_the_default()
+    {
+        var source = MenuSource();
+        source.SetCheckInMetrics(CheckInMetric.None);
+
+        var clone = MenuCloneOf(source);
+
+        Assert.Equal(CheckInMetric.None, clone.CheckInMetrics);
+        Assert.Equal(ActivityTargets.Empty, clone.Targets);
+    }
+
+    // @BR-f05c-nhan-ban-phase-028: sửa thực đơn / thực phẩm bổ sung của nguồn sau khi nhân bản không đổi bản, và ngược lại
+    [Fact]
+    public void BR028_Editing_source_menu_does_not_change_the_clone_and_vice_versa()
+    {
+        var source = MenuPinnedAndEdited();
+        source.ReplaceSupplements([new SupplementDraft("Creatine", "5 gram", "PreWorkout", null)]);
+        var clone = MenuCloneOf(source);
+        var cloneBefore = clone.Meals.Select(MenuShape).ToList();
+        var sourceBefore = source.Meals.Select(MenuShape).ToList();
+
+        var swapped = MenuCurrent(source);
+        swapped[1] = swapped[1] with { Items = [swapped[1].Items[0] with { FoodId = MenuUcGa }] };
+        source.ReplaceMenu(swapped, _menuLibrary.GetValueOrDefault);
+        source.ReplaceSupplements([]);
+
+        Assert.Equal(cloneBefore, clone.Meals.Select(MenuShape));
+        Assert.Equal("Creatine", Assert.Single(clone.Supplements).Name);
+
+        clone.ReplaceMenu([new MealDraft(null, null, "Bữa mới", null, null, [MenuItem(MenuComTrang, 100m)])], _menuLibrary.GetValueOrDefault);
+        clone.PinOriginalMenu();
+
+        Assert.NotEqual(sourceBefore, source.Meals.Select(MenuShape)); // nguồn đã đổi ở bước trên…
+        Assert.Equal(2, source.Meals.Count);                            // …nhưng không nhận thay đổi của bản
+        Assert.Equal(new[] { "Bữa sáng", "Bữa trưa" }, source.OriginalMeals.Select(m => m.Name));
+    }
+
+    private static readonly HashSet<string> MenuCloneIdentity =
+    [
+        "Id", "ProgramId", "CoachId", "StudentId", "StartDate", "EndDate", "Status", "Version", "DomainEvents",
+        "OriginalMealId", "OriginalItemId",
+    ];
+
+    /// <summary>So mọi thuộc tính public (đệ quy vào dòng con) trừ định danh / ngày / trạng thái / lineage; dòng con phải có Id mới.</summary>
+    private static void MenuAssertSameContent(object source, object copy, string path)
+    {
+        Assert.Equal(source.GetType(), copy.GetType());
+        foreach (var property in source.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (MenuCloneIdentity.Contains(property.Name) || property.GetIndexParameters().Length > 0)
+                continue;
+            var (a, b) = (property.GetValue(source), property.GetValue(copy));
+            var where = $"{path}.{property.Name}";
+            if (a is System.Collections.IEnumerable listA and not string && b is System.Collections.IEnumerable listB)
+            {
+                var (rowsA, rowsB) = (listA.Cast<object>().ToList(), listB.Cast<object>().ToList());
+                Assert.True(rowsA.Count == rowsB.Count, $"{where}: {rowsA.Count} ≠ {rowsB.Count} dòng");
+                for (var i = 0; i < rowsA.Count; i++)
+                {
+                    if (rowsA[i] is Coaching.Domain.Common.Entity<Guid> rowA && rowsB[i] is Coaching.Domain.Common.Entity<Guid> rowB)
+                    {
+                        Assert.True(rowA.Id != rowB.Id, $"{where}[{i}]: bản nhân bản dùng lại Id của nguồn");
+                        MenuAssertSameContent(rowA, rowB, $"{where}[{i}]");
+                    }
+                    else
+                    {
+                        Assert.True(Equals(rowsA[i], rowsB[i]), $"{where}[{i}]: {rowsA[i]} ≠ {rowsB[i]}");
+                    }
+                }
+            }
+            else
+            {
+                Assert.True(Equals(a, b), $"{where}: {a} ≠ {b}");
+            }
+        }
+    }
+
+    // @BR-f05c-nhan-ban-phase-020 … @BR-f05c-nhan-ban-phase-025 @ADR-f05c-nhan-ban-phase-001: chốt chống quên trường (Risk §7) —
+    // mọi thuộc tính public của Phase và mọi dòng con (buổi, bài, bữa, món, bữa/món gốc, thực phẩm bổ sung) bằng nguồn
+    [Fact]
+    public void BR020_BR025_Clone_copies_every_public_content_property()
+    {
+        var source = MenuPinnedAndEdited();
+        source.ReplaceSessions(
+            [
+                new SessionDraft(null, "Legs", "LEGS", "Đùi trước, mông", 60, "Khởi động 10 phút", 0,
+                    [new SessionExerciseDraft(null, MenuHackSquat, 4, "6-8", "1-2", null, 150, "Xuống chậm 3 giây")]),
+                new SessionDraft(null, "Cardio", null, null, null, null, null, []),
+            ],
+            id => id == MenuHackSquat ? new ExerciseSnapshot("Hack Squat", "Đùi trước", "Máy", "https://youtu.be/hack") : null,
+            _ => PlanDose.Default);
+        source.ReplaceSupplements([new SupplementDraft("Creatine", "5 gram", "PreWorkout", "Trước buổi tập")]);
+        source.SetTargets(ActivityTargets.Create(ActivityTarget.Create(TargetType.Steps, "Range", 10000, 12000), null, null, null, "Giữ cân"));
+        source.SetCheckInMetrics(CheckInMetric.Waist);
+
+        var clone = MenuCloneOf(source);
+
+        MenuAssertSameContent(source, clone, nameof(Phase));
+        Assert.Equal(MenuCloneStart, clone.StartDate);
+        Assert.Equal(PhaseStatus.Draft, clone.Status);
     }
 }

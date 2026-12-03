@@ -41,4 +41,30 @@ public sealed class OriginalMeal : Entity<Guid>
         copy._items.AddRange(meal.Items.Select(OriginalMealItem.CopyOf));
         return copy;
     }
+
+    /// <summary>
+    /// @BR-f05c-nhan-ban-phase-022 @ADR-f05c-nhan-ban-phase-002: chép bữa gốc của phase nguồn (Id mới, vị trí, tên, giờ ăn, món theo thứ tự)
+    /// và ghi bảng ánh xạ Id gốc của nguồn → Id gốc của bản (bữa và từng món) để bữa/món hiện tại của bản trỏ lại đúng dòng gốc của bản.
+    /// </summary>
+    internal static OriginalMeal CopyOf(OriginalMeal source, IDictionary<Guid, Guid> idMap)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(idMap);
+
+        var copy = new OriginalMeal(Guid.CreateVersion7())
+        {
+            Position = source.Position,
+            Name = source.Name,
+            StartTime = source.StartTime,
+            EndTime = source.EndTime,
+        };
+        idMap[source.Id] = copy.Id;
+        foreach (var item in source.Items)
+        {
+            var itemCopy = OriginalMealItem.CopyOf(item);
+            idMap[item.Id] = itemCopy.Id;
+            copy._items.Add(itemCopy);
+        }
+        return copy;
+    }
 }

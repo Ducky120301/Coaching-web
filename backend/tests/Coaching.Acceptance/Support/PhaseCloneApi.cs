@@ -97,6 +97,10 @@ public sealed class PhaseCloneApi(AcceptanceContext ctx, StudentApi students, Ph
     public async Task<PhaseSessionDto> CloneSessionAsync(string targetStudent, string sessionName) =>
         Assert.Single((await CloneOfAsync(targetStudent)).Sessions, s => s.Name == sessionName);
 
+    /// <summary>@BR-f05c-nhan-ban-phase-020: bữa theo tên trong bản nhân bản gần nhất của <paramref name="targetStudent"/> (không ghi ctx.LastResponse).</summary>
+    public async Task<MealDto> CloneMealAsync(string targetStudent, string mealName) =>
+        (await CloneOfAsync(targetStudent)).Menu.Meals.Single(m => m.Name == mealName);
+
     /// <summary>
     /// DELETE phase nguồn <paramref name="sourcePhase"/> (Nháp), Assert 204. Ghi ctx.LastResponse. Id cũ vẫn ở PhaseApi.Ids (GET → 404).
     /// </summary>

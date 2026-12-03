@@ -62,4 +62,20 @@ public sealed class PhaseSupplement : Entity<Guid>
             Timing = timing,
         };
     }
+
+    // @BR-f05c-nhan-ban-phase-024 @ADR-f05c-nhan-ban-phase-001: chép thực phẩm bổ sung của phase nguồn — Id mới; giữ vị trí, tên, liều,
+    // nhóm, thời điểm dùng (không kiểm lại: nguồn đã hợp lệ lúc lưu)
+    internal static PhaseSupplement CopyOf(PhaseSupplement source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        return new PhaseSupplement(Guid.CreateVersion7())
+        {
+            Position = source.Position,
+            Name = source.Name,
+            Dose = source.Dose,
+            Group = source.Group,
+            Timing = source.Timing,
+        };
+    }
 }
