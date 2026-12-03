@@ -3906,7 +3906,7 @@ Ghi chú bind step (regex neo `^…$`; đã kiểm `StudentListSteps` có `coach
 | `kết quả tìm có phase "…" của học viên "…" và phase "…" của học viên "…"` | **mới** `PhaseSearchSteps.HasTwoResults` |
 | `kết quả tìm không có phase nào` | **mới** `PhaseSearchSteps.NoResult` |
 
-- [ ] **Step 1: Viết Application test cho `SearchPhasesHandler` (fake)**
+- [x] **Step 1: Viết Application test cho `SearchPhasesHandler` (fake)**
 
 Mở rộng `backend/tests/Coaching.Application.Tests/Plans/PlanFakes.cs` — trong `FakePhaseRepository` thêm:
 ```csharp
@@ -4116,12 +4116,12 @@ public sealed class SearchPhasesHandlerTests
 }
 ```
 
-- [ ] **Step 2: Chạy test — phải FAIL**
+- [x] **Step 2: Chạy test — phải FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Application.Tests --filter "FullyQualifiedName~SearchPhasesHandlerTests"`
 Expected: FAIL — build lỗi `CS0246: The type or namespace name 'SearchPhasesHandler' could not be found`, `'PhaseSearchItemDto' could not be found`.
 
-- [ ] **Step 3: Cài đặt DTO, repository, handler, endpoint**
+- [x] **Step 3: Cài đặt DTO, repository, handler, endpoint**
 
 `backend/src/Coaching.Application/Plans/PhaseDtos.cs` — thêm ngay sau `PhaseListItemDto`:
 ```csharp
@@ -4216,12 +4216,12 @@ public sealed class SearchPhasesHandler(CurrentCoach currentCoach, IPhaseReposit
         (await handler.HandleAsync(q, cancellationToken)).ToActionResult(this);
 ```
 
-- [ ] **Step 4: Chạy test Application — phải PASS**
+- [x] **Step 4: Chạy test Application — phải PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Application.Tests --filter "FullyQualifiedName~SearchPhasesHandlerTests"`
 Expected: PASS — 13 kết quả (10 `[Fact]` + 1 `[Theory]` × 3 dòng), 0 failed.
 
-- [ ] **Step 5: Viết integration test cho `GET /api/admin/phases`**
+- [x] **Step 5: Viết integration test cho `GET /api/admin/phases`**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseCloneRequests.cs` — thêm vào class (Task 1 tạo):
 ```csharp
@@ -4337,12 +4337,12 @@ public sealed class PhaseSearchApiTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 6: Chạy integration test — phải PASS**
+- [x] **Step 6: Chạy integration test — phải PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~PhaseSearchApiTests"`
 Expected: PASS — 5 test, 0 failed.
 
-- [ ] **Step 7: Bind step acceptance tìm phase**
+- [x] **Step 7: Bind step acceptance tìm phase**
 
 `backend/tests/Coaching.Acceptance/Support/PhaseCloneApi.cs` — thêm vào class (Task 1 tạo; `ctx`, `students` là tham số constructor):
 ```csharp
@@ -4430,17 +4430,17 @@ public sealed class PhaseSearchSteps(StudentApi students, PhaseApi phases, Phase
 }
 ```
 
-- [ ] **Step 8: Chạy acceptance của Task 5 — phải PASS**
+- [x] **Step 8: Chạy acceptance của Task 5 — phải PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05c-nhan-ban-phase-001|Category=BR-f05c-nhan-ban-phase-002|Category=BR-f05c-nhan-ban-phase-003)&Category!=web&Category!=manual"`
 Expected: PASS — 5 pickle (BR-001 "Tìm thấy phase nháp của mọi học viên của coach", BR-002 outline ×2, BR-003 "Tìm theo một phần tên phase không phân biệt hoa thường" và "Tên buổi không được dùng để tìm phase"), 0 failed, 0 undefined.
 
-- [ ] **Step 9: Chạy toàn suite backend — phải PASS, 0 scenario thiếu step**
+- [x] **Step 9: Chạy toàn suite backend — phải PASS, 0 scenario thiếu step**
 
 Run: `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
 Expected: PASS — toàn bộ Domain/Application/Integration/Acceptance xanh; 42 pickle `@api` của `nhan-ban-phase.feature` đều có step (không còn lỗi "No matching step definition"). Máy ít RAM: `docker compose -f deploy/docker-compose.yml down` trước khi chạy.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Plans/Queries/SearchPhases.cs backend/src/Coaching.Application/Plans/PhaseDtos.cs \
