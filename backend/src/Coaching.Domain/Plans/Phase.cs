@@ -151,6 +151,10 @@ public sealed class Phase : AggregateRoot<Guid>
         var clone = CreateDraft(programId, coachId, studentId,
             new PhaseInfo(Name, startDate, Weeks, SessionsPerWeek, Goal, ScheduleNote));
 
+        // @BR-f05c-nhan-ban-phase-016 @BR-f05c-nhan-ban-phase-017 @BR-f05c-nhan-ban-phase-018 @BR-f05c-nhan-ban-phase-019: chép
+        // thẳng buổi + bài (Id mới, giữ bản chụp) — không qua ReplaceSessions nên bài đang ẩn/đã sửa trong thư viện vẫn giữ (OQ-06)
+        clone._sessions.AddRange(_sessions.OrderBy(s => s.Position).Select(PhaseSession.CopyOf));
+
         return clone;
     }
 

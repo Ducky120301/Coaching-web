@@ -92,4 +92,28 @@ public sealed class PhaseCloneApi(AcceptanceContext ctx, StudentApi students, Ph
         return await ctx.SendJsonAsync(HttpMethod.Put, $"{PhaseApi.Url}/{current.Id}", change(PhaseApi.ToCommand(current)),
             students.AdminToken);
     }
+
+    /// <summary>Buổi <paramref name="sessionName"/> trong bản nhân bản gần nhất của <paramref name="targetStudent"/>.</summary>
+    public async Task<PhaseSessionDto> CloneSessionAsync(string targetStudent, string sessionName) =>
+        Assert.Single((await CloneOfAsync(targetStudent)).Sessions, s => s.Name == sessionName);
+
+    /// <summary>
+    /// DELETE phase nguồn <paramref name="sourcePhase"/> (Nháp), Assert 204. Ghi ctx.LastResponse. Id cũ vẫn ở PhaseApi.Ids (GET → 404).
+    /// </summary>
+    public async Task DeleteSourceAsync(string sourcePhase)
+    {
+        var id = await SourceIdAsync(sourcePhase);
+        var response = await ctx.SendJsonAsync(HttpMethod.Delete, $"{PhaseApi.Url}/{id}", null, students.AdminToken);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    /// <summary>DELETE mọi bản nhân bản của scenario (Nháp), Assert 204.</summary>
+    public async Task DeleteClonesAsync()
+    {
+        foreach (var id in Clones.Values.Distinct().ToList())
+        {
+            var response = await ctx.SendJsonAsync(HttpMethod.Delete, $"{PhaseApi.Url}/{id}", null, students.AdminToken);
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        }
+    }
 }

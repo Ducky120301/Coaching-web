@@ -50,6 +50,21 @@ public sealed class SessionExercise : Entity<Guid>
         return new Pending(null, draft.ExerciseId, snapshot, dose, note);
     }
 
+    /// <summary>
+    /// @ADR-f05c-nhan-ban-phase-001 @BR-f05c-nhan-ban-phase-018 @BR-f05c-nhan-ban-phase-019: chép một dòng bài sang bản nhân bản —
+    /// Id mới; giữ bài gốc, bản chụp (KHÔNG chụp lại từ thư viện, bài đang ẩn vẫn giữ), liều, ghi chú, vị trí. Không kiểm lại.
+    /// @ADR-f05c-nhan-ban-phase-007 @BR-f05c-nhan-ban-phase-029: giữ ExerciseId nên PhaseExerciseUsage (UsesExerciseAsync) thấy bài
+    /// trong bản nhân bản Nháp như mọi phase khác — bài không xoá được khỏi thư viện, không cần đổi code đếm "đang dùng".
+    /// </summary>
+    internal static SessionExercise CopyOf(SessionExercise source) => new(Guid.CreateVersion7())
+    {
+        Position = source.Position,
+        ExerciseId = source.ExerciseId,
+        Snapshot = source.Snapshot,
+        Dose = source.Dose,
+        Note = source.Note,
+    };
+
     // @BR-f05a-phase-buoi-tap-028: không bắt buộc, ≤ 500 ký tự sau trim
     private static string? CleanNote(string? note)
     {

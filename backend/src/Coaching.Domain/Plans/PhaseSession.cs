@@ -54,6 +54,28 @@ public sealed class PhaseSession : Entity<Guid>
 
     internal static PhaseSession New() => new(Guid.CreateVersion7());
 
+    /// <summary>
+    /// @ADR-f05c-nhan-ban-phase-001: chép một buổi sang bản nhân bản — Id mới, không đi qua Check/Apply (nguồn đã hợp lệ).
+    /// @BR-f05c-nhan-ban-phase-016: tên, kiểu, nhóm cơ chính, thời lượng, ghi chú, vị trí. @BR-f05c-nhan-ban-phase-017: thứ trong
+    /// lịch tuần mẫu (null = chưa xếp vẫn null). @BR-f05c-nhan-ban-phase-018: mọi dòng bài theo thứ tự, kể cả bài lặp.
+    /// @BR-f05c-nhan-ban-phase-027: đối tượng buổi/dòng mới hoàn toàn — sửa bản không chạm nguồn hay bản khác.
+    /// </summary>
+    internal static PhaseSession CopyOf(PhaseSession source)
+    {
+        var copy = new PhaseSession(Guid.CreateVersion7())
+        {
+            Position = source.Position,
+            Name = source.Name,
+            Type = source.Type,
+            MuscleGroups = source.MuscleGroups,
+            DurationMinutes = source.DurationMinutes,
+            Note = source.Note,
+            Weekday = source.Weekday,
+        };
+        copy._exercises.AddRange(source._exercises.OrderBy(e => e.Position).Select(SessionExercise.CopyOf));
+        return copy;
+    }
+
     /// <summary>Kiểm một buổi gửi lên; lỗi → DomainException và chưa buổi nào bị đổi.</summary>
     internal static Details Check(SessionDraft? draft)
     {
