@@ -4517,7 +4517,7 @@ Covers NFR: `NFR-f05c-nhan-ban-phase-001` (đo tay p95 POST clone với nguồn 
 | `coach nhân bản phase "…" của học viên "…" cho học viên "…", bắt đầu dd/MM/yyyy` | **mới** (`re()`) |
 | `học viên "…" có phase nháp "…" bắt đầu dd/MM/yyyy` | **mới** (`re()`) |
 
-- [ ] **Step 1: Viết test cho `PlansApi.searchPhases` / `clonePhase`**
+- [x] **Step 1: Viết test cho `PlansApi.searchPhases` / `clonePhase`**
 
 `frontend/projects/admin/src/app/plans/plans.api.spec.ts` — thêm vào cuối `describe('PlansApi', …)`:
 ```ts
@@ -4544,12 +4544,12 @@ Covers NFR: `NFR-f05c-nhan-ban-phase-001` (đo tay p95 POST clone với nguồn 
   });
 ```
 
-- [ ] **Step 2: Chạy test — phải FAIL**
+- [x] **Step 2: Chạy test — phải FAIL**
 
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/plans.api.spec.ts"`
 Expected: FAIL — `Property 'searchPhases' does not exist on type 'PlansApi'` (TS2339) và `Property 'clonePhase' does not exist`.
 
-- [ ] **Step 3: Thêm model + 2 method API**
+- [x] **Step 3: Thêm model + 2 method API**
 
 `frontend/projects/admin/src/app/plans/plan.models.ts` — thêm ngay sau `interface PhaseListItem`:
 ```ts
@@ -4598,12 +4598,12 @@ và thêm sau `deletePhase`:
   }
 ```
 
-- [ ] **Step 4: Chạy test — phải PASS**
+- [x] **Step 4: Chạy test — phải PASS**
 
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/plans.api.spec.ts"`
 Expected: PASS — 3 test, 0 failed.
 
-- [ ] **Step 5: Viết spec cho `PhaseCloneComponent`**
+- [x] **Step 5: Viết spec cho `PhaseCloneComponent`**
 
 `frontend/projects/admin/src/app/plans/phase-clone.component.spec.ts`:
 ```ts
@@ -4909,12 +4909,12 @@ describe('PhaseCloneComponent', () => {
 
 > `searchReq(null)` khớp request không có tham số `q` (`params.get('q')` trả `null`) — đúng hợp đồng "trống = không gửi q" của Step 3.
 
-- [ ] **Step 6: Chạy spec — phải FAIL**
+- [x] **Step 6: Chạy spec — phải FAIL**
 
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-clone.component.spec.ts"`
 Expected: FAIL — `Cannot find module './phase-clone.component'` (TS2307).
 
-- [ ] **Step 7: Dựng `PhaseCloneComponent`**
+- [x] **Step 7: Dựng `PhaseCloneComponent`**
 
 `frontend/projects/admin/src/app/plans/phase-clone.component.ts` (token/pattern lấy từ card "Phase mới" + dòng `.phase` của `phase-list.component.ts`; không hard-code màu):
 ```ts
@@ -5110,12 +5110,12 @@ export class PhaseCloneComponent {
 }
 ```
 
-- [ ] **Step 8: Chạy spec — phải PASS**
+- [x] **Step 8: Chạy spec — phải PASS**
 
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-clone.component.spec.ts"`
 Expected: PASS — 16 kết quả (14 `it` + `it.each` 2 dòng), 0 failed.
 
-- [ ] **Step 9: Viết spec màn Giáo án cho lối vào nhân bản**
+- [x] **Step 9: Viết spec màn Giáo án cho lối vào nhân bản**
 
 `frontend/projects/admin/src/app/plans/phase-list.component.spec.ts` — thêm hằng ngay dưới `const LIST = …`:
 ```ts
@@ -5174,12 +5174,12 @@ và thêm vào cuối `describe('PhaseListComponent', …)`:
   });
 ```
 
-- [ ] **Step 10: Chạy spec — phải FAIL**
+- [x] **Step 10: Chạy spec — phải FAIL**
 
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-list.component.spec.ts"`
 Expected: FAIL — 2 test mới đỏ (`offers Nhân bản phase cũ…`, `opens the clone panel…`: `expected [ 'Tạo phase mới' ] … toEqual [ 'Tạo phase mới', 'Nhân bản phase cũ' ]` vì chưa có `.head-actions`; `button('Nhân bản phase cũ')` là `undefined` → `TypeError: Cannot read properties of undefined (reading 'click')`); `hides Nhân bản phase cũ…` xanh ngay (chốt hành vi ẩn, giữ làm hồi quy); 8 test cũ vẫn xanh.
 
-- [ ] **Step 11: Gắn lối vào + panel vào màn Giáo án**
+- [x] **Step 11: Gắn lối vào + panel vào màn Giáo án**
 
 `frontend/projects/admin/src/app/plans/phase-list.component.ts`:
 
@@ -5245,12 +5245,12 @@ bằng:
   }
 ```
 
-- [ ] **Step 12: Chạy toàn bộ test admin + build — phải PASS**
+- [x] **Step 12: Chạy toàn bộ test admin + build — phải PASS**
 
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/**/*.spec.ts" && npm run test:ci && npx ng build admin`
 Expected: PASS — `phase-list.component.spec.ts` 11/11, `phase-clone.component.spec.ts` 16/16, `plans.api.spec.ts` 3/3, toàn bộ `test:ci` (shared + admin + client) xanh; `ng build admin` thành công, không cảnh báo budget mới.
 
-- [ ] **Step 13: Viết step @web cho 2 scenario của living doc**
+- [x] **Step 13: Viết step @web cho 2 scenario của living doc**
 
 `frontend/e2e/support/world.ts` — thêm vào `E2EWorld`, ngay sau `planExercises`:
 ```ts
@@ -5441,7 +5441,7 @@ Then(re('học viên "([^"]*)" có phase nháp "([^"]*)" bắt đầu (\\d\\d/\\
   });
 ```
 
-- [ ] **Step 14: Chạy e2e trên compose — phải PASS**
+- [x] **Step 14: Chạy e2e trên compose — phải PASS**
 
 Run:
 ```bash
@@ -5451,7 +5451,7 @@ cd frontend && npm run e2e
 ```
 Expected: PASS — mọi scenario `@web and not @manual` xanh, gồm 2 scenario mới "Tìm theo tên học viên không cần gõ dấu" và "Nhân bản phase của học viên khác cho học viên của mình"; không có step `undefined`/`ambiguous`. Chạy lại lần hai (DB giữ dữ liệu) vẫn xanh. Sau đó `docker compose -f deploy/docker-compose.yml down` (máy ít RAM) và `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"` vẫn 0 scenario `@api` thiếu step.
 
-- [ ] **Step 15: Kiểm tay — giao diện 390/1280 px và p95 (NFR-001, NFR-002)**
+- [x] **Step 15: Kiểm tay — giao diện 390/1280 px và p95 (NFR-001, NFR-002)**
 
 1. Giao diện (compose đang chạy, `http://localhost:4200`, đăng nhập admin): mở `/hoc-vien/<id>/giao-an` của một học viên Đang coaching, bấm "Nhân bản phase cũ". Ở **1280 px** và **390 px** (DevTools device toolbar) đối chiếu với card "Phase mới" và dòng `.phase` cùng màn (prototype không có màn này — OQ-09): card nền `--surface`, viền `--line`, radius 12, padding 20, gap 16; H2 Barlow 800 28px; ô tìm/ô ngày cao 44px radius 12 viền `--field`; dòng kết quả radius 12, padding 12px 14px, hover nền `--rowHover`, dòng chọn viền `--primary` + nền `--soft`; badge trạng thái dense; khung kết quả cuộn khi > 360px; "Nhân bản" 44px pill `--primary`, "Huỷ" 44px pill viền `--field`. Ở 390 px: panel full width, các bước xếp dọc, badge xuống dòng khi tên dài, không cuộn ngang trang; H1 "Giáo án" 38px. Kiểm học viên Đã kết thúc: không có nút "Nhân bản phase cũ". Kiểm Tab/Enter/Space chọn được dòng, focus outline `--primary`. Ghi kết quả + ảnh chụp 2 độ rộng vào báo cáo task.
 2. p95: lưu script sau ở **scratchpad** (không commit) thành `perf-f05c.mjs` và chạy `node perf-f05c.mjs` (Node ≥ 18, compose chạy, API cổng 8080):
@@ -5531,7 +5531,7 @@ for (const q of ['', 'nguyen', 'ppl']) {
 ```
 Expected: in ra p95 của `POST clone` < 500 ms và của cả 3 dòng `GET /api/admin/phases…` < 500 ms. Nếu vượt: ghi số đo + execution plan của `SELECT … FROM Phases WHERE CoachId = …` (SSMS / `SET STATISTICS TIME ON`) vào báo cáo task và báo controller — KHÔNG tự đổi thiết kế (ADR-004/005 là quyết định đã duyệt). Dữ liệu perf để lại trong DB compose (không ảnh hưởng e2e vì e2e kiểm theo Id).
 
-- [ ] **Step 16: Commit**
+- [x] **Step 16: Commit**
 
 ```bash
 git add frontend/projects/admin/src/app/plans/plan.models.ts frontend/projects/admin/src/app/plans/plans.api.ts \
