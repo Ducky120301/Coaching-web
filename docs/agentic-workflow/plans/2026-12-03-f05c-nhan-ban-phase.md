@@ -211,7 +211,7 @@ Ghi chú bind step (regex neo `^…$`, `Q = @"""([^""]*)"""`; đã kiểm `Phase
 | `phase nháp "…" của học viên "…" dài N tuần, N buổi mỗi tuần, mục tiêu "…" và ghi chú lịch tuần "…"` / `… không có mục tiêu` (015) | **mới** `CloneHasInfo` / `CloneHasNoGoal` |
 | `học viên "…" có phase "…" ở trạng thái Nháp` (009 @manual, bind tuỳ chọn) | **mới** `HasPhaseInDraft` |
 
-- [ ] **Step 1: Viết Domain test cho `Phase.CloneTo` (thông tin phase)**
+- [x] **Step 1: Viết Domain test cho `Phase.CloneTo` (thông tin phase)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseCloneTests.cs`:
 ```csharp
@@ -333,12 +333,12 @@ public sealed class PhaseCloneTests
 }
 ```
 
-- [ ] **Step 2: Chạy test — kỳ vọng FAIL**
+- [x] **Step 2: Chạy test — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~PhaseCloneTests"`
 Expected: FAIL — build error `CS1061: 'Phase' does not contain a definition for 'CloneTo'`.
 
-- [ ] **Step 3: Viết `Phase.CloneTo` (thông tin phase)**
+- [x] **Step 3: Viết `Phase.CloneTo` (thông tin phase)**
 
 `backend/src/Coaching.Domain/Plans/Phase.cs` — thêm ngay sau `UpdateInfo` (trước khối comment `/// Thay buổi (Task 3) …`):
 ```csharp
@@ -361,12 +361,12 @@ Expected: FAIL — build error `CS1061: 'Phase' does not contain a definition fo
     }
 ```
 
-- [ ] **Step 4: Chạy test — kỳ vọng PASS**
+- [x] **Step 4: Chạy test — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~PhaseCloneTests|FullyQualifiedName~PhaseTests"`
 Expected: PASS — 8 test `PhaseCloneTests` Passed, `PhaseTests` vẫn Passed.
 
-- [ ] **Step 5: Viết integration test `POST …/phases/clone` (cơ bản)**
+- [x] **Step 5: Viết integration test `POST …/phases/clone` (cơ bản)**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseCloneRequests.cs`:
 ```csharp
@@ -677,12 +677,12 @@ public sealed class PhaseCloneApiTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 6: Chạy test — kỳ vọng FAIL**
+- [x] **Step 6: Chạy test — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~PhaseCloneApiTests"`
 Expected: FAIL — build error `CS0246: The type or namespace name 'ClonePhaseCommand' could not be found`.
 
-- [ ] **Step 7: Viết `ClonePhaseHandler`, đăng ký DI, action `Clone`**
+- [x] **Step 7: Viết `ClonePhaseHandler`, đăng ký DI, action `Clone`**
 
 `backend/src/Coaching.Application/Plans/Commands/ClonePhase.cs`:
 ```csharp
@@ -778,12 +778,12 @@ public sealed class ClonePhaseHandler(
 
 > Route `~/api/admin/students/{studentId:guid}/phases/clone` không va route `POST ~/api/admin/students/{studentId:guid}/phases` (khác đoạn cuối) và không trùng action nào của `StudentsController` (các route con của `/api/admin/students/{id}` là `internal-note`, `coaching-status`, `credentials`, `email`, `password-reset-link`).
 
-- [ ] **Step 8: Chạy test — kỳ vọng PASS**
+- [x] **Step 8: Chạy test — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~PhaseCloneApiTests|FullyQualifiedName~PhaseCrudTests|FullyQualifiedName~PhaseOverlapApiTests"`
 Expected: PASS — 16 test `PhaseCloneApiTests` Passed (14 Fact + Theory 2 dòng); `PhaseCrudTests`, `PhaseOverlapApiTests` vẫn Passed.
 
-- [ ] **Step 9: Acceptance support `PhaseCloneApi`**
+- [x] **Step 9: Acceptance support `PhaseCloneApi`**
 
 `backend/tests/Coaching.Acceptance/Support/PhaseCloneApi.cs`:
 ```csharp
@@ -884,7 +884,7 @@ public sealed class PhaseCloneApi(AcceptanceContext ctx, StudentApi students, Ph
 }
 ```
 
-- [ ] **Step 10: Bind step BR-005…015 (Reqnroll)**
+- [x] **Step 10: Bind step BR-005…015 (Reqnroll)**
 
 `backend/tests/Coaching.Acceptance/Steps/PhaseCloneSteps.cs`:
 ```csharp
@@ -1151,12 +1151,12 @@ public sealed class PhaseCloneSteps(AcceptanceContext ctx, StudentApi students, 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05c-nhan-ban-phase-006|Category=BR-f05c-nhan-ban-phase-007|Category=BR-f05c-nhan-ban-phase-008|Category=BR-f05c-nhan-ban-phase-009|Category=BR-f05c-nhan-ban-phase-010|Category=BR-f05c-nhan-ban-phase-011|Category=BR-f05c-nhan-ban-phase-013|Category=BR-f05c-nhan-ban-phase-014|Category=BR-f05c-nhan-ban-phase-015)&Category!=web&Category!=manual"`
 Expected: `Failed: 0`, `Passed: 14` — BR-006 ×2, 007 ×2, 008 ×1, 009 ×1 (scenario @manual bị lọc), 010 ×2, 011 ×1, 013 ×1, 014 ×2, 015 ×2; không `Ambiguous step definitions` (nếu Reqnroll báo Ambiguous giữa `PhaseCloneSteps.HasCloneStartingOn` (Then) và `PhaseDraftSteps.HasDraftFrom` (Given) thì đó là lỗi bind theo từ khoá — kiểm lại thuộc tính `[Then]`, không đổi câu chữ).
 
-- [ ] **Step 11: Verify tổng**
+- [x] **Step 11: Verify tổng**
 
 Run (dừng docker compose trước nếu máy ít RAM): `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"` rồi `git status --short database/`
 Expected: build 0 warning; Domain/Application/integration Passed; acceptance: mọi scenario `@api` của F05a/F05b vẫn Passed, 14 scenario F05c của Task 1 Passed; chỉ còn lỗi `No matching step definition found` ở đúng 28 scenario F05c (BR-001/002/003: 5 pickle; BR-016…030 trừ 026: 23) — không lỗi nào khác. `git status --short database/` không in gì (ADR-f05c-nhan-ban-phase-008: không có changeset).
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/Phase.cs backend/src/Coaching.Application/Plans/Commands/ClonePhase.cs backend/src/Coaching.Application/DependencyInjection.cs backend/src/Coaching.Api/Controllers/Admin/PhasesController.cs backend/tests/Coaching.Domain.Tests/Plans/PhaseCloneTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseCloneRequests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseCloneApiTests.cs backend/tests/Coaching.Acceptance/Support/PhaseCloneApi.cs backend/tests/Coaching.Acceptance/Steps/PhaseCloneSteps.cs
