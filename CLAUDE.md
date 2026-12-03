@@ -195,7 +195,7 @@ Không hard-code mã màu trong component. Luôn dùng `var(--…)`.
 - Client, hẹp (< 880px): layout cột, main `padding: 16px 20px 24px`, tab bar dưới đáy.
   - Thanh hành động sticky đáy: `margin: 0 -20px -24px; padding: 12px 20px 20px; background: var(--chrome); border-top: 1px solid var(--line)`.
 - Admin rail: `flex: 1 1 220px; min-width: 220px; max-width: 260px; padding: 24px 16px; gap: 28px`, dưới logo có dòng "Khu vực coach" (13px, `var(--muted)`).
-- Main: `max-width: 1160px; display:flex; flex-direction:column; gap:20px`.
+- Main (client): `max-width: 1160px; display:flex; flex-direction:column; gap:20px`. Admin **không** giới hạn bề rộng main — co giãn theo prototype (`flex: 999 1 560px`/`640px`, padding `28px clamp(16px,3vw,44px) 48px`).
 - Lưới 2 cột (rộng): `grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap: 28px`. Hẹp: 1 cột, `gap: 20px`.
 - Lưới thẻ số liệu: 3 cột (rộng) / 2 cột (hẹp), `gap: 10px`.
 - Mobile chuẩn kiểm tra: khung **390px**.
