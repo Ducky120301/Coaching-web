@@ -5591,7 +5591,7 @@ Ghi chú bind step (regex neo `^…$`; F04 `FoodSteps` chỉ có câu "thư vi�
 | `coach lưu phase với "A" đứng trước "B"` (chỉ trong Rule BR-034) | **mới** `MoveBefore` (`[Scope(Tag = "BR-f05b-thuc-don-chi-tieu-034")]`) |
 | `khi mở lại phase, nhóm "G" có thứ tự "A", "B"` | **mới** `GroupOrder` |
 
-- [ ] **Step 1: Viết Domain test cho thực phẩm bổ sung**
+- [x] **Step 1: Viết Domain test cho thực phẩm bổ sung**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseSupplementTests.cs`:
 ```csharp
@@ -5753,12 +5753,12 @@ public sealed class PhaseSupplementTests
 }
 ```
 
-- [ ] **Step 2: Chạy test — kỳ vọng FAIL**
+- [x] **Step 2: Chạy test — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans.PhaseSupplementTests"`
 Expected: build FAIL — `error CS0246: The type or namespace name 'SupplementDraft' could not be found`.
 
-- [ ] **Step 3: Viết `SupplementGroup`, `SupplementDraft`, `PhaseSupplement`, `Phase.ReplaceSupplements`**
+- [x] **Step 3: Viết `SupplementGroup`, `SupplementDraft`, `PhaseSupplement`, `Phase.ReplaceSupplements`**
 
 `backend/src/Coaching.Domain/Plans/SupplementGroup.cs`:
 ```csharp
@@ -5904,12 +5904,12 @@ và method sau `PinOriginalMenu`:
     }
 ```
 
-- [ ] **Step 4: Chạy test — kỳ vọng PASS**
+- [x] **Step 4: Chạy test — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans"`
 Expected: PASS — 28 test `PhaseSupplementTests` (12 method, Theory tính từng InlineData) cùng mọi test Plans trước đó; build 0 warning.
 
-- [ ] **Step 5: Viết integration test PUT/GET thực phẩm bổ sung**
+- [x] **Step 5: Viết integration test PUT/GET thực phẩm bổ sung**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseSupplementApiTests.cs`:
 ```csharp
@@ -6016,12 +6016,12 @@ public sealed class PhaseSupplementApiTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 6: Chạy test — kỳ vọng FAIL**
+- [x] **Step 6: Chạy test — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.PhaseSupplementApiTests"`
 Expected: build FAIL — `error CS0246: The type or namespace name 'SupplementDto' could not be found`.
 
-- [ ] **Step 7: Map `PhaseSupplements`, lệnh lưu và DTO**
+- [x] **Step 7: Map `PhaseSupplements`, lệnh lưu và DTO**
 
 `backend/src/Coaching.Infrastructure/Persistence/Configurations/PhaseSupplementConfiguration.cs`:
 ```csharp
@@ -6119,12 +6119,12 @@ và `PhaseDetailDto` thêm tham số ngay sau `MenuDto? OriginalMenu` (Task 4) +
     // Thân lưu có phần tử null trong meals / items / supplements (F05b)
 ```
 
-- [ ] **Step 8: Chạy test — kỳ vọng PASS**
+- [x] **Step 8: Chạy test — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans"`
 Expected: PASS — 9 test `PhaseSupplementApiTests` (Theory 6 case) và mọi test Plans trước đó; build 0 warning.
 
-- [ ] **Step 9: Web — kiểu thực phẩm bổ sung trong `plan.models.ts`**
+- [x] **Step 9: Web — kiểu thực phẩm bổ sung trong `plan.models.ts`**
 
 `frontend/projects/admin/src/app/plans/plan.models.spec.ts` — thêm dòng import ngay sau khối `} from './plan.models';` đầu file, và describe ở cuối file:
 ```ts
@@ -6187,7 +6187,7 @@ cd frontend/projects/admin/src/app/plans && sed -i "s/originalMenu: null,/origin
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: PASS — mọi spec admin (thêm 1 test `SUPPLEMENT_GROUPS`).
 
-- [ ] **Step 10: Bind step BR-028…034 (Reqnroll) + `MenuApi.SaveSupplementsAsync`**
+- [x] **Step 10: Bind step BR-028…034 (Reqnroll) + `MenuApi.SaveSupplementsAsync`**
 
 `backend/tests/Coaching.Acceptance/Support/MenuApi.cs` (Task 1; `phases` = `PhaseApi` tiêm qua constructor) — thêm `using Coaching.Application.Plans.Commands;` nếu chưa có, và các method:
 ```csharp
@@ -6350,12 +6350,12 @@ public sealed class PhaseSupplementSteps(StudentApi students, PhaseApi phases, M
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05b-thuc-don-chi-tieu-028|Category=BR-f05b-thuc-don-chi-tieu-029|Category=BR-f05b-thuc-don-chi-tieu-030|Category=BR-f05b-thuc-don-chi-tieu-031|Category=BR-f05b-thuc-don-chi-tieu-032|Category=BR-f05b-thuc-don-chi-tieu-033|Category=BR-f05b-thuc-don-chi-tieu-034|Category=BR-f05b-thuc-don-chi-tieu-005)&Category!=web&Category!=manual"`
 Expected: `Failed: 0` — 18 scenario BR-028…034 Passed (028 ×3, 029 ×4, 030 ×2, 031 ×4, 032 ×2, 033 ×2, 034 ×1) và scenario BR-005 của Task 1 vẫn Passed (không `Ambiguous step definitions`). Nếu Reqnroll báo `Ambiguous` cho câu "đứng trước" (scope không được ưu tiên ở phiên bản đang dùng), bỏ binding `MoveBefore` khỏi file này và sửa binding BR-005 của Task 1 (`PhaseMenuSteps`): nếu phase hiện tại có thực phẩm bổ sung tên `moved` thì gọi `menus.SaveSupplementsAsync` với danh sách đã đổi chỗ như trên, ngược lại giữ logic đổi bữa.
 
-- [ ] **Step 11: Verify tổng**
+- [x] **Step 11: Verify tổng**
 
 Run (dừng docker compose trước nếu máy ít RAM): `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"` rồi `cd frontend && npm run test:ci`
 Expected: build 0 warning; Domain/Application/integration Passed; acceptance: mọi scenario `@api` của Rule BR-f05b-thuc-don-chi-tieu-001…034 Passed; chỉ còn lỗi `No matching step definition found` ở Rule BR-f05b-thuc-don-chi-tieu-035…049 (đúng 32 scenario — BR-035…046: 25, BR-047…049: 7); không lỗi nào khác. Frontend: mọi spec Passed.
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/SupplementGroup.cs backend/src/Coaching.Domain/Plans/SupplementDraft.cs backend/src/Coaching.Domain/Plans/PhaseSupplement.cs backend/src/Coaching.Domain/Plans/Phase.cs backend/src/Coaching.Application/Plans/PhaseDtos.cs backend/src/Coaching.Application/Plans/PhaseErrors.cs backend/src/Coaching.Application/Plans/Commands/SavePhase.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/PhaseSupplementConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/PhaseConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Repositories/PhaseRepository.cs backend/tests/Coaching.Domain.Tests/Plans/PhaseSupplementTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseSupplementApiTests.cs backend/tests/Coaching.Acceptance/Steps/PhaseSupplementSteps.cs backend/tests/Coaching.Acceptance/Support/MenuApi.cs frontend/projects/admin/src/app/plans/plan.models.ts frontend/projects/admin/src/app/plans/plan.models.spec.ts frontend/projects/admin/src/app/plans/phase-editor.component.spec.ts frontend/projects/admin/src/app/plans/session-add.component.spec.ts
