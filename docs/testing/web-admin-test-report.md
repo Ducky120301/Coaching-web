@@ -397,3 +397,12 @@ Ghi chú cách chạy RS ở 390px: cửa sổ Chrome đang maximize nên `resiz
 | TC-DD-20 | **Bug thật** (BR-f05b-thuc-don-chi-tieu-010): ô chọn món hiện tên sống (`menu-editor.component.ts optionGroups`) | Đã sửa: món đang chọn hiện tên bản chụp; test hồi quy trong `menu-editor.component.spec.ts` |
 | TC-DD-11 | **Plan sai**: prototype AdSoanGiaoAn để trống ô số của món không tính macro và chỉ có 5 nút "+ Đạm/Tinh bột/Chất béo/Trái cây/Rau" (tech-design F05b dòng 180) | Sửa test plan; app đúng |
 | TC-RS-01 | **Plan sai**: `max-width:1160px` trong prototype chỉ có ở trang web học viên; trang admin không giới hạn, app khớp prototype | Sửa test plan; đề xuất chỉnh câu "Main: max-width 1160px" trong CLAUDE.md thành chỉ áp cho client |
+
+## Retest sau deploy `ad67787` (2026-12-03)
+
+| ID | Kết quả | Ghi chú |
+|---|---|---|
+| TC-LB-17 | PASS | Đổi tên bài trong thư viện → buổi vẫn hiện tên bản chụp "QA Bench 12030832" |
+| TC-DD-20 | PASS | Món vẫn hiện tên bản chụp "QA Ức gà 12030832"; số liệu theo bản chụp (160 g → 192,0 kcal) |
+
+Chi tiết: `report-parts/retest-ad67787.md`.
