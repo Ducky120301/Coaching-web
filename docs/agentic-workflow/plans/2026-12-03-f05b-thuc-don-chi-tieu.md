@@ -1933,7 +1933,7 @@ Ghi chú bind step (F04 `^coach ẩn thực phẩm "([^"]*)"$`, `^thư viện c�
 | `món trong bữa "Z" vẫn là "F" tính theo Protein 22,5` | **mới** `ItemKeepsSnapshot` |
 | `phase không được lưu vì lượng tính theo gram phải là số nguyên lớn hơn 0` / `… lượng theo đơn vị đếm phải là bội số của 0,5 lớn hơn 0` | **mới** `GramQuantityInvalid` / `CountQuantityInvalid` |
 
-- [ ] **Step 1: Viết Domain test cho lượng và món**
+- [x] **Step 1: Viết Domain test cho lượng và món**
 
 `backend/tests/Coaching.Domain.Tests/Plans/FoodQuantityTests.cs`:
 
@@ -2174,12 +2174,12 @@ public sealed class MealItemTests
 }
 ```
 
-- [ ] **Step 2: Chạy — kỳ vọng FAIL**
+- [x] **Step 2: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans"`
 Expected: FAIL — build error `CS0246: The type or namespace name 'FoodQuantity' could not be found`.
 
-- [ ] **Step 3: Domain — `FoodSnapshot`, `FoodQuantity`, `MealItem`, `Meal.Items`, `ReplaceMenu(meals, snapshotFor)`, `IFoodRepository.ListByIdsAsync`**
+- [x] **Step 3: Domain — `FoodSnapshot`, `FoodQuantity`, `MealItem`, `Meal.Items`, `ReplaceMenu(meals, snapshotFor)`, `IFoodRepository.ListByIdsAsync`**
 
 `backend/src/Coaching.Domain/Plans/FoodSnapshot.cs`:
 
@@ -2427,12 +2427,12 @@ và đổi mọi lời gọi `ReplaceMenu([…])` thành `ReplaceMenu([…], NoL
     Task<IReadOnlyList<Food>> ListByIdsAsync(Guid coachId, IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
 ```
 
-- [ ] **Step 4: Chạy lại — kỳ vọng PASS**
+- [x] **Step 4: Chạy lại — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans"`
 Expected: PASS — `FoodQuantityTests` 18, `MealItemTests` 9, `PhaseMenuTests` 14 + test Plans của F05a.
 
-- [ ] **Step 5: Viết integration test — món qua `PUT`, bản chụp, thực phẩm không dùng được, FK 547 khi đua**
+- [x] **Step 5: Viết integration test — món qua `PUT`, bản chụp, thực phẩm không dùng được, FK 547 khi đua**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseMenuRequests.cs` — thêm (Task 2):
 
@@ -2622,12 +2622,12 @@ public sealed class MealItemApiTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 6: Chạy — kỳ vọng FAIL**
+- [x] **Step 6: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.MealItemApiTests"`
 Expected: FAIL — build error `CS1501: No overload for method 'ReplaceMenu' takes 1 arguments` (SavePhase.cs) và `CS0535: 'FoodRepository' does not implement interface member 'IFoodRepository.ListByIdsAsync(…)'`.
 
-- [ ] **Step 7: Application + Infrastructure — `PlanFoodLibrary`, map món, FK theo tên constraint, EF `PhaseMealItems`**
+- [x] **Step 7: Application + Infrastructure — `PlanFoodLibrary`, map món, FK theo tên constraint, EF `PhaseMealItems`**
 
 `backend/src/Coaching.Application/Plans/PlanFoodLibrary.cs`:
 
@@ -2821,12 +2821,12 @@ internal sealed class MealItemConfiguration : IEntityTypeConfiguration<MealItem>
             .Include(p => p.Meals).ThenInclude(m => m.Items)
 ```
 
-- [ ] **Step 8: Chạy lại — kỳ vọng PASS**
+- [x] **Step 8: Chạy lại — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans|FullyQualifiedName~Coaching.Api.IntegrationTests.Foods"`
 Expected: PASS — `MealItemApiTests` 11 test, `PhaseMenuApiTests` 12, `PhaseNutritionSchemaTests` 6, mọi test Plans/Foods của F04/F05a (F04 xoá thực phẩm vẫn 204 vì `NoFoodUsage` chưa đổi — Task 7), build 0 warning.
 
-- [ ] **Step 9: Acceptance — mở rộng `MenuApi`; bind Rule BR-006, 008–012 trong `PhaseMenuSteps`**
+- [x] **Step 9: Acceptance — mở rộng `MenuApi`; bind Rule BR-006, 008–012 trong `PhaseMenuSteps`**
 
 `backend/tests/Coaching.Acceptance/Support/MenuApi.cs` — thêm (Task 2):
 
@@ -3014,17 +3014,17 @@ và các binding:
     }
 ```
 
-- [ ] **Step 10: Chạy acceptance — kỳ vọng PASS cho phần Task 1 + Task 2**
+- [x] **Step 10: Chạy acceptance — kỳ vọng PASS cho phần Task 1 + Task 2**
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05b-thuc-don-chi-tieu-001|Category=BR-f05b-thuc-don-chi-tieu-002|Category=BR-f05b-thuc-don-chi-tieu-003|Category=BR-f05b-thuc-don-chi-tieu-004|Category=BR-f05b-thuc-don-chi-tieu-005|Category=BR-f05b-thuc-don-chi-tieu-006|Category=BR-f05b-thuc-don-chi-tieu-007|Category=BR-f05b-thuc-don-chi-tieu-008|Category=BR-f05b-thuc-don-chi-tieu-009|Category=BR-f05b-thuc-don-chi-tieu-010|Category=BR-f05b-thuc-don-chi-tieu-011|Category=BR-f05b-thuc-don-chi-tieu-012)&Category!=web&Category!=manual"`
 Expected: 30 scenario/example `Passed` (BR-001…005, 007 ×13 của Task 1; BR-006 ×1, BR-008 ×3, BR-009 ×1, BR-010 ×2, BR-011 ×5, BR-012 ×5). 0 Failed. Các scenario F04 (`FoodSteps`, `FoodVisibilitySteps`) vẫn Passed — không trùng binding (`Ambiguous` = 0).
 
-- [ ] **Step 11: Verify tổng backend**
+- [x] **Step 11: Verify tổng backend**
 
 Run (dừng docker compose trước nếu máy ít RAM): `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
 Expected: Build thành công (0 warning). Mọi test `Passed` trừ 67 scenario `@api` của `thuc-don-chi-tieu.feature` fail `No matching step definition found`: BR-013 ×2, BR-014 ×2, BR-015 ×1, BR-016 ×2, BR-017 ×2 (Task 3); BR-023…026 ×8 (Task 4); BR-028…034 ×18 (Task 5); BR-035…046 ×25 (Task 6); BR-047 ×1, BR-048 ×2, BR-049 ×4 (Task 7) — số cụ thể theo Step 16 của Task 1. Không lỗi khác.
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/MealItem.cs backend/src/Coaching.Domain/Plans/FoodSnapshot.cs backend/src/Coaching.Domain/Plans/FoodQuantity.cs backend/src/Coaching.Domain/Plans/Meal.cs backend/src/Coaching.Domain/Plans/Phase.cs backend/src/Coaching.Domain/Foods/IFoodRepository.cs backend/src/Coaching.Application/Plans/PlanFoodLibrary.cs backend/src/Coaching.Application/Plans/PhaseErrors.cs backend/src/Coaching.Application/Plans/MenuMapping.cs backend/src/Coaching.Application/Plans/Commands/SavePhase.cs backend/src/Coaching.Application/Common/ReferenceConstraintException.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/MealItemConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Repositories/FoodRepository.cs backend/src/Coaching.Infrastructure/Persistence/Repositories/PhaseRepository.cs backend/src/Coaching.Infrastructure/Persistence/AppDbContext.cs backend/tests/Coaching.Domain.Tests/Plans/MealItemTests.cs backend/tests/Coaching.Domain.Tests/Plans/FoodQuantityTests.cs backend/tests/Coaching.Domain.Tests/Plans/PhaseMenuTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/MealItemApiTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseMenuRequests.cs backend/tests/Coaching.Acceptance/Support/MenuApi.cs backend/tests/Coaching.Acceptance/Steps/PhaseMenuSteps.cs
