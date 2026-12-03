@@ -14,6 +14,30 @@ export interface PhaseListItem {
   status: PhaseStatus;
 }
 
+/**
+ * @ADR-f05c-nhan-ban-phase-009: GET /api/admin/phases?q= — một dòng phase nguồn (mọi học viên của coach), đã sắp theo ngày bắt đầu
+ * giảm dần rồi tên học viên, tên phase (server).
+ */
+export interface PhaseSearchItem {
+  phaseId: string;
+  phaseName: string;
+  status: PhaseStatus;
+  startDate: string;
+  endDate: string;
+  weeks: number;
+  studentId: string;
+  studentName: string;
+}
+
+/** @ADR-f05c-nhan-ban-phase-009: POST /api/admin/students/{studentId}/phases/clone — startDate "yyyy-MM-dd", null khi chưa nhập. */
+export interface ClonePhaseBody {
+  sourcePhaseId: string | null;
+  startDate: string | null;
+}
+
+/** @ADR-f05c-nhan-ban-phase-009: panel nhân bản chỉ hiện 50 dòng đầu, nhiều hơn thì gợi ý gõ từ khoá. */
+export const CLONE_RESULT_LIMIT = 50;
+
 export interface WeekRange {
   number: number;
   start: string;

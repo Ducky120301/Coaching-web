@@ -38,6 +38,10 @@ export class E2EWorld extends World {
   plan: { studentId: string; phaseId: string; phaseName: string } | null = null;
   /** F05a: tên bài viết trong feature → tên thật (có hậu tố " e2e…") trong thư viện. */
   planExercises: Record<string, string> = {};
+  /** F05c: họ tên viết trong feature → studentId tạo trong scenario (email duy nhất). */
+  cloneStudents: Record<string, string> = {};
+  /** F05c: `${họ tên}|${tên phase}` → phaseId (phase nguồn tạo trong Given, bản nhân bản tạo trong When). */
+  clonePhases: Record<string, string> = {};
 
   async openPage(url: string): Promise<Page> {
     const page = await this.context.newPage();

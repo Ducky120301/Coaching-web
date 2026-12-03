@@ -58,4 +58,26 @@ describe('PlansApi', () => {
     expect(http.expectOne({ method: 'PUT', url: '/api/admin/phases/p1' }).request.body).toEqual(body);
     http.verify();
   });
+
+  // @ADR-f05c-nhan-ban-phase-009: tìm phase nguồn (từ khoá đã trim; trống = không gửi q) + nhân bản cho học viên đích
+  it('searches source phases and clones one for the target student', () => {
+    const { api, http } = setup();
+
+    api.searchPhases('  ').subscribe();
+    const all = http.expectOne((r) => r.method === 'GET' && r.url === '/api/admin/phases');
+    expect(all.request.params.has('q')).toBe(false);
+    all.flush([]);
+
+    api.searchPhases('  nguyen ').subscribe();
+    http.expectOne((r) => r.method === 'GET' && r.url === '/api/admin/phases' && r.params.get('q') === 'nguyen').flush([]);
+
+    const body = { sourcePhaseId: 'p1', startDate: '2026-12-08' };
+    api.clonePhase('s2', body).subscribe();
+    expect(http.expectOne({ method: 'POST', url: '/api/admin/students/s2/phases/clone' }).request.body).toEqual(body);
+
+    api.clonePhase('s2', { sourcePhaseId: 'p1', startDate: null }).subscribe();
+    expect(http.expectOne({ method: 'POST', url: '/api/admin/students/s2/phases/clone' }).request.body)
+      .toEqual({ sourcePhaseId: 'p1', startDate: null });
+    http.verify();
+  });
 });

@@ -8,12 +8,13 @@ import { StudentsApi } from '../students/students.api';
 import {
   PHASE_STATUS_LABEL, PHASE_STATUS_TONE, PhaseListItem, SESSIONS_PER_WEEK_OPTIONS, STUDENT_ENDED_NOTICE, WEEK_OPTIONS, formatDateRange, todayIso,
 } from './plan.models';
+import { PhaseCloneComponent } from './phase-clone.component';
 import { PlansApi } from './plans.api';
 
 /** Màn Giáo án (*suy ra*, tech-design UI): danh sách phase + tạo phase nháp + xoá nháp. */
 @Component({
   selector: 'app-phase-list',
-  imports: [RouterLink, StatusBadgeComponent],
+  imports: [RouterLink, StatusBadgeComponent, PhaseCloneComponent],
   template: `
     <nav aria-label="Đường dẫn" class="crumbs">
       <a [routerLink]="['/hoc-vien', id()]">{{ student()?.fullName ?? 'Học viên' }}</a><span aria-hidden="true">/</span><span class="here">Giáo án</span>
@@ -26,8 +27,12 @@ import { PlansApi } from './plans.api';
           <p class="lead">Giáo án của {{ s.fullName }}.</p>
         }
       </div>
-      @if (!readOnly() && !creating()) {
-        <button type="button" class="primary" (click)="openCreate()">Tạo phase mới</button>
+      <!-- @ADR-f05c-nhan-ban-phase-009: "Nhân bản phase cũ" sau "Tạo phase mới"; ẩn khi học viên Ended hoặc đang mở một panel -->
+      @if (!readOnly() && !creating() && !cloning()) {
+        <div class="head-actions">
+          <button type="button" class="primary" (click)="openCreate()">Tạo phase mới</button>
+          <button type="button" class="secondary" (click)="openClone()">Nhân bản phase cũ</button>
+        </div>
       }
     </header>
 
@@ -77,6 +82,10 @@ import { PlansApi } from './plans.api';
       </form>
     }
 
+    @if (cloning()) {
+      <app-phase-clone [studentId]="id()" [studentName]="student()?.fullName ?? 'học viên này'" (cancelled)="cloning.set(false)" />
+    }
+
     @if (failed()) {
       <p class="msg" role="alert">Không tải được giáo án. <button type="button" class="reload" (click)="load()">Tải lại</button></p>
     }
@@ -107,6 +116,7 @@ import { PlansApi } from './plans.api';
     .crumbs a { color: var(--muted); }
     .crumbs .here { color: var(--ink); }
     .head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: flex-end; }
+    .head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     h1 { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 43px; line-height: 1.05; }
     .lead { margin: 6px 0 0; font-size: 14px; color: var(--ink2); }
     .primary { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: var(--primary);
@@ -152,6 +162,8 @@ export class PhaseListComponent implements OnInit {
   protected readonly failed = signal(false);
   protected readonly busy = signal(false);
   protected readonly creating = signal(false);
+  // @ADR-f05c-nhan-ban-phase-009
+  protected readonly cloning = signal(false);
   protected readonly formError = signal<string | null>(null);
   protected readonly notice = signal<{ ok: boolean; text: string } | null>(null);
   // @BR-f05a-phase-buoi-tap-031
@@ -187,6 +199,7 @@ export class PhaseListComponent implements OnInit {
   }
 
   protected openCreate(): void {
+    this.cloning.set(false); // @ADR-f05c-nhan-ban-phase-009: không mở cùng panel nhân bản
     this.name.set('');
     this.startDate.set(todayIso());
     this.weeks.set(4);
@@ -194,6 +207,13 @@ export class PhaseListComponent implements OnInit {
     this.formError.set(null);
     this.notice.set(null);
     this.creating.set(true);
+  }
+
+  // @ADR-f05c-nhan-ban-phase-009: mở panel nhân bản (đóng card "Phase mới" nếu đang mở)
+  protected openClone(): void {
+    this.creating.set(false);
+    this.notice.set(null);
+    this.cloning.set(true);
   }
 
   // @BR-f05a-phase-buoi-tap-002 @BR-f05a-phase-buoi-tap-003 @BR-f05a-phase-buoi-tap-004 @BR-f05a-phase-buoi-tap-005: kiểm ở server, câu báo nguyên văn

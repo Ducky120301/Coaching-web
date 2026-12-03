@@ -10,6 +10,7 @@ import { PhaseListItem } from './plan.models';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const LIST = '/api/admin/students/s1/phases';
+const SEARCH = '/api/admin/phases';
 
 const draft: PhaseListItem = { id: 'p1', name: 'PPL + Upper', startDate: '2026-11-30', endDate: '2026-12-27', weeks: 4, status: 'Draft' };
 const draft2: PhaseListItem = { id: 'p2', name: 'Cut', startDate: '2026-12-28', endDate: '2027-02-21', weeks: 8, status: 'Draft' };
@@ -184,5 +185,55 @@ describe('PhaseListComponent', () => {
     await settle();
     fixture.detectChanges();
     expect(el.querySelectorAll('li.phase').length).toBe(1);
+  });
+
+  // @ADR-f05c-nhan-ban-phase-009: nút "Nhân bản phase cũ" đứng sau "Tạo phase mới"
+  it('offers Nhân bản phase cũ next to Tạo phase mới', async () => {
+    const { el } = await setup();
+
+    const actions = [...el.querySelectorAll('.head-actions button')].map((b) => b.textContent?.trim());
+    expect(actions).toEqual(['Tạo phase mới', 'Nhân bản phase cũ']);
+    expect(el.querySelector('.head-actions button.secondary')?.textContent?.trim()).toBe('Nhân bản phase cũ');
+  });
+
+  // @ADR-f05c-nhan-ban-phase-009 @BR-f05c-nhan-ban-phase-006 (Task 1): học viên đích đã kết thúc coaching → không có lối vào
+  it('hides Nhân bản phase cũ for a student whose coaching has ended', async () => {
+    const { button } = await setup([draft], 'Ended');
+
+    expect(button('Nhân bản phase cũ')).toBeUndefined();
+  });
+
+  // @ADR-f05c-nhan-ban-phase-009: mở panel nhân bản cho đúng học viên đích; hai panel không mở cùng lúc
+  it('opens the clone panel for this student and never together with the new phase form', async () => {
+    const { el, http, button, render } = await setup();
+
+    button('Nhân bản phase cũ')!.click();
+    await render();
+    http.expectOne((r) => r.method === 'GET' && r.url === SEARCH).flush([]);
+    await render();
+    expect(el.querySelector('app-phase-clone #h-clone')?.textContent?.trim()).toBe('Nhân bản phase cũ');
+    expect(el.querySelector('app-phase-clone .intro')?.textContent).toContain('phase nháp mới của Phạm Hoàng Quân');
+    expect(el.querySelector('form')).toBeNull();
+    expect(button('Tạo phase mới')).toBeUndefined();
+    expect(button('Nhân bản phase cũ')).toBeUndefined();
+
+    button('Huỷ')!.click();
+    await render();
+    expect(el.querySelector('app-phase-clone')).toBeNull();
+
+    button('Tạo phase mới')!.click();
+    await render();
+    expect(el.querySelector('form h2')?.textContent?.trim()).toBe('Phase mới');
+    expect(el.querySelector('app-phase-clone')).toBeNull();
+    expect(button('Nhân bản phase cũ')).toBeUndefined();
+
+    button('Huỷ')!.click();
+    await render();
+    button('Nhân bản phase cũ')!.click();
+    await render();
+    http.expectOne((r) => r.method === 'GET' && r.url === SEARCH).flush([]);
+    await render();
+    expect(el.querySelector('form')).toBeNull();
+    expect(el.querySelector('app-phase-clone')).not.toBeNull();
   });
 });

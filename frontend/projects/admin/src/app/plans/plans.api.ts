@@ -2,7 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from '@coaching/shared';
 import { Observable } from 'rxjs';
-import { CreatePhaseBody, PhaseDetail, PhaseExerciseDefaults, PhaseListItem, SavePhaseBody } from './plan.models';
+import {
+  ClonePhaseBody, CreatePhaseBody, PhaseDetail, PhaseExerciseDefaults, PhaseListItem, PhaseSearchItem, SavePhaseBody,
+} from './plan.models';
 
 /** F05a — PhasesController (AdminOnly, NFR-f05a-phase-buoi-tap-002). */
 @Injectable({ providedIn: 'root' })
@@ -32,6 +34,17 @@ export class PlansApi {
 
   deletePhase(id: string): Observable<void> {
     return this.http.delete<void>(this.url(`/phases/${id}`));
+  }
+
+  /** @ADR-f05c-nhan-ban-phase-004: phase nguồn của mọi học viên; từ khoá trống = mọi phase (OQ-03). */
+  searchPhases(q: string): Observable<PhaseSearchItem[]> {
+    const query = q.trim();
+    return this.http.get<PhaseSearchItem[]>(this.url('/phases'), query ? { params: { q: query } } : {});
+  }
+
+  /** @ADR-f05c-nhan-ban-phase-009: 201 = phase Nháp mới của học viên đích. */
+  clonePhase(studentId: string, body: ClonePhaseBody): Observable<PhaseDetail> {
+    return this.http.post<PhaseDetail>(this.url(`/students/${studentId}/phases/clone`), body);
   }
 
   exerciseDefaults(exerciseId: string): Observable<PhaseExerciseDefaults> {
