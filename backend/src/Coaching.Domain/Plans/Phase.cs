@@ -137,6 +137,24 @@ public sealed class Phase : AggregateRoot<Guid>
     }
 
     /// <summary>
+    /// @ADR-f05c-nhan-ban-phase-001: nhân bản phase này thành một phase Nháp MỚI thuộc chương trình/học viên đích. Phase này
+    /// (nguồn) không đổi. Chỉ <paramref name="startDate"/> do coach nhập; mọi thứ khác chép từ nguồn đã lưu. Thứ tự trong thân:
+    /// thông tin → buổi (+ bài) → thực đơn gốc + bảng ánh xạ → thực đơn → thực phẩm bổ sung → chỉ tiêu → chỉ số check-in.
+    /// </summary>
+    public Phase CloneTo(Guid programId, Guid coachId, Guid studentId, DateOnly? startDate)
+    {
+        // @BR-f05c-nhan-ban-phase-009: luôn là phase Nháp mới, bất kể trạng thái nguồn (CreateDraft đặt Draft, Id mới)
+        // @BR-f05c-nhan-ban-phase-010 @BR-f05c-nhan-ban-phase-011: ngày bắt đầu bắt buộc, là ngày coach nhập (quá khứ được),
+        // không lấy StartDate của nguồn — thiếu → phase.start_required từ UpdateInfo
+        // @BR-f05c-nhan-ban-phase-014: tên ban đầu = tên nguồn (được trùng tên)
+        // @BR-f05c-nhan-ban-phase-015: số tuần, số buổi mỗi tuần, mục tiêu (kể cả null), ghi chú lịch tuần
+        var clone = CreateDraft(programId, coachId, studentId,
+            new PhaseInfo(Name, startDate, Weeks, SessionsPerWeek, Goal, ScheduleNote));
+
+        return clone;
+    }
+
+    /// <summary>
     /// Thay buổi (Task 3) và bài trong buổi. @BR-f05a-phase-buoi-tap-020 @BR-f05a-phase-buoi-tap-021 @BR-f05a-phase-buoi-tap-022
     /// @BR-f05a-phase-buoi-tap-032 @BR-f05a-phase-buoi-tap-034 @ADR-f05a-phase-buoi-tap-005: dòng mới chụp bản từ thư viện
     /// (<paramref name="snapshotFor"/> null = bài ẩn/không thuộc coach → từ chối) và nhận liều mặc định

@@ -61,6 +61,7 @@ public static class DependencyInjection
         services.AddScoped<DeleteFoodHandler>(); // @BR-f04-thu-vien-thuc-pham-009
         services.AddScoped<ListFoodsHandler>(); // @BR-f04-thu-vien-thuc-pham-008 @BR-f04-thu-vien-thuc-pham-010 @BR-f04-thu-vien-thuc-pham-011
         services.AddScoped<CreatePhaseHandler>(); // @ADR-f05a-phase-buoi-tap-001 @BR-f05a-phase-buoi-tap-001
+        services.AddScoped<ClonePhaseHandler>(); // @ADR-f05c-nhan-ban-phase-003
         services.AddScoped<GetPhaseHandler>();
         services.AddScoped<ListPhasesHandler>();
         services.AddScoped<SavePhaseHandler>(); // @ADR-f05a-phase-buoi-tap-003 @BR-f05a-phase-buoi-tap-029

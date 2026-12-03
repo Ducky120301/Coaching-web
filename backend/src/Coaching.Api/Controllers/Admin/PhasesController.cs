@@ -31,6 +31,19 @@ public sealed class PhasesController : AdminControllerBase
             : result.Error!.ToProblem(this);
     }
 
+    // @ADR-f05c-nhan-ban-phase-003 @BR-f05c-nhan-ban-phase-005 @BR-f05c-nhan-ban-phase-009: nhân bản phase nguồn thành phase Nháp
+    // mới cho học viên đích; 201 + Location như action Create
+    [HttpPost("~/api/admin/students/{studentId:guid}/phases/clone")]
+    [ProducesResponseType<PhaseDetailDto>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> Clone(Guid studentId, [FromBody] ClonePhaseCommand command,
+        [FromServices] ClonePhaseHandler handler, CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(studentId, command, cancellationToken);
+        return result.IsSuccess
+            ? CreatedAtAction(nameof(Get), new { id = result.Value.Id }, result.Value)
+            : result.Error!.ToProblem(this);
+    }
+
     [HttpGet("{id:guid}")]
     [ProducesResponseType<PhaseDetailDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get(Guid id, [FromServices] GetPhaseHandler handler, CancellationToken cancellationToken) =>
