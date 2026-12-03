@@ -3875,7 +3875,7 @@ Ghi chú bind step (regex neo `^…$`; Task 1 bind `học viên "…" có phase 
 | `món "A"[ và món "B"…] được đánh dấu khác gốc` / `món "F" trong bữa "Z" không được đánh dấu khác gốc` | **mới** `ItemsMarked` / `ItemNotMarked` |
 | `bữa "Z" [không ]được đánh dấu khác gốc` / `không món và bữa nào của thực đơn được đánh dấu khác gốc` | **mới** `MealMark` / `NothingMarked` |
 
-- [ ] **Step 1: Viết Domain test cho chốt gốc, nhánh (b) và lineage**
+- [x] **Step 1: Viết Domain test cho chốt gốc, nhánh (b) và lineage**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseOriginalMenuTests.cs`:
 ```csharp
@@ -4269,12 +4269,12 @@ public sealed class MenuComparisonTests
 }
 ```
 
-- [ ] **Step 2: Chạy test — kỳ vọng FAIL**
+- [x] **Step 2: Chạy test — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans"`
 Expected: build FAIL — `error CS1061: 'Phase' does not contain a definition for 'PinOriginalMenu'` và `error CS0103: The name 'MenuComparison' does not exist in the current context`.
 
-- [ ] **Step 3: Viết `OriginalMeal`, `OriginalMealItem`, `MenuComparison`, chốt gốc và nhánh (b) trong `Phase`**
+- [x] **Step 3: Viết `OriginalMeal`, `OriginalMealItem`, `MenuComparison`, chốt gốc và nhánh (b) trong `Phase`**
 
 `backend/src/Coaching.Domain/Plans/OriginalMealItem.cs`:
 ```csharp
@@ -4579,12 +4579,12 @@ và ở lời gọi kiểm từng dòng món, thay đối số `snapshotFor` b�
                 .Select(item => MealItem.Check(item, rows, claimedItems, foodId => OriginalSnapshotFor(item) ?? snapshotFor(foodId)))
 ```
 
-- [ ] **Step 4: Chạy test — kỳ vọng PASS**
+- [x] **Step 4: Chạy test — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans"`
 Expected: PASS — 18 test mới (`PhaseOriginalMenuTests` 8, `MenuComparisonTests` 10) cùng mọi test Plans của F05a và Task 1–3; build 0 warning.
 
-- [ ] **Step 5: Viết integration test chốt gốc / cờ khác gốc / về gốc qua API**
+- [x] **Step 5: Viết integration test chốt gốc / cờ khác gốc / về gốc qua API**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/OriginalMenuApiTests.cs` (body PUT dựng tại chỗ vì cần `originalMealId`/`originalItemId`, không có trong `PhaseMenuRequests.Meal/Item` của Task 1):
 ```csharp
@@ -4803,12 +4803,12 @@ public sealed class OriginalMenuApiTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 6: Chạy test — kỳ vọng FAIL**
+- [x] **Step 6: Chạy test — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.OriginalMenuApiTests"`
 Expected: build FAIL — `error CS1061: 'PhaseDetailDto' does not contain a definition for 'OriginalMenu'`.
 
-- [ ] **Step 7: Map bảng gốc (EF), cờ `pinOriginalMenu`, `OriginalMenu` trong DTO và cờ khác gốc trong `MenuMapping`**
+- [x] **Step 7: Map bảng gốc (EF), cờ `pinOriginalMenu`, `OriginalMenu` trong DTO và cờ khác gốc trong `MenuMapping`**
 
 `backend/src/Coaching.Infrastructure/Persistence/Configurations/OriginalMealConfiguration.cs`:
 ```csharp
@@ -5002,12 +5002,12 @@ public static class MenuMapping
 }
 ```
 
-- [ ] **Step 8: Chạy test — kỳ vọng PASS**
+- [x] **Step 8: Chạy test — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans"`
 Expected: PASS — 6 test `OriginalMenuApiTests` và mọi test Plans của F05a + Task 1–3 (`PhaseNutritionSchemaTests` vẫn xanh vì bảng gốc đã tạo ở Task 1); build 0 warning.
 
-- [ ] **Step 9: Web — `menu-diff.ts` (cùng thuật toán + cùng ví dụ) và kiểu `originalMenu`/`pinOriginalMenu`**
+- [x] **Step 9: Web — `menu-diff.ts` (cùng thuật toán + cùng ví dụ) và kiểu `originalMenu`/`pinOriginalMenu`**
 
 `frontend/projects/admin/src/app/plans/menu-diff.spec.ts` (trước):
 ```ts
@@ -5288,7 +5288,7 @@ grep -c "originalMenu: null" phase-editor.component.spec.ts plan.models.spec.ts 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: PASS — 12 test `menu-diff.spec.ts` và mọi spec admin hiện có.
 
-- [ ] **Step 10: Bind step BR-023…026 (Reqnroll) + `MenuApi.PinAsync`**
+- [x] **Step 10: Bind step BR-023…026 (Reqnroll) + `MenuApi.PinAsync`**
 
 `backend/tests/Coaching.Acceptance/Support/MenuApi.cs` (Task 1) — thêm method:
 ```csharp
@@ -5517,12 +5517,12 @@ public sealed class PhaseOriginalMenuSteps(StudentApi students, PhaseApi phases,
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05b-thuc-don-chi-tieu-023|Category=BR-f05b-thuc-don-chi-tieu-024|Category=BR-f05b-thuc-don-chi-tieu-025|Category=BR-f05b-thuc-don-chi-tieu-026)&Category!=web&Category!=manual"`
 Expected: `Failed: 0` — 8 scenario Passed (BR-023 ×2, BR-024 ×3, BR-025 ×2, BR-026 ×1).
 
-- [ ] **Step 11: Verify tổng**
+- [x] **Step 11: Verify tổng**
 
 Run (dừng docker compose trước nếu máy ít RAM): `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"` rồi `cd frontend && npm run test:ci`
 Expected: build 0 warning; Domain/Application/integration Passed; acceptance: mọi scenario `@api` của Rule BR-f05b-thuc-don-chi-tieu-001…026 Passed; chỉ còn lỗi `No matching step definition found` ở các Rule BR-f05b-thuc-don-chi-tieu-028…049 (đúng 50 scenario — BR-028…034: 18, BR-035…046: 25, BR-047…049: 7 — đã đối chiếu bằng mô phỏng binding; scenario "Học viên đang tạm dừng…" của BR-048 chỉ xanh từ Task 7); không lỗi nào khác (đặc biệt không `Ambiguous step definitions`). Frontend: mọi spec Passed.
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/OriginalMeal.cs backend/src/Coaching.Domain/Plans/OriginalMealItem.cs backend/src/Coaching.Domain/Plans/MenuComparison.cs backend/src/Coaching.Domain/Plans/Phase.cs backend/src/Coaching.Domain/Plans/Meal.cs backend/src/Coaching.Domain/Plans/MealItem.cs backend/src/Coaching.Application/Plans/PhaseDtos.cs backend/src/Coaching.Application/Plans/MenuMapping.cs backend/src/Coaching.Application/Plans/Commands/SavePhase.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/OriginalMealConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/OriginalMealItemConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/PhaseConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Repositories/PhaseRepository.cs backend/tests/Coaching.Domain.Tests/Plans/MenuComparisonTests.cs backend/tests/Coaching.Domain.Tests/Plans/PhaseOriginalMenuTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/OriginalMenuApiTests.cs backend/tests/Coaching.Acceptance/Steps/PhaseOriginalMenuSteps.cs backend/tests/Coaching.Acceptance/Support/MenuApi.cs frontend/projects/admin/src/app/plans/menu-diff.ts frontend/projects/admin/src/app/plans/menu-diff.spec.ts frontend/projects/admin/src/app/plans/plan.models.ts frontend/projects/admin/src/app/plans/phase-editor.component.spec.ts frontend/projects/admin/src/app/plans/plan.models.spec.ts frontend/projects/admin/src/app/plans/session-add.component.spec.ts
