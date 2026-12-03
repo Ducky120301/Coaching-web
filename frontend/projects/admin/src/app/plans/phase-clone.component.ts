@@ -66,7 +66,7 @@ import { PlansApi } from './plans.api';
       }
       <div class="actions">
         <button type="button" class="primary" [disabled]="!selected() || busy()" (click)="clone()">Nhân bản</button>
-        <button type="button" class="secondary" (click)="cancelled.emit()">Huỷ</button>
+        <button type="button" class="secondary" [disabled]="busy()" (click)="cancelled.emit()">Huỷ</button>
       </div>
     </section>
   `,
@@ -99,7 +99,7 @@ import { PlansApi } from './plans.api';
       color: var(--onPrimary); font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
     .secondary { height: 44px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--field); background: var(--surface); color: var(--ink);
       font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
-    .primary:disabled { opacity: .6; cursor: default; }
+    .primary:disabled, .secondary:disabled { opacity: .6; cursor: default; }
     @media (max-width: 879.98px) { .date { max-width: none; } }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -146,8 +146,9 @@ export class PhaseCloneComponent {
       .subscribe((list) => {
         this.results.set(list);
         this.failed.set(list === null);
+        // @ADR-f05c-nhan-ban-phase-005: giữ lựa chọn chỉ khi phase đó còn trong các dòng đang vẽ — ngoài 50 dòng là ẩn, bỏ chọn
         const current = this.selected();
-        if (current && !list?.some((p) => p.phaseId === current.phaseId)) this.selected.set(null);
+        if (current && !this.shown().some((p) => p.phaseId === current.phaseId)) this.selected.set(null);
       });
   }
 

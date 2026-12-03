@@ -39,15 +39,16 @@ public sealed class ClonePhaseHandler(
         if (command.SourcePhaseId is not { } sourceId || await phases.GetAsync(sourceId, coach.Id, ct) is not { } loaded)
             return PhaseErrors.NotFound;
 
+        // @BR-f05c-nhan-ban-phase-006: học viên đích đang coaching hoặc tạm dừng; đã kết thúc → 409 — kiểm trước khi so Version
+        // nguồn, để nguồn đang được lưu ở nơi khác không che mất lỗi này bằng phase.version_conflict
+        if (student.CoachingStatus == CoachingStatus.Ended)
+            return PhaseErrors.StudentEnded;
+
         // @BR-f05c-nhan-ban-phase-026 @ADR-f05c-nhan-ban-phase-006: nội dung đã lưu gần nhất tại thời điểm nhân bản
         var latest = await LatestSavedAsync(loaded, coach.Id, ct);
         if (!latest.IsSuccess)
             return latest.Error!;
         var source = latest.Value;
-
-        // @BR-f05c-nhan-ban-phase-006: học viên đích đang coaching hoặc tạm dừng; đã kết thúc → 409
-        if (student.CoachingStatus == CoachingStatus.Ended)
-            return PhaseErrors.StudentEnded;
 
         // @BR-f05c-nhan-ban-phase-009: bản thuộc chương trình của học viên đích — tạo ngầm nếu chưa có (như CreatePhaseHandler)
         var program = await programs.FindByStudentAsync(student.Id, coach.Id, ct);
@@ -58,7 +59,7 @@ public sealed class ClonePhaseHandler(
         }
 
         // @BR-f05c-nhan-ban-phase-007 @BR-f05c-nhan-ban-phase-008: đúng một phase mới cho đúng một học viên đích (được là chủ nguồn)
-        // @BR-f05c-nhan-ban-phase-010 → 400 phase.start_required (DomainException, chưa Add gì vào UoW nên không ghi gì)
+        // @BR-f05c-nhan-ban-phase-010 → 400 phase.start_required (DomainException, chưa SaveChanges nên không ghi gì)
         var clone = source.CloneTo(program.Id, coach.Id, student.Id, command.StartDate);
 
         // @BR-f05c-nhan-ban-phase-012 @BR-f05c-nhan-ban-phase-013: không chồng phase Đã lên lịch / Đang chạy của chương trình đích;

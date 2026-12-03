@@ -158,6 +158,25 @@ public sealed class ClonePhaseHandlerTests
         Assert.Equal("phase.not_found", (await _handler.HandleAsync(target.Id, new ClonePhaseCommand(null, Start))).Error!.Code);
     }
 
+    // @BR-f05c-nhan-ban-phase-006 @ADR-f05c-nhan-ban-phase-003: học viên đích đã kết thúc báo trước Version nguồn đang đổi
+    // (409 phase.student_ended, không phải phase.version_conflict) — không so Version, không nạp lại nguồn
+    [Fact]
+    public async Task BR006_Ended_student_is_reported_before_source_version_conflict()
+    {
+        var ended = Target();
+        ended.ChangeCoachingStatus(CoachingStatus.Ended, "Kết thúc chương trình", Guid.NewGuid(), DateTimeOffset.UnixEpoch);
+        var source = Source();
+        _phases.Versions.Enqueue([1]);
+        _phases.Versions.Enqueue([2]);
+
+        var result = await CloneAsync(ended.Id, source.Id);
+
+        Assert.Equal("phase.student_ended", result.Error!.Code);
+        Assert.Equal(1, _phases.GetCalls);
+        Assert.Empty(_phases.Added);
+        Assert.Equal(0, _unitOfWork.SaveCount);
+    }
+
     // @ADR-f05c-nhan-ban-phase-003: học viên đã kết thúc báo trước thiếu ngày bắt đầu; thiếu ngày → DomainException phase.start_required
     [Fact]
     public async Task ADR003_Ended_student_is_reported_before_missing_start_date()

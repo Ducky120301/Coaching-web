@@ -285,6 +285,43 @@ describe('PhaseCloneComponent', () => {
     expect(button('Nhân bản')!.disabled).toBe(true);
   });
 
+  // @ADR-f05c-nhan-ban-phase-005: phase đã chọn vẫn có trong kết quả nhưng ngoài 50 dòng đang vẽ → bỏ chọn (không nhân bản phase ẩn)
+  it('drops the selection when a new search still returns it but beyond the 50 shown rows', () => {
+    vi.useFakeTimers();
+    const { fixture, button, type, options, searchReq } = setup();
+    searchReq(null).flush([upper, cut]);
+    fixture.detectChanges();
+    options()[0].click();
+    fixture.detectChanges();
+
+    type('input[type="search"]', 'p');
+    vi.advanceTimersByTime(300);
+    searchReq('p').flush([...many(50), upper]);
+    fixture.detectChanges();
+
+    expect(options()).toHaveLength(50);
+    expect(options().every((o) => o.getAttribute('aria-selected') === 'false')).toBe(true);
+    expect(button('Nhân bản')!.disabled).toBe(true);
+  });
+
+  // @ADR-f05c-nhan-ban-phase-009: đang nhân bản thì khoá "Huỷ" — không đóng panel rồi vẫn bị chuyển sang trình soạn
+  it('locks Huỷ while cloning and unlocks it after a failure', async () => {
+    const { fixture, button, type, options, searchReq, http, render } = setup();
+    searchReq(null).flush([upper]);
+    fixture.detectChanges();
+    options()[0].click();
+    type('input[type="date"]', '2026-12-08');
+    expect(button('Huỷ')!.disabled).toBe(false);
+
+    button('Nhân bản')!.click();
+    fixture.detectChanges();
+    expect(button('Huỷ')!.disabled).toBe(true);
+
+    http.expectOne({ method: 'POST', url: CLONE }).flush({ code: 'phase.overlaps', title: 'Trùng ngày.' }, { status: 409, statusText: 'Conflict' });
+    await render();
+    expect(button('Huỷ')!.disabled).toBe(false);
+  });
+
   it('emits cancelled on Huỷ', () => {
     const { fixture, button, searchReq } = setup();
     searchReq(null).flush([]);
