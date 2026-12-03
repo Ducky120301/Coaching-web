@@ -8038,7 +8038,7 @@ Ghi chú bind step (regex neo `^…$`):
 | `coach đã xoá phase "…"` | F05a `ExerciseInUseSteps.PhaseDeleted` (có sẵn) |
 | `thư viện không còn thực phẩm "…"` | F04 `FoodVisibilitySteps.LibraryNoLongerHas` (đọc `foods.Deleted`) |
 
-- [ ] **Step 1: Viết integration test lưu an toàn và quyền cho các phần mới**
+- [x] **Step 1: Viết integration test lưu an toàn và quyền cho các phần mới**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseNutritionSaveTests.cs`:
 ```csharp
@@ -8346,12 +8346,12 @@ public sealed class FoodInUseTests(ApiFactory factory)
 ```
 và thêm `using Coaching.Application.Plans;` đầu file.
 
-- [ ] **Step 2: Chạy test — kỳ vọng FAIL**
+- [x] **Step 2: Chạy test — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.PhaseNutritionSaveTests|FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.FoodInUseTests|FullyQualifiedName~Coaching.Api.IntegrationTests.Foods.FoodHideDeleteTests"`
 Expected: FAIL — build error `CS0246: The type or namespace name 'PhaseFoodUsage' could not be found`. (Sau Step 3, riêng `PhaseNutritionSaveTests` PASS ngay — xem Lệch: hành vi có sẵn từ F05a + thứ tự handler Task 1–6, test chỉ khoá lại.)
 
-- [ ] **Step 3: Viết truy vấn "thực phẩm đang dùng", đăng ký, bắt FK khi xoá, chú thích thứ tự kiểm khi lưu**
+- [x] **Step 3: Viết truy vấn "thực phẩm đang dùng", đăng ký, bắt FK khi xoá, chú thích thứ tự kiểm khi lưu**
 
 `backend/src/Coaching.Domain/Plans/IPhaseRepository.cs` — thêm ngay sau `Task<bool> UsesExerciseAsync(...)`:
 ```csharp
@@ -8419,12 +8419,12 @@ public sealed class PhaseFoodUsage(IPhaseRepository phases) : IFoodUsage
         // sửa phase nào (kiểm TRƯỚC mọi phần mới); Tạm dừng vẫn soạn được
 ```
 
-- [ ] **Step 4: Chạy test — kỳ vọng PASS**
+- [x] **Step 4: Chạy test — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans|FullyQualifiedName~Coaching.Api.IntegrationTests.Foods"`
 Expected: PASS — `PhaseNutritionSaveTests` 18 test (BR047 Theory 5 + BR047 Fact 1 + BR048 Ended Theory 5 + BR048 Paused Theory 5 + NFR002 1 + NFR003 1), `FoodInUseTests` 7 test (BR-049 4 Fact + ADR012 Theory 2 + ADR012 Fact 1), `FoodHideDeleteTests.ADR005_Registered_usage_is_the_menu_query` Passed; mọi test Plans/Foods của F04, F05a, Task 1–6 vẫn Passed.
 
-- [ ] **Step 5: Chuyển trạng thái dùng chung giữa các lớp step sang support (không đổi hành vi F04/F05a)**
+- [x] **Step 5: Chuyển trạng thái dùng chung giữa các lớp step sang support (không đổi hành vi F04/F05a)**
 
 `backend/tests/Coaching.Acceptance/Support/PhaseApi.cs` — thêm ngay sau property `CurrentPhase`:
 ```csharp
@@ -8456,7 +8456,7 @@ Expected: PASS — `PhaseNutritionSaveTests` 18 test (BR047 Theory 5 + BR047 Fac
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05a-phase-buoi-tap-029|Category=BR-f04-thu-vien-thuc-pham-009)&Category!=web&Category!=manual"`
 Expected: `Failed: 0` — scenario F05a BR-029 và F04 BR-009 vẫn Passed sau khi dời trạng thái.
 
-- [ ] **Step 6: Viết step definitions cho Rule BR-047, BR-048, BR-049**
+- [x] **Step 6: Viết step definitions cho Rule BR-047, BR-048, BR-049**
 
 `backend/tests/Coaching.Acceptance/Steps/FoodInMenuSteps.cs`:
 ```csharp
@@ -8573,17 +8573,17 @@ public sealed class FoodInMenuSteps(
 ```
 (`MenuApi.EnsureFoodAsync("Trứng gà", "Đạm", "quả")` tạo thực phẩm với số liệu mặc định của bảng trong `MenuApi` (Task 1/2) hoặc trả Id có sẵn; `MenuApi.SaveMenuAsync` gửi `ToCommands(menu)` đã giữ Id bữa/món và lineage gốc nên chỉ món bị lọc là đổi.)
 
-- [ ] **Step 7: Chạy acceptance của Task 7 — kỳ vọng PASS**
+- [x] **Step 7: Chạy acceptance của Task 7 — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05b-thuc-don-chi-tieu-047|Category=BR-f05b-thuc-don-chi-tieu-048|Category=BR-f05b-thuc-don-chi-tieu-049|Category=BR-f05a-phase-buoi-tap-029|Category=BR-f05a-phase-buoi-tap-033|Category=BR-f04-thu-vien-thuc-pham-009)&Category!=web&Category!=manual"`
 Expected: `Failed: 0` — BR-047 ×1, BR-048 ×2, BR-049 ×4 Passed; scenario F05a BR-029/033 và F04 BR-009 (câu dùng chung, `foods.Deleted`/`phases.Opened`) vẫn Passed; không `Ambiguous step definitions` (`coach xoá thực phẩm "…" khỏi thư viện` ≠ `^coach xoá thực phẩm "…"$` của F04; `đó là phase duy nhất có "…"` ≠ `… có bài "…"` của F05a).
 
-- [ ] **Step 8: Verify tổng backend**
+- [x] **Step 8: Verify tổng backend**
 
 Run (dừng docker compose trước nếu máy ít RAM): `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
 Expected: build 0 warning; **0 Failed** — mọi scenario `@api` của `features/giao-an/soan/thuc-don-chi-tieu.feature` đã bind (không còn `No matching step definition found`), mọi Domain/Application/integration/acceptance test của F02–F05a và Task 1–7 Passed.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Plans/PhaseFoodUsage.cs backend/src/Coaching.Domain/Plans/IPhaseRepository.cs backend/src/Coaching.Infrastructure/Persistence/Repositories/PhaseRepository.cs backend/src/Coaching.Application/DependencyInjection.cs backend/src/Coaching.Application/Foods/Commands/DeleteFood.cs backend/src/Coaching.Application/Plans/Commands/SavePhase.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseNutritionSaveTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/FoodInUseTests.cs backend/tests/Coaching.Api.IntegrationTests/Foods/FoodHideDeleteTests.cs backend/tests/Coaching.Acceptance/Support/PhaseApi.cs backend/tests/Coaching.Acceptance/Support/FoodApi.cs backend/tests/Coaching.Acceptance/Steps/PhaseDraftSteps.cs backend/tests/Coaching.Acceptance/Steps/FoodVisibilitySteps.cs backend/tests/Coaching.Acceptance/Steps/FoodInMenuSteps.cs
