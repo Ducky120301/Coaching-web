@@ -13,6 +13,10 @@ namespace Coaching.Application.Plans.Commands;
 /// </summary>
 public sealed record ClonePhaseCommand(Guid? SourcePhaseId, DateOnly? StartDate);
 
+/// <summary>
+/// @ADR-f05c-nhan-ban-phase-003 @ADR-f05c-nhan-ban-phase-006: chép nội dung đã lưu gần nhất của nguồn (so Version) thành phase Nháp
+/// mới trong một lần ghi; vi phạm khoá ngoại lúc ghi → lỗi nghiệp vụ, không ghi gì.
+/// </summary>
 public sealed class ClonePhaseHandler(
     CurrentCoach currentCoach,
     IStudentRepository students,
@@ -27,12 +31,19 @@ public sealed class ClonePhaseHandler(
             return StudentErrors.CoachNotFound;
 
         // @BR-f05c-nhan-ban-phase-005: học viên đích phải là học viên của coach — của coach khác coi như không tồn tại
+        // (NFR-f05c-nhan-ban-phase-003)
         if (await students.GetAsync(studentId, coach.Id, ct) is not { } student)
             return StudentErrors.NotFound;
 
         // NFR-f05c-nhan-ban-phase-003: phase nguồn của coach khác coi như không tồn tại; nguồn ở mọi trạng thái (BR-f05c-nhan-ban-phase-009)
-        if (command.SourcePhaseId is not { } sourceId || await phases.GetAsync(sourceId, coach.Id, ct) is not { } source)
+        if (command.SourcePhaseId is not { } sourceId || await phases.GetAsync(sourceId, coach.Id, ct) is not { } loaded)
             return PhaseErrors.NotFound;
+
+        // @BR-f05c-nhan-ban-phase-026 @ADR-f05c-nhan-ban-phase-006: nội dung đã lưu gần nhất tại thời điểm nhân bản
+        var latest = await LatestSavedAsync(loaded, coach.Id, ct);
+        if (!latest.IsSuccess)
+            return latest.Error!;
+        var source = latest.Value;
 
         // @BR-f05c-nhan-ban-phase-006: học viên đích đang coaching hoặc tạm dừng; đã kết thúc → 409
         if (student.CoachingStatus == CoachingStatus.Ended)
@@ -58,8 +69,38 @@ public sealed class ClonePhaseHandler(
         // @ADR-f05c-nhan-ban-phase-008: ghi vào bảng sẵn có (Programs, Phases, PhaseSessions, …) — không có changeset mới,
         // không lưu nguồn gốc bản nhân bản
         phases.Add(clone);
-        await unitOfWork.SaveChangesAsync(ct);
+        try
+        {
+            // NFR-f05c-nhan-ban-phase-004: một SaveChanges (một transaction) — lỗi thì không còn dòng Programs / Phases mới
+            await unitOfWork.SaveChangesAsync(ct);
+        }
+        catch (ReferenceConstraintException e)
+        {
+            return PhaseWriteErrors.FromReferenceConstraint(e); // @ADR-f05c-nhan-ban-phase-006
+        }
 
         return PhaseDetailDto.From(clone);
+    }
+
+    /// <summary>
+    /// @ADR-f05c-nhan-ban-phase-006 @BR-f05c-nhan-ban-phase-026: Version đang lưu (đọc một cột) bằng Version của nguồn vừa nạp → nguồn là
+    /// bản đã lưu gần nhất (các truy vấn split không lẫn lần lưu khác). Khác → nạp lại một lần rồi so lại; vẫn khác → 409
+    /// phase.version_conflict. Không còn Version (nguồn vừa bị xoá) → 404 phase.not_found.
+    /// </summary>
+    private async Task<Result<Phase>> LatestSavedAsync(Phase loaded, Guid coachId, CancellationToken ct)
+    {
+        var current = loaded;
+        for (var attempt = 1; ; attempt++)
+        {
+            if (await phases.GetVersionAsync(current.Id, coachId, ct) is not { } saved)
+                return PhaseErrors.NotFound;
+            if (saved.AsSpan().SequenceEqual(current.Version))
+                return current;
+            if (attempt == 2)
+                return PhaseErrors.VersionConflict;
+            if (await phases.GetAsync(current.Id, coachId, ct) is not { } reloaded)
+                return PhaseErrors.NotFound;
+            current = reloaded;
+        }
     }
 }

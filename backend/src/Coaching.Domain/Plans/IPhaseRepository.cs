@@ -11,6 +11,12 @@ public interface IPhaseRepository
     /// </summary>
     Task<Phase?> GetForUpdateAsync(Guid id, Guid coachId, byte[] expectedVersion, CancellationToken ct = default);
 
+    /// <summary>
+    /// @ADR-f05c-nhan-ban-phase-006 @BR-f05c-nhan-ban-phase-026: Version (rowversion) đang lưu của phase, chỉ đọc một cột; null = phase
+    /// không còn hoặc thuộc coach khác. Nhân bản so với Version của nguồn vừa nạp để chắc nội dung chép là bản đã lưu gần nhất.
+    /// </summary>
+    Task<byte[]?> GetVersionAsync(Guid id, Guid coachId, CancellationToken ct = default);
+
     /// <summary>Mọi phase của học viên, theo ngày bắt đầu rồi tên.</summary>
     Task<IReadOnlyList<Phase>> ListByStudentAsync(Guid studentId, Guid coachId, CancellationToken ct = default);
 

@@ -1,0 +1,146 @@
+using Coaching.Application.Abstractions;
+using Coaching.Application.Coaches;
+using Coaching.Application.Common;
+using Coaching.Domain.Coaches;
+using Coaching.Domain.Common;
+using Coaching.Domain.Plans;
+using Coaching.Domain.Students;
+
+namespace Coaching.Application.Tests.Plans;
+
+/// <summary>
+/// Kho phase giả (F05c Task 4, Task 5 mở rộng). Lần nạp thứ k (<see cref="GetAsync"/>) trả <see cref="Phases"/>[k-1] (hết danh sách → phần
+/// tử cuối) — không so Id vì Domain không cho đặt Id; phase của coach khác → null. <see cref="Versions"/>: kết quả lần lượt của
+/// <see cref="GetVersionAsync"/> (hết → <c>[]</c> = Version rỗng của phase dựng bằng CreateDraft).
+/// </summary>
+internal sealed class FakePhaseRepository : IPhaseRepository
+{
+    public List<Phase> Phases { get; } = [];
+
+    public Queue<byte[]?> Versions { get; } = new();
+
+    public List<Phase> Added { get; } = [];
+
+    /// <summary>Phase Đã lên lịch / Đang chạy của chương trình đích (cho PhaseOverlap); mặc định rỗng.</summary>
+    public List<Phase> Published { get; } = [];
+
+    public int GetCalls { get; private set; }
+
+    public Task<Phase?> GetAsync(Guid id, Guid coachId, CancellationToken ct = default)
+    {
+        GetCalls++;
+        var phase = Phases.Count == 0 ? null : Phases[Math.Min(GetCalls, Phases.Count) - 1];
+        return Task.FromResult(phase is not null && phase.CoachId == coachId ? phase : null);
+    }
+
+    public Task<byte[]?> GetVersionAsync(Guid id, Guid coachId, CancellationToken ct = default) =>
+        Task.FromResult<byte[]?>(Versions.Count > 0 ? Versions.Dequeue() : []);
+
+    public Task<IReadOnlyList<Phase>> ListPublishedInProgramAsync(Guid programId, Guid exceptPhaseId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Phase>>(Published.Where(p => p.ProgramId == programId && p.Id != exceptPhaseId).ToList());
+
+    public void Add(Phase p) => Added.Add(p);
+
+    public Task<Phase?> GetForUpdateAsync(Guid id, Guid coachId, byte[] expectedVersion, CancellationToken ct = default) =>
+        throw new NotImplementedException();
+
+    public Task<IReadOnlyList<Phase>> ListByStudentAsync(Guid studentId, Guid coachId, CancellationToken ct = default) =>
+        throw new NotImplementedException();
+
+    public Task<bool> UsesExerciseAsync(Guid exerciseId, CancellationToken ct = default) => throw new NotImplementedException();
+
+    public Task<bool> UsesFoodAsync(Guid foodId, CancellationToken ct = default) => throw new NotImplementedException();
+
+    public void Remove(Phase p) => throw new NotImplementedException();
+}
+
+/// <summary>Học viên giả: <see cref="Students"/> cho GetAsync (lọc coach), <see cref="Summaries"/> cho ListAsync (Task 5).</summary>
+internal sealed class FakeStudentRepository : IStudentRepository
+{
+    public List<Student> Students { get; } = [];
+
+    public List<StudentSummary> Summaries { get; } = [];
+
+    public Task<Student?> GetAsync(Guid id, Guid coachId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Students.SingleOrDefault(s => s.Id == id && s.CoachId == coachId));
+
+    public Task<IReadOnlyList<StudentSummary>> ListAsync(Guid coachId, string normalizedQuery, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<StudentSummary>>(Summaries.ToList());
+
+    public Task<Student?> GetForUpdateAsync(Guid id, Guid coachId, byte[] expectedVersion, CancellationToken cancellationToken = default) =>
+        throw new NotImplementedException();
+
+    public Task<Student?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+
+    public Task<Student?> GetTrackedByUserIdAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        throw new NotImplementedException();
+
+    public void Add(Student student) => throw new NotImplementedException();
+}
+
+internal sealed class FakeProgramRepository : IProgramRepository
+{
+    public List<Program> Programs { get; } = [];
+
+    public Task<Program?> FindByStudentAsync(Guid studentId, Guid coachId, CancellationToken ct = default) =>
+        Task.FromResult(Programs.SingleOrDefault(p => p.StudentId == studentId && p.CoachId == coachId));
+
+    public void Add(Program p) => Programs.Add(p);
+}
+
+internal sealed class FakeCoachRepository(params Coach[] coaches) : ICoachRepository
+{
+    private readonly List<Coach> _coaches = [.. coaches];
+
+    public Task<Coach?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_coaches.SingleOrDefault(c => c.UserId == userId));
+
+    public void Add(Coach coach) => _coaches.Add(coach);
+}
+
+internal sealed class FakeCurrentUser(Guid? userId) : ICurrentUser
+{
+    public bool IsAuthenticated => userId is not null;
+    public Guid? UserId => userId;
+    public string? Email => null;
+    public string? FullName => null;
+    public bool IsInRole(string role) => false;
+}
+
+/// <summary>Đếm số lần SaveChanges; <see cref="Throw"/> khác null → ném lỗi đó thay vì lưu (ép lỗi FK 547…).</summary>
+internal sealed class FakeUnitOfWork : IUnitOfWork
+{
+    public int SaveCount { get; private set; }
+
+    public Exception? Throw { get; set; }
+
+    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        if (Throw is not null)
+            throw Throw;
+        SaveCount++;
+        return Task.FromResult(1);
+    }
+
+    public Task<Result<T>> ExecuteInTransactionAsync<T>(Func<CancellationToken, Task<Result<T>>> operation,
+        CancellationToken cancellationToken = default) => operation(cancellationToken);
+}
+
+internal static class PlanFakes
+{
+    /// <summary>Coach đang đăng nhập (seed giả) — trả kèm Id coach để dựng học viên / phase của coach đó.</summary>
+    public static (CurrentCoach Coach, Guid CoachId) CurrentCoach()
+    {
+        var userId = Guid.NewGuid();
+        var coach = Coach.Create(userId, "Coach Duobexiuuu", Email.Create("coach@duobexiuuu.vn"));
+        return (new CurrentCoach(new FakeCoachRepository(coach), new FakeCurrentUser(userId)), coach.Id);
+    }
+
+    public static Student Student(Guid coachId, string fullName = "Phạm Hoàng Quân") =>
+        Coaching.Domain.Students.Student.Create(coachId, Guid.NewGuid(), fullName,
+            Email.Create($"s{Guid.NewGuid():N}@test.local"), DateTimeOffset.UnixEpoch);
+
+    public static Phase Phase(Guid coachId, string name = "PPL + Upper") =>
+        Coaching.Domain.Plans.Phase.CreateDraft(Guid.NewGuid(), coachId, Guid.NewGuid(),
+            new PhaseInfo(name, new DateOnly(2026, 11, 10), 4, 4, null, null));
+}

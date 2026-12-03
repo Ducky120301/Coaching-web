@@ -7,8 +7,10 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
 {
     // NFR-f05a-phase-buoi-tap-002: lọc CoachId. @ADR-f05b-thuc-don-chi-tieu-013: buổi→bài và bữa nạp bằng split query (tránh tích
     // Descartes giữa các nhánh — NFR-f05b-thuc-don-chi-tieu-001); Task 2 thêm món; Task 4/5 thêm thực đơn gốc, thực phẩm bổ sung
-    public Task<Phase?> GetAsync(Guid id, Guid coachId, CancellationToken ct = default) =>
-        db.Phases
+    public Task<Phase?> GetAsync(Guid id, Guid coachId, CancellationToken ct = default)
+    {
+        Forget(id); // @ADR-f05c-nhan-ban-phase-006: nạp lại = dựng đồ thị mới từ DB, không dùng lại entity đang track
+        return db.Phases
             .Include(p => p.Sessions).ThenInclude(s => s.Exercises)
             .Include(p => p.Meals).ThenInclude(m => m.Items)
             // @ADR-f05b-thuc-don-chi-tieu-013: bữa gốc → món gốc, truy vấn tách riêng
@@ -16,6 +18,7 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
             .Include(p => p.Supplements) // @ADR-f05b-thuc-don-chi-tieu-013
             .AsSplitQuery()
             .SingleOrDefaultAsync(p => p.Id == id && p.CoachId == coachId, ct);
+    }
 
     public async Task<Phase?> GetForUpdateAsync(Guid id, Guid coachId, byte[] expectedVersion, CancellationToken ct = default)
     {
@@ -29,6 +32,35 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
             entry.Property(p => p.Name).IsModified = true;
         }
         return phase;
+    }
+
+    // @ADR-f05c-nhan-ban-phase-006: một cột, không track, lọc CoachId (NFR-f05c-nhan-ban-phase-003)
+    public async Task<byte[]?> GetVersionAsync(Guid id, Guid coachId, CancellationToken ct = default) =>
+        await db.Phases.AsNoTracking()
+            .Where(p => p.Id == id && p.CoachId == coachId)
+            .Select(p => p.Version)
+            .SingleOrDefaultAsync(ct);
+
+    /// <summary>
+    /// @ADR-f05c-nhan-ban-phase-006: phase đang được track trong DbContext này (đã nạp trước đó) thì bỏ theo dõi cả đồ thị — identity
+    /// resolution của EF giữ nguyên giá trị cũ của entity đang track khi truy vấn lại, nên nạp lại nguồn (Version vừa đổi) sẽ ra bản lẫn
+    /// cũ/mới. Mỗi request khác (lưu, xoá, đọc) chỉ nạp một lần → no-op.
+    /// </summary>
+    private void Forget(Guid id)
+    {
+        var phase = db.ChangeTracker.Entries<Phase>().Select(e => e.Entity).FirstOrDefault(p => p.Id == id);
+        if (phase is null)
+            return;
+
+        IEnumerable<object> graph =
+        [
+            .. phase.Sessions.SelectMany(s => s.Exercises), .. phase.Sessions,
+            .. phase.Meals.SelectMany(m => m.Items), .. phase.Meals,
+            .. phase.OriginalMeals.SelectMany(m => m.Items), .. phase.OriginalMeals,
+            .. phase.Supplements, phase,
+        ];
+        foreach (var entity in graph)
+            db.Entry(entity).State = EntityState.Detached;
     }
 
     // @BR-f05a-phase-buoi-tap-001: mọi phase của học viên, theo index (StudentId, StartDate); danh sách không cần buổi

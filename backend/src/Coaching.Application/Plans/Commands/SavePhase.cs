@@ -167,13 +167,10 @@ public sealed class SavePhaseHandler(
         {
             return PhaseErrors.VersionConflict; // @BR-f05a-phase-buoi-tap-029
         }
-        catch (ReferenceConstraintException e) when (e.ConstraintName?.EndsWith("_Foods_FoodId", StringComparison.Ordinal) == true)
+        catch (ReferenceConstraintException e)
         {
-            return PhaseErrors.FoodUnavailable; // @ADR-f05b-thuc-don-chi-tieu-012: thực phẩm bị xoá giữa lúc kiểm và lúc ghi
-        }
-        catch (ReferenceConstraintException)
-        {
-            return PhaseErrors.ExerciseUnavailable; // bài bị xoá khỏi thư viện giữa lúc kiểm và lúc ghi (FK SQL 547)
+            // @ADR-f05b-thuc-don-chi-tieu-012 @ADR-f05c-nhan-ban-phase-006: bài / thực phẩm bị xoá giữa lúc kiểm và lúc ghi (FK SQL 547)
+            return PhaseWriteErrors.FromReferenceConstraint(e);
         }
 
         return PhaseDetailDto.From(phase);

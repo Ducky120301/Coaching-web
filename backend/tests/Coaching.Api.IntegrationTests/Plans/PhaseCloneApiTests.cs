@@ -8,6 +8,9 @@ using Coaching.Application.Foods;
 using Coaching.Application.Plans;
 using Coaching.Application.Plans.Commands;
 using Coaching.Domain.Plans;
+using Coaching.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Coaching.Api.IntegrationTests.Plans;
 
@@ -620,5 +623,159 @@ public sealed class PhaseCloneApiTests(ApiFactory factory)
         Assert.Contains(dropped.OriginalMenu!.Meals.SelectMany(m => m.Items), i => i.FoodId == hanhNhan.Id);
 
         await MenuAssertFoodInUseAsync(await admin.DeleteAsync($"{FoodRequests.Url}/{hanhNhan.Id}"));
+    }
+
+    // ===== Task 4: phân quyền, trọn vẹn, nội dung đã lưu gần nhất =====
+
+    // NFR-f05c-nhan-ban-phase-003 (OQ-10): phase nguồn của coach khác = không tồn tại → 404 phase.not_found, không tạo chương trình/phase
+    [Fact]
+    public async Task NFR003_Source_phase_of_another_coach_is_not_found_and_nothing_is_created()
+    {
+        var admin = await factory.AdminClientAsync();
+        var (_, otherCoach) = await ExerciseRequests.NewCoachAsync(factory, withCatalog: false);
+        var foreignStudent = await StudentRequests.CreateAsync(otherCoach, "Học viên coach khác");
+        var foreignPhase = await PhaseRequests.CreateAsync(otherCoach, foreignStudent.Id);
+        var target = await StudentRequests.CreateAsync(admin, "Phạm Hoàng Quân");
+
+        var response = await PhaseCloneRequests.CloneAsync(admin, target.Id, foreignPhase.Id, Start);
+
+        await PhaseRequests.AssertProblemAsync(response, HttpStatusCode.NotFound, "phase.not_found");
+        Assert.Equal(0, await PhasesOfAsync(target.Id));
+        Assert.Equal(0, await ProgramsOfAsync(target.Id));
+        Assert.Equal(1, await PhasesOfAsync(foreignStudent.Id)); // nguồn của coach khác không bị đụng tới
+    }
+
+    // NFR-f05c-nhan-ban-phase-003: học viên đích của coach khác → 404 student.not_found, học viên đó không có chương trình/phase mới
+    [Fact]
+    public async Task NFR003_Target_of_another_coach_gets_no_program_or_phase()
+    {
+        var admin = await factory.AdminClientAsync();
+        var (_, otherCoach) = await ExerciseRequests.NewCoachAsync(factory, withCatalog: false);
+        var foreignStudent = await StudentRequests.CreateAsync(otherCoach, "Học viên coach khác");
+        var owner = await StudentRequests.CreateAsync(admin, "Trần Thu Hà");
+        var source = await PhaseRequests.CreateAsync(admin, owner.Id);
+
+        var response = await PhaseCloneRequests.CloneAsync(admin, foreignStudent.Id, source.Id, Start);
+
+        await PhaseRequests.AssertProblemAsync(response, HttpStatusCode.NotFound, "student.not_found");
+        Assert.Equal(0, await PhasesOfAsync(foreignStudent.Id));
+        Assert.Equal(0, await ProgramsOfAsync(foreignStudent.Id));
+    }
+
+    // NFR-f05c-nhan-ban-phase-004: bị từ chối sau khi chương trình đã được dựng trong bộ nhớ (thiếu ngày bắt đầu) hoặc trước đó (đã kết
+    // thúc coaching) → học viên chưa có chương trình vẫn không có dòng Programs / Phases nào
+    [Theory]
+    [InlineData(false, HttpStatusCode.BadRequest, "phase.start_required")]
+    [InlineData(true, HttpStatusCode.Conflict, "phase.student_ended")]
+    public async Task NFR004_Rejected_clone_leaves_no_program_or_phase(bool ended, HttpStatusCode status, string code)
+    {
+        var admin = await factory.AdminClientAsync();
+        var owner = await StudentRequests.CreateAsync(admin, "Trần Thu Hà");
+        var source = await PhaseRequests.CreateAsync(admin, owner.Id);
+        var target = await StudentRequests.CreateAsync(admin, "Phạm Hoàng Quân");
+        if (ended)
+            await PhaseRequests.ChangeCoachingStatusAsync(admin, target.Id, "Ended");
+
+        var response = await PhaseCloneRequests.CloneAsync(admin, target.Id, source.Id, ended ? Start : null);
+
+        await PhaseRequests.AssertProblemAsync(response, status, code);
+        Assert.Equal(0, await PhasesOfAsync(target.Id));
+        Assert.Equal(0, await ProgramsOfAsync(target.Id));
+    }
+
+    // NFR-f05c-nhan-ban-phase-004: chồng ngày phase Đã lên lịch → 409, học viên đích vẫn chỉ có phase đó
+    [Fact]
+    public async Task NFR004_Overlapping_clone_adds_no_phase()
+    {
+        var admin = await factory.AdminClientAsync();
+        var owner = await StudentRequests.CreateAsync(admin, "Trần Thu Hà");
+        var source = await PhaseRequests.CreateAsync(admin, owner.Id);
+        var target = await StudentRequests.CreateAsync(admin, "Phạm Hoàng Quân");
+        var scheduled = await PhaseRequests.CreateAsync(admin, target.Id, PhaseRequests.Command("Đang lên lịch", Start));
+        await PhaseRequests.SetStatusAsync(factory, scheduled.Id, "Scheduled");
+
+        var response = await PhaseCloneRequests.CloneAsync(admin, target.Id, source.Id, Start.AddDays(7));
+
+        await PhaseRequests.AssertProblemAsync(response, HttpStatusCode.Conflict, "phase.overlaps");
+        Assert.Equal(1, await PhasesOfAsync(target.Id));
+        Assert.Equal(1, await ProgramsOfAsync(target.Id));
+    }
+
+    // @ADR-f05c-nhan-ban-phase-006 NFR-f05c-nhan-ban-phase-004: thực phẩm bị xoá giữa lúc đọc nguồn và lúc ghi bản (FK 547
+    // …_Foods_FoodId) → 400 plan.food_unavailable, không còn dòng Programs / Phases mới của học viên đích
+    [Fact]
+    public async Task ADR006_Food_deleted_while_cloning_maps_to_food_unavailable_and_writes_nothing()
+    {
+        var admin = await factory.AdminClientAsync();
+        var food = await FoodRequests.CreateAsync(admin, FoodRequests.UniqueName("Cơm trắng"), "Carb");
+        var owner = await StudentRequests.CreateAsync(admin, "Trần Thu Hà");
+        var target = await StudentRequests.CreateAsync(admin, "Phạm Hoàng Quân");
+        var source = await PhaseRequests.SaveOkAsync(admin, await PhaseRequests.CreateAsync(admin, owner.Id), c => c with
+        {
+            Meals = [new MealCommand(null, null, "Bữa trưa", null, null, [new MealItemCommand(null, null, food.Id, 250)])],
+        });
+        // đối thủ: xoá phase nguồn (cascade bỏ món của nguồn) rồi xoá thực phẩm — ngay trước khi lưu món của bản nhân bản
+        await using var host = ExerciseRequests.WithRace<MealItem>(factory, new Race(), _ => true, async (sp, _) =>
+        {
+            var db = sp.GetRequiredService<AppDbContext>();
+            await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [Phases] WHERE [Id] = {source.Id}");
+            await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [Foods] WHERE [Id] = {food.Id}");
+        });
+        var racing = await ExerciseRequests.AdminClientAsync(factory, host);
+
+        var response = await PhaseCloneRequests.CloneAsync(racing, target.Id, source.Id, Start);
+
+        await PhaseRequests.AssertProblemAsync(response, HttpStatusCode.BadRequest, "plan.food_unavailable");
+        Assert.Equal(0, await PhasesOfAsync(target.Id));
+        Assert.Equal(0, await ProgramsOfAsync(target.Id));
+    }
+
+    // @ADR-f05c-nhan-ban-phase-006: bài bị xoá giữa lúc đọc nguồn và lúc ghi bản → 400 plan.exercise_unavailable, không ghi gì
+    [Fact]
+    public async Task ADR006_Exercise_deleted_while_cloning_maps_to_exercise_unavailable_and_writes_nothing()
+    {
+        var admin = await factory.AdminClientAsync();
+        var exercise = await ExerciseRequests.CreateAsync(admin, ExerciseRequests.UniqueName("Hack Squat"));
+        var owner = await StudentRequests.CreateAsync(admin, "Trần Thu Hà");
+        var target = await StudentRequests.CreateAsync(admin, "Phạm Hoàng Quân");
+        var created = await PhaseRequests.CreateAsync(admin, owner.Id);
+        var source = await PhaseRequests.SaveOkAsync(admin, created, c => c with
+        {
+            Sessions = [new SessionDraft(null, "Legs", null, null, null, null, 0,
+                [new SessionExerciseDraft(null, exercise.Id, null, null, null, null, null, null)])],
+        });
+        await using var host = ExerciseRequests.WithRace<SessionExercise>(factory, new Race(), _ => true, async (sp, _) =>
+        {
+            var db = sp.GetRequiredService<AppDbContext>();
+            await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [Phases] WHERE [Id] = {source.Id}");
+            await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [Exercises] WHERE [Id] = {exercise.Id}");
+        });
+        var racing = await ExerciseRequests.AdminClientAsync(factory, host);
+
+        var response = await PhaseCloneRequests.CloneAsync(racing, target.Id, source.Id, Start);
+
+        await PhaseRequests.AssertProblemAsync(response, HttpStatusCode.BadRequest, "plan.exercise_unavailable");
+        Assert.Equal(0, await PhasesOfAsync(target.Id));
+        Assert.Equal(0, await ProgramsOfAsync(target.Id));
+    }
+
+    // @BR-f05c-nhan-ban-phase-026: nhân bản chép bản đã lưu gần nhất của nguồn (lần lưu thứ hai), không phải bản lúc tạo
+    [Fact]
+    public async Task BR026_Clone_copies_the_latest_saved_version_of_the_source()
+    {
+        var admin = await factory.AdminClientAsync();
+        var owner = await StudentRequests.CreateAsync(admin, "Trần Thu Hà");
+        var target = await StudentRequests.CreateAsync(admin, "Phạm Hoàng Quân");
+        var created = await PhaseRequests.CreateAsync(admin, owner.Id);
+        var saved = await PhaseRequests.SaveOkAsync(admin, created, c => c with
+        {
+            Goal = "Giảm mỡ giữ cơ",
+            Sessions = [.. Enumerable.Range(1, 5).Select(i => new SessionDraft(null, $"Buổi {i}", null, null, null, null, null, []))],
+        });
+
+        var clone = await PhaseCloneRequests.CloneOkAsync(admin, target.Id, saved.Id, Start);
+
+        Assert.Equal("Giảm mỡ giữ cơ", clone.Goal);
+        Assert.Equal(Enumerable.Range(1, 5).Select(i => $"Buổi {i}"), clone.Sessions.Select(s => s.Name));
     }
 }
