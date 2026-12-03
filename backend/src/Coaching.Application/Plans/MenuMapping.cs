@@ -1,12 +1,14 @@
 using System.Globalization;
 using Coaching.Application.Plans.Commands;
+using Coaching.Domain.Foods;
 using Coaching.Domain.Plans;
 
 namespace Coaching.Application.Plans;
 
 /// <summary>
 /// @ADR-f05b-thuc-don-chi-tieu-002: thực đơn trong thân PUT ↔ Domain, và Domain → DTO. Giờ ăn trên dây là "HH:mm".
-/// Task 1–3: tổng tính từ Domain; Task 4 thêm cờ khác gốc.
+/// @ADR-f05b-thuc-don-chi-tieu-004: số liệu/tổng trả decimal chưa làm tròn (web làm tròn khi trình bày);
+/// @ADR-f05b-thuc-don-chi-tieu-007: cờ khác gốc tính từ <see cref="MenuComparison"/>; bản gốc không cờ, không lineage.
 /// </summary>
 public static class MenuMapping
 {
@@ -30,22 +32,44 @@ public static class MenuMapping
 
     // @BR-f05b-thuc-don-chi-tieu-001 @BR-f05b-thuc-don-chi-tieu-005 @BR-f05b-thuc-don-chi-tieu-017 @ADR-f05b-thuc-don-chi-tieu-004:
     // một thực đơn, bữa theo Position, tổng ngày chưa làm tròn
-    public static MenuDto ToMenu(Phase p) => new(p.Meals.Select(ToMeal).ToList(), MacroDto.From(p.MenuTotals));
+    public static MenuDto ToMenu(Phase p)
+    {
+        // @BR-f05b-thuc-don-chi-tieu-024 @BR-f05b-thuc-don-chi-tieu-025 @BR-f05b-thuc-don-chi-tieu-026: cờ khác gốc do server tính lúc đọc
+        var diff = MenuComparison.Compare(p.Meals, p.OriginalMeals);
+        return new MenuDto(p.Meals.Select(m => ToMeal(m, diff)).ToList(), MacroDto.From(p.MenuTotals));
+    }
+
+    // @BR-f05b-thuc-don-chi-tieu-023 @BR-f05b-thuc-don-chi-tieu-027: bản gốc đã chốt (bản chụp lúc chốt); null = chưa chốt
+    public static MenuDto? ToOriginalMenu(Phase p)
+    {
+        if (!p.HasOriginalMenu)
+            return null;
+        var originals = p.OriginalMeals;
+        var meals = originals.Select(m => new MealDto(
+            m.Id, m.Position, m.Name, Format(m.Time?.Start), Format(m.Time?.End), null, false, MacroDto.From(m.Totals),
+            m.Items.Select(i => new MealItemDto(
+                i.Id, i.Position, i.FoodId, null, i.Snapshot.Name, i.Snapshot.Group.ToString(), i.Snapshot.Unit.ToString(),
+                i.Quantity.Value, Per(i.Snapshot.Nutrition), MacroDto.From(i.Amounts), false)).ToList())).ToList();
+        return new MenuDto(meals, MacroDto.From(MacroAmounts.Sum(originals.Select(m => m.Totals))));
+    }
 
     // @BR-f05b-thuc-don-chi-tieu-016: tổng bữa tính lại từ món
-    private static MealDto ToMeal(Meal m) => new(
-        m.Id, m.Position, m.Name, Format(m.Time?.Start), Format(m.Time?.End), m.OriginalMealId, false, MacroDto.From(m.Totals),
-        m.Items.Select(ToItem).ToList()); // @BR-f05b-thuc-don-chi-tieu-006: theo Position
+    private static MealDto ToMeal(Meal m, MenuDiff diff) => new(
+        m.Id, m.Position, m.Name, Format(m.Time?.Start), Format(m.Time?.End), m.OriginalMealId,
+        diff.DifferentMealIds.Contains(m.Id), MacroDto.From(m.Totals),
+        m.Items.Select(i => ToItem(i, diff)).ToList()); // @BR-f05b-thuc-don-chi-tieu-006: theo Position
 
     // @BR-f05b-thuc-don-chi-tieu-010 @BR-f05b-thuc-don-chi-tieu-013 @BR-f05b-thuc-don-chi-tieu-014 @BR-f05b-thuc-don-chi-tieu-015:
     // per = số liệu bản chụp (null = không tính macro), amounts = số liệu của món theo lượng
-    private static MealItemDto ToItem(MealItem i)
+    private static MealItemDto ToItem(MealItem i, MenuDiff diff)
     {
         var s = i.Snapshot;
-        var per = s.Nutrition is { } n ? new MacroDto(n.Kcal, n.Carb, n.Fat, n.Protein) : null;
         return new MealItemDto(i.Id, i.Position, i.FoodId, i.OriginalItemId, s.Name, s.Group.ToString(), s.Unit.ToString(),
-            i.Quantity.Value, per, MacroDto.From(i.Amounts), false);
+            i.Quantity.Value, Per(s.Nutrition), MacroDto.From(i.Amounts), diff.DifferentItemIds.Contains(i.Id));
     }
+
+    // @BR-f05b-thuc-don-chi-tieu-015: thực phẩm không tính macro → per null
+    private static MacroDto? Per(FoodNutrition? n) => n is null ? null : new MacroDto(n.Kcal, n.Carb, n.Fat, n.Protein);
 
     private static string? Format(TimeOnly? time) => time?.ToString(TimeFormat, CultureInfo.InvariantCulture);
 

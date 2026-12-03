@@ -41,7 +41,7 @@ describe('toSaveBody', () => {
   it('turns a phase into a full PUT body, keeping ids and sending RIR only', () => {
     const detail: PhaseDetail = {
       id: 'p1', studentId: 's1', name: 'PPL', startDate: '2026-11-30', endDate: '2026-12-27', weeks: 4, sessionsPerWeek: 3,
-      goal: null, scheduleNote: 'Nghỉ CN', status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=', menu: EMPTY_MENU,
+      goal: null, scheduleNote: 'Nghỉ CN', status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=', originalMenu: null, menu: EMPTY_MENU,
       sessions: [{
         id: 'ss1', position: 1, name: 'Push A', type: 'PUSH', muscleGroups: 'Ngực', durationMinutes: 60, note: null, weekday: 0,
         exercises: [{
@@ -64,7 +64,7 @@ describe('toSaveBody', () => {
   it('leaves the menu out of the PUT body until the menu editor sends it', () => {
     const detail: PhaseDetail = {
       id: 'p1', studentId: 's1', name: 'PPL', startDate: '2026-11-30', endDate: '2026-12-27', weeks: 4, sessionsPerWeek: 3,
-      goal: null, scheduleNote: null, status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=', sessions: [],
+      goal: null, scheduleNote: null, status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=', originalMenu: null, sessions: [],
       menu: { meals: [{ id: 'm1', name: 'Bữa sáng', startTime: '07:00', endTime: '08:00', items: [] }], totals: EMPTY_MENU.totals },
     };
 

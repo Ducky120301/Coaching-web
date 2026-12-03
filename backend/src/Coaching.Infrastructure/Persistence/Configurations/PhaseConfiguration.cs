@@ -31,6 +31,10 @@ internal sealed class PhaseConfiguration : IEntityTypeConfiguration<Phase>
         // @ADR-f05b-thuc-don-chi-tieu-001: bữa là entity con (bảng PhaseMeals, FK bóng PhaseId, xoá theo phase)
         builder.HasMany(p => p.Meals).WithOne().HasForeignKey("PhaseId").IsRequired().OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(p => p.Meals).UsePropertyAccessMode(PropertyAccessMode.Field); // field _meals
+        // @ADR-f05b-thuc-don-chi-tieu-001 @ADR-f05b-thuc-don-chi-tieu-006: thực đơn gốc xoá theo phase; chốt lại xoá bản cũ (orphan delete)
+        builder.HasMany(p => p.OriginalMeals).WithOne().HasForeignKey("PhaseId").IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(p => p.OriginalMeals).UsePropertyAccessMode(PropertyAccessMode.Field); // field _originalMeals
+        builder.Ignore(p => p.HasOriginalMenu);
         builder.Ignore(p => p.DomainEvents);
     }
 }

@@ -47,7 +47,8 @@ public sealed class MealItem : Entity<Guid>
     /// <summary>
     /// Kiểm một món gửi lên, chưa ghi gì (Phase kiểm hết mọi món rồi mới đổi). Thứ tự quyết bản chụp (ADR-f05b-thuc-don-chi-tieu-003):
     /// (a) Id là món của chính bữa đó, chưa món khác của lần lưu nhận → giữ Id; cùng FoodId thì giữ bản chụp, khác FoodId (đổi món)
-    /// thì chụp lại theo (c); (b) Task 4 chèn nhánh món gốc; (c) chụp từ thư viện — không có bản chụp thì từ chối.
+    /// thì chụp lại theo (c); (b) món gốc — Phase truyền <paramref name="snapshotFor"/> đã ưu tiên bản chụp món gốc (Task 4);
+    /// (c) chụp từ thư viện — không có bản chụp thì từ chối.
     /// </summary>
     internal static Pending Check(MealItemDraft draft, IReadOnlyDictionary<Guid, MealItem> current, ISet<Guid> claimed,
         Func<Guid, FoodSnapshot?> snapshotFor)
@@ -70,6 +71,9 @@ public sealed class MealItem : Entity<Guid>
     // @BR-f05b-thuc-don-chi-tieu-008: thực phẩm ẩn / không có / của coach khác → thư viện không trả bản chụp
     private static FoodSnapshot FromLibrary(Guid foodId, Func<Guid, FoodSnapshot?> snapshotFor) =>
         snapshotFor(foodId) ?? throw new DomainException("plan.food_unavailable", "Thực phẩm không có trong thư viện hoặc đang ẩn.");
+
+    /// <summary>@ADR-f05b-thuc-don-chi-tieu-006: chốt gốc trỏ món hiện tại vào bản chép của chính nó.</summary>
+    internal void LinkOriginal(Guid originalItemId) => OriginalItemId = originalItemId;
 
     private void SetSnapshot(FoodSnapshot snapshot)
     {

@@ -11,6 +11,8 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
         db.Phases
             .Include(p => p.Sessions).ThenInclude(s => s.Exercises)
             .Include(p => p.Meals).ThenInclude(m => m.Items)
+            // @ADR-f05b-thuc-don-chi-tieu-013: bữa gốc → món gốc, truy vấn tách riêng
+            .Include(p => p.OriginalMeals).ThenInclude(m => m.Items)
             .AsSplitQuery()
             .SingleOrDefaultAsync(p => p.Id == id && p.CoachId == coachId, ct);
 

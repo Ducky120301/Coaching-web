@@ -66,6 +66,9 @@ public sealed class Meal : Entity<Guid>
         OriginalMealId = originalMealId;
     }
 
+    /// <summary>@ADR-f05b-thuc-don-chi-tieu-006: chốt gốc trỏ bữa hiện tại vào bản chép của chính nó.</summary>
+    internal void LinkOriginal(Guid originalMealId) => OriginalMealId = originalMealId;
+
     // @BR-f05b-thuc-don-chi-tieu-006: ghi theo đúng thứ tự gửi lên, Position = 1..n; món không còn bị bỏ khỏi bữa
     internal void ReplaceItems(IReadOnlyList<MealItem.Pending> rows)
     {

@@ -23,7 +23,9 @@ public sealed record SavePhaseCommand(
     string? ScheduleNote,
     IReadOnlyList<SessionDraft>? Sessions,
     string? Version,
-    IReadOnlyList<MealCommand?>? Meals = null)
+    IReadOnlyList<MealCommand?>? Meals = null,
+    // @ADR-f05b-thuc-don-chi-tieu-006: true = chốt thực đơn (sau khi thay) làm thực đơn gốc; null/false = không chốt
+    bool? PinOriginalMenu = null)
 {
     internal PhaseInfo ToInfo() => new(Name, StartDate, Weeks, SessionsPerWeek, Goal, ScheduleNote);
 }
@@ -99,6 +101,10 @@ public sealed class SavePhaseHandler(
             var foodLibrary = await PlanFoodLibrary.LoadAsync(foods, coach.Id, PlanFoodLibrary.FoodIdsOf(menu), ct);
             phase.ReplaceMenu(menu, foodLibrary.SnapshotFor);
         }
+
+        // @BR-f05b-thuc-don-chi-tieu-023 @ADR-f05b-thuc-don-chi-tieu-006: chốt sau khi thay thực đơn — bản gốc là thực đơn của lần lưu này
+        if (command.PinOriginalMenu == true)
+            phase.PinOriginalMenu();
 
         // @BR-f05a-phase-buoi-tap-008 @BR-f05a-phase-buoi-tap-009
         if (await PhaseOverlap.FindAsync(phases, phase, ct) is { } overlap)

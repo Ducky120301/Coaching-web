@@ -54,12 +54,14 @@ public sealed class MenuApi(StudentApi students, PhaseApi phases, FoodApi foods)
     public async Task<HttpResponseMessage> TrySaveMenuAsync(string phaseName,
         Func<IReadOnlyList<MealCommand>, IReadOnlyList<MealCommand>> change, bool pin = false)
     {
-        if (pin)
-            throw new NotSupportedException("Chốt thực đơn gốc có từ Task 4.");
         var opened = await phases.GetAsync(phaseName);
         var meals = change(ToCommands(opened.Menu));
-        return await phases.TrySaveAsync(phaseName, c => c with { Meals = meals }, opened);
+        // @BR-f05b-thuc-don-chi-tieu-023: pin = chốt thực đơn của lần lưu này làm thực đơn gốc
+        return await phases.TrySaveAsync(phaseName, c => c with { Meals = meals, PinOriginalMenu = pin ? true : null }, opened);
     }
+
+    /// <summary>@BR-f05b-thuc-don-chi-tieu-023: lưu thực đơn hiện tại (giữ nguyên) kèm pinOriginalMenu = true.</summary>
+    public Task<PhaseDetailDto> PinAsync(string phaseName) => SaveMenuAsync(phaseName, meals => meals, pin: true);
 
     public async Task<PhaseDetailDto> SaveMenuAsync(string phaseName,
         Func<IReadOnlyList<MealCommand>, IReadOnlyList<MealCommand>> change, bool pin = false)

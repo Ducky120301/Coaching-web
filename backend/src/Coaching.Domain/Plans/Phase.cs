@@ -53,6 +53,14 @@ public sealed class Phase : AggregateRoot<Guid>
     /// <summary>@BR-f05b-thuc-don-chi-tieu-017: tổng ngày = mọi món của mọi bữa (thực đơn dùng chung mọi ngày — BR-f05b-thuc-don-chi-tieu-001).</summary>
     public MacroAmounts MenuTotals => MacroAmounts.Sum(_meals.Select(m => m.Totals));
 
+    private readonly List<OriginalMeal> _originalMeals = [];
+
+    /// <summary>@ADR-f05b-thuc-don-chi-tieu-001: thực đơn gốc đã chốt, theo Position; rỗng = chưa chốt.</summary>
+    public IReadOnlyList<OriginalMeal> OriginalMeals => _originalMeals.OrderBy(m => m.Position).ToList();
+
+    // @BR-f05b-thuc-don-chi-tieu-026: không cột cờ riêng — chốt thực đơn rỗng = chưa có gốc (PO OQ-23)
+    public bool HasOriginalMenu => _originalMeals.Count > 0;
+
     private Phase() { }
 
     private Phase(Guid id) : base(id) { }
@@ -205,6 +213,9 @@ public sealed class Phase : AggregateRoot<Guid>
         ArgumentNullException.ThrowIfNull(meals);
         ArgumentNullException.ThrowIfNull(snapshotFor);
 
+        // @ADR-f05b-thuc-don-chi-tieu-008: làm sạch lineage trước khi kiểm/ghi
+        meals = LinkToOriginal(meals);
+
         // @BR-f05b-thuc-don-chi-tieu-002 @BR-f05b-thuc-don-chi-tieu-003 @BR-f05b-thuc-don-chi-tieu-004
         var details = meals.Select(Meal.Check).ToList();
 
@@ -219,7 +230,8 @@ public sealed class Phase : AggregateRoot<Guid>
             IReadOnlyDictionary<Guid, MealItem> rows = existing?.Items.ToDictionary(i => i.Id) ?? new Dictionary<Guid, MealItem>();
             var claimedItems = new HashSet<Guid>();
             pending.Add((draft.Items ?? [])
-                .Select(item => MealItem.Check(item, rows, claimedItems, snapshotFor))
+                // @ADR-f05b-thuc-don-chi-tieu-003: (b) bản chụp món gốc → (c) thư viện
+                .Select(item => MealItem.Check(item, rows, claimedItems, foodId => OriginalSnapshotFor(item) ?? snapshotFor(foodId)))
                 .ToList());
         }
 
@@ -236,6 +248,65 @@ public sealed class Phase : AggregateRoot<Guid>
         _meals.RemoveAll(m => !kept.Contains(m.Id));
         _meals.AddRange(next.Where(m => !current.ContainsKey(m.Id)));
     }
+
+    /// <summary>
+    /// @BR-f05b-thuc-don-chi-tieu-023 @ADR-f05b-thuc-don-chi-tieu-006: chốt thực đơn hiện tại làm thực đơn gốc — xoá bản gốc cũ (FK cascade),
+    /// chép bữa/món (bản chụp, lượng, thứ tự, giờ ăn) và trỏ lineage của bữa/món hiện tại vào bản chép.
+    /// </summary>
+    public void PinOriginalMenu()
+    {
+        var meals = Meals;
+        var copies = meals.Select(OriginalMeal.CopyOf).ToList();
+        _originalMeals.Clear();
+        _originalMeals.AddRange(copies);
+        foreach (var (meal, copy) in meals.Zip(copies))
+        {
+            meal.LinkOriginal(copy.Id);
+            foreach (var (item, original) in meal.Items.Zip(copy.Items))
+                item.LinkOriginal(original.Id);
+        }
+    }
+
+    /// <summary>
+    /// @ADR-f05b-thuc-don-chi-tieu-008: lineage client gửi chỉ được nhận khi trỏ đúng bữa gốc của phase (mỗi bữa gốc một bữa) và món gốc
+    /// thuộc chính bữa gốc đã ghép (mỗi món gốc một món); còn lại coi như null.
+    /// </summary>
+    private List<MealDraft> LinkToOriginal(IReadOnlyList<MealDraft> meals)
+    {
+        var originals = _originalMeals.ToDictionary(m => m.Id);
+        var matched = new HashSet<Guid>();
+        var linked = new List<MealDraft>(meals.Count);
+        foreach (var meal in meals)
+        {
+            if (meal is null)
+            {
+                linked.Add(meal!); // Meal.Check báo lỗi bữa null
+                continue;
+            }
+            var original = meal.OriginalMealId is { } id && originals.TryGetValue(id, out var found) && matched.Add(id) ? found : null;
+            var originalItems = original?.Items.Select(i => i.Id).ToHashSet() ?? [];
+            var claimed = new HashSet<Guid>();
+            var items = (meal.Items ?? []).Select(item => item with
+            {
+                OriginalItemId = item.OriginalItemId is { } itemId && originalItems.Contains(itemId) && claimed.Add(itemId)
+                    ? itemId
+                    : null,
+            }).ToList();
+            linked.Add(meal with { OriginalMealId = original?.Id, Items = items });
+        }
+        return linked;
+    }
+
+    /// <summary>
+    /// @BR-f05b-thuc-don-chi-tieu-027 @ADR-f05b-thuc-don-chi-tieu-003 nhánh (b): dòng mang lineage món gốc cùng thực phẩm → bản chụp lúc chốt
+    /// (kể cả khi thư viện đã sửa số liệu hoặc ẩn thực phẩm). Lineage đã được <see cref="LinkToOriginal"/> làm sạch.
+    /// </summary>
+    private FoodSnapshot? OriginalSnapshotFor(MealItemDraft row) =>
+        row.OriginalItemId is { } id
+        && _originalMeals.SelectMany(m => m.Items).FirstOrDefault(i => i.Id == id) is { } original
+        && original.FoodId == row.FoodId
+            ? original.Snapshot
+            : null;
 
     /// <summary>@BR-f05a-phase-buoi-tap-013: lịch tuần mẫu áp y hệt mọi tuần — ngày trong phase có buổi xếp vào thứ của ngày đó.</summary>
     public PhaseSession? SessionOn(DateOnly date) =>

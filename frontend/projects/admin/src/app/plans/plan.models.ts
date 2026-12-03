@@ -118,6 +118,8 @@ export interface PhaseDetail {
   version: string;
   /** @ADR-f05b-thuc-don-chi-tieu-002 (Task 4/5/6 thêm originalMenu, supplements, targets, checkInMetrics). */
   menu: MenuModel;
+  /** @BR-f05b-thuc-don-chi-tieu-026: null = chưa chốt thực đơn gốc (bản gốc không cờ, không lineage). */
+  originalMenu: MenuModel | null;
 }
 
 /** Thông tin phase gửi lên (POST và phần đầu của PUT). `startDate` null → server báo phase.start_required. */
@@ -158,6 +160,8 @@ export interface SessionBody {
 export interface SavePhaseBody extends PhaseInfoBody {
   sessions: SessionBody[];
   version: string;
+  /** @ADR-f05b-thuc-don-chi-tieu-006: true = chốt thực đơn của lần lưu này làm thực đơn gốc. */
+  pinOriginalMenu?: boolean;
 }
 
 /** GET /api/admin/phase-exercise-defaults/{exerciseId} (@ADR-f05a-phase-buoi-tap-005). */
