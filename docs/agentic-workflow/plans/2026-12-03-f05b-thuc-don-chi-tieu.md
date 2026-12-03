@@ -8644,7 +8644,7 @@ Dữ liệu có sẵn (Given) đi qua API (học viên mới mỗi scenario, ema
 - Scenario "Phase chưa có thực đơn gốc": nút "Về thực đơn gốc" bị tắt → step When ghi nhận nút tắt (không bấm được), Then kiểm nút tắt + API `originalMenu` null + thực đơn không đổi.
 - Fixture `phase()` trong `phase-editor.component.spec.ts` đã có `menu`, `originalMenu`, `supplements`, `targets`, `checkInMetrics` mặc định do Task 3–6 thêm khi đổi `PhaseDetail` (xem assumptions); test của Task 8/9 ghi đè qua `phase({ … })`.
 
-- [ ] **Step 1: Viết spec `food-swap.spec.ts` (đổi món tự tính lượng)**
+- [x] **Step 1: Viết spec `food-swap.spec.ts` (đổi món tự tính lượng)**
 
 `frontend/projects/admin/src/app/plans/food-swap.spec.ts`:
 ```ts
@@ -8728,12 +8728,12 @@ describe('swapQuantity — @ADR-f05b-thuc-don-chi-tieu-005', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy — kỳ vọng FAIL**
+- [x] **Step 2: Chạy — kỳ vọng FAIL**
 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: FAIL — `Failed to resolve import "./food-swap"`.
 
-- [ ] **Step 3: Viết `food-swap.ts`**
+- [x] **Step 3: Viết `food-swap.ts`**
 
 `frontend/projects/admin/src/app/plans/food-swap.ts`:
 ```ts
@@ -8783,12 +8783,12 @@ export function swapQuantity(from: SwapFood, quantity: number, to: SwapFood): nu
 }
 ```
 
-- [ ] **Step 4: Chạy — kỳ vọng PASS**
+- [x] **Step 4: Chạy — kỳ vọng PASS**
 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: PASS — `food-swap.spec.ts` 25 test (6 + 1 + 5 + 2 + 9 + 1 + 1) xanh; spec cũ và spec Task 3/4/6 (`nutrition-math`, `menu-diff`, `target-text`) vẫn xanh.
 
-- [ ] **Step 5: Viết spec `menu-editor.component.spec.ts`**
+- [x] **Step 5: Viết spec `menu-editor.component.spec.ts`**
 
 `frontend/projects/admin/src/app/plans/menu-editor.component.spec.ts`:
 ```ts
@@ -9078,12 +9078,12 @@ describe('MenuEditorComponent', () => {
 
 > Số trong test KPI: Trứng gà 2 quả = 144 kcal / 0,8 C / 9,6 F / 12,6 P; Ức gà 200 g = 240 / 0 / 5,2 / 46; Cơm trắng 200 g = 260 / 57,4 / 0,6 / 5,4 (tránh số ,x5 để không phụ thuộc cách `formatMacro` xử lý sai số dấu phẩy động). Test "differs" dùng `diffMenu` thật của Task 4 (món `oi2` bị bỏ → bữa sáng đánh dấu; Ức gà 250 ≠ 200 → món đánh dấu).
 
-- [ ] **Step 6: Chạy — kỳ vọng FAIL**
+- [x] **Step 6: Chạy — kỳ vọng FAIL**
 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: FAIL — `Failed to resolve import "./menu-editor.component"`.
 
-- [ ] **Step 7: Viết `menu-editor.component.{ts,html,scss}`**
+- [x] **Step 7: Viết `menu-editor.component.{ts,html,scss}`**
 
 `frontend/projects/admin/src/app/plans/menu-editor.component.ts`:
 ```ts
@@ -9516,12 +9516,12 @@ td.ops .op + .op { margin-left: 4px; }
 
 > `structuredClone` có sẵn ở Node ≥ 17 (Vitest/jsdom) và mọi trình duyệt mục tiêu. `swapQuantity(old, …)` nhận `MealItemModel` vì nó thoả `SwapFood` (`group`, `unit`, `per`).
 
-- [ ] **Step 8: Chạy — kỳ vọng PASS (menu-editor)**
+- [x] **Step 8: Chạy — kỳ vọng PASS (menu-editor)**
 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: PASS — `MenuEditorComponent` 15 test xanh; `food-swap` 25 test; spec cũ xanh.
 
-- [ ] **Step 9: Viết spec `supplements-editor.component.spec.ts`**
+- [x] **Step 9: Viết spec `supplements-editor.component.spec.ts`**
 
 `frontend/projects/admin/src/app/plans/supplements-editor.component.spec.ts`:
 ```ts
@@ -9604,12 +9604,12 @@ describe('SupplementsEditorComponent', () => {
 });
 ```
 
-- [ ] **Step 10: Chạy — kỳ vọng FAIL**
+- [x] **Step 10: Chạy — kỳ vọng FAIL**
 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: FAIL — `Failed to resolve import "./supplements-editor.component"`.
 
-- [ ] **Step 11: Viết `supplements-editor.component.{ts,html,scss}`**
+- [x] **Step 11: Viết `supplements-editor.component.{ts,html,scss}`**
 
 `frontend/projects/admin/src/app/plans/supplements-editor.component.ts`:
 ```ts
@@ -9733,12 +9733,12 @@ h3 { margin: 0; font-size: 17px; font-weight: 700; }
 }
 ```
 
-- [ ] **Step 12: Chạy — kỳ vọng PASS (supplements-editor)**
+- [x] **Step 12: Chạy — kỳ vọng PASS (supplements-editor)**
 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: PASS — `SupplementsEditorComponent` 4 test, `MenuEditorComponent` 15, `food-swap` 25; spec cũ xanh.
 
-- [ ] **Step 13: Kiểu body PUT + spec `plans.api.spec.ts`**
+- [x] **Step 13: Kiểu body PUT + spec `plans.api.spec.ts`**
 
 `frontend/projects/admin/src/app/plans/plan.models.ts` — thay trọn `interface SavePhaseBody` (Task 4/5/6 có thể đã thêm vài trường tuỳ chọn; bản dưới là bản cuối, gồm đủ 5 trường F05b) và thêm 3 kiểu body ngay trên nó:
 ```ts
@@ -9794,7 +9794,7 @@ export interface SavePhaseBody extends PhaseInfoBody {
   });
 ```
 
-- [ ] **Step 14: Viết spec tab "Dinh dưỡng" trong `phase-editor.component.spec.ts`**
+- [x] **Step 14: Viết spec tab "Dinh dưỡng" trong `phase-editor.component.spec.ts`**
 
 `frontend/projects/admin/src/app/plans/phase-editor.component.spec.ts`:
 
@@ -9948,12 +9948,12 @@ const menu = (meals: MealModel[]): MenuModel => ({ meals, totals: ZERO });
 
 > `setup()` trả `{ q, type, tab, button, render, http, el, component, … }` như F05a; `s.type(selector | element, value)` bắn `input`.
 
-- [ ] **Step 15: Chạy — kỳ vọng FAIL**
+- [x] **Step 15: Chạy — kỳ vọng FAIL**
 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: FAIL — `PhaseEditorComponent` test cũ fail vì `Expected one matching request for criteria "Match by function: "` (`/api/admin/foods` chưa gọi); test tab "Dinh dưỡng" fail (không có tab).
 
-- [ ] **Step 16: Nối tab "Dinh dưỡng" vào `phase-editor`**
+- [x] **Step 16: Nối tab "Dinh dưỡng" vào `phase-editor`**
 
 `frontend/projects/admin/src/app/plans/phase-editor.component.ts`:
 
@@ -10127,14 +10127,14 @@ function pinCopy(meals: MealModel[]): { meals: MealModel[]; original: MenuModel 
 .nutrition { display: flex; flex-direction: column; gap: 18px; }
 ```
 
-- [ ] **Step 17: Chạy — kỳ vọng PASS (unit)**
+- [x] **Step 17: Chạy — kỳ vọng PASS (unit)**
 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: PASS — `PhaseEditorComponent` F05a cũ + 6 test "tab Dinh dưỡng", `PlansApi` 2 test, `MenuEditorComponent` 15, `SupplementsEditorComponent` 4, `food-swap` 25; không test failed.
 Run: `cd frontend && npx ng build admin`
 Expected: build thành công (lazy chunk `phase-editor-component` có menu/supplements editor).
 
-- [ ] **Step 18: Chạy e2e tab Dinh dưỡng — kỳ vọng FAIL (undefined)**
+- [x] **Step 18: Chạy e2e tab Dinh dưỡng — kỳ vọng FAIL (undefined)**
 
 Run (compose chạy Task 1–8; `deploy/.env` có `AUTH_PERMIT_PER_MINUTE=1000`):
 ```bash
@@ -10143,7 +10143,7 @@ cd frontend && npm run e2e -- --tags "@web and not @manual and (@BR-f05b-thuc-do
 ```
 Expected: FAIL — `14 scenarios (14 undefined)`; Background đã bind; các step `học viên "Phạm Hoàng Quân" có phase nháp "PPL + Upper" với …`, `coach đổi món …`, `coach đưa thực đơn …` báo `Undefined`.
 
-- [ ] **Step 19: Viết step definitions `menu-editor.steps.ts`**
+- [x] **Step 19: Viết step definitions `menu-editor.steps.ts`**
 
 Không trùng step cũ (đã grep `frontend/e2e/steps`): `thư viện có thực phẩm {string} nhóm {string} tính theo {string}` của F04 là Cucumber expression (neo cả câu) nên không khớp câu có đuôi "với Protein 20"; mọi regex dưới neo `^…$` và `[^"]*` không vượt dấu nháy nên `coach đổi món "A" sang "B"` không khớp `coach đổi món "A" sang "B" cùng nhóm "G"`. State của scenario giữ trong `WeakMap<E2EWorld, MenuState>` (không đổi `world.ts`); dùng lại `world.plan` (F05a) và `world.foodSuffix` (F04).
 
@@ -10597,7 +10597,7 @@ Then(re('thực đơn của phase "([^"]*)" giữ nguyên vì phase chưa có th
 
 > `toBody` so cả id bữa/món: "giữ nguyên" nghĩa là không lần lưu nào xảy ra (step When không bấm "Lưu nháp" khi nút tắt).
 
-- [ ] **Step 20: Chạy — kỳ vọng PASS**
+- [x] **Step 20: Chạy — kỳ vọng PASS**
 
 Run:
 ```bash
@@ -10622,7 +10622,7 @@ cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual
 ```
 Expected: PASS — 0 failed; mọi scenario `@api` của `thuc-don-chi-tieu.feature` đã bind ở Task 1–7 (không còn missing step); 14 pickle `@web` bị lọc.
 
-- [ ] **Step 21: Commit**
+- [x] **Step 21: Commit**
 
 ```bash
 git add frontend/projects/admin/src/app/plans/food-swap.ts frontend/projects/admin/src/app/plans/food-swap.spec.ts \
