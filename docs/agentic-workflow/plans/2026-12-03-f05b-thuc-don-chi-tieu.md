@@ -3098,7 +3098,7 @@ Ghi chú bind step (Task 2 `^thư viện có thực phẩm "…" nhóm "…" tí
 | `coach xem thực đơn của phase đó` | **mới** `ViewMenu` |
 | `tổng ngày của thực đơn là N kcal` / `… là 0 kcal, Carb 0, Fat 0, Protein 0` | **mới** `DayTotalKcal` / `DayTotalAll` |
 
-- [ ] **Step 1: Viết Domain test cho số liệu món, tổng bữa, tổng ngày**
+- [x] **Step 1: Viết Domain test cho số liệu món, tổng bữa, tổng ngày**
 
 `backend/tests/Coaching.Domain.Tests/Plans/MacroAmountsTests.cs`:
 
@@ -3203,12 +3203,12 @@ public sealed class MacroAmountsTests
 }
 ```
 
-- [ ] **Step 2: Chạy — kỳ vọng FAIL**
+- [x] **Step 2: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans.MacroAmountsTests"`
 Expected: FAIL — build error `CS0246: The type or namespace name 'MacroAmounts' could not be found`.
 
-- [ ] **Step 3: Domain — `MacroAmounts`, `MealItem.Amounts`, `Meal.Totals`, `Phase.MenuTotals`**
+- [x] **Step 3: Domain — `MacroAmounts`, `MealItem.Amounts`, `Meal.Totals`, `Phase.MenuTotals`**
 
 `backend/src/Coaching.Domain/Plans/MacroAmounts.cs`:
 
@@ -3271,12 +3271,12 @@ public sealed record MacroAmounts(decimal Kcal, decimal Carb, decimal Fat, decim
 
 (`Amounts`, `Totals`, `MenuTotals` là property chỉ có getter, không backing field → EF không map, không cần sửa cấu hình.)
 
-- [ ] **Step 4: Chạy lại — kỳ vọng PASS**
+- [x] **Step 4: Chạy lại — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans"`
 Expected: PASS — `MacroAmountsTests` 6 test + mọi test Plans đã có, build 0 warning.
 
-- [ ] **Step 5: Viết integration test — `GET`/`PUT` trả số liệu, tổng bữa, tổng ngày chưa làm tròn; `totals` gửi lên bị bỏ qua**
+- [x] **Step 5: Viết integration test — `GET`/`PUT` trả số liệu, tổng bữa, tổng ngày chưa làm tròn; `totals` gửi lên bị bỏ qua**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/MenuTotalsApiTests.cs`:
 
@@ -3381,12 +3381,12 @@ public sealed class MenuTotalsApiTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 6: Chạy — kỳ vọng FAIL**
+- [x] **Step 6: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.MenuTotalsApiTests"`
 Expected: FAIL — 3 test fail (`BR013_BR017_…`: `Assert.Equal() Failure: Expected MacroDto { Kcal = 144, … }, Actual MacroDto { Kcal = 0, … }`; `BR018_…`: `Expected 0.04, Actual 0`; `BR016_…`: `Expected 650, Actual 0`); `BR017_Menu_without_items_…` PASS.
 
-- [ ] **Step 7: Application — `MenuMapping` điền số liệu và tổng**
+- [x] **Step 7: Application — `MenuMapping` điền số liệu và tổng**
 
 `backend/src/Coaching.Application/Plans/PhaseDtos.cs` — `MacroDto` thêm:
 
@@ -3419,12 +3419,12 @@ Expected: FAIL — 3 test fail (`BR013_BR017_…`: `Assert.Equal() Failure: Expe
 
 (đổi tóm tắt đầu class thành "Task 1–3: tổng tính từ Domain; Task 4 thêm cờ khác gốc").
 
-- [ ] **Step 8: Chạy lại — kỳ vọng PASS**
+- [x] **Step 8: Chạy lại — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans"`
 Expected: PASS — `MenuTotalsApiTests` 4 test + mọi test Plans (`NFR003_Phase_without_menu_rows_reads_an_empty_menu` vẫn `Totals = 0`), build 0 warning.
 
-- [ ] **Step 9: Acceptance — `MenuText.Nutrient`; bind Rule BR-013…017 trong `PhaseMenuSteps`**
+- [x] **Step 9: Acceptance — `MenuText.Nutrient`; bind Rule BR-013…017 trong `PhaseMenuSteps`**
 
 `backend/tests/Coaching.Acceptance/Support/MenuText.cs` — thêm (Task 3):
 
@@ -3543,12 +3543,12 @@ Expected: PASS — `MenuTotalsApiTests` 4 test + mọi test Plans (`NFR003_Phase
 
 Lưu ý regex: `^món "…" có (.+)$` không khớp `món không được …` (bắt buộc `"` sau "món "), cũng không khớp `món trong bữa "…" vẫn là …` (Task 2). `với bữa "Z" có (?:tổng|một món) N kcal$` khác `với bữa "Z"$` (Task 1) và `với bữa "Z" gồm …` (Task 2/3) vì đuôi neo `$`.
 
-- [ ] **Step 10: Chạy acceptance — kỳ vọng PASS cho Task 1–3**
+- [x] **Step 10: Chạy acceptance — kỳ vọng PASS cho Task 1–3**
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05b-thuc-don-chi-tieu-001|Category=BR-f05b-thuc-don-chi-tieu-002|Category=BR-f05b-thuc-don-chi-tieu-003|Category=BR-f05b-thuc-don-chi-tieu-004|Category=BR-f05b-thuc-don-chi-tieu-005|Category=BR-f05b-thuc-don-chi-tieu-006|Category=BR-f05b-thuc-don-chi-tieu-007|Category=BR-f05b-thuc-don-chi-tieu-008|Category=BR-f05b-thuc-don-chi-tieu-009|Category=BR-f05b-thuc-don-chi-tieu-010|Category=BR-f05b-thuc-don-chi-tieu-011|Category=BR-f05b-thuc-don-chi-tieu-012|Category=BR-f05b-thuc-don-chi-tieu-013|Category=BR-f05b-thuc-don-chi-tieu-014|Category=BR-f05b-thuc-don-chi-tieu-015|Category=BR-f05b-thuc-don-chi-tieu-016|Category=BR-f05b-thuc-don-chi-tieu-017)&Category!=web&Category!=manual"`
 Expected: 38 scenario/example `Passed` (Task 1–2: 29; BR-013 ×2, BR-014 ×2, BR-015 ×1, BR-016 ×2, BR-017 ×2). 0 Failed, 0 Ambiguous.
 
-- [ ] **Step 11: Viết test web cho số liệu và cách trình bày (cùng ví dụ với `MacroAmountsTests`)**
+- [x] **Step 11: Viết test web cho số liệu và cách trình bày (cùng ví dụ với `MacroAmountsTests`)**
 
 `frontend/projects/admin/src/app/plans/nutrition-math.spec.ts`:
 
@@ -3669,12 +3669,12 @@ describe('formatMacro', () => {
 
 `frontend/projects/admin/src/app/plans/phase-editor.component.spec.ts` và `session-add.component.spec.ts` — thêm `EMPTY_MENU` vào import từ `./plan.models` và `menu: EMPTY_MENU,` vào fixture `PhaseDetail` (ngay sau `version: 'AAAAAAAAB9E=',` của dòng có `weekRanges: []` — KHÔNG sửa các dòng body PUT kỳ vọng cũng có `version: 'AAAAAAAAB9E=',`).
 
-- [ ] **Step 12: Chạy — kỳ vọng FAIL**
+- [x] **Step 12: Chạy — kỳ vọng FAIL**
 
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/{nutrition-math,plan.models}.spec.ts"`
 Expected: FAIL — build error `TS2307: Cannot find module './nutrition-math'` và `TS2305: Module '"./plan.models"' has no exported member 'EMPTY_MENU'`.
 
-- [ ] **Step 13: Web — model thực đơn + `nutrition-math.ts`**
+- [x] **Step 13: Web — model thực đơn + `nutrition-math.ts`**
 
 `frontend/projects/admin/src/app/plans/plan.models.ts` — thêm import ở đầu file:
 
@@ -3784,17 +3784,17 @@ export function formatMacro(n: number): string {
 }
 ```
 
-- [ ] **Step 14: Chạy lại — kỳ vọng PASS**
+- [x] **Step 14: Chạy lại — kỳ vọng PASS**
 
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/**/*.spec.ts"`
 Expected: PASS — `nutrition-math.spec.ts` 17 test, `plan.models.spec.ts` (thêm 1 test), mọi spec `plans/` của F05a (fixture có `menu`), build không lỗi type.
 
-- [ ] **Step 15: Verify tổng**
+- [x] **Step 15: Verify tổng**
 
 Run (dừng docker compose trước nếu máy ít RAM): `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"` rồi `cd frontend && npm run test:ci`
 Expected: backend build 0 warning; mọi test `Passed` trừ 58 scenario `@api` của `thuc-don-chi-tieu.feature` fail `No matching step definition found`: BR-023 ×2, BR-024 ×3, BR-025 ×2, BR-026 ×1 (Task 4); BR-028 ×3, BR-029 ×4, BR-030 ×2, BR-031 ×4, BR-032 ×2, BR-033 ×2, BR-034 ×1 (Task 5); BR-035 ×2, BR-036 ×4, BR-037 ×2, BR-038 ×2, BR-039 ×1, BR-040 ×3, BR-041 ×3, BR-042 ×2, BR-043 ×2, BR-044 ×1, BR-045 ×1, BR-046 ×2 (Task 6); BR-047 ×1, BR-048 ×2, BR-049 ×4 (Task 7). Frontend: `test:ci` xanh cả 3 project.
 
-- [ ] **Step 16: Commit**
+- [x] **Step 16: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/MacroAmounts.cs backend/src/Coaching.Domain/Plans/MealItem.cs backend/src/Coaching.Domain/Plans/Meal.cs backend/src/Coaching.Domain/Plans/Phase.cs backend/src/Coaching.Application/Plans/PhaseDtos.cs backend/src/Coaching.Application/Plans/MenuMapping.cs backend/tests/Coaching.Domain.Tests/Plans/MacroAmountsTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/MenuTotalsApiTests.cs backend/tests/Coaching.Acceptance/Support/MenuText.cs backend/tests/Coaching.Acceptance/Steps/PhaseMenuSteps.cs frontend/projects/admin/src/app/plans/nutrition-math.ts frontend/projects/admin/src/app/plans/nutrition-math.spec.ts frontend/projects/admin/src/app/plans/plan.models.ts frontend/projects/admin/src/app/plans/plan.models.spec.ts frontend/projects/admin/src/app/plans/phase-editor.component.spec.ts frontend/projects/admin/src/app/plans/session-add.component.spec.ts
