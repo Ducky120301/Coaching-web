@@ -1228,7 +1228,7 @@ Ghi chú bind step (regex neo `^…$`; đã kiểm `SessionExerciseSteps` `… v
 | `coach đã nhân bản phase đó cho học viên "…", rồi xoá phase "…" của học viên "…"` (029; Task 3 dùng lại) | **mới** `ClonedThenSourceDeleted` |
 | `đó là hai phase duy nhất có bài "…"` / `coach đã xoá cả hai phase đó` (029) | **mới** `OnlyTwoPhasesWith` / `BothDeleted` |
 
-- [ ] **Step 1: Viết Domain test chép buổi + bài**
+- [x] **Step 1: Viết Domain test chép buổi + bài**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseCloneTests.cs` — thêm vào lớp `PhaseCloneTests` (sau test `BR007_Each_clone_is_a_separate_phase`):
 ```csharp
@@ -1374,12 +1374,12 @@ Ghi chú bind step (regex neo `^…$`; đã kiểm `SessionExerciseSteps` `… v
     }
 ```
 
-- [ ] **Step 2: Chạy test — kỳ vọng FAIL**
+- [x] **Step 2: Chạy test — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~PhaseCloneTests"`
 Expected: FAIL — 7 test mới fail (`BR016_…`: `Assert.Equal() Failure: Collections differ` — bản chưa có buổi; `ADR001_Copied_sessions_and_rows_get_new_ids`: `Expected: 7 Actual: 0`; `BR017/018/019_…` và 2 test `BR027_…`: `Sequence contains no matching element`); 8 test của Task 1 vẫn Passed.
 
-- [ ] **Step 3: Viết integration test chép buổi + bài qua API**
+- [x] **Step 3: Viết integration test chép buổi + bài qua API**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseCloneApiTests.cs` — thêm `using Coaching.Domain.Plans;` vào khối `using`, rồi thêm vào lớp `PhaseCloneApiTests`:
 ```csharp
@@ -1533,12 +1533,12 @@ Expected: FAIL — 7 test mới fail (`BR016_…`: `Assert.Equal() Failure: Coll
     }
 ```
 
-- [ ] **Step 4: Chạy test — kỳ vọng FAIL**
+- [x] **Step 4: Chạy test — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~PhaseCloneApiTests"`
 Expected: FAIL — 5 test mới fail vì bản nhân bản chưa có buổi (`BR016_BR017_BR018_…`: `Collections differ`; `BR018_Clone_copies_a_repeated_exercise_twice`, `BR019_…`, `BR027_…`: `Sequence contains no matching element`; `BR029_…`: `Expected: Conflict Actual: NoContent` — bản chưa có bài nên xoá được bài); 16 test của Task 1 vẫn Passed.
 
-- [ ] **Step 5: Viết `PhaseSession.CopyOf`, `SessionExercise.CopyOf`, chép buổi trong `CloneTo`**
+- [x] **Step 5: Viết `PhaseSession.CopyOf`, `SessionExercise.CopyOf`, chép buổi trong `CloneTo`**
 
 `backend/src/Coaching.Domain/Plans/SessionExercise.cs` — thêm ngay trước `CleanNote`:
 ```csharp
@@ -1602,12 +1602,12 @@ bằng
         return clone;
 ```
 
-- [ ] **Step 6: Chạy test — kỳ vọng PASS**
+- [x] **Step 6: Chạy test — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~PhaseCloneTests|FullyQualifiedName~PhaseSessionTests|FullyQualifiedName~SessionExerciseTests"` rồi `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~PhaseCloneApiTests|FullyQualifiedName~ExerciseInUseTests"`
 Expected: PASS — Domain: 15 test `PhaseCloneTests` Passed, `PhaseSessionTests`/`SessionExerciseTests` vẫn Passed; integration: 21 test `PhaseCloneApiTests` Passed, `ExerciseInUseTests` vẫn Passed (ADR-007: không đổi `PhaseExerciseUsage`).
 
-- [ ] **Step 7: Mở rộng `PhaseCloneApi` (buổi của bản, xoá nguồn)**
+- [x] **Step 7: Mở rộng `PhaseCloneApi` (buổi của bản, xoá nguồn)**
 
 `backend/tests/Coaching.Acceptance/Support/PhaseCloneApi.cs` — thêm vào lớp `PhaseCloneApi` (sau `TrySaveCloneAsync`):
 ```csharp
@@ -1636,7 +1636,7 @@ Expected: PASS — Domain: 15 test `PhaseCloneTests` Passed, `PhaseSessionTests`
     }
 ```
 
-- [ ] **Step 8: Bind step BR-016…019, 027, 029 (Reqnroll)**
+- [x] **Step 8: Bind step BR-016…019, 027, 029 (Reqnroll)**
 
 `backend/tests/Coaching.Acceptance/Steps/PhaseCloneSessionSteps.cs`:
 ```csharp
@@ -1925,12 +1925,12 @@ public sealed class PhaseCloneSessionSteps(
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05c-nhan-ban-phase-016|Category=BR-f05c-nhan-ban-phase-017|Category=BR-f05c-nhan-ban-phase-018|Category=BR-f05c-nhan-ban-phase-019|Category=BR-f05c-nhan-ban-phase-027|Category=BR-f05c-nhan-ban-phase-029|Category=BR-f05a-phase-buoi-tap-032|Category=BR-f05a-phase-buoi-tap-033)&Category!=web&Category!=manual"`
 Expected: `Failed: 0` — 9 scenario F05c Passed (016 ×1, 017 ×1, 018 ×2, 019 ×2, 027 ×1, 029 ×2) và scenario F05a BR-032/033 (dùng chung `SessionExerciseSteps`/`ExerciseInUseSteps`) vẫn Passed; không `Ambiguous step definitions`.
 
-- [ ] **Step 9: Verify tổng**
+- [x] **Step 9: Verify tổng**
 
 Run (dừng docker compose trước nếu máy ít RAM): `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
 Expected: build 0 warning; Domain/Application/integration Passed; acceptance: mọi scenario `@api` của F05a/F05b Passed, 23 scenario F05c của Task 1–2 Passed; lỗi `No matching step definition found` ở đúng 18 scenario F05c (BR-001/002/003: 5 pickle; BR-020…025, 028: 12; BR-030 "Thực phẩm chỉ còn trong thực đơn gốc…": 1) và **đúng 1 scenario FAIL do assert, được phép tạm thời**: BR-030 "Thực phẩm còn trong thực đơn bản nhân bản không xoá được" — mọi step của nó đã có binding (F05b `PhaseMenuSteps`/`FoodInMenuSteps` + Given `…, rồi xoá phase …` của task này) nhưng `CloneTo` chưa chép thực đơn nên xoá "Cơm trắng" trả 204 thay vì 409 (`thực phẩm không bị xoá vì đang có trong thực đơn` fail). Task 3 làm nó xanh. Không lỗi nào khác.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/PhaseSession.cs backend/src/Coaching.Domain/Plans/SessionExercise.cs backend/src/Coaching.Domain/Plans/Phase.cs backend/tests/Coaching.Domain.Tests/Plans/PhaseCloneTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseCloneApiTests.cs backend/tests/Coaching.Acceptance/Support/PhaseCloneApi.cs backend/tests/Coaching.Acceptance/Steps/PhaseCloneSessionSteps.cs
