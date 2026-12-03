@@ -3130,7 +3130,7 @@ Ghi chú bind step: task này không bind step Reqnroll mới — BR-026 chỉ c
 - Phân quyền: Task 1 đã có test "học viên đích của coach thứ hai → 404" và "client học viên → 403"; task này thêm "phase nguồn của coach thứ hai → 404 `phase.not_found`" và kiểm KHÔNG có dòng `Phases`/`Programs` mới cho cả hai ca coach khác (NFR-003, OQ-10).
 - `PhaseCloneApiTests` do Task 1 tạo (`[Collection(ApiCollection.Name)] public sealed class PhaseCloneApiTests(ApiFactory factory)`); task này THÊM member có tiền tố `Atomic…`/`NFR…`.
 
-- [ ] **Step 1: Tạo fake dùng chung cho Application test của Plans**
+- [x] **Step 1: Tạo fake dùng chung cho Application test của Plans**
 
 Create `backend/tests/Coaching.Application.Tests/Plans/PlanFakes.cs`:
 ```csharp
@@ -3283,7 +3283,7 @@ internal static class PlanFakes
 ```
 (`PhaseOverlap.FindAsync` của F05a gọi `ListPublishedInProgramAsync` — fake trả `Published`. Task 5 thêm `ListByCoachAsync` vào `FakePhaseRepository` khi thêm member vào interface.)
 
-- [ ] **Step 2: Viết Application test cho đọc nguồn "đã lưu gần nhất", map FK, thứ tự kiểm (RED)**
+- [x] **Step 2: Viết Application test cho đọc nguồn "đã lưu gần nhất", map FK, thứ tự kiểm (RED)**
 
 Create `backend/tests/Coaching.Application.Tests/Plans/ClonePhaseHandlerTests.cs`:
 ```csharp
@@ -3468,12 +3468,12 @@ public sealed class ClonePhaseHandlerTests
 }
 ```
 
-- [ ] **Step 3: Chạy Application test — thấy FAIL**
+- [x] **Step 3: Chạy Application test — thấy FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Application.Tests --filter "FullyQualifiedName~ClonePhaseHandlerTests"`
 Expected: FAIL — `BR026_Changed_version_…` (GetCalls = 1, bản mang tên lần nạp 1), `BR026_Version_still_changing_…` (tạo bản thay vì 409), `ADR006_Source_deleted_…` (tạo bản thay vì 404), `ADR006_Food_reference_…` và `ADR006_Other_reference_…` ×2 (`ReferenceConstraintException` không được bắt). PASS sẵn (hành vi Task 1): `ADR006_Same_version_…`, ba test `ADR003_…`. (`FakePhaseRepository.GetVersionAsync` là method thừa so với interface lúc này — vẫn biên dịch; Step 4 đưa nó vào `IPhaseRepository`.)
 
-- [ ] **Step 4: Thêm `GetVersionAsync` vào kho phase**
+- [x] **Step 4: Thêm `GetVersionAsync` vào kho phase**
 
 `backend/src/Coaching.Domain/Plans/IPhaseRepository.cs` — thêm ngay dưới `GetForUpdateAsync`:
 ```csharp
@@ -3532,7 +3532,7 @@ Expected: FAIL — `BR026_Changed_version_…` (GetCalls = 1, bản mang tên l�
     }
 ```
 
-- [ ] **Step 5: Gom map lỗi FK 547 vào `PhaseWriteErrors` (dùng chung lưu nháp và nhân bản)**
+- [x] **Step 5: Gom map lỗi FK 547 vào `PhaseWriteErrors` (dùng chung lưu nháp và nhân bản)**
 
 Create `backend/src/Coaching.Application/Plans/PhaseWriteErrors.cs`:
 ```csharp
@@ -3566,7 +3566,7 @@ internal static class PhaseWriteErrors
         }
 ```
 
-- [ ] **Step 6: `ClonePhaseHandler` — đọc nguồn "đã lưu gần nhất" và bọc lần ghi**
+- [x] **Step 6: `ClonePhaseHandler` — đọc nguồn "đã lưu gần nhất" và bọc lần ghi**
 
 `backend/src/Coaching.Application/Plans/Commands/ClonePhase.cs` — `ClonePhaseCommand`, chữ ký handler và các bước của Task 1 giữ nguyên; thêm (1) gọi `LatestSavedAsync` ngay sau khi nạp nguồn, (2) `try/catch` quanh `SaveChangesAsync`, (3) private method `LatestSavedAsync`. `HandleAsync` sau bước này:
 ```csharp
@@ -3646,7 +3646,7 @@ internal static class PhaseWriteErrors
 ```
 Thêm `@ADR-f05c-nhan-ban-phase-006` vào `<summary>` của class (giữ chữ của Task 1). Các `using` của Task 1 (`Coaching.Application.Common`, `Coaching.Domain.Plans`, `Coaching.Domain.Students`, …) đã đủ cho `ReferenceConstraintException`, `Program`, `CoachingStatus`.
 
-- [ ] **Step 7: Chạy Application test + hồi quy lưu nháp — thấy PASS**
+- [x] **Step 7: Chạy Application test + hồi quy lưu nháp — thấy PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Application.Tests`
 Expected: PASS — 10 test `ClonePhaseHandlerTests` (Theory 2 dòng) và mọi test Application cũ.
@@ -3654,7 +3654,7 @@ Expected: PASS — 10 test `ClonePhaseHandlerTests` (Theory 2 dòng) và mọi t
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~PhaseSaveTests|FullyQualifiedName~PhaseNutritionSaveTests|FullyQualifiedName~FoodInUseTests|FullyQualifiedName~ExerciseInUseTests|FullyQualifiedName~MealItemApiTests|FullyQualifiedName~PhaseCrudTests"`
 Expected: PASS — map FK 547 của `SavePhaseHandler` không đổi (`ADR012_Food_deleted_while_saving_maps_to_food_unavailable`, `ADR012_Exercise_deleted_while_saving_still_maps_to_exercise_unavailable`), `Forget` là no-op với lưu/đọc/xoá.
 
-- [ ] **Step 8: Integration test — phân quyền coach khác, trọn vẹn khi bị từ chối / lỗi FK lúc ghi, nội dung đã lưu gần nhất**
+- [x] **Step 8: Integration test — phân quyền coach khác, trọn vẹn khi bị từ chối / lỗi FK lúc ghi, nội dung đã lưu gần nhất**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseCloneApiTests.cs` — thêm `using Coaching.Api.IntegrationTests.Exercises;`, `using Coaching.Api.IntegrationTests.Foods;`, `using Coaching.Domain.Plans;`, `using Coaching.Infrastructure.Persistence;`, `using Microsoft.EntityFrameworkCore;`, `using Microsoft.Extensions.DependencyInjection;` (nếu chưa có), rồi THÊM vào cuối class:
 ```csharp
@@ -3825,12 +3825,12 @@ Ghi chú: Task 1 đã phủ "client học viên → 403" và "học viên đích
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~PhaseCloneApiTests"`
 Expected: PASS (Step 4–6 đã xong). Nếu chạy trước Step 6: `ADR006_Food_deleted_while_cloning_…` và `ADR006_Exercise_deleted_while_cloning_…` FAIL (500 — `ReferenceConstraintException` chưa được bắt); các test `NFR003_…`, `NFR004_…`, `BR026_…` PASS ngay với hành vi Task 1 (test chốt, không đổi code).
 
-- [ ] **Step 9: Chạy suite backend — 5 scenario thiếu step (không đổi)**
+- [x] **Step 9: Chạy suite backend — 5 scenario thiếu step (không đổi)**
 
 Run: `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
 Expected: FAIL đúng 5 scenario `@api` missing step của BR-001/002/003 (Task 5); mọi test khác PASS (Domain, Application gồm `ClonePhaseHandlerTests`, Integration gồm `PhaseCloneApiTests`, hồi quy `PhaseSaveTests`/`PhaseNutritionSaveTests`/`FoodInUseTests`/`ExerciseInUseTests`/`MealItemApiTests`). BR-026 chỉ có scenario `@manual` → không có pickle mới. `git status database/` sạch.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/IPhaseRepository.cs backend/src/Coaching.Infrastructure/Persistence/Repositories/PhaseRepository.cs \
