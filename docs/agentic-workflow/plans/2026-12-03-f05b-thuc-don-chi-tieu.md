@@ -204,7 +204,7 @@ Ghi chú bind step (regex neo `^…$`; không trùng `PhaseSteps`/`PhaseSessionS
 | `phase "…" được lưu với thực đơn chưa có bữa nào` / `phase "…" được lưu với bữa "…" chưa có món` | `SavedWithEmptyMenu` / `SavedWithEmptyMeal` |
 | shared (dùng ở Task 2–8): `học viên "…" có phase nháp "…" với bữa "…"`, `… với thực đơn N bữa` | `DraftWithMeal`, `DraftWithMealCount` |
 
-- [ ] **Step 1: Viết schema test cho v0.8.0**
+- [x] **Step 1: Viết schema test cho v0.8.0**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseNutritionSchemaTests.cs`:
 
@@ -458,12 +458,12 @@ bằng (lọc CHECK của v0.8.0, phần `Assert.Equal` ngay sau giữ nguyên)
     }
 ```
 
-- [ ] **Step 2: Chạy — kỳ vọng FAIL**
+- [x] **Step 2: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.PhaseNutritionSchemaTests|FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.PhaseSchemaTests"`
 Expected: FAIL — `Changelog_v0_8_0_0001_creates_the_menu_tables` (`Expected 1, Actual 0`), `Changelog_v0_8_0_0002_0003_…` (`Expected 2, Actual 0`), `Phase_rows_written_without_…` (`Invalid column name 'CheckInMetrics'`), `Check_constraints_reject_invalid_meal_times` ×2 (`Invalid object name 'PhaseMeals'`), `Changelog_ends_with_the_v0_8_0_tag` (`Expected "v0.8.0-tag", Actual "v0.7.0-tag"`); 2 test `PhaseSchemaTests` PASS.
 
-- [ ] **Step 3: Liquibase v0.8.0 — 3 changeset + tag**
+- [x] **Step 3: Liquibase v0.8.0 — 3 changeset + tag**
 
 `database/changelog/db.changelog-master.xml` — thêm sau dòng v0.7.0:
 
@@ -697,7 +697,7 @@ ALTER TABLE [Phases] DROP COLUMN IF EXISTS [CheckInMetrics], [WeightTarget], [Sa
 GO
 ```
 
-- [ ] **Step 4: Chạy lại schema test — kỳ vọng PASS; kiểm rollback như CI**
+- [x] **Step 4: Chạy lại schema test — kỳ vọng PASS; kiểm rollback như CI**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.PhaseNutritionSchemaTests|FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.PhaseSchemaTests"`
 Expected: PASS — 8 test (`PhaseNutritionSchemaTests` 6, `PhaseSchemaTests` 2).
@@ -716,7 +716,7 @@ docker rm -f f05b-lb
 
 Expected: mọi lệnh `Liquibase command '…' was executed successfully`; sau 4 lần `rollback-count 1`, `lb status` (tuỳ chọn) báo 4 changeset v0.8.0 chưa chạy.
 
-- [ ] **Step 5: Viết Domain test cho bữa trong thực đơn**
+- [x] **Step 5: Viết Domain test cho bữa trong thực đơn**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseMenuTests.cs`:
 
@@ -874,12 +874,12 @@ public sealed class PhaseMenuTests
 }
 ```
 
-- [ ] **Step 6: Chạy — kỳ vọng FAIL**
+- [x] **Step 6: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans.PhaseMenuTests"`
 Expected: FAIL — build error `CS0246: The type or namespace name 'MealDraft' could not be found`.
 
-- [ ] **Step 7: Domain — `MealTime`, `MealDraft`/`MealItemDraft`, `Meal`, `Phase.Meals` + `ReplaceMenu`**
+- [x] **Step 7: Domain — `MealTime`, `MealDraft`/`MealItemDraft`, `Meal`, `Phase.Meals` + `ReplaceMenu`**
 
 `backend/src/Coaching.Domain/Plans/MealTime.cs`:
 
@@ -1047,12 +1047,12 @@ thêm method trước `SessionOn`:
     }
 ```
 
-- [ ] **Step 8: Chạy lại — kỳ vọng PASS**
+- [x] **Step 8: Chạy lại — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests --filter "FullyQualifiedName~Coaching.Domain.Tests.Plans"`
 Expected: PASS — `PhaseMenuTests` 14 test + mọi test Plans của F05a, build 0 warning.
 
-- [ ] **Step 9: Viết integration test — lưu bữa qua `PUT`, đọc qua `GET`, body F05a vẫn chạy**
+- [x] **Step 9: Viết integration test — lưu bữa qua `PUT`, đọc qua `GET`, body F05a vẫn chạy**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseMenuRequests.cs`:
 
@@ -1276,12 +1276,12 @@ public sealed class PhaseMenuApiTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 10: Chạy — kỳ vọng FAIL**
+- [x] **Step 10: Chạy — kỳ vọng FAIL**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans.PhaseMenuApiTests"`
 Expected: FAIL — build error `CS1061: 'PhaseDetailDto' does not contain a definition for 'Menu'`.
 
-- [ ] **Step 11: Application + Infrastructure — DTO thực đơn, `MenuMapping`, `SavePhaseCommand.Meals`, map EF `PhaseMeals`, split query**
+- [x] **Step 11: Application + Infrastructure — DTO thực đơn, `MenuMapping`, `SavePhaseCommand.Meals`, map EF `PhaseMeals`, split query**
 
 `backend/src/Coaching.Application/Plans/PhaseDtos.cs` — thêm trước `PhaseDetailDto`:
 
@@ -1510,12 +1510,12 @@ internal sealed class MealConfiguration : IEntityTypeConfiguration<Meal>
             .SingleOrDefaultAsync(p => p.Id == id && p.CoachId == coachId, ct);
 ```
 
-- [ ] **Step 12: Chạy lại — kỳ vọng PASS**
+- [x] **Step 12: Chạy lại — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests --filter "FullyQualifiedName~Coaching.Api.IntegrationTests.Plans"`
 Expected: PASS — `PhaseMenuApiTests` 12 test, `PhaseNutritionSchemaTests` 6, mọi test Plans của F05a (thêm trường `menu` vào DTO không vỡ test cũ), build 0 warning.
 
-- [ ] **Step 13: Acceptance — `MenuApi`, `MenuText`**
+- [x] **Step 13: Acceptance — `MenuApi`, `MenuText`**
 
 `backend/tests/Coaching.Acceptance/Support/MenuText.cs`:
 
@@ -1663,7 +1663,7 @@ public sealed class MenuApi(StudentApi students, PhaseApi phases, FoodApi foods)
 }
 ```
 
-- [ ] **Step 14: Acceptance — `PhaseMenuSteps` (Rule BR-001…005, 007 + Given dùng chung)**
+- [x] **Step 14: Acceptance — `PhaseMenuSteps` (Rule BR-001…005, 007 + Given dùng chung)**
 
 `backend/tests/Coaching.Acceptance/Steps/PhaseMenuSteps.cs`:
 
@@ -1847,17 +1847,17 @@ public sealed class PhaseMenuSteps(AcceptanceContext ctx, StudentApi students, P
 }
 ```
 
-- [ ] **Step 15: Chạy acceptance — kỳ vọng PASS cho phần Task 1**
+- [x] **Step 15: Chạy acceptance — kỳ vọng PASS cho phần Task 1**
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05b-thuc-don-chi-tieu-001|Category=BR-f05b-thuc-don-chi-tieu-002|Category=BR-f05b-thuc-don-chi-tieu-003|Category=BR-f05b-thuc-don-chi-tieu-004|Category=BR-f05b-thuc-don-chi-tieu-005|Category=BR-f05b-thuc-don-chi-tieu-006|Category=BR-f05b-thuc-don-chi-tieu-007)&Category!=web&Category!=manual"`
 Expected: 13 scenario `Passed` (BR-001 ×1, BR-002 ×3, BR-003 ×4, BR-004 ×2, BR-005 ×1, BR-007 ×2). Đúng 1 `Failed` `No matching step definition found`: BR-006 "Đổi thứ tự món trong bữa" (bind ở Task 2). Không lỗi khác.
 
-- [ ] **Step 16: Verify tổng backend**
+- [x] **Step 16: Verify tổng backend**
 
 Run (dừng docker compose trước nếu máy ít RAM): `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
 Expected: Build thành công (0 warning). Mọi test `Passed` trừ 84 scenario `@api` của `thuc-don-chi-tieu.feature` fail `No matching step definition found` (interim rule): BR-006 ×1, BR-008 ×3, BR-009 ×1, BR-010 ×2, BR-011 ×5, BR-012 ×5 (Task 2); BR-013 ×2, BR-014 ×2, BR-015 ×1, BR-016 ×2, BR-017 ×2 (Task 3); BR-023 ×2, BR-024 ×3, BR-025 ×2, BR-026 ×1 (Task 4); BR-028 ×3, BR-029 ×4, BR-030 ×2, BR-031 ×4, BR-032 ×2, BR-033 ×2, BR-034 ×1 (Task 5); BR-035 ×2, BR-036 ×4, BR-037 ×2, BR-038 ×2, BR-039 ×1, BR-040 ×3, BR-041 ×3, BR-042 ×2, BR-043 ×2, BR-044 ×1, BR-045 ×1, BR-046 ×2 (Task 6); BR-047 ×1, BR-048 ×2, BR-049 ×4 (Task 7). Mọi scenario của `phase-buoi-tap.feature` và feature khác vẫn Passed.
 
-- [ ] **Step 17: Commit**
+- [x] **Step 17: Commit**
 
 ```bash
 git add database/changelog/db.changelog-master.xml database/changelog/v0.8.0 backend/src/Coaching.Domain/Plans/Meal.cs backend/src/Coaching.Domain/Plans/MealTime.cs backend/src/Coaching.Domain/Plans/MealDraft.cs backend/src/Coaching.Domain/Plans/Phase.cs backend/src/Coaching.Application/Plans/PhaseDtos.cs backend/src/Coaching.Application/Plans/PhaseErrors.cs backend/src/Coaching.Application/Plans/MenuMapping.cs backend/src/Coaching.Application/Plans/Commands/SavePhase.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/MealConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/PhaseConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Repositories/PhaseRepository.cs backend/tests/Coaching.Domain.Tests/Plans/PhaseMenuTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseMenuRequests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseNutritionSchemaTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseMenuApiTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseSchemaTests.cs backend/tests/Coaching.Acceptance/Support/MenuApi.cs backend/tests/Coaching.Acceptance/Support/MenuText.cs backend/tests/Coaching.Acceptance/Steps/PhaseMenuSteps.cs
