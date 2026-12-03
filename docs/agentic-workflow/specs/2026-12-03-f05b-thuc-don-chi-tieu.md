@@ -8,7 +8,7 @@ status: draft
 ## 1. Problem & Why
 Sau khi có phase, lịch tuần và buổi tập (F05a), coach cần soạn phần dinh dưỡng và chỉ tiêu của phase: thực đơn theo bữa với món chọn từ thư viện thực phẩm, tổng kcal/macro tự tính, đổi món giữ macro chính, thực đơn gốc để khôi phục, thực phẩm bổ sung, chỉ tiêu hoạt động (bước, ngủ, nước, muối, cân nặng) và các chỉ số học viên phải check-in. Hiện coach tính macro bằng tay và quy đổi lượng khi đổi món cũng bằng tay nên dễ sai. PRD: `docs/prd/F04-thu-vien-thuc-pham-thuc-don.md` phần B (quy tắc 24, 25, 26, 27, 86) và `docs/prd/F05-soan-giao-an.md` (chỉ tiêu, check-in).
 
-F05b là phần 2/3 của F05; phase vẫn luôn là Nháp và được lưu cả phase một lần như F05a. Spec này cũng hiện thực hai điều thư viện thực phẩm (F04) đã chốt chờ giáo án: thực đơn giữ bản chụp số liệu thực phẩm, và thực phẩm đang có trong thực đơn thì không xoá được, chỉ ẩn. Mọi quyết định của PO ngày 2026-12-01 nằm ở §6; các điểm chưa chốt (OQ-07 đến OQ-23) cũng ở §6 kèm đề xuất, spec tạm theo đề xuất.
+F05b là phần 2/3 của F05; phase vẫn luôn là Nháp và được lưu cả phase một lần như F05a. Spec này cũng hiện thực hai điều thư viện thực phẩm (F04) đã chốt chờ giáo án: thực đơn giữ bản chụp số liệu thực phẩm, và thực phẩm đang có trong thực đơn thì không xoá được, chỉ ẩn. Mọi quyết định của PO (OQ-01 đến OQ-06 ngày 2026-12-01, OQ-07 đến OQ-23 ngày 2026-12-03) nằm ở §6.
 
 ## 2. User Stories
 | ID | User Story | Related BRs |
@@ -34,11 +34,12 @@ Mọi quy tắc dưới đây là Thêm mới (feature mới, living doc riêng)
   - ✅ "Wake Up Meal" → lưu được
   - ❌ Tên bữa trống hoặc chỉ có khoảng trắng → báo thiếu tên bữa
   - ❌ Tên bữa 101 ký tự → không lưu
-- `BR-f05b-thuc-don-chi-tieu-003` — Giờ ăn của bữa không bắt buộc; bữa có giờ ăn thì có cả giờ bắt đầu và giờ kết thúc.
+- `BR-f05b-thuc-don-chi-tieu-003` — Giờ ăn của bữa không bắt buộc; bữa có giờ ăn thì có giờ bắt đầu, giờ kết thúc không bắt buộc; bữa không có giờ bắt đầu thì không có giờ kết thúc.
   - ✅ "Bữa sáng" 07:00–08:00 → lưu được
   - ✅ "Wake Up Meal" không có giờ ăn → lưu được
-  - ❌ Bữa chỉ có giờ bắt đầu 07:00, không có giờ kết thúc → không lưu
-- `BR-f05b-thuc-don-chi-tieu-004` — Giờ bắt đầu của bữa không được sau giờ kết thúc.
+  - ✅ "Bữa sáng" chỉ có giờ bắt đầu 07:00, không có giờ kết thúc → lưu được
+  - ❌ Bữa chỉ có giờ kết thúc 08:00, không có giờ bắt đầu → không lưu
+- `BR-f05b-thuc-don-chi-tieu-004` — Bữa có cả giờ bắt đầu và giờ kết thúc thì giờ bắt đầu không được sau giờ kết thúc.
   - ✅ 07:00–08:00 → lưu được
   - ✅ 12:00–12:00 → lưu được
   - ❌ 08:00–07:00 → từ chối, báo giờ bắt đầu sau giờ kết thúc
@@ -64,19 +65,19 @@ Mọi quy tắc dưới đây là Thêm mới (feature mới, living doc riêng)
   - ✅ Đổi tên "Cơm trắng" trong thư viện thành "Cơm gạo tẻ" → thực đơn vẫn có món "Cơm trắng"
   - ✅ Ẩn "Dứa" trong thư viện → món "Dứa" vẫn còn trong thực đơn đã có
   - ❌ Thực đơn tự đổi theo số liệu mới của thư viện → sai
-- `BR-f05b-thuc-don-chi-tieu-011` — Lượng của món tính theo gram là số nguyên từ 1 đến 5000 gram.
+- `BR-f05b-thuc-don-chi-tieu-011` — Lượng của món tính theo gram là số nguyên lớn hơn 0, không có mức tối đa.
   - ✅ 200 gram → lưu được
   - ✅ 1 gram → lưu được
+  - ✅ 6000 gram → lưu được
   - ❌ 0 gram → không lưu
   - ❌ 150,5 gram → không lưu
-  - ❌ 5001 gram → không lưu
-- `BR-f05b-thuc-don-chi-tieu-012` — Lượng của món tính theo quả, scoop, muỗng hoặc thìa là bội số của 0,5, từ 0,5 đến 50.
+- `BR-f05b-thuc-don-chi-tieu-012` — Lượng của món tính theo quả, scoop, muỗng hoặc thìa là bội số của 0,5 và lớn hơn 0, không có mức tối đa.
   - ✅ 2 quả → lưu được
   - ✅ 1,5 scoop → lưu được
+  - ✅ 60,5 muỗng → lưu được
   - ❌ 0 quả → không lưu
   - ❌ 1,3 quả → không lưu
   - ❌ "2-3" thìa → không lưu
-  - ❌ 50,5 muỗng → không lưu
 
 ### Số liệu và tổng
 - `BR-f05b-thuc-don-chi-tieu-013` — Số liệu (kcal, Carb, Fat, Protein) của món tính theo gram bằng số liệu trong 100g nhân lượng chia 100.
@@ -105,7 +106,7 @@ Mọi quy tắc dưới đây là Thêm mới (feature mới, living doc riêng)
   - ✅ "Chuối (bỏ vỏ)" nhóm Trái cây → macro chính là Carb
   - ✅ "Dầu ô liu" nhóm Chất béo → macro chính là Fat
   - ✅ "Bột quế" nhóm Khác → không có macro chính
-- `BR-f05b-thuc-don-chi-tieu-020` — Đổi một món sang thực phẩm cùng nhóm macro chính, khi cả hai cùng tính theo gram, cả hai có macro chính lớn hơn 0 và lượng tính ra (đã làm tròn) từ 1 đến 5000 gram, thì lượng món mới được tự tính để lượng macro chính bằng món cũ.
+- `BR-f05b-thuc-don-chi-tieu-020` — Đổi một món sang thực phẩm cùng nhóm macro chính, khi cả hai cùng tính theo gram, cả hai có macro chính lớn hơn 0 và lượng tính ra (đã làm tròn) ít nhất 1 gram, thì lượng món mới được tự tính để lượng macro chính bằng món cũ.
   - ✅ Ức gà 200 gram (46g Protein) đổi sang cá trắng (Protein 20 trong 100g) → cá trắng 230 gram
   - ✅ Cơm trắng 250 gram đổi sang khoai lang cùng nhóm Tinh bột → lượng khoai lang tự tính theo Carb
   - ❌ Món mới giữ nguyên 200 gram → sai
@@ -113,7 +114,7 @@ Mọi quy tắc dưới đây là Thêm mới (feature mới, living doc riêng)
   - ✅ Tính ra 233,5 gram → lượng 234 gram
   - ✅ Tính ra 233,4 gram → lượng 233 gram
   - ❌ Lưu lượng 233,4 gram → sai
-- `BR-f05b-thuc-don-chi-tieu-022` — Đổi một món sang thực phẩm khác nhóm macro chính, thuộc nhóm Khác, không tính macro, có macro chính bằng 0, khác đơn vị tính với món cũ, hoặc đổi từ một món như vậy, hoặc khi lượng tính ra nằm ngoài 1–5000 gram, thì lượng không tự tính; coach nhập lượng món mới.
+- `BR-f05b-thuc-don-chi-tieu-022` — Đổi một món sang thực phẩm khác nhóm macro chính, thuộc nhóm Khác, không tính macro, có macro chính bằng 0, khác đơn vị tính với món cũ, hoặc đổi từ một món như vậy, hoặc khi lượng tính ra làm tròn thành 0 gram, thì lượng không tự tính; coach nhập lượng món mới.
   - ✅ Đổi ức gà sang cơm trắng → coach nhập gram cơm, tổng tính lại sau khi nhập
   - ✅ Đổi muối hồng sang bột quế → coach nhập lượng
   - ✅ Đổi ức gà (gram) sang trứng gà (quả) cùng nhóm Đạm → coach nhập số quả
@@ -194,11 +195,10 @@ Mọi quy tắc dưới đây là Thêm mới (feature mới, living doc riêng)
   - ✅ Ngủ từ 7,5 giờ → lưu được
   - ✅ Nước 2,5 lít → lưu được
   - ❌ Muối 2,25 gram → không lưu
-- `BR-f05b-thuc-don-chi-tieu-041` — Giá trị chỉ tiêu không vượt mức trần theo loại: bước 100.000, ngủ 24 giờ, nước 20 lít, muối 50 gram.
-  - ✅ Bước 100.000 → lưu được
-  - ✅ Ngủ 24 giờ → lưu được
-  - ❌ Bước 100.001 → không lưu
-  - ❌ Nước 21 lít → không lưu
+- `BR-f05b-thuc-don-chi-tieu-041` — Giá trị chỉ tiêu bước, ngủ, nước, muối không có mức tối đa; chỉ cần không âm (BR-f05b-thuc-don-chi-tieu-037) và "từ" không lớn hơn "đến" (BR-f05b-thuc-don-chi-tieu-038).
+  - ✅ Bước 150.000 → lưu được
+  - ✅ Nước 21 lít → lưu được
+  - ✅ Muối từ 60 gram → lưu được
 - `BR-f05b-thuc-don-chi-tieu-042` — Chỉ tiêu cân nặng là chữ mô tả tự do, dài tối đa 200 ký tự.
   - ✅ "Giảm 0,2–0,3 kg/tuần" → lưu được
   - ✅ "Giữ cân" → lưu được
@@ -260,23 +260,23 @@ Mọi quy tắc dưới đây là Thêm mới (feature mới, living doc riêng)
 | OQ-04 | Làm tròn lượng quy đổi? | Business | ✅ | PO | Tới 1 gram, từ 0,5 làm tròn lên (2026-12-01) |
 | OQ-05 | Thực phẩm bổ sung: nguồn, trường, nhóm? | Business | ✅ | PO | Chữ tự do; tên bắt buộc; liều, thời điểm không bắt buộc; 4 nhóm; Pre/Post-workout chỉ ngày tập, Vitamin/Vi chất hằng ngày (2026-12-01) |
 | OQ-06 | Chỉ tiêu, chỉ số check-in, thực phẩm đang dùng? | Business | ✅ | PO | Bước/ngủ/nước/muối là số hoặc khoảng; cân nặng là chữ ≤ 200; check-in Cân nặng, Bước, Ngủ, Tuân thủ hằng ngày, Vòng eo hằng tuần; nước/muối không check-in; thực phẩm trong thực đơn phase nháp cũng tính đang dùng (2026-12-01) |
-| OQ-07 | Độ dài: tên bữa 100; tên, liều, thời điểm của thực phẩm bổ sung 100 (BR-f05b-thuc-don-chi-tieu-002, BR-f05b-thuc-don-chi-tieu-028, BR-f05b-thuc-don-chi-tieu-029, BR-f05b-thuc-don-chi-tieu-031). Đề xuất: theo các giới hạn này (cùng mức tên phase/buổi của F05a và tên thực phẩm của F04). | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
-| OQ-08 | Bữa được có giờ bắt đầu mà không có giờ kết thúc không (BR-f05b-thuc-don-chi-tieu-003)? Lựa chọn: (a) có cả hai hoặc không có; (b) cho một đầu. Đề xuất (a). | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
-| OQ-09 | Thứ tự bữa, món, thực phẩm bổ sung có giữ theo coach sắp xếp không (BR-f05b-thuc-don-chi-tieu-005, BR-f05b-thuc-don-chi-tieu-006, BR-f05b-thuc-don-chi-tieu-034)? Đề xuất: có, như thứ tự bài trong buổi ở F05a. | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
-| OQ-10 | Phase nháp có lưu được với thực đơn trống hoặc bữa chưa có món không (BR-f05b-thuc-don-chi-tieu-007)? Đề xuất: có; điều kiện đủ thực đơn để phát hành chốt ở F06. | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
-| OQ-11 | Một thực phẩm có được lặp trong thực đơn, kể cả cùng bữa (BR-f05b-thuc-don-chi-tieu-009)? Đề xuất: có, như bài lặp trong buổi ở F05a. | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
-| OQ-12 | Lượng tối đa của món (BR-f05b-thuc-don-chi-tieu-011, BR-f05b-thuc-don-chi-tieu-012)? Đề xuất: gram 1–5000; quả/scoop/muỗng/thìa 0,5–50. | Business | ✅ | PO | (chờ PO — tạm theo đề xuất) |
-| OQ-13 | Lượng quy đổi ra 0 gram hoặc quá 5000 gram thì sao (BR-f05b-thuc-don-chi-tieu-020, BR-f05b-thuc-don-chi-tieu-022)? Lựa chọn: (a) không tự tính, coach nhập; (b) kẹp về 1 hoặc 5000. Đề xuất (a). | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
-| OQ-14 | Đánh dấu khác gốc: chỉ đổi lượng có tính không; món bị bỏ đánh dấu thế nào; bữa thêm sau khi chốt (BR-f05b-thuc-don-chi-tieu-024, BR-f05b-thuc-don-chi-tieu-025, BR-f05b-thuc-don-chi-tieu-027)? Đề xuất: đổi lượng cũng đánh dấu món; món bị bỏ thì đánh dấu bữa chứa nó; món trong bữa mới là món thêm; về gốc bỏ bữa mới. | Business | ✅ | PO | (chờ PO — tạm theo đề xuất) |
-| OQ-15 | Thực phẩm chỉ còn trong thực đơn gốc có tính là đang dùng (BR-f05b-thuc-don-chi-tieu-049)? Đề xuất: có, để về thực đơn gốc luôn khôi phục món còn trong thư viện. | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
-| OQ-16 | Độ chính xác và mức trần chỉ tiêu (BR-f05b-thuc-don-chi-tieu-039, BR-f05b-thuc-don-chi-tieu-040, BR-f05b-thuc-don-chi-tieu-041)? Đề xuất: bước số nguyên ≤ 100.000; ngủ ≤ 24 giờ, nước ≤ 20 lít, muối ≤ 50 gram, tối đa 1 chữ số thập phân. | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
-| OQ-17 | Chỉ số check-in mặc định của phase mới, và có cho bỏ hết không (BR-f05b-thuc-don-chi-tieu-043, BR-f05b-thuc-don-chi-tieu-046)? Đề xuất: mặc định như prototype (Cân nặng, Bước, Ngủ, Tuân thủ tập và ăn; Vòng eo không chọn); cho bỏ hết. | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
-| OQ-18 | Nhóm thực phẩm bổ sung có bắt buộc không (BR-f05b-thuc-don-chi-tieu-030)? Đề xuất: bắt buộc, vì nhóm quyết định ngày áp dụng. | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
-| OQ-19 | Giới hạn số bữa, số món mỗi bữa, số thực phẩm bổ sung? Đề xuất: không giới hạn ở MVP; NFR-f05b-thuc-don-chi-tieu-001 đo ở 8 bữa × 15 món, 20 thực phẩm bổ sung. | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
-| OQ-20 | Phase đã tạo trước F05b nhận chỉ số check-in nào (NFR-f05b-thuc-don-chi-tieu-003)? Đề xuất: mặc định như phase mới. | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
-| OQ-21 | Prototype `AdSoanGiaoAn` không có: nút chốt thực đơn gốc, thêm/sửa tên/xoá/sắp xếp bữa, sắp xếp món, đánh dấu bữa có món bị bỏ, phần thực phẩm bổ sung, ô chỉ tiêu nước và muối; và chốt gốc có hiệu lực ngay hay khi "Lưu nháp"? Đề xuất: theo phần *suy ra* ở tech-design §3 UI (nút "Chốt làm thực đơn gốc"; ↑ ↓ ✕ như bảng bài; "+ Thêm bữa"; khối thực phẩm bổ sung 4 nhóm theo HvDinhDuong; ô Nước, Muối cùng kiểu); chốt gốc là thay đổi của bản nháp, lưu khi bấm "Lưu nháp". | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
-| OQ-22 | Sau khi chốt gốc, coach xoá cả một bữa thì đánh dấu khác gốc ở đâu (BR-f05b-thuc-don-chi-tieu-025 chỉ nói bữa còn lại có món bị bỏ)? Lựa chọn: (a) không đánh dấu riêng, nút "Về thực đơn gốc" vẫn bật và khôi phục bữa đó; (b) thêm dòng báo "Thực đơn có bữa bị bỏ so với gốc". Đề xuất (a). | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
-| OQ-23 | Coach chốt thực đơn gốc khi thực đơn đang rỗng (chưa có bữa/món) thì sao? Lựa chọn: (a) coi như chưa có thực đơn gốc — không đánh dấu khác gốc; (b) gốc là "rỗng" — mọi món thêm sau đều bị đánh dấu. Đề xuất (a) (plan đang theo (a)). | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
+| OQ-07 | Độ dài: tên bữa 100; tên, liều, thời điểm của thực phẩm bổ sung 100 (BR-f05b-thuc-don-chi-tieu-002, BR-f05b-thuc-don-chi-tieu-028, BR-f05b-thuc-don-chi-tieu-029, BR-f05b-thuc-don-chi-tieu-031). Đề xuất: theo các giới hạn này (cùng mức tên phase/buổi của F05a và tên thực phẩm của F04). | Business | ❌ | PO | PO chốt 2026-12-03: theo đề xuất |
+| OQ-08 | Bữa được có giờ bắt đầu mà không có giờ kết thúc không (BR-f05b-thuc-don-chi-tieu-003)? Lựa chọn: (a) có cả hai hoặc không có; (b) cho một đầu. Đề xuất (a). | Business | ❌ | PO | PO chốt 2026-12-03: bữa có cả hai giờ, không có giờ nào, hoặc chỉ có giờ bắt đầu; chỉ có giờ kết thúc thì không lưu; có cả hai thì giờ bắt đầu không sau giờ kết thúc |
+| OQ-09 | Thứ tự bữa, món, thực phẩm bổ sung có giữ theo coach sắp xếp không (BR-f05b-thuc-don-chi-tieu-005, BR-f05b-thuc-don-chi-tieu-006, BR-f05b-thuc-don-chi-tieu-034)? Đề xuất: có, như thứ tự bài trong buổi ở F05a. | Business | ❌ | PO | PO chốt 2026-12-03: theo đề xuất |
+| OQ-10 | Phase nháp có lưu được với thực đơn trống hoặc bữa chưa có món không (BR-f05b-thuc-don-chi-tieu-007)? Đề xuất: có; điều kiện đủ thực đơn để phát hành chốt ở F06. | Business | ❌ | PO | PO chốt 2026-12-03: theo đề xuất |
+| OQ-11 | Một thực phẩm có được lặp trong thực đơn, kể cả cùng bữa (BR-f05b-thuc-don-chi-tieu-009)? Đề xuất: có, như bài lặp trong buổi ở F05a. | Business | ❌ | PO | PO chốt 2026-12-03: theo đề xuất |
+| OQ-12 | Lượng tối đa của món (BR-f05b-thuc-don-chi-tieu-011, BR-f05b-thuc-don-chi-tieu-012)? Đề xuất: gram 1–5000; quả/scoop/muỗng/thìa 0,5–50. | Business | ✅ | PO | PO chốt 2026-12-03: không có mức tối đa; lượng > 0, gram số nguyên, đơn vị khác bước 0,5 |
+| OQ-13 | Lượng quy đổi ra 0 gram hoặc quá 5000 gram thì sao (BR-f05b-thuc-don-chi-tieu-020, BR-f05b-thuc-don-chi-tieu-022)? Lựa chọn: (a) không tự tính, coach nhập; (b) kẹp về 1 hoặc 5000. Đề xuất (a). | Business | ❌ | PO | PO chốt 2026-12-03: theo đề xuất (a); vì lượng không có mức tối đa (OQ-12) nên chỉ còn trường hợp quy đổi ra 0 gram → không tự tính, coach nhập |
+| OQ-14 | Đánh dấu khác gốc: chỉ đổi lượng có tính không; món bị bỏ đánh dấu thế nào; bữa thêm sau khi chốt (BR-f05b-thuc-don-chi-tieu-024, BR-f05b-thuc-don-chi-tieu-025, BR-f05b-thuc-don-chi-tieu-027)? Đề xuất: đổi lượng cũng đánh dấu món; món bị bỏ thì đánh dấu bữa chứa nó; món trong bữa mới là món thêm; về gốc bỏ bữa mới. | Business | ✅ | PO | PO chốt 2026-12-03: theo đề xuất |
+| OQ-15 | Thực phẩm chỉ còn trong thực đơn gốc có tính là đang dùng (BR-f05b-thuc-don-chi-tieu-049)? Đề xuất: có, để về thực đơn gốc luôn khôi phục món còn trong thư viện. | Business | ❌ | PO | PO chốt 2026-12-03: theo đề xuất |
+| OQ-16 | Độ chính xác và mức trần chỉ tiêu (BR-f05b-thuc-don-chi-tieu-039, BR-f05b-thuc-don-chi-tieu-040, BR-f05b-thuc-don-chi-tieu-041)? Đề xuất: bước số nguyên ≤ 100.000; ngủ ≤ 24 giờ, nước ≤ 20 lít, muối ≤ 50 gram, tối đa 1 chữ số thập phân. | Business | ❌ | PO | PO chốt 2026-12-03: không có mức trần; chỉ cần không âm và "từ" ≤ "đến"; bước số nguyên, ngủ/nước/muối tối đa 1 chữ số thập phân |
+| OQ-17 | Chỉ số check-in mặc định của phase mới, và có cho bỏ hết không (BR-f05b-thuc-don-chi-tieu-043, BR-f05b-thuc-don-chi-tieu-046)? Đề xuất: mặc định như prototype (Cân nặng, Bước, Ngủ, Tuân thủ tập và ăn; Vòng eo không chọn); cho bỏ hết. | Business | ❌ | PO | PO chốt 2026-12-03: theo đề xuất |
+| OQ-18 | Nhóm thực phẩm bổ sung có bắt buộc không (BR-f05b-thuc-don-chi-tieu-030)? Đề xuất: bắt buộc, vì nhóm quyết định ngày áp dụng. | Business | ❌ | PO | PO chốt 2026-12-03: theo đề xuất |
+| OQ-19 | Giới hạn số bữa, số món mỗi bữa, số thực phẩm bổ sung? Đề xuất: không giới hạn ở MVP; NFR-f05b-thuc-don-chi-tieu-001 đo ở 8 bữa × 15 món, 20 thực phẩm bổ sung. | Business | ❌ | PO | PO chốt 2026-12-03: theo đề xuất |
+| OQ-20 | Phase đã tạo trước F05b nhận chỉ số check-in nào (NFR-f05b-thuc-don-chi-tieu-003)? Đề xuất: mặc định như phase mới. | Business | ❌ | PO | PO chốt 2026-12-03: theo đề xuất |
+| OQ-21 | Prototype `AdSoanGiaoAn` không có: nút chốt thực đơn gốc, thêm/sửa tên/xoá/sắp xếp bữa, sắp xếp món, đánh dấu bữa có món bị bỏ, phần thực phẩm bổ sung, ô chỉ tiêu nước và muối; và chốt gốc có hiệu lực ngay hay khi "Lưu nháp"? Đề xuất: theo phần *suy ra* ở tech-design §3 UI (nút "Chốt làm thực đơn gốc"; ↑ ↓ ✕ như bảng bài; "+ Thêm bữa"; khối thực phẩm bổ sung 4 nhóm theo HvDinhDuong; ô Nước, Muối cùng kiểu); chốt gốc là thay đổi của bản nháp, lưu khi bấm "Lưu nháp". | Business | ❌ | PO | PO chốt 2026-12-03: theo đề xuất — duyệt các phần UI suy ra; chốt gốc lưu khi bấm "Lưu nháp"; số liệu luôn hiện 1 chữ số thập phân ("46,0"); ô chọn khi đổi món liệt kê cả thực phẩm nhóm khác |
+| OQ-22 | Sau khi chốt gốc, coach xoá cả một bữa thì đánh dấu khác gốc ở đâu (BR-f05b-thuc-don-chi-tieu-025 chỉ nói bữa còn lại có món bị bỏ)? Lựa chọn: (a) không đánh dấu riêng, nút "Về thực đơn gốc" vẫn bật và khôi phục bữa đó; (b) thêm dòng báo "Thực đơn có bữa bị bỏ so với gốc". Đề xuất (a). | Business | ❌ | PO | PO chốt 2026-12-03: theo đề xuất (a) |
+| OQ-23 | Coach chốt thực đơn gốc khi thực đơn đang rỗng (chưa có bữa/món) thì sao? Lựa chọn: (a) coi như chưa có thực đơn gốc — không đánh dấu khác gốc; (b) gốc là "rỗng" — mọi món thêm sau đều bị đánh dấu. Đề xuất (a) (plan đang theo (a)). | Business | ❌ | PO | PO chốt 2026-12-03: theo đề xuất (a) |
 
 ## 7. Dependencies
 | Dependency | Type | Status |

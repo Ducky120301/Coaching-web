@@ -35,7 +35,7 @@ Feature: Soạn thực đơn, thực phẩm bổ sung và chỉ tiêu cho phase
       Then phase không được lưu vì tên bữa quá 100 ký tự
 
   @BR-f05b-thuc-don-chi-tieu-003
-  Rule: Giờ ăn của bữa không bắt buộc; bữa có giờ ăn thì có cả giờ bắt đầu và giờ kết thúc
+  Rule: Giờ ăn của bữa không bắt buộc; bữa có giờ ăn thì có giờ bắt đầu, giờ kết thúc không bắt buộc; bữa không có giờ bắt đầu thì không có giờ kết thúc
 
     Scenario: Bữa có giờ ăn được lưu
       Given học viên "Phạm Hoàng Quân" có phase nháp "PPL + Upper"
@@ -47,13 +47,18 @@ Feature: Soạn thực đơn, thực phẩm bổ sung và chỉ tiêu cho phase
       When coach thêm bữa "Wake Up Meal" không có giờ ăn vào thực đơn của phase đó
       Then thực đơn của phase "PPL + Upper" có bữa "Wake Up Meal" không có giờ ăn
 
-    Scenario: Bữa chỉ có giờ bắt đầu thì không được lưu
+    Scenario: Bữa chỉ có giờ bắt đầu vẫn được lưu
       Given học viên "Phạm Hoàng Quân" có phase nháp "PPL + Upper"
       When coach thêm bữa "Bữa sáng" ăn từ 07:00 mà không có giờ kết thúc vào thực đơn của phase đó
-      Then phase không được lưu vì giờ ăn phải có cả giờ bắt đầu và giờ kết thúc
+      Then bữa "Bữa sáng" của phase "PPL + Upper" có giờ bắt đầu 07:00 và không có giờ kết thúc
+
+    Scenario: Bữa chỉ có giờ kết thúc thì không được lưu
+      Given học viên "Phạm Hoàng Quân" có phase nháp "PPL + Upper"
+      When coach thêm bữa "Bữa sáng" ăn đến 08:00 mà không có giờ bắt đầu vào thực đơn của phase đó
+      Then phase không được lưu vì bữa có giờ kết thúc thì phải có giờ bắt đầu
 
   @BR-f05b-thuc-don-chi-tieu-004
-  Rule: Giờ bắt đầu của bữa không được sau giờ kết thúc
+  Rule: Bữa có cả giờ bắt đầu và giờ kết thúc thì giờ bắt đầu không được sau giờ kết thúc
 
     Scenario: Bữa có giờ bắt đầu trùng giờ kết thúc được lưu
       Given học viên "Phạm Hoàng Quân" có phase nháp "PPL + Upper"
@@ -138,9 +143,9 @@ Feature: Soạn thực đơn, thực phẩm bổ sung và chỉ tiêu cho phase
       Then bữa "Bữa phụ" vẫn có món "Dứa" 100 gram
 
   @BR-f05b-thuc-don-chi-tieu-011
-  Rule: Lượng của món tính theo gram là số nguyên từ 1 đến 5000 gram
+  Rule: Lượng của món tính theo gram là số nguyên lớn hơn 0, không có mức tối đa
 
-    Scenario Outline: Lượng gram trong khoảng cho phép được lưu
+    Scenario Outline: Lượng gram là số nguyên lớn hơn 0 được lưu
       Given học viên "Phạm Hoàng Quân" có phase nháp "PPL + Upper" với bữa "Bữa trưa"
       When coach thêm <luong> gram "Ức gà" vào bữa "Bữa trưa"
       Then bữa "Bữa trưa" có món "Ức gà" <luong> gram
@@ -149,20 +154,20 @@ Feature: Soạn thực đơn, thực phẩm bổ sung và chỉ tiêu cho phase
         | luong |
         | 1     |
         | 200   |
+        | 6000  |
 
-    Scenario Outline: Lượng gram không phải số nguyên từ 1 đến 5000 thì không được lưu
+    Scenario Outline: Lượng gram không phải số nguyên lớn hơn 0 thì không được lưu
       Given học viên "Phạm Hoàng Quân" có phase nháp "PPL + Upper" với bữa "Bữa trưa"
       When coach thêm <luong> gram "Ức gà" vào bữa "Bữa trưa"
-      Then phase không được lưu vì lượng tính theo gram phải là số nguyên từ 1 đến 5000
+      Then phase không được lưu vì lượng tính theo gram phải là số nguyên lớn hơn 0
 
       Examples:
         | luong |
         | 0     |
         | 150,5 |
-        | 5001  |
 
   @BR-f05b-thuc-don-chi-tieu-012
-  Rule: Lượng của món tính theo quả, scoop, muỗng hoặc thìa là bội số của 0,5, từ 0,5 đến 50
+  Rule: Lượng của món tính theo quả, scoop, muỗng hoặc thìa là bội số của 0,5 và lớn hơn 0, không có mức tối đa
 
     Scenario Outline: Lượng theo đơn vị đếm hợp lệ được lưu
       Given học viên "Phạm Hoàng Quân" có phase nháp "PPL + Upper" với bữa "Bữa sáng"
@@ -170,20 +175,20 @@ Feature: Soạn thực đơn, thực phẩm bổ sung và chỉ tiêu cho phase
       Then bữa "Bữa sáng" có món "<thuc_pham>" <luong> <don_vi>
 
       Examples:
-        | thuc_pham | luong | don_vi |
-        | Trứng gà  | 2     | quả    |
-        | Whey      | 1,5   | scoop  |
+        | thuc_pham    | luong | don_vi |
+        | Trứng gà     | 2     | quả    |
+        | Whey         | 1,5   | scoop  |
+        | Bơ đậu phộng | 60,5  | muỗng  |
 
     Scenario Outline: Lượng theo đơn vị đếm không hợp lệ thì không được lưu
       Given học viên "Phạm Hoàng Quân" có phase nháp "PPL + Upper" với bữa "Bữa sáng"
       When coach thêm <luong> <don_vi> "<thuc_pham>" vào bữa "Bữa sáng"
-      Then phase không được lưu vì lượng theo đơn vị đếm phải là bội số của 0,5 từ 0,5 đến 50
+      Then phase không được lưu vì lượng theo đơn vị đếm phải là bội số của 0,5 lớn hơn 0
 
       Examples:
-        | thuc_pham    | luong | don_vi |
-        | Trứng gà     | 0     | quả    |
-        | Trứng gà     | 1,3   | quả    |
-        | Bơ đậu phộng | 50,5  | muỗng  |
+        | thuc_pham | luong | don_vi |
+        | Trứng gà  | 0     | quả    |
+        | Trứng gà  | 1,3   | quả    |
 
   @BR-f05b-thuc-don-chi-tieu-013
   Rule: Số liệu (kcal, Carb, Fat, Protein) của món tính theo gram bằng số liệu trong 100g nhân lượng chia 100
@@ -275,7 +280,7 @@ Feature: Soạn thực đơn, thực phẩm bổ sung và chỉ tiêu cho phase
         | Chất béo  | Dầu ô liu     | Bơ         | Fat         |
 
   @BR-f05b-thuc-don-chi-tieu-020
-  Rule: Đổi một món sang thực phẩm cùng nhóm macro chính, khi cả hai cùng tính theo gram, cả hai có macro chính lớn hơn 0 và lượng tính ra (đã làm tròn) từ 1 đến 5000 gram, thì lượng món mới được tự tính để lượng macro chính bằng món cũ
+  Rule: Đổi một món sang thực phẩm cùng nhóm macro chính, khi cả hai cùng tính theo gram, cả hai có macro chính lớn hơn 0 và lượng tính ra (đã làm tròn) ít nhất 1 gram, thì lượng món mới được tự tính để lượng macro chính bằng món cũ
 
     @web
     Scenario: Đổi ức gà sang cá trắng giữ nguyên lượng đạm
@@ -300,7 +305,7 @@ Feature: Soạn thực đơn, thực phẩm bổ sung và chỉ tiêu cho phase
         | 46,68      | 233       |
 
   @BR-f05b-thuc-don-chi-tieu-022
-  Rule: Đổi một món sang thực phẩm khác nhóm macro chính, thuộc nhóm Khác, không tính macro, có macro chính bằng 0, khác đơn vị tính với món cũ, hoặc đổi từ một món như vậy, hoặc khi lượng tính ra nằm ngoài 1–5000 gram, thì lượng không tự tính; coach nhập lượng món mới
+  Rule: Đổi một món sang thực phẩm khác nhóm macro chính, thuộc nhóm Khác, không tính macro, có macro chính bằng 0, khác đơn vị tính với món cũ, hoặc đổi từ một món như vậy, hoặc khi lượng tính ra làm tròn thành 0 gram, thì lượng không tự tính; coach nhập lượng món mới
 
     @web
     Scenario Outline: Đổi món không quy đổi được thì coach nhập lượng
@@ -583,27 +588,18 @@ Feature: Soạn thực đơn, thực phẩm bổ sung và chỉ tiêu cho phase
       Then phase không được lưu vì chỉ tiêu chỉ được tối đa 1 chữ số thập phân
 
   @BR-f05b-thuc-don-chi-tieu-041
-  Rule: Giá trị chỉ tiêu không vượt mức trần theo loại: bước 100.000, ngủ 24 giờ, nước 20 lít, muối 50 gram
+  Rule: Giá trị chỉ tiêu bước, ngủ, nước, muối không có mức tối đa; chỉ cần không âm và "từ" không lớn hơn "đến"
 
-    Scenario Outline: Chỉ tiêu bằng mức trần được lưu
+    Scenario Outline: Chỉ tiêu lớn vẫn được lưu vì không có mức tối đa
       Given học viên "Phạm Hoàng Quân" có phase nháp "PPL + Upper"
       When coach đặt chỉ tiêu <chi_tieu> là "<gia_tri>" cho phase đó
       Then phase "PPL + Upper" có chỉ tiêu <chi_tieu> "<gia_tri>"
 
       Examples:
         | chi_tieu | gia_tri |
-        | bước     | 100.000 |
-        | ngủ      | 24 giờ  |
-
-    Scenario Outline: Chỉ tiêu vượt mức trần thì không được lưu
-      Given học viên "Phạm Hoàng Quân" có phase nháp "PPL + Upper"
-      When coach đặt chỉ tiêu <chi_tieu> là "<gia_tri>" cho phase đó
-      Then phase không được lưu vì chỉ tiêu <chi_tieu> vượt mức tối đa <muc_tran>
-
-      Examples:
-        | chi_tieu | gia_tri | muc_tran |
-        | bước     | 100.001 | 100.000  |
-        | nước     | 21 lít  | 20 lít   |
+        | bước     | 150.000 |
+        | nước     | 21 lít  |
+        | muối     | 60 gram |
 
   @BR-f05b-thuc-don-chi-tieu-042
   Rule: Chỉ tiêu cân nặng là chữ mô tả tự do, dài tối đa 200 ký tự

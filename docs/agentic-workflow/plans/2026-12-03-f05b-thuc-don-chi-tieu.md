@@ -5,7 +5,7 @@ status: draft
 
 # F05b — Thực đơn và chỉ tiêu: Implementation Plan
 
-> Frontmatter `status: draft | ready` là gate (exec-plan yêu cầu spec + tech-design + plan đều `ready`). User mark Ready sau khi review. Spec còn OQ-07…OQ-22 chờ PO — plan theo đề xuất của từng OQ.
+> Frontmatter `status: draft | ready` là gate (exec-plan yêu cầu spec + tech-design + plan đều `ready`). User mark Ready sau khi review. PO đã chốt OQ-07…OQ-23 ngày 2026-12-03 (spec §6) — theo đề xuất, trừ OQ-08 (bữa được chỉ có giờ bắt đầu), OQ-12 (lượng món không có mức tối đa), OQ-16 (chỉ tiêu không có mức trần).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `exec-plan` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -21,13 +21,13 @@ status: draft
 - Dependency rule: `Api → Application → Domain`; `Infrastructure → Application, Domain`; Domain không tham chiếu EF/ASP.NET.
 - Không gọi `DateTime.Now`/`DateTime.UtcNow` trong Domain/Application; ngày nghiệp vụ `DateOnly`, giờ ăn `TimeOnly`.
 - Schema chỉ đổi qua Liquibase `database/changelog/v0.8.0/`; KHÔNG dùng `dotnet ef migrations`. Không thêm package mới.
-- Thực đơn: mỗi phase đúng một thực đơn dùng chung mọi ngày; tên bữa bắt buộc ≤ 100 (sau trim); giờ ăn không bắt buộc, có thì đủ cả bắt đầu và kết thúc, bắt đầu không sau kết thúc; bữa và món có thứ tự do coach sắp, giữ khi lưu; nháp lưu được khi thực đơn trống hoặc bữa chưa có món.
-- Món: chỉ thực phẩm đang không ẩn trong thư viện của coach (thêm hoặc đổi sang); được lặp, kể cả cùng bữa; giữ bản chụp tên, nhóm, đơn vị, kcal/Carb/Fat/Protein (hoặc không tính macro) lúc thêm; lượng gram số nguyên 1–5000; quả/scoop/muỗng/thìa bội 0,5 trong 0,5–50.
+- Thực đơn: mỗi phase đúng một thực đơn dùng chung mọi ngày; tên bữa bắt buộc ≤ 100 (sau trim); giờ ăn không bắt buộc: có cả hai, không có, hoặc chỉ có giờ bắt đầu (chỉ có giờ kết thúc thì không lưu); có cả hai thì bắt đầu không sau kết thúc; bữa và món có thứ tự do coach sắp, giữ khi lưu; nháp lưu được khi thực đơn trống hoặc bữa chưa có món.
+- Món: chỉ thực phẩm đang không ẩn trong thư viện của coach (thêm hoặc đổi sang); được lặp, kể cả cùng bữa; giữ bản chụp tên, nhóm, đơn vị, kcal/Carb/Fat/Protein (hoặc không tính macro) lúc thêm; lượng gram số nguyên > 0; quả/scoop/muỗng/thìa bội 0,5 và > 0; không có mức tối đa nghiệp vụ (cột decimal(9,1); giá trị > 99.999.999,9 vượt khả năng lưu → `menu.quantity_invalid`).
 - Số liệu món: gram = số liệu 100g × lượng / 100; đơn vị đếm = số liệu 1 đơn vị × lượng; không tính macro góp 0; tổng bữa/ngày luôn tính lại, không sửa tay, cộng từ số chưa làm tròn; chỉ làm tròn 1 chữ số thập phân, dấu phẩy, khi trình bày.
-- Đổi món (chỉ ở web): macro chính Đạm→Protein, Tinh bột/Trái cây/Rau→Carb, Chất béo→Fat, Khác→không có; cùng macro chính, cùng gram, hai bên macro chính > 0 và lượng ra 1–5000 thì lượng mới = lượng cũ × macro chính cũ / macro chính mới, làm tròn tới 1 gram (≥ 0,5 lên); còn lại không tự tính, coach nhập lượng.
+- Đổi món (chỉ ở web): macro chính Đạm→Protein, Tinh bột/Trái cây/Rau→Carb, Chất béo→Fat, Khác→không có; cùng macro chính, cùng gram, hai bên macro chính > 0 và lượng ra (đã làm tròn) ≥ 1 gram thì lượng mới = lượng cũ × macro chính cũ / macro chính mới, làm tròn tới 1 gram (≥ 0,5 lên); còn lại không tự tính, coach nhập lượng.
 - Thực đơn gốc: chốt = chép thực đơn hiện tại (chốt lại thay bản cũ); đã có gốc thì món đổi thực phẩm/đổi lượng/thêm và bữa có món bị bỏ được đánh dấu khác gốc; chưa có gốc không đánh dấu; về gốc = đúng bản gốc (bữa, giờ ăn, món, lượng, thứ tự, bản chụp lúc chốt).
 - Thực phẩm bổ sung: tên chữ tự do bắt buộc ≤ 100 (sau trim); liều ≤ 100, thời điểm ≤ 100 không bắt buộc; nhóm bắt buộc ∈ Pre-workout, Post-workout, Vitamin, Vi chất; Pre/Post-workout chỉ ngày tập, Vitamin/Vi chất mỗi ngày; thứ tự giữ khi lưu.
-- Chỉ tiêu: bước/ngủ/nước/muối/cân nặng đều không bắt buộc; bước/ngủ/nước/muối là một số, khoảng từ–đến, hoặc chỉ "từ"; không âm; từ ≤ đến; bước số nguyên; ngủ/nước/muối tối đa 1 chữ số thập phân; trần bước 100.000, ngủ 24, nước 20, muối 50; cân nặng chữ ≤ 200.
+- Chỉ tiêu: bước/ngủ/nước/muối/cân nặng đều không bắt buộc; bước/ngủ/nước/muối là một số, khoảng từ–đến, hoặc chỉ "từ"; không âm; từ ≤ đến; bước số nguyên; ngủ/nước/muối tối đa 1 chữ số thập phân; không có mức trần nghiệp vụ (giá trị > 99.999.999,9 vượt khả năng lưu của cột → `target.kind_invalid`); cân nặng chữ ≤ 200.
 - Check-in: tập con (có thể rỗng) của Cân nặng, Bước, Ngủ, Tuân thủ tập và ăn (mỗi ngày), Vòng eo (mỗi tuần); phase mới mặc định 4 chỉ số đầu.
 - Lưu: dựa trên phiên bản cũ → 409 `phase.version_conflict`; học viên Đã kết thúc → 409 `phase.student_ended` (tạm dừng vẫn sửa được); thực phẩm có trong thực đơn hoặc thực đơn gốc của bất kỳ phase nào (kể cả Nháp) không xoá được (409 `food.in_use`).
 - Mã lỗi và câu chữ theo bảng API Contracts của tech-design, nguyên văn.
@@ -130,10 +130,11 @@ Plan do 4 người viết song song rồi ghép; các quyết định liên task
 - **`MenuMapping.cs`**: Task 4 viết lại trọn file nhưng PHẢI giữ `ToDrafts`/`TryParseTime` của Task 1 (handler gọi `MenuMapping.ToDrafts`). Bản trong Task 4 Step 7 đã gồm chúng.
 - **Nhánh (b) của `Phase.ReplaceMenu`** (Task 4): sửa đúng lời gọi Task 2 `.Select(item => MealItem.Check(item, rows, claimedItems, snapshotFor))` trong vòng `foreach (var draft in meals)`; `meals = LinkToOriginal(meals);` là câu đầu tiên sau các `ThrowIfNull`.
 - **Sở hữu step Reqnroll**: mỗi câu bind đúng một lần, ở task được ghi trong bảng "step dùng lại" của task đó; task sau KHÔNG bind lại (Task 7 dùng lại Given của Task 4; Task 3 sở hữu `^món "X" có (.+)$`; Task 2 sở hữu `^bữa "Z" (?:vẫn )?có món …$` và `^coach thêm <số> <đơn vị> "F" vào bữa "Z"$` với số `([\d,]+)`, không `.+`). Ngoại lệ duy nhất: `coach lưu phase với "A" đứng trước "B"` — Task 1 bind không scope (bữa), Task 5 bind bản `[Scope(Tag = "BR-f05b-thuc-don-chi-tieu-034")]` (thực phẩm bổ sung); Reqnroll chọn binding có scope khớp. Nếu bản Reqnroll đang dùng báo `Ambiguous`, làm theo phương án dự phòng ghi ở phần Expected của bước chạy acceptance Task 5 (bỏ `MoveBefore`, cho binding Task 1 xử lý cả thực phẩm bổ sung). Đã mô phỏng: 317 step `@api` của living doc mỗi step khớp đúng 1 binding sau Task 7; không tạo nhập nhằng mới cho 1100 step của các feature khác.
-- **Số scenario `@api` còn thiếu step sau mỗi task** (97 pickle): 85 → 68 → 59 → 51 → 33 → 6 → 0 (sau Task 1…7).
+- **Số scenario `@api` còn thiếu step sau mỗi task** (97 pickle): 84 → 67 → 58 → 50 → 32 → 6 → 0 (sau Task 1…7).
 - **Support dùng chung (acceptance)**: `MenuApi(StudentApi students, PhaseApi phases, FoodApi foods)`; `MenuApi.EnsureFoodAsync`, `SaveMenuAsync/TrySaveMenuAsync(…, pin)` (pin bật từ Task 4), `PinAsync` (Task 4), `SaveSupplementsAsync/TrySaveSupplementsAsync` (Task 5); trạng thái chia sẻ giữa lớp step: `PhaseApi.Opened`, `FoodApi.Deleted` (Task 7 dời từ `PhaseDraftSteps._places` / `FoodVisibilitySteps._deleted`).
 - **Fixture TS `PhaseDetail`**: task nào thêm trường bắt buộc vào `PhaseDetail` (Task 3 `menu`, Task 4 `originalMenu`, Task 5 `supplements`, Task 6 `targets` + `checkInMetrics`) tự sửa fixture trong `plan.models.spec.ts`, `phase-editor.component.spec.ts`, `session-add.component.spec.ts` — CHỈ dòng `PhaseDetail` (nhận ra bằng `weekRanges: [], version: 'AAAAAAAAB9E=',` và literal `PhaseDetail` của test Task 3), KHÔNG sửa dòng body PUT kỳ vọng (cũng có `version: 'AAAAAAAAB9E=',`). Task 8/9 chỉ ghi đè qua `phase({ … })`. Body PUT TS bản cuối là `SavePhaseBody` của Task 8 Step 13.
-- **`parseTarget`** (Task 6): đọc chữ VÀ kiểm luật số (âm, số nguyên, 1 chữ số thập phân, trần, từ > đến) với câu báo trùng server, nhận cả `-` thường làm khoảng; Task 9 chỉ hiển thị `parsed.error`, server vẫn kiểm lại.
+- **`parseTarget`** (Task 6): đọc chữ VÀ kiểm luật số (âm, số nguyên, 1 chữ số thập phân, vượt khả năng lưu, từ > đến — không có mức trần nghiệp vụ, OQ-16) với câu báo trùng server, nhận cả `-` thường làm khoảng; Task 9 chỉ hiển thị `parsed.error`, server vẫn kiểm lại.
+- **PO chốt OQ-07…OQ-23 (2026-12-03)** — đã áp vào mọi task, không còn đề xuất tạm: OQ-08 → bữa có cả hai giờ, không có giờ, hoặc chỉ có giờ bắt đầu; chỉ có giờ kết thúc → 400 `meal.time_incomplete` "Bữa có giờ kết thúc thì phải có giờ bắt đầu." (CHECK `CK_*Meals_Time_EndNeedsStart`). OQ-12/13 → lượng món không có mức tối đa (gram số nguyên > 0, đơn vị đếm bội 0,5 > 0; cột `decimal(9,1)`; `food-swap.ts` chỉ trả null khi làm tròn ra 0 gram). OQ-16 → chỉ tiêu không có mức trần (bỏ `target.too_large`; ngủ/nước/muối `decimal(9,1)`). Giá trị vượt khả năng lưu của cột (> 99.999.999,9) là dữ liệu không hợp lệ (`menu.quantity_invalid` / `target.kind_invalid`), không phải mức trần nghiệp vụ.
 
 ---
 
@@ -151,7 +152,7 @@ Plan do 4 người viết song song rồi ghép; các quyết định liên task
 - Produces:
   ```csharp
   // Domain/Plans
-  public sealed record MealTime(TimeOnly Start, TimeOnly End) { static MealTime? Create(TimeOnly? start, TimeOnly? end); } // meal.time_incomplete, meal.time_reversed
+  public sealed record MealTime(TimeOnly Start, TimeOnly? End) { static MealTime? Create(TimeOnly? start, TimeOnly? end); } // meal.time_incomplete (chỉ có giờ kết thúc), meal.time_reversed
   public sealed record MealDraft(Guid? Id, Guid? OriginalMealId, string? Name, TimeOnly? StartTime, TimeOnly? EndTime, IReadOnlyList<MealItemDraft> Items);
   public sealed class Meal : Entity<Guid> { const int NameMaxLength = 100; int Position; string Name; MealTime? Time; Guid? OriginalMealId; IReadOnlyList<MealItem> Items; } // meal.name_required, meal.name_too_long
   // Phase: IReadOnlyList<Meal> Meals (ordered by Position)
@@ -181,7 +182,7 @@ Covers NFR: `NFR-f05b-thuc-don-chi-tieu-003` (body F05a vẫn hợp lệ, phase 
 - `Meal` của Task 1 **chưa có** `Items` (lớp `MealItem` do Task 2 tạo); `MealDto.Items` luôn `[]` tới Task 2. `MealCommand.Items` được map sang `MealItemDraft` ngay từ Task 1 (để chặn phần tử null bằng `phase.menu_invalid`); `ReplaceMenu` một tham số bỏ qua chúng.
 - Giờ ăn sai định dạng (không phải "HH:mm", vd "25:00") → 400 `phase.menu_invalid` (thân request hỏng, không phải lỗi nghiệp vụ — không thêm mã ngoài bảng tech-design).
 - `MenuApi.SaveMenuAsync/TrySaveMenuAsync(..., bool pin = false)`: Task 1 ném `NotSupportedException` khi `pin = true`; Task 4 thay bằng `PinOriginalMenu = pin ? true : null`.
-- Living docs bind: 12 scenario `@api` của Rule BR-001…005, 007 (BR-006 cần món → Task 2). KHÔNG sửa `.feature`.
+- Living docs bind: 13 scenario `@api` của Rule BR-001…005, 007 (BR-006 cần món → Task 2). KHÔNG sửa `.feature`.
 
 Ghi chú bind step (regex neo `^…$`; không trùng `PhaseSteps`/`PhaseSessionSteps`/`SessionExerciseSteps` vì phần đuôi khác — "với buổi …", "dài N tuần$", "được lưu$", "buổi … có thứ tự"):
 
@@ -193,10 +194,10 @@ Ghi chú bind step (regex neo `^…$`; không trùng `PhaseSteps`/`PhaseSessionS
 | `học viên "…" có phase nháp "…"` | F05a `PhaseSteps.HasDraft` (dùng lại) |
 | `coach thêm bữa "…"[ không có giờ ăn \| chưa có món] vào thực đơn của phase đó` | `AddMeal` |
 | `coach thêm một bữa với tên chỉ có khoảng trắng …` / `coach thêm bữa có tên dài 101 ký tự …` | `AddBlankMeal` / `AddLongMeal` |
-| `coach thêm bữa "…" ăn từ HH:mm đến HH:mm …` / `… ăn từ HH:mm mà không có giờ kết thúc …` | `AddTimedMeal` / `AddMealWithStartOnly` |
+| `coach thêm bữa "…" ăn từ HH:mm đến HH:mm …` / `… ăn từ HH:mm mà không có giờ kết thúc …` / `… ăn đến HH:mm mà không có giờ bắt đầu …` | `AddTimedMeal` / `AddMealWithStartOnly` / `AddMealWithEndOnly` |
 | `thực đơn của phase "…" có bữa "…"` / `… có bữa "…" không có giờ ăn` | `MenuHasMeal` / `MenuHasMealWithoutTime` |
-| `bữa "…" của phase "…" có giờ ăn HH:mm–HH:mm` | `MealHasTime` |
-| `phase không được lưu vì thiếu tên bữa` / `… tên bữa quá 100 ký tự` / `… giờ ăn phải có cả giờ bắt đầu và giờ kết thúc` / `… giờ bắt đầu của bữa sau giờ kết thúc` | `NameMissing` / `NameTooLong` / `TimeIncomplete` / `TimeReversed` |
+| `bữa "…" của phase "…" có giờ ăn HH:mm–HH:mm` / `… có giờ bắt đầu HH:mm và không có giờ kết thúc` | `MealHasTime` / `MealHasStartOnly` |
+| `phase không được lưu vì thiếu tên bữa` / `… tên bữa quá 100 ký tự` / `… bữa có giờ kết thúc thì phải có giờ bắt đầu` / `… giờ bắt đầu của bữa sau giờ kết thúc` | `NameMissing` / `NameTooLong` / `TimeIncomplete` / `TimeReversed` |
 | `học viên "…" có phase nháp "…" với thực đơn gồm "A", "B", "C"` | `DraftWithMeals` |
 | `coach lưu phase với "A" đứng trước "B"` / `khi mở lại phase, thực đơn có thứ tự …` | `MoveMealBefore` / `MenuOrderIs` |
 | `học viên "…" có phase nháp "…" chưa có thực đơn` / `coach lưu phase đó` | `DraftWithoutMenu` / `SavePhase` |
@@ -254,7 +255,7 @@ public sealed class PhaseNutritionSchemaTests(ApiFactory factory)
                 "PhaseMealItems.Carb:decimal(9,2)?", "PhaseMealItems.Fat:decimal(9,2)?", "PhaseMealItems.FoodGroup:nvarchar(20)",
                 "PhaseMealItems.FoodId:uniqueidentifier", "PhaseMealItems.Kcal:decimal(9,2)?", "PhaseMealItems.MealId:uniqueidentifier",
                 "PhaseMealItems.Name:nvarchar(100)", "PhaseMealItems.OriginalItemId:uniqueidentifier?", "PhaseMealItems.Position:int",
-                "PhaseMealItems.Protein:decimal(9,2)?", "PhaseMealItems.Quantity:decimal(6,1)", "PhaseMealItems.Unit:nvarchar(20)",
+                "PhaseMealItems.Protein:decimal(9,2)?", "PhaseMealItems.Quantity:decimal(9,1)", "PhaseMealItems.Unit:nvarchar(20)",
             },
             await TypesAsync(db, "PhaseMealItems"));
         Assert.Equal(
@@ -271,7 +272,7 @@ public sealed class PhaseNutritionSchemaTests(ApiFactory factory)
                 "PhaseOriginalMealItems.FoodGroup:nvarchar(20)", "PhaseOriginalMealItems.FoodId:uniqueidentifier",
                 "PhaseOriginalMealItems.Kcal:decimal(9,2)?", "PhaseOriginalMealItems.Name:nvarchar(100)",
                 "PhaseOriginalMealItems.OriginalMealId:uniqueidentifier", "PhaseOriginalMealItems.Position:int",
-                "PhaseOriginalMealItems.Protein:decimal(9,2)?", "PhaseOriginalMealItems.Quantity:decimal(6,1)",
+                "PhaseOriginalMealItems.Protein:decimal(9,2)?", "PhaseOriginalMealItems.Quantity:decimal(9,1)",
                 "PhaseOriginalMealItems.Unit:nvarchar(20)",
             },
             await TypesAsync(db, "PhaseOriginalMealItems"));
@@ -288,9 +289,9 @@ public sealed class PhaseNutritionSchemaTests(ApiFactory factory)
         Assert.Equal(
             new[]
             {
-                "CK_PhaseMealItems_Nutrition_AllOrNone", "CK_PhaseMealItems_Quantity", "CK_PhaseMeals_Time_BothOrNone",
+                "CK_PhaseMealItems_Nutrition_AllOrNone", "CK_PhaseMealItems_Quantity", "CK_PhaseMeals_Time_EndNeedsStart",
                 "CK_PhaseMeals_Time_Order", "CK_PhaseOriginalMealItems_Nutrition_AllOrNone", "CK_PhaseOriginalMealItems_Quantity",
-                "CK_PhaseOriginalMeals_Time_BothOrNone", "CK_PhaseOriginalMeals_Time_Order",
+                "CK_PhaseOriginalMeals_Time_EndNeedsStart", "CK_PhaseOriginalMeals_Time_Order",
             },
             await ListAsync(db, $"SELECT [name] AS [Value] FROM sys.check_constraints WHERE [parent_object_id] IN (OBJECT_ID(N'PhaseMeals'), OBJECT_ID(N'PhaseMealItems'), OBJECT_ID(N'PhaseOriginalMeals'), OBJECT_ID(N'PhaseOriginalMealItems'))"));
 
@@ -334,10 +335,10 @@ public sealed class PhaseNutritionSchemaTests(ApiFactory factory)
         Assert.Equal(
             new[]
             {
-                "Phases.CheckInMetrics:tinyint", "Phases.SaltFrom:decimal(3,1)?", "Phases.SaltKind:nvarchar(10)?",
-                "Phases.SaltTo:decimal(3,1)?", "Phases.SleepFrom:decimal(3,1)?", "Phases.SleepKind:nvarchar(10)?",
-                "Phases.SleepTo:decimal(3,1)?", "Phases.StepsFrom:int?", "Phases.StepsKind:nvarchar(10)?", "Phases.StepsTo:int?",
-                "Phases.WaterFrom:decimal(3,1)?", "Phases.WaterKind:nvarchar(10)?", "Phases.WaterTo:decimal(3,1)?",
+                "Phases.CheckInMetrics:tinyint", "Phases.SaltFrom:decimal(9,1)?", "Phases.SaltKind:nvarchar(10)?",
+                "Phases.SaltTo:decimal(9,1)?", "Phases.SleepFrom:decimal(9,1)?", "Phases.SleepKind:nvarchar(10)?",
+                "Phases.SleepTo:decimal(9,1)?", "Phases.StepsFrom:int?", "Phases.StepsKind:nvarchar(10)?", "Phases.StepsTo:int?",
+                "Phases.WaterFrom:decimal(9,1)?", "Phases.WaterKind:nvarchar(10)?", "Phases.WaterTo:decimal(9,1)?",
                 "Phases.WeightTarget:nvarchar(200)?",
             },
             targetColumns);
@@ -367,9 +368,9 @@ public sealed class PhaseNutritionSchemaTests(ApiFactory factory)
             $"SELECT CAST([CheckInMetrics] AS int) AS [Value] FROM [Phases] WHERE [Id] = {phase.Id}"));
     }
 
-    // CHECK ở DB là lưới an toàn (luật đầy đủ ở Domain): một đầu giờ, giờ ngược, lượng 0 đều bị SQL Server từ chối
+    // CHECK ở DB là lưới an toàn (luật đầy đủ ở Domain): chỉ có giờ kết thúc, giờ ngược, lượng 0 đều bị SQL Server từ chối
     [Theory]
-    [InlineData("INSERT INTO [PhaseMeals] ([Id], [PhaseId], [Position], [Name], [StartTime], [EndTime]) VALUES (NEWID(), @phase, 1, N'Bữa sáng', '07:00', NULL)")]
+    [InlineData("INSERT INTO [PhaseMeals] ([Id], [PhaseId], [Position], [Name], [StartTime], [EndTime]) VALUES (NEWID(), @phase, 1, N'Bữa sáng', NULL, '08:00')")]
     [InlineData("INSERT INTO [PhaseMeals] ([Id], [PhaseId], [Position], [Name], [StartTime], [EndTime]) VALUES (NEWID(), @phase, 1, N'Bữa sáng', '08:00', '07:00')")]
     public async Task Check_constraints_reject_invalid_meal_times(string sql)
     {
@@ -517,7 +518,8 @@ Expected: FAIL — `Changelog_v0_8_0_0001_creates_the_menu_tables` (`Expected 1,
 ```sql
 -- v0.8.0-0001: thực đơn của phase + thực đơn gốc (F05b)
 -- @ADR-f05b-thuc-don-chi-tieu-001 @BR-f05b-thuc-don-chi-tieu-001: một thực đơn mỗi phase = các dòng PhaseMeals của phase, dùng chung mọi ngày
--- @BR-f05b-thuc-don-chi-tieu-003 @BR-f05b-thuc-don-chi-tieu-004: giờ ăn có cả hai đầu hoặc không có, bắt đầu không sau kết thúc
+-- @BR-f05b-thuc-don-chi-tieu-003 @BR-f05b-thuc-don-chi-tieu-004: giờ ăn có cả hai đầu, không có, hoặc chỉ có giờ bắt đầu (OQ-08);
+-- không có bữa chỉ có giờ kết thúc; có cả hai thì bắt đầu không sau kết thúc
 -- @BR-f05b-thuc-don-chi-tieu-005: Position = thứ tự coach sắp. @ADR-f05b-thuc-don-chi-tieu-008: OriginalMealId không có FK
 CREATE TABLE [PhaseMeals] (
     [Id] uniqueidentifier NOT NULL,
@@ -529,14 +531,14 @@ CREATE TABLE [PhaseMeals] (
     [OriginalMealId] uniqueidentifier NULL,
     CONSTRAINT [PK_PhaseMeals] PRIMARY KEY ([Id]),
     CONSTRAINT [FK_PhaseMeals_Phases_PhaseId] FOREIGN KEY ([PhaseId]) REFERENCES [Phases] ([Id]) ON DELETE CASCADE,
-    CONSTRAINT [CK_PhaseMeals_Time_BothOrNone] CHECK (([StartTime] IS NULL AND [EndTime] IS NULL) OR ([StartTime] IS NOT NULL AND [EndTime] IS NOT NULL)),
-    CONSTRAINT [CK_PhaseMeals_Time_Order] CHECK ([StartTime] IS NULL OR [StartTime] <= [EndTime])
+    CONSTRAINT [CK_PhaseMeals_Time_EndNeedsStart] CHECK ([EndTime] IS NULL OR [StartTime] IS NOT NULL),
+    CONSTRAINT [CK_PhaseMeals_Time_Order] CHECK ([StartTime] IS NULL OR [EndTime] IS NULL OR [StartTime] <= [EndTime])
 );
 GO
 CREATE INDEX [IX_PhaseMeals_PhaseId] ON [PhaseMeals] ([PhaseId]);
 GO
 -- @ADR-f05b-thuc-don-chi-tieu-003 @BR-f05b-thuc-don-chi-tieu-010: bản chụp thực phẩm (tên, nhóm, đơn vị, 4 số liệu hoặc cả 4 NULL = không tính macro)
--- @ADR-f05b-thuc-don-chi-tieu-004 @BR-f05b-thuc-don-chi-tieu-011 @BR-f05b-thuc-don-chi-tieu-012: lượng decimal(6,1); luật đầy đủ ở Domain
+-- @ADR-f05b-thuc-don-chi-tieu-004 @BR-f05b-thuc-don-chi-tieu-011 @BR-f05b-thuc-don-chi-tieu-012: lượng decimal(9,1), không có mức tối đa nghiệp vụ (OQ-12); luật đầy đủ ở Domain
 -- @ADR-f05b-thuc-don-chi-tieu-012 @BR-f05b-thuc-don-chi-tieu-049: FK NO ACTION tới Foods — thực phẩm có trong thực đơn không xoá được
 -- @BR-f05b-thuc-don-chi-tieu-006: Position = thứ tự món trong bữa
 CREATE TABLE [PhaseMealItems] (
@@ -551,12 +553,12 @@ CREATE TABLE [PhaseMealItems] (
     [Carb] decimal(9,2) NULL,
     [Fat] decimal(9,2) NULL,
     [Protein] decimal(9,2) NULL,
-    [Quantity] decimal(6,1) NOT NULL,
+    [Quantity] decimal(9,1) NOT NULL,
     [OriginalItemId] uniqueidentifier NULL,
     CONSTRAINT [PK_PhaseMealItems] PRIMARY KEY ([Id]),
     CONSTRAINT [FK_PhaseMealItems_PhaseMeals_MealId] FOREIGN KEY ([MealId]) REFERENCES [PhaseMeals] ([Id]) ON DELETE CASCADE,
     CONSTRAINT [FK_PhaseMealItems_Foods_FoodId] FOREIGN KEY ([FoodId]) REFERENCES [Foods] ([Id]) ON DELETE NO ACTION,
-    CONSTRAINT [CK_PhaseMealItems_Quantity] CHECK ([Quantity] > 0 AND [Quantity] <= 5000),
+    CONSTRAINT [CK_PhaseMealItems_Quantity] CHECK ([Quantity] > 0),
     CONSTRAINT [CK_PhaseMealItems_Nutrition_AllOrNone] CHECK (([Kcal] IS NULL AND [Carb] IS NULL AND [Fat] IS NULL AND [Protein] IS NULL) OR ([Kcal] IS NOT NULL AND [Carb] IS NOT NULL AND [Fat] IS NOT NULL AND [Protein] IS NOT NULL))
 );
 GO
@@ -574,8 +576,8 @@ CREATE TABLE [PhaseOriginalMeals] (
     [EndTime] time(0) NULL,
     CONSTRAINT [PK_PhaseOriginalMeals] PRIMARY KEY ([Id]),
     CONSTRAINT [FK_PhaseOriginalMeals_Phases_PhaseId] FOREIGN KEY ([PhaseId]) REFERENCES [Phases] ([Id]) ON DELETE CASCADE,
-    CONSTRAINT [CK_PhaseOriginalMeals_Time_BothOrNone] CHECK (([StartTime] IS NULL AND [EndTime] IS NULL) OR ([StartTime] IS NOT NULL AND [EndTime] IS NOT NULL)),
-    CONSTRAINT [CK_PhaseOriginalMeals_Time_Order] CHECK ([StartTime] IS NULL OR [StartTime] <= [EndTime])
+    CONSTRAINT [CK_PhaseOriginalMeals_Time_EndNeedsStart] CHECK ([EndTime] IS NULL OR [StartTime] IS NOT NULL),
+    CONSTRAINT [CK_PhaseOriginalMeals_Time_Order] CHECK ([StartTime] IS NULL OR [EndTime] IS NULL OR [StartTime] <= [EndTime])
 );
 GO
 CREATE INDEX [IX_PhaseOriginalMeals_PhaseId] ON [PhaseOriginalMeals] ([PhaseId]);
@@ -593,11 +595,11 @@ CREATE TABLE [PhaseOriginalMealItems] (
     [Carb] decimal(9,2) NULL,
     [Fat] decimal(9,2) NULL,
     [Protein] decimal(9,2) NULL,
-    [Quantity] decimal(6,1) NOT NULL,
+    [Quantity] decimal(9,1) NOT NULL,
     CONSTRAINT [PK_PhaseOriginalMealItems] PRIMARY KEY ([Id]),
     CONSTRAINT [FK_PhaseOriginalMealItems_PhaseOriginalMeals_OriginalMealId] FOREIGN KEY ([OriginalMealId]) REFERENCES [PhaseOriginalMeals] ([Id]) ON DELETE CASCADE,
     CONSTRAINT [FK_PhaseOriginalMealItems_Foods_FoodId] FOREIGN KEY ([FoodId]) REFERENCES [Foods] ([Id]) ON DELETE NO ACTION,
-    CONSTRAINT [CK_PhaseOriginalMealItems_Quantity] CHECK ([Quantity] > 0 AND [Quantity] <= 5000),
+    CONSTRAINT [CK_PhaseOriginalMealItems_Quantity] CHECK ([Quantity] > 0),
     CONSTRAINT [CK_PhaseOriginalMealItems_Nutrition_AllOrNone] CHECK (([Kcal] IS NULL AND [Carb] IS NULL AND [Fat] IS NULL AND [Protein] IS NULL) OR ([Kcal] IS NOT NULL AND [Carb] IS NOT NULL AND [Fat] IS NOT NULL AND [Protein] IS NOT NULL))
 );
 GO
@@ -657,7 +659,7 @@ GO
 ```sql
 -- v0.8.0-0003: chỉ tiêu hoạt động + chỉ số check-in trên Phases (F05b)
 -- @ADR-f05b-thuc-don-chi-tieu-009 @BR-f05b-thuc-don-chi-tieu-035 @BR-f05b-thuc-don-chi-tieu-036: mỗi chỉ tiêu = Kind (Exact/Range/AtLeast) + From + To,
--- đều NULL = chưa đặt; bước số nguyên (int), ngủ/nước/muối decimal(3,1) đủ trần 24/20/50; cân nặng là chữ ≤ 200 (BR-f05b-thuc-don-chi-tieu-042)
+-- đều NULL = chưa đặt; bước số nguyên (int), ngủ/nước/muối decimal(9,1) — không có mức trần nghiệp vụ (OQ-16); cân nặng là chữ ≤ 200 (BR-f05b-thuc-don-chi-tieu-042)
 -- @ADR-f05b-thuc-don-chi-tieu-010 @BR-f05b-thuc-don-chi-tieu-043 @BR-f05b-thuc-don-chi-tieu-046: tập cờ 5 chỉ số, DEFAULT 15 = Cân nặng|Bước|Ngủ|Tuân thủ
 -- → phase có trước F05b nhận mặc định của phase mới (NFR-f05b-thuc-don-chi-tieu-003), không cần script dữ liệu
 ALTER TABLE [Phases] ADD
@@ -665,14 +667,14 @@ ALTER TABLE [Phases] ADD
     [StepsFrom] int NULL,
     [StepsTo] int NULL,
     [SleepKind] nvarchar(10) NULL,
-    [SleepFrom] decimal(3,1) NULL,
-    [SleepTo] decimal(3,1) NULL,
+    [SleepFrom] decimal(9,1) NULL,
+    [SleepTo] decimal(9,1) NULL,
     [WaterKind] nvarchar(10) NULL,
-    [WaterFrom] decimal(3,1) NULL,
-    [WaterTo] decimal(3,1) NULL,
+    [WaterFrom] decimal(9,1) NULL,
+    [WaterTo] decimal(9,1) NULL,
     [SaltKind] nvarchar(10) NULL,
-    [SaltFrom] decimal(3,1) NULL,
-    [SaltTo] decimal(3,1) NULL,
+    [SaltFrom] decimal(9,1) NULL,
+    [SaltTo] decimal(9,1) NULL,
     [WeightTarget] nvarchar(200) NULL,
     [CheckInMetrics] tinyint NOT NULL CONSTRAINT [DF_Phases_CheckInMetrics] DEFAULT 15;
 GO
@@ -776,27 +778,26 @@ public sealed class PhaseMenuTests
         Assert.Equal(("meal.name_too_long", "Tên bữa tối đa 100 ký tự."), (error.Code, error.Message));
     }
 
-    // @BR-f05b-thuc-don-chi-tieu-003: giờ ăn không bắt buộc; có thì đủ hai đầu
+    // @BR-f05b-thuc-don-chi-tieu-003: giờ ăn không bắt buộc; có cả hai, không có, hoặc chỉ có giờ bắt đầu (OQ-08)
     [Fact]
-    public void BR003_Meal_with_both_times_or_none_is_saved()
+    public void BR003_Meal_with_both_times_none_or_start_only_is_saved()
     {
         var phase = NewPhase();
 
-        phase.ReplaceMenu([Meal("Bữa sáng", "07:00", "08:00"), Meal("Wake Up Meal")]);
+        phase.ReplaceMenu([Meal("Bữa sáng", "07:00", "08:00"), Meal("Wake Up Meal"), Meal("Bữa phụ", "15:00", null)]);
 
         Assert.Equal(new MealTime(new TimeOnly(7, 0), new TimeOnly(8, 0)), phase.Meals[0].Time);
         Assert.Null(phase.Meals[1].Time);
+        Assert.Equal(new MealTime(new TimeOnly(15, 0), null), phase.Meals[2].Time);
     }
 
-    // @BR-f05b-thuc-don-chi-tieu-003
-    [Theory]
-    [InlineData("07:00", null)]
-    [InlineData(null, "08:00")]
-    public void BR003_Meal_with_only_one_time_is_rejected(string? start, string? end)
+    // @BR-f05b-thuc-don-chi-tieu-003: chỉ có giờ kết thúc thì không lưu (OQ-08)
+    [Fact]
+    public void BR003_Meal_with_end_time_only_is_rejected()
     {
-        var error = Assert.Throws<DomainException>(() => NewPhase().ReplaceMenu([Meal("Bữa sáng", start, end)]));
+        var error = Assert.Throws<DomainException>(() => NewPhase().ReplaceMenu([Meal("Bữa sáng", null, "08:00")]));
 
-        Assert.Equal(("meal.time_incomplete", "Nhập cả giờ bắt đầu và giờ kết thúc của bữa, hoặc để trống cả hai."),
+        Assert.Equal(("meal.time_incomplete", "Bữa có giờ kết thúc thì phải có giờ bắt đầu."),
             (error.Code, error.Message));
     }
 
@@ -887,23 +888,24 @@ using Coaching.Domain.Common;
 
 namespace Coaching.Domain.Plans;
 
-/// <summary>Giờ ăn của bữa: đủ hai đầu, bắt đầu không sau kết thúc. Bữa không có giờ ăn = null.</summary>
-public sealed record MealTime(TimeOnly Start, TimeOnly End)
+/// <summary>
+/// Giờ ăn của bữa: có giờ bắt đầu, giờ kết thúc tuỳ chọn; có cả hai thì bắt đầu không sau kết thúc. Bữa không có giờ ăn = null.
+/// </summary>
+public sealed record MealTime(TimeOnly Start, TimeOnly? End)
 {
     public static MealTime? Create(TimeOnly? start, TimeOnly? end)
     {
-        // @BR-f05b-thuc-don-chi-tieu-003: không bắt buộc; có thì có cả giờ bắt đầu và giờ kết thúc (OQ-08)
+        // @BR-f05b-thuc-don-chi-tieu-003: không bắt buộc; có cả hai, không có, hoặc chỉ có giờ bắt đầu (OQ-08)
         if (start is null && end is null)
             return null;
-        if (start is not { } from || end is not { } to)
-            throw new DomainException("meal.time_incomplete",
-                "Nhập cả giờ bắt đầu và giờ kết thúc của bữa, hoặc để trống cả hai.");
+        if (start is not { } from)
+            throw new DomainException("meal.time_incomplete", "Bữa có giờ kết thúc thì phải có giờ bắt đầu.");
 
-        // @BR-f05b-thuc-don-chi-tieu-004: trùng nhau được, bắt đầu sau kết thúc thì không
-        if (from > to)
+        // @BR-f05b-thuc-don-chi-tieu-004: có cả hai thì trùng nhau được, bắt đầu sau kết thúc thì không
+        if (end is { } to && from > to)
             throw new DomainException("meal.time_reversed", "Giờ bắt đầu của bữa đang sau giờ kết thúc.");
 
-        return new MealTime(from, to);
+        return new MealTime(from, end);
     }
 }
 ```
@@ -959,7 +961,7 @@ public sealed class Meal : Entity<Guid>
     private TimeOnly? EndTime { get; set; }
 
     /// <summary>@BR-f05b-thuc-don-chi-tieu-003: null = bữa không có giờ ăn.</summary>
-    public MealTime? Time => StartTime is { } start && EndTime is { } end ? new MealTime(start, end) : null;
+    public MealTime? Time => StartTime is { } start ? new MealTime(start, EndTime) : null;
 
     /// <summary>@ADR-f05b-thuc-don-chi-tieu-008: bữa gốc đã ghép (không FK); null = chưa ghép.</summary>
     public Guid? OriginalMealId { get; private set; }
@@ -1208,7 +1210,7 @@ public sealed class PhaseMenuApiTests(ApiFactory factory)
     [Theory]
     [InlineData("   ", null, null, "meal.name_required", "Nhập tên bữa.")]
     [InlineData("101", null, null, "meal.name_too_long", "Tên bữa tối đa 100 ký tự.")]
-    [InlineData("Bữa sáng", "07:00", null, "meal.time_incomplete", "Nhập cả giờ bắt đầu và giờ kết thúc của bữa, hoặc để trống cả hai.")]
+    [InlineData("Bữa sáng", null, "08:00", "meal.time_incomplete", "Bữa có giờ kết thúc thì phải có giờ bắt đầu.")]
     [InlineData("Bữa sáng", "08:00", "07:00", "meal.time_reversed", "Giờ bắt đầu của bữa đang sau giờ kết thúc.")]
     public async Task Invalid_meals_are_rejected_with_the_exact_message(string name, string? start, string? end, string code, string title)
     {
@@ -1729,6 +1731,11 @@ public sealed class PhaseMenuSteps(AcceptanceContext ctx, StudentApi students, P
     public Task AddMealWithStartOnly(string name, string start) =>
         menus.TryAppendMealAsync(phases.Phase, MenuApi.NewMeal(name, start));
 
+    // @BR-f05b-thuc-don-chi-tieu-003: chỉ có giờ kết thúc → không lưu (OQ-08)
+    [When(@"^coach thêm bữa ""([^""]*)"" ăn đến (\d\d:\d\d) mà không có giờ bắt đầu vào thực đơn của phase đó$")]
+    public Task AddMealWithEndOnly(string name, string end) =>
+        menus.TryAppendMealAsync(phases.Phase, MenuApi.NewMeal(name, start: null, end: end));
+
     // @BR-f05b-thuc-don-chi-tieu-002
     [Then(@"^thực đơn của phase ""([^""]*)"" có bữa ""([^""]*)""$")]
     public async Task MenuHasMeal(string phase, string meal)
@@ -1755,6 +1762,15 @@ public sealed class PhaseMenuSteps(AcceptanceContext ctx, StudentApi students, P
         Assert.Equal((start, end), (found.StartTime, found.EndTime));
     }
 
+    // @BR-f05b-thuc-don-chi-tieu-003: chỉ có giờ bắt đầu vẫn lưu (OQ-08)
+    [Then(@"^bữa ""([^""]*)"" của phase ""([^""]*)"" có giờ bắt đầu (\d\d:\d\d) và không có giờ kết thúc$")]
+    public async Task MealHasStartOnly(string meal, string phase, string start)
+    {
+        AssertSaved();
+        var found = await menus.MealAsync(phase, meal);
+        Assert.Equal((start, (string?)null), (found.StartTime, found.EndTime));
+    }
+
     // @BR-f05b-thuc-don-chi-tieu-002
     [Then("phase không được lưu vì thiếu tên bữa")]
     public Task NameMissing() => phases.AssertErrorAsync(HttpStatusCode.BadRequest, "meal.name_required");
@@ -1764,7 +1780,7 @@ public sealed class PhaseMenuSteps(AcceptanceContext ctx, StudentApi students, P
     public Task NameTooLong() => phases.AssertErrorAsync(HttpStatusCode.BadRequest, "meal.name_too_long");
 
     // @BR-f05b-thuc-don-chi-tieu-003
-    [Then("phase không được lưu vì giờ ăn phải có cả giờ bắt đầu và giờ kết thúc")]
+    [Then("phase không được lưu vì bữa có giờ kết thúc thì phải có giờ bắt đầu")]
     public Task TimeIncomplete() => phases.AssertErrorAsync(HttpStatusCode.BadRequest, "meal.time_incomplete");
 
     // @BR-f05b-thuc-don-chi-tieu-004
@@ -1834,12 +1850,12 @@ public sealed class PhaseMenuSteps(AcceptanceContext ctx, StudentApi students, P
 - [ ] **Step 15: Chạy acceptance — kỳ vọng PASS cho phần Task 1**
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05b-thuc-don-chi-tieu-001|Category=BR-f05b-thuc-don-chi-tieu-002|Category=BR-f05b-thuc-don-chi-tieu-003|Category=BR-f05b-thuc-don-chi-tieu-004|Category=BR-f05b-thuc-don-chi-tieu-005|Category=BR-f05b-thuc-don-chi-tieu-006|Category=BR-f05b-thuc-don-chi-tieu-007)&Category!=web&Category!=manual"`
-Expected: 12 scenario `Passed` (BR-001 ×1, BR-002 ×3, BR-003 ×3, BR-004 ×2, BR-005 ×1, BR-007 ×2). Đúng 1 `Failed` `No matching step definition found`: BR-006 "Đổi thứ tự món trong bữa" (bind ở Task 2). Không lỗi khác.
+Expected: 13 scenario `Passed` (BR-001 ×1, BR-002 ×3, BR-003 ×4, BR-004 ×2, BR-005 ×1, BR-007 ×2). Đúng 1 `Failed` `No matching step definition found`: BR-006 "Đổi thứ tự món trong bữa" (bind ở Task 2). Không lỗi khác.
 
 - [ ] **Step 16: Verify tổng backend**
 
 Run (dừng docker compose trước nếu máy ít RAM): `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
-Expected: Build thành công (0 warning). Mọi test `Passed` trừ 85 scenario `@api` của `thuc-don-chi-tieu.feature` fail `No matching step definition found` (interim rule): BR-006 ×1, BR-008 ×3, BR-009 ×1, BR-010 ×2, BR-011 ×5, BR-012 ×5 (Task 2); BR-013 ×2, BR-014 ×2, BR-015 ×1, BR-016 ×2, BR-017 ×2 (Task 3); BR-023 ×2, BR-024 ×3, BR-025 ×2, BR-026 ×1 (Task 4); BR-028 ×3, BR-029 ×4, BR-030 ×2, BR-031 ×4, BR-032 ×2, BR-033 ×2, BR-034 ×1 (Task 5); BR-035 ×2, BR-036 ×4, BR-037 ×2, BR-038 ×2, BR-039 ×1, BR-040 ×3, BR-041 ×4, BR-042 ×2, BR-043 ×2, BR-044 ×1, BR-045 ×1, BR-046 ×2 (Task 6); BR-047 ×1, BR-048 ×2, BR-049 ×4 (Task 7). Mọi scenario của `phase-buoi-tap.feature` và feature khác vẫn Passed.
+Expected: Build thành công (0 warning). Mọi test `Passed` trừ 84 scenario `@api` của `thuc-don-chi-tieu.feature` fail `No matching step definition found` (interim rule): BR-006 ×1, BR-008 ×3, BR-009 ×1, BR-010 ×2, BR-011 ×5, BR-012 ×5 (Task 2); BR-013 ×2, BR-014 ×2, BR-015 ×1, BR-016 ×2, BR-017 ×2 (Task 3); BR-023 ×2, BR-024 ×3, BR-025 ×2, BR-026 ×1 (Task 4); BR-028 ×3, BR-029 ×4, BR-030 ×2, BR-031 ×4, BR-032 ×2, BR-033 ×2, BR-034 ×1 (Task 5); BR-035 ×2, BR-036 ×4, BR-037 ×2, BR-038 ×2, BR-039 ×1, BR-040 ×3, BR-041 ×3, BR-042 ×2, BR-043 ×2, BR-044 ×1, BR-045 ×1, BR-046 ×2 (Task 6); BR-047 ×1, BR-048 ×2, BR-049 ×4 (Task 7). Mọi scenario của `phase-buoi-tap.feature` và feature khác vẫn Passed.
 
 - [ ] **Step 17: Commit**
 
@@ -1868,7 +1884,7 @@ EOF
 - Produces:
   ```csharp
   public sealed record FoodSnapshot(string Name, FoodGroup Group, FoodUnit Unit, FoodNutrition? Nutrition); // ADR-f05b-thuc-don-chi-tieu-003
-  public sealed record FoodQuantity { decimal Value; static FoodQuantity Create(FoodUnit unit, decimal? value); } // menu.quantity_invalid; Gram: integer 1..5000; others: multiple of 0.5 in 0.5..50
+  public sealed record FoodQuantity { decimal Value; static FoodQuantity Create(FoodUnit unit, decimal? value); } // menu.quantity_invalid; Gram: integer > 0; others: multiple of 0.5 > 0; no business max (OQ-12), only storage guard > 99_999_999.9 (decimal(9,1))
   public sealed class MealItem : Entity<Guid> { int Position; Guid FoodId; FoodSnapshot Snapshot; FoodQuantity Quantity; Guid? OriginalItemId; }
   // Phase.ReplaceMenu(IReadOnlyList<MealDraft> meals, Func<Guid, FoodSnapshot?> snapshotFor) REPLACES Task 1's one-arg overload.
   //   Snapshot order (ADR-003): (a) Id = existing item of same meal, unclaimed, same FoodId → keep snapshot;
@@ -1886,7 +1902,7 @@ EOF
   //   e.ConstraintName ends with "_Foods_FoodId" → PhaseErrors.FoodUnavailable; else → PhaseErrors.ExerciseUnavailable (unchanged default)
   ```
   Error codes: `plan.food_unavailable`, `menu.quantity_invalid` (câu chữ theo đơn vị: gram / "{quả|scoop|muỗng|thìa}", nguyên văn tech-design).
-  Infra: `MealItemConfiguration` → `PhaseMealItems` (snapshot cols `Name`, `FoodGroup`, `Unit` string; `Kcal/Carb/Fat/Protein` decimal(9,2) NULL — 4 cùng null = Nutrition null; `Quantity` decimal(6,1)); FK name `FK_PhaseMealItems_Foods_FoodId`; `PhaseRepository.GetAsync` `.Include(p => p.Meals).ThenInclude(m => m.Items)`.
+  Infra: `MealItemConfiguration` → `PhaseMealItems` (snapshot cols `Name`, `FoodGroup`, `Unit` string; `Kcal/Carb/Fat/Protein` decimal(9,2) NULL — 4 cùng null = Nutrition null; `Quantity` decimal(9,1)); FK name `FK_PhaseMealItems_Foods_FoodId`; `PhaseRepository.GetAsync` `.Include(p => p.Meals).ThenInclude(m => m.Items)`.
 
 **Owns:** `@BR-f05b-thuc-don-chi-tieu-008`, `@BR-f05b-thuc-don-chi-tieu-009`, `@BR-f05b-thuc-don-chi-tieu-010`, `@BR-f05b-thuc-don-chi-tieu-011`, `@BR-f05b-thuc-don-chi-tieu-012` | `@ADR-f05b-thuc-don-chi-tieu-003`
 Covers NFR: `NFR-f05b-thuc-don-chi-tieu-002` (phần thực phẩm: `foodId` coach khác → `plan.food_unavailable`).
@@ -1915,7 +1931,7 @@ Ghi chú bind step (F04 `^coach ẩn thực phẩm "([^"]*)"$`, `^thư viện c�
 | `món không được thêm|đổi vì thực phẩm đang ẩn trong thư viện` | **mới** `FoodUnavailable` |
 | `coach sửa thực phẩm "F" trong thư viện thành tên "N" với Protein 23` / `coach ẩn thực phẩm "F" trong thư viện` | **mới** `EditFoodInLibrary` / `HideFoodInLibrary` |
 | `món trong bữa "Z" vẫn là "F" tính theo Protein 22,5` | **mới** `ItemKeepsSnapshot` |
-| `phase không được lưu vì lượng tính theo gram phải là số nguyên từ 1 đến 5000` / `… lượng theo đơn vị đếm phải là bội số của 0,5 từ 0,5 đến 50` | **mới** `GramQuantityInvalid` / `CountQuantityInvalid` |
+| `phase không được lưu vì lượng tính theo gram phải là số nguyên lớn hơn 0` / `… lượng theo đơn vị đếm phải là bội số của 0,5 lớn hơn 0` | **mới** `GramQuantityInvalid` / `CountQuantityInvalid` |
 
 - [ ] **Step 1: Viết Domain test cho lượng và món**
 
@@ -1930,14 +1946,15 @@ namespace Coaching.Domain.Tests.Plans;
 
 public sealed class FoodQuantityTests
 {
-    private const string GramMessage = "Lượng tính theo gram là số nguyên từ 1 đến 5000.";
+    private const string GramMessage = "Lượng tính theo gram là số nguyên lớn hơn 0.";
 
-    // @BR-f05b-thuc-don-chi-tieu-011: gram là số nguyên 1–5000
+    // @BR-f05b-thuc-don-chi-tieu-011: gram là số nguyên lớn hơn 0, không có mức tối đa (OQ-12)
     [Theory]
     [InlineData(1)]
     [InlineData(250)]
-    [InlineData(5000)]
-    public void BR011_Whole_grams_from_1_to_5000_are_kept(int grams)
+    [InlineData(6000)]
+    [InlineData(99_999_999)]
+    public void BR011_Whole_grams_above_zero_are_kept_without_a_maximum(int grams)
     {
         Assert.Equal(grams, FoodQuantity.Create(FoodUnit.Gram, grams).Value);
     }
@@ -1946,9 +1963,9 @@ public sealed class FoodQuantityTests
     [Theory]
     [InlineData("0")]
     [InlineData("150.5")]
-    [InlineData("5001")]
     [InlineData("-1")]
     [InlineData(null)]
+    [InlineData("100000000")] // vượt khả năng lưu của cột decimal(9,1) — dữ liệu không hợp lệ, không phải mức trần nghiệp vụ
     public void BR011_Other_gram_amounts_are_rejected_with_the_gram_message(string? text)
     {
         decimal? value = text is null ? null : decimal.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
@@ -1958,14 +1975,14 @@ public sealed class FoodQuantityTests
         Assert.Equal(("menu.quantity_invalid", GramMessage), (error.Code, error.Message));
     }
 
-    // @BR-f05b-thuc-don-chi-tieu-012: quả/scoop/muỗng/thìa là bội số của 0,5 trong 0,5–50
+    // @BR-f05b-thuc-don-chi-tieu-012: quả/scoop/muỗng/thìa là bội số của 0,5 lớn hơn 0, không có mức tối đa (OQ-12)
     [Theory]
     [InlineData(FoodUnit.Piece, "0.5")]
     [InlineData(FoodUnit.Piece, "2")]
     [InlineData(FoodUnit.Scoop, "1.5")]
-    [InlineData(FoodUnit.Spoon, "50")]
+    [InlineData(FoodUnit.Spoon, "60.5")]
     [InlineData(FoodUnit.Teaspoon, "0.5")]
-    public void BR012_Half_steps_from_0_5_to_50_are_kept(FoodUnit unit, string text)
+    public void BR012_Half_steps_above_zero_are_kept_without_a_maximum(FoodUnit unit, string text)
     {
         var value = decimal.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
 
@@ -1976,7 +1993,7 @@ public sealed class FoodQuantityTests
     [Theory]
     [InlineData(FoodUnit.Piece, "0", "quả")]
     [InlineData(FoodUnit.Piece, "1.3", "quả")]
-    [InlineData(FoodUnit.Spoon, "50.5", "muỗng")]
+    [InlineData(FoodUnit.Spoon, "100000000", "muỗng")] // vượt khả năng lưu của cột decimal(9,1)
     [InlineData(FoodUnit.Scoop, null, "scoop")]
     [InlineData(FoodUnit.Teaspoon, "0.25", "thìa")]
     public void BR012_Other_count_amounts_are_rejected_with_the_unit_in_the_message(FoodUnit unit, string? text, string label)
@@ -1985,7 +2002,7 @@ public sealed class FoodQuantityTests
 
         var error = Assert.Throws<DomainException>(() => FoodQuantity.Create(unit, value));
 
-        Assert.Equal(("menu.quantity_invalid", $"Lượng tính theo {label} là bội số của 0,5 từ 0,5 đến 50."), (error.Code, error.Message));
+        Assert.Equal(("menu.quantity_invalid", $"Lượng tính theo {label} là bội số của 0,5 lớn hơn 0."), (error.Code, error.Message));
     }
 }
 ```
@@ -2186,26 +2203,30 @@ using Coaching.Domain.Foods;
 
 namespace Coaching.Domain.Plans;
 
-/// <summary>@ADR-f05b-thuc-don-chi-tieu-004: lượng của món theo đơn vị của bản chụp (cột decimal(6,1)).</summary>
+/// <summary>@ADR-f05b-thuc-don-chi-tieu-004: lượng của món theo đơn vị của bản chụp (cột decimal(9,1)).</summary>
 public sealed record FoodQuantity(decimal Value)
 {
-    public const decimal MaxGrams = 5000m;
     public const decimal MinCount = 0.5m;
-    public const decimal MaxCount = 50m;
+
+    /// <summary>
+    /// Khả năng lưu của cột decimal(9,1) — giới hạn kỹ thuật, KHÔNG phải mức trần nghiệp vụ (OQ-12: lượng không có mức tối đa).
+    /// Vượt mức này là dữ liệu không hợp lệ, báo cùng câu chữ của đơn vị.
+    /// </summary>
+    public const decimal StorageMax = 99_999_999.9m;
 
     public static FoodQuantity Create(FoodUnit unit, decimal? value)
     {
         if (unit == FoodUnit.Gram)
         {
-            // @BR-f05b-thuc-don-chi-tieu-011: số nguyên 1–5000 gram (OQ-12)
-            if (value is not { } grams || grams < 1 || grams > MaxGrams || grams != decimal.Truncate(grams))
-                throw new DomainException("menu.quantity_invalid", "Lượng tính theo gram là số nguyên từ 1 đến 5000.");
+            // @BR-f05b-thuc-don-chi-tieu-011: số nguyên lớn hơn 0, không có mức tối đa (OQ-12)
+            if (value is not { } grams || grams < 1 || grams > StorageMax || grams != decimal.Truncate(grams))
+                throw new DomainException("menu.quantity_invalid", "Lượng tính theo gram là số nguyên lớn hơn 0.");
             return new FoodQuantity(grams);
         }
 
-        // @BR-f05b-thuc-don-chi-tieu-012: quả/scoop/muỗng/thìa — bội số của 0,5 từ 0,5 đến 50 (OQ-12)
-        if (value is not { } count || count < MinCount || count > MaxCount || count * 2 != decimal.Truncate(count * 2))
-            throw new DomainException("menu.quantity_invalid", $"Lượng tính theo {LabelOf(unit)} là bội số của 0,5 từ 0,5 đến 50.");
+        // @BR-f05b-thuc-don-chi-tieu-012: quả/scoop/muỗng/thìa — bội số của 0,5 lớn hơn 0, không có mức tối đa (OQ-12)
+        if (value is not { } count || count < MinCount || count > StorageMax || count * 2 != decimal.Truncate(count * 2))
+            throw new DomainException("menu.quantity_invalid", $"Lượng tính theo {LabelOf(unit)} là bội số của 0,5 lớn hơn 0.");
         return new FoodQuantity(count);
     }
 
@@ -2535,10 +2556,10 @@ public sealed class MealItemApiTests(ApiFactory factory)
 
     // @BR-f05b-thuc-don-chi-tieu-011 @BR-f05b-thuc-don-chi-tieu-012: lượng kiểm theo đơn vị bản chụp, câu chữ theo đơn vị
     [Theory]
-    [InlineData("Gram", "150.5", "Lượng tính theo gram là số nguyên từ 1 đến 5000.")]
-    [InlineData("Gram", "5001", "Lượng tính theo gram là số nguyên từ 1 đến 5000.")]
-    [InlineData("Piece", "1.3", "Lượng tính theo quả là bội số của 0,5 từ 0,5 đến 50.")]
-    [InlineData("Spoon", "50.5", "Lượng tính theo muỗng là bội số của 0,5 từ 0,5 đến 50.")]
+    [InlineData("Gram", "150.5", "Lượng tính theo gram là số nguyên lớn hơn 0.")]
+    [InlineData("Gram", "0", "Lượng tính theo gram là số nguyên lớn hơn 0.")]
+    [InlineData("Piece", "1.3", "Lượng tính theo quả là bội số của 0,5 lớn hơn 0.")]
+    [InlineData("Spoon", "0", "Lượng tính theo muỗng là bội số của 0,5 lớn hơn 0.")]
     public async Task BR011_BR012_Invalid_quantity_is_rejected_with_the_unit_message(string unit, string quantity, string title)
     {
         var admin = await factory.AdminClientAsync();
@@ -2747,7 +2768,7 @@ namespace Coaching.Infrastructure.Persistence.Configurations;
 
 /// <summary>
 /// Bảng PhaseMealItems (Liquibase v0.8.0-0001). @ADR-f05b-thuc-don-chi-tieu-003: bản chụp là 7 thuộc tính private ↔ 7 cột của chính
-/// dòng (4 số liệu cùng NULL = không tính macro); @ADR-f05b-thuc-don-chi-tieu-004: lượng decimal(6,1). FK tới Foods chỉ ở DB
+/// dòng (4 số liệu cùng NULL = không tính macro); @ADR-f05b-thuc-don-chi-tieu-004: lượng decimal(9,1). FK tới Foods chỉ ở DB
 /// (FK_PhaseMealItems_Foods_FoodId, NO ACTION — ADR-f05b-thuc-don-chi-tieu-012), như SessionExercises của F05a.
 /// </summary>
 internal sealed class MealItemConfiguration : IEntityTypeConfiguration<MealItem>
@@ -2775,7 +2796,7 @@ internal sealed class MealItemConfiguration : IEntityTypeConfiguration<MealItem>
             builder.Property<decimal?>(column).HasPrecision(9, 2);
         builder.Ignore(i => i.Snapshot);
 
-        builder.ComplexProperty(i => i.Quantity, q => q.Property(x => x.Value).HasColumnName("Quantity").HasPrecision(6, 1));
+        builder.ComplexProperty(i => i.Quantity, q => q.Property(x => x.Value).HasColumnName("Quantity").HasPrecision(9, 1));
         builder.Property(i => i.OriginalItemId);
 
         builder.HasIndex("MealId");
@@ -2977,31 +2998,31 @@ và các binding:
     }
 
     // @BR-f05b-thuc-don-chi-tieu-011
-    [Then("phase không được lưu vì lượng tính theo gram phải là số nguyên từ 1 đến 5000")]
+    [Then("phase không được lưu vì lượng tính theo gram phải là số nguyên lớn hơn 0")]
     public async Task GramQuantityInvalid()
     {
         await phases.AssertErrorAsync(HttpStatusCode.BadRequest, "menu.quantity_invalid");
-        Assert.Equal("Lượng tính theo gram là số nguyên từ 1 đến 5000.", await TitleAsync());
+        Assert.Equal("Lượng tính theo gram là số nguyên lớn hơn 0.", await TitleAsync());
     }
 
     // @BR-f05b-thuc-don-chi-tieu-012
-    [Then("phase không được lưu vì lượng theo đơn vị đếm phải là bội số của 0,5 từ 0,5 đến 50")]
+    [Then("phase không được lưu vì lượng theo đơn vị đếm phải là bội số của 0,5 lớn hơn 0")]
     public async Task CountQuantityInvalid()
     {
         await phases.AssertErrorAsync(HttpStatusCode.BadRequest, "menu.quantity_invalid");
-        Assert.EndsWith("là bội số của 0,5 từ 0,5 đến 50.", await TitleAsync());
+        Assert.EndsWith("là bội số của 0,5 lớn hơn 0.", await TitleAsync());
     }
 ```
 
 - [ ] **Step 10: Chạy acceptance — kỳ vọng PASS cho phần Task 1 + Task 2**
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05b-thuc-don-chi-tieu-001|Category=BR-f05b-thuc-don-chi-tieu-002|Category=BR-f05b-thuc-don-chi-tieu-003|Category=BR-f05b-thuc-don-chi-tieu-004|Category=BR-f05b-thuc-don-chi-tieu-005|Category=BR-f05b-thuc-don-chi-tieu-006|Category=BR-f05b-thuc-don-chi-tieu-007|Category=BR-f05b-thuc-don-chi-tieu-008|Category=BR-f05b-thuc-don-chi-tieu-009|Category=BR-f05b-thuc-don-chi-tieu-010|Category=BR-f05b-thuc-don-chi-tieu-011|Category=BR-f05b-thuc-don-chi-tieu-012)&Category!=web&Category!=manual"`
-Expected: 29 scenario/example `Passed` (BR-001…005, 007 ×12 của Task 1; BR-006 ×1, BR-008 ×3, BR-009 ×1, BR-010 ×2, BR-011 ×5, BR-012 ×5). 0 Failed. Các scenario F04 (`FoodSteps`, `FoodVisibilitySteps`) vẫn Passed — không trùng binding (`Ambiguous` = 0).
+Expected: 30 scenario/example `Passed` (BR-001…005, 007 ×13 của Task 1; BR-006 ×1, BR-008 ×3, BR-009 ×1, BR-010 ×2, BR-011 ×5, BR-012 ×5). 0 Failed. Các scenario F04 (`FoodSteps`, `FoodVisibilitySteps`) vẫn Passed — không trùng binding (`Ambiguous` = 0).
 
 - [ ] **Step 11: Verify tổng backend**
 
 Run (dừng docker compose trước nếu máy ít RAM): `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
-Expected: Build thành công (0 warning). Mọi test `Passed` trừ 68 scenario `@api` của `thuc-don-chi-tieu.feature` fail `No matching step definition found`: BR-013 ×2, BR-014 ×2, BR-015 ×1, BR-016 ×2, BR-017 ×2 (Task 3); BR-023…026 ×8 (Task 4); BR-028…034 ×18 (Task 5); BR-035…046 ×26 (Task 6); BR-047 ×1, BR-048 ×2, BR-049 ×4 (Task 7) — số cụ thể theo Step 16 của Task 1. Không lỗi khác.
+Expected: Build thành công (0 warning). Mọi test `Passed` trừ 67 scenario `@api` của `thuc-don-chi-tieu.feature` fail `No matching step definition found`: BR-013 ×2, BR-014 ×2, BR-015 ×1, BR-016 ×2, BR-017 ×2 (Task 3); BR-023…026 ×8 (Task 4); BR-028…034 ×18 (Task 5); BR-035…046 ×25 (Task 6); BR-047 ×1, BR-048 ×2, BR-049 ×4 (Task 7) — số cụ thể theo Step 16 của Task 1. Không lỗi khác.
 
 - [ ] **Step 12: Commit**
 
@@ -3771,7 +3792,7 @@ Expected: PASS — `nutrition-math.spec.ts` 17 test, `plan.models.spec.ts` (thê
 - [ ] **Step 15: Verify tổng**
 
 Run (dừng docker compose trước nếu máy ít RAM): `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"` rồi `cd frontend && npm run test:ci`
-Expected: backend build 0 warning; mọi test `Passed` trừ 59 scenario `@api` của `thuc-don-chi-tieu.feature` fail `No matching step definition found`: BR-023 ×2, BR-024 ×3, BR-025 ×2, BR-026 ×1 (Task 4); BR-028 ×3, BR-029 ×4, BR-030 ×2, BR-031 ×4, BR-032 ×2, BR-033 ×2, BR-034 ×1 (Task 5); BR-035 ×2, BR-036 ×4, BR-037 ×2, BR-038 ×2, BR-039 ×1, BR-040 ×3, BR-041 ×4, BR-042 ×2, BR-043 ×2, BR-044 ×1, BR-045 ×1, BR-046 ×2 (Task 6); BR-047 ×1, BR-048 ×2, BR-049 ×4 (Task 7). Frontend: `test:ci` xanh cả 3 project.
+Expected: backend build 0 warning; mọi test `Passed` trừ 58 scenario `@api` của `thuc-don-chi-tieu.feature` fail `No matching step definition found`: BR-023 ×2, BR-024 ×3, BR-025 ×2, BR-026 ×1 (Task 4); BR-028 ×3, BR-029 ×4, BR-030 ×2, BR-031 ×4, BR-032 ×2, BR-033 ×2, BR-034 ×1 (Task 5); BR-035 ×2, BR-036 ×4, BR-037 ×2, BR-038 ×2, BR-039 ×1, BR-040 ×3, BR-041 ×3, BR-042 ×2, BR-043 ×2, BR-044 ×1, BR-045 ×1, BR-046 ×2 (Task 6); BR-047 ×1, BR-048 ×2, BR-049 ×4 (Task 7). Frontend: `test:ci` xanh cả 3 project.
 
 - [ ] **Step 16: Commit**
 
@@ -4339,7 +4360,7 @@ public sealed class OriginalMeal : Entity<Guid>
 
     private TimeOnly? EndTime { get; set; }
 
-    public MealTime? Time => StartTime is { } start && EndTime is { } end ? new MealTime(start, end) : null;
+    public MealTime? Time => StartTime is { } start ? new MealTime(start, EndTime) : null;
 
     public IReadOnlyList<OriginalMealItem> Items => _items.OrderBy(i => i.Position).ToList();
 
@@ -4835,7 +4856,7 @@ namespace Coaching.Infrastructure.Persistence.Configurations;
 
 /// <summary>
 /// Bảng PhaseOriginalMealItems (Liquibase v0.8.0-0001). @BR-f05b-thuc-don-chi-tieu-027: bản chụp lúc chốt là cột của chính dòng
-/// (Name, FoodGroup, Unit, Kcal/Carb/Fat/Protein decimal(9,2) NULL, Quantity decimal(6,1)) — thuộc tính private như Food của F04.
+/// (Name, FoodGroup, Unit, Kcal/Carb/Fat/Protein decimal(9,2) NULL, Quantity decimal(9,1)) — thuộc tính private như Food của F04.
 /// FK FoodId → Foods NO ACTION (FK_PhaseOriginalMealItems_Foods_FoodId) do Liquibase tạo, EF không khai báo (như SessionExercises).
 /// </summary>
 internal sealed class OriginalMealItemConfiguration : IEntityTypeConfiguration<OriginalMealItem>
@@ -4856,7 +4877,7 @@ internal sealed class OriginalMealItemConfiguration : IEntityTypeConfiguration<O
         builder.Property<FoodUnit>("Unit").HasConversion<string>().HasMaxLength(CodeMaxLength).IsRequired();
         foreach (var column in new[] { "Kcal", "Carb", "Fat", "Protein" })
             builder.Property<decimal?>(column).HasPrecision(9, 2);
-        builder.Property<decimal>("QuantityValue").HasColumnName("Quantity").HasPrecision(6, 1);
+        builder.Property<decimal>("QuantityValue").HasColumnName("Quantity").HasPrecision(9, 1);
 
         builder.Ignore(i => i.Snapshot);
         builder.Ignore(i => i.Quantity);
@@ -5499,7 +5520,7 @@ Expected: `Failed: 0` — 8 scenario Passed (BR-023 ×2, BR-024 ×3, BR-025 ×2,
 - [ ] **Step 11: Verify tổng**
 
 Run (dừng docker compose trước nếu máy ít RAM): `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"` rồi `cd frontend && npm run test:ci`
-Expected: build 0 warning; Domain/Application/integration Passed; acceptance: mọi scenario `@api` của Rule BR-f05b-thuc-don-chi-tieu-001…026 Passed; chỉ còn lỗi `No matching step definition found` ở các Rule BR-f05b-thuc-don-chi-tieu-028…049 (đúng 51 scenario — BR-028…034: 18, BR-035…046: 26, BR-047…049: 7 — đã đối chiếu bằng mô phỏng binding; scenario "Học viên đang tạm dừng…" của BR-048 chỉ xanh từ Task 7); không lỗi nào khác (đặc biệt không `Ambiguous step definitions`). Frontend: mọi spec Passed.
+Expected: build 0 warning; Domain/Application/integration Passed; acceptance: mọi scenario `@api` của Rule BR-f05b-thuc-don-chi-tieu-001…026 Passed; chỉ còn lỗi `No matching step definition found` ở các Rule BR-f05b-thuc-don-chi-tieu-028…049 (đúng 50 scenario — BR-028…034: 18, BR-035…046: 25, BR-047…049: 7 — đã đối chiếu bằng mô phỏng binding; scenario "Học viên đang tạm dừng…" của BR-048 chỉ xanh từ Task 7); không lỗi nào khác (đặc biệt không `Ambiguous step definitions`). Frontend: mọi spec Passed.
 
 - [ ] **Step 12: Commit**
 
@@ -6332,7 +6353,7 @@ Expected: `Failed: 0` — 18 scenario BR-028…034 Passed (028 ×3, 029 ×4, 030
 - [ ] **Step 11: Verify tổng**
 
 Run (dừng docker compose trước nếu máy ít RAM): `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"` rồi `cd frontend && npm run test:ci`
-Expected: build 0 warning; Domain/Application/integration Passed; acceptance: mọi scenario `@api` của Rule BR-f05b-thuc-don-chi-tieu-001…034 Passed; chỉ còn lỗi `No matching step definition found` ở Rule BR-f05b-thuc-don-chi-tieu-035…049 (đúng 33 scenario — BR-035…046: 26, BR-047…049: 7); không lỗi nào khác. Frontend: mọi spec Passed.
+Expected: build 0 warning; Domain/Application/integration Passed; acceptance: mọi scenario `@api` của Rule BR-f05b-thuc-don-chi-tieu-001…034 Passed; chỉ còn lỗi `No matching step definition found` ở Rule BR-f05b-thuc-don-chi-tieu-035…049 (đúng 32 scenario — BR-035…046: 25, BR-047…049: 7); không lỗi nào khác. Frontend: mọi spec Passed.
 
 - [ ] **Step 12: Commit**
 
@@ -6364,12 +6385,13 @@ EOF
   ```csharp
   public enum TargetKind { Exact, Range, AtLeast }
   public enum TargetType { Steps, Sleep, Water, Salt }   // declared in TargetRule.cs
-  public sealed record TargetRule(TargetType Type, string Label, string UnitLabel, decimal Max, int Decimals) {
-    static TargetRule For(TargetType t); // Steps: "bước","bước",100000,0; Sleep: "ngủ","giờ",24,1; Water: "nước","lít",20,1; Salt: "muối","gram",50,1
+  public sealed record TargetRule(TargetType Type, string Label, int Decimals) {
+    const decimal StorageMax = 99_999_999.9m; // khả năng lưu của cột (int / decimal(9,1)) — không phải mức trần nghiệp vụ (OQ-16)
+    static TargetRule For(TargetType t); // Steps: "bước",0; Sleep: "ngủ",1; Water: "nước",1; Salt: "muối",1
   }
   public sealed record ActivityTarget(TargetKind Kind, decimal From, decimal? To) {
     static ActivityTarget? Create(TargetType type, string? kind, decimal? from, decimal? to); // null kind & null from & null to → null (không đặt)
-  } // codes: target.kind_invalid, target.value_required, target.negative, target.range_reversed, target.not_integer, target.precision, target.too_large — DomainException carries Field = "steps"|"sleep"|"water"|"salt"
+  } // codes: target.kind_invalid, target.value_required, target.negative, target.range_reversed, target.not_integer, target.precision (vượt StorageMax → target.kind_invalid) — DomainException carries Field = "steps"|"sleep"|"water"|"salt"
   public sealed record ActivityTargets(ActivityTarget? Steps, ActivityTarget? Sleep, ActivityTarget? Water, ActivityTarget? Salt, string? Weight) {
     const int WeightMaxLength = 200; static readonly ActivityTargets Empty;
   } // target.weight_too_long (Field "weight")
@@ -6390,7 +6412,7 @@ EOF
   public sealed record CheckInMetricDto(string Code, string Frequency); // "Weight"…, "Daily"|"Weekly", in CheckInMetrics.Order
   ```
   Error mapping: `target.*` ProblemDetails gets `extensions.field` (`steps|sleep|water|salt|weight`) — extend the DomainException→ProblemDetails mapper minimally (writer: find where F05a maps DomainException, add optional `Field`).
-  Infra: `PhaseConfiguration` maps `Targets` via `ComplexProperty` to columns `StepsKind/StepsFrom/StepsTo` (int), `SleepKind/SleepFrom/SleepTo`, `WaterKind/…`, `SaltKind/…` (decimal(3,1)), `WeightTarget`; `CheckInMetrics` tinyint.
+  Infra: `PhaseConfiguration` maps `Targets` via `ComplexProperty` to columns `StepsKind/StepsFrom/StepsTo` (int), `SleepKind/SleepFrom/SleepTo`, `WaterKind/…`, `SaltKind/…` (decimal(9,1)), `WeightTarget`; `CheckInMetrics` tinyint.
   ```ts
   export type TargetKindCode = 'Exact' | 'Range' | 'AtLeast';
   export interface TargetModel { kind: TargetKindCode; from: number; to: number | null; }
@@ -6411,7 +6433,7 @@ EOF
 - `DomainException` thêm tham số tuỳ chọn `field` (mặc định null) — mọi chỗ gọi cũ giữ nguyên; `GlobalExceptionHandler` chỉ ghi `extensions.field` khi có.
 - Tên property `Phase.CheckInMetrics` trùng tên lớp tĩnh `CheckInMetrics` ⇒ trong `Phase` gọi lớp tĩnh bằng `global::Coaching.Domain.Plans.CheckInMetrics`; trong Application dựng DTO ở `CheckInMetricDto.ListFrom` (record không có member trùng tên).
 - EF: **không** `HasDefaultValue` cho `CheckInMetrics` (EF sẽ bỏ qua giá trị CLR mặc định `None = 0` ⇒ "bỏ chọn hết" thành 15). DB `DEFAULT 15` (Task 1) chỉ phục vụ dòng có trước F05b (NFR-003, OQ-20).
-- `Targets` là complex type bắt buộc (luôn khác null, `ActivityTargets.Empty`), 4 chỉ tiêu con là complex type **tuỳ chọn** (EF Core 10, nhận theo nullable `ActivityTarget?`; cột `Kind`/`From` NULL ⇔ không đặt). `StepsFrom/StepsTo` cột `int` ⇒ `HasConversion<int>()`; còn lại `decimal(3,1)`.
+- `Targets` là complex type bắt buộc (luôn khác null, `ActivityTargets.Empty`), 4 chỉ tiêu con là complex type **tuỳ chọn** (EF Core 10, nhận theo nullable `ActivityTarget?`; cột `Kind`/`From` NULL ⇔ không đặt). `StepsFrom/StepsTo` cột `int` ⇒ `HasConversion<int>()`; còn lại `decimal(9,1)`.
 - Acceptance không thêm `MenuApi.SaveTargetsAsync/SaveCheckInAsync` (skeleton gợi ý): step gọi thẳng `PhaseApi.TrySaveAsync(..., c => c with { Targets = … })` — không task nào khác dùng hai helper này.
 - Chữ ↔ cấu trúc: bước không có chữ đơn vị ("10.000–12.000", "Từ 10.000"); ngủ/nước/muối có đơn vị ("Từ 7 giờ", "2–3 lít", "0 gram"); số dùng dấu phẩy thập phân, chỉ bước có dấu chấm nghìn (prototype `AdSoanGiaoAn` ô `#st` = "10.000–12.000", ô `#sl` = "Từ 7 giờ").
 
@@ -6425,7 +6447,7 @@ Ghi chú bind step (regex neo `^…$`; trường chỉ tiêu luôn là nhóm `(b
 | `học viên "…" đang coaching` / `coach tạo phase "…" cho học viên đó` | F05a `PhaseSteps` (có sẵn) |
 | `coach chỉ đặt chỉ tiêu bước 10.000–12.000 cho phase đó`, `coach đặt chỉ tiêu <x> là "<v>" cho phase đó`, `coach đặt chỉ tiêu bước chỉ có "<v>" cho phase đó`, `coach đặt chỉ tiêu cân nặng "<v>" cho phase đó`, `… dài 201 ký tự …` | **mới** `OnlyStepsTarget`, `SetTarget`, `SetOnlyTo`, `SetWeight`, `SetLongWeight` |
 | `coach chọn chỉ số check-in của phase đó là "A" và "B"`, `coach bỏ chọn mọi chỉ số check-in của phase đó`, `coach chọn chỉ số check-in "A" cho phase đó`, `coach lưu phase đó với "A" bỏ chọn và "B" được chọn thêm` | **mới** `ChooseTwo`, `ChooseNone`, `ChooseOne`, `SwapMetric` |
-| `phase "…" có chỉ tiêu …` (5 câu Then), `phase không được lưu vì …` (7 câu) | **mới** |
+| `phase "…" có chỉ tiêu …` (5 câu Then), `phase không được lưu vì …` (6 câu) | **mới** |
 | `học viên phải check-in đúng hai chỉ số …`, `… không phải check-in chỉ số nào`, `học viên check-in "…" mỗi (ngày|tuần) …`, `chỉ số check-in của phase "…" là …` | **mới** |
 | `học viên đó đã kết thúc coaching` / `phase không được lưu vì học viên đã kết thúc coaching` (BR-048, Task 7) | F05a `PhaseDraftSteps` (có sẵn) |
 
@@ -6546,31 +6568,28 @@ public sealed class ActivityTargetTests
         Assert.Equal(("target.precision", "Chỉ tiêu muối tối đa 1 chữ số thập phân.", "salt"), (error.Code, error.Message, error.Field));
     }
 
-    // @BR-f05b-thuc-don-chi-tieu-041: bằng trần được (bước 100.000, ngủ 24, nước 20, muối 50)
+    // @BR-f05b-thuc-don-chi-tieu-041: không có mức trần nghiệp vụ (OQ-16) — giá trị lớn vẫn lưu được
     [Theory]
-    [InlineData(TargetType.Steps, 100000)]
-    [InlineData(TargetType.Sleep, 24)]
-    [InlineData(TargetType.Water, 20)]
-    [InlineData(TargetType.Salt, 50)]
-    public void BR041_Cap_itself_is_accepted(TargetType type, int cap)
-    {
-        Assert.Equal(cap, ActivityTarget.Create(type, "Exact", cap, null)!.From);
-        Assert.Equal(cap, TargetRule.For(type).Max);
-    }
-
-    // @BR-f05b-thuc-don-chi-tieu-041: vượt trần → câu chữ có trần + đơn vị (OQ-16)
-    [Theory]
-    [InlineData(TargetType.Steps, "100001", "Chỉ tiêu bước tối đa 100.000 bước.", "steps")]
-    [InlineData(TargetType.Sleep, "24.5", "Chỉ tiêu ngủ tối đa 24 giờ.", "sleep")]
-    [InlineData(TargetType.Water, "20.5", "Chỉ tiêu nước tối đa 20 lít.", "water")]
-    [InlineData(TargetType.Salt, "50.5", "Chỉ tiêu muối tối đa 50 gram.", "salt")]
-    public void BR041_Above_the_cap_is_rejected(TargetType type, string value, string message, string field)
+    [InlineData(TargetType.Steps, "150000")]
+    [InlineData(TargetType.Sleep, "30")]
+    [InlineData(TargetType.Water, "21")]
+    [InlineData(TargetType.Salt, "60.5")]
+    public void BR041_Large_values_are_accepted_without_a_cap(TargetType type, string value)
     {
         var to = decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
 
-        var error = ErrorOf(() => ActivityTarget.Create(type, "Range", 0, to));
+        Assert.Equal(to, ActivityTarget.Create(type, "Range", 0, to)!.To);
+    }
 
-        Assert.Equal(("target.too_large", message, field), (error.Code, error.Message, error.Field));
+    // Vượt khả năng lưu của cột (int / decimal(9,1)) là dữ liệu không hợp lệ, không phải mức trần nghiệp vụ
+    [Theory]
+    [InlineData(TargetType.Steps, "steps")]
+    [InlineData(TargetType.Water, "water")]
+    public void Values_beyond_storage_are_rejected_as_invalid(TargetType type, string field)
+    {
+        var error = ErrorOf(() => ActivityTarget.Create(type, "Exact", 100_000_000m, null));
+
+        Assert.Equal(("target.kind_invalid", field), (error.Code, error.Field));
     }
 
     // @BR-f05b-thuc-don-chi-tieu-042: cân nặng chữ tự do, bỏ khoảng trắng đầu/cuối, trống = không đặt, tối đa 200
@@ -6593,8 +6612,8 @@ public sealed class ActivityTargetTests
         var kept = ActivityTargets.Create(ActivityTarget.Create(TargetType.Steps, "Exact", 8000, null), null, null, null, "Giữ cân");
         phase.SetTargets(kept);
 
-        Assert.Equal("target.too_large", ErrorOf(() => phase.SetTargets(
-            new ActivityTargets(null, null, new ActivityTarget(TargetKind.Exact, 21, null), null, null))).Code);
+        Assert.Equal("target.negative", ErrorOf(() => phase.SetTargets(
+            new ActivityTargets(null, null, new ActivityTarget(TargetKind.Exact, -1, null), null, null))).Code);
         Assert.Equal("target.kind_invalid", ErrorOf(() => phase.SetTargets(
             new ActivityTargets(new ActivityTarget(TargetKind.AtLeast, 8000, 9000), null, null, null, null))).Code);
         Assert.Equal("target.weight_too_long", ErrorOf(() => phase.SetTargets(
@@ -6719,7 +6738,6 @@ public enum TargetKind
 
 `backend/src/Coaching.Domain/Plans/TargetRule.cs`:
 ```csharp
-using System.Globalization;
 using Coaching.Domain.Common;
 
 namespace Coaching.Domain.Plans;
@@ -6734,19 +6752,22 @@ public enum TargetType
 }
 
 /// <summary>
-/// @ADR-f05b-thuc-don-chi-tieu-009: luật của từng loại chỉ tiêu — tên trong câu báo, đơn vị, trần, số chữ số thập phân (OQ-16).
+/// @ADR-f05b-thuc-don-chi-tieu-009: luật của từng loại chỉ tiêu — tên trong câu báo, số chữ số thập phân. Không có mức trần (OQ-16).
 /// <see cref="Check"/> là nơi DUY NHẤT kiểm một <see cref="ActivityTarget"/> (khi tạo và khi Phase.SetTargets).
 /// </summary>
-public sealed record TargetRule(TargetType Type, string Label, string UnitLabel, decimal Max, int Decimals)
+public sealed record TargetRule(TargetType Type, string Label, int Decimals)
 {
-    // Không dựa vào culture "vi-VN" (container có thể chạy globalization-invariant)
-    private static readonly NumberFormatInfo VietnameseNumbers = new() { NumberGroupSeparator = ".", NumberDecimalSeparator = "," };
+    /// <summary>
+    /// Khả năng lưu của cột (bước int, ngủ/nước/muối decimal(9,1)) — giới hạn kỹ thuật, KHÔNG phải mức trần nghiệp vụ
+    /// (@BR-f05b-thuc-don-chi-tieu-041: không có mức tối đa). Vượt mức này là dữ liệu không hợp lệ.
+    /// </summary>
+    public const decimal StorageMax = 99_999_999.9m;
 
-    // @BR-f05b-thuc-don-chi-tieu-039 @BR-f05b-thuc-don-chi-tieu-040 @BR-f05b-thuc-don-chi-tieu-041
-    private static readonly TargetRule Steps = new(TargetType.Steps, "bước", "bước", 100000, 0);
-    private static readonly TargetRule Sleep = new(TargetType.Sleep, "ngủ", "giờ", 24, 1);
-    private static readonly TargetRule Water = new(TargetType.Water, "nước", "lít", 20, 1);
-    private static readonly TargetRule Salt = new(TargetType.Salt, "muối", "gram", 50, 1);
+    // @BR-f05b-thuc-don-chi-tieu-039 @BR-f05b-thuc-don-chi-tieu-040
+    private static readonly TargetRule Steps = new(TargetType.Steps, "bước", 0);
+    private static readonly TargetRule Sleep = new(TargetType.Sleep, "ngủ", 1);
+    private static readonly TargetRule Water = new(TargetType.Water, "nước", 1);
+    private static readonly TargetRule Salt = new(TargetType.Salt, "muối", 1);
 
     /// <summary>Tên trường trong <c>extensions.field</c> của ProblemDetails: steps | sleep | water | salt.</summary>
     public string Field => Type.ToString().ToLowerInvariant();
@@ -6766,7 +6787,7 @@ public sealed record TargetRule(TargetType Type, string Label, string UnitLabel,
 
     public DomainException KindInvalid() => Error("target.kind_invalid", $"Chỉ tiêu {Label} không hợp lệ.");
 
-    /// <summary>Kiểm trọn một chỉ tiêu: dạng ↔ "đến", rồi từng giá trị (âm → số nguyên/thập phân → trần), rồi "từ" ≤ "đến".</summary>
+    /// <summary>Kiểm trọn một chỉ tiêu: dạng ↔ "đến", rồi từng giá trị (âm → số nguyên/thập phân → khả năng lưu), rồi "từ" ≤ "đến".</summary>
     public void Check(ActivityTarget target)
     {
         ArgumentNullException.ThrowIfNull(target);
@@ -6806,9 +6827,9 @@ public sealed record TargetRule(TargetType Type, string Label, string UnitLabel,
             throw Error("target.precision", $"Chỉ tiêu {Label} tối đa 1 chữ số thập phân.");
         }
 
-        // @BR-f05b-thuc-don-chi-tieu-041
-        if (value > Max)
-            throw Error("target.too_large", $"Chỉ tiêu {Label} tối đa {Max.ToString("#,0.#", VietnameseNumbers)} {UnitLabel}.");
+        // @BR-f05b-thuc-don-chi-tieu-041: không có mức trần nghiệp vụ; chỉ chặn giá trị vượt khả năng lưu của cột (dữ liệu không hợp lệ)
+        if (value > StorageMax)
+            throw KindInvalid();
     }
 }
 ```
@@ -7048,7 +7069,7 @@ public sealed class PhaseTargetApiTests(ApiFactory factory)
     }
 
     // @BR-f05b-thuc-don-chi-tieu-035 @BR-f05b-thuc-don-chi-tieu-036 @BR-f05b-thuc-don-chi-tieu-042 @ADR-f05b-thuc-don-chi-tieu-009:
-    // PUT targets → GET trả đúng dạng cấu trúc; cột trên Phases (StepsFrom int, Sleep decimal(3,1)); gửi targets rỗng → xoá hết
+    // PUT targets → GET trả đúng dạng cấu trúc; cột trên Phases (StepsFrom int, Sleep decimal(9,1)); gửi targets rỗng → xoá hết
     [Fact]
     public async Task BR036_Targets_round_trip_as_structured_values()
     {
@@ -7101,8 +7122,7 @@ public sealed class PhaseTargetApiTests(ApiFactory factory)
             (none with { Steps = new TargetCommand("Range", 12000, 10000) }, "target.range_reversed", "steps", "Chỉ tiêu bước: \"từ\" đang lớn hơn \"đến\"."),
             (none with { Steps = new TargetCommand("Exact", 8000.5m, null) }, "target.not_integer", "steps", "Chỉ tiêu bước là số nguyên."),
             (none with { Salt = new TargetCommand("Exact", 2.25m, null) }, "target.precision", "salt", "Chỉ tiêu muối tối đa 1 chữ số thập phân."),
-            (none with { Steps = new TargetCommand("Exact", 100001, null) }, "target.too_large", "steps", "Chỉ tiêu bước tối đa 100.000 bước."),
-            (none with { Water = new TargetCommand("Exact", 21, null) }, "target.too_large", "water", "Chỉ tiêu nước tối đa 20 lít."),
+            (none with { Water = new TargetCommand("Exact", 100_000_000m, null) }, "target.kind_invalid", "water", "Chỉ tiêu nước không hợp lệ."),
             (none with { Weight = new string('k', 201) }, "target.weight_too_long", "weight", "Chỉ tiêu cân nặng tối đa 200 ký tự."),
         };
 
@@ -7269,7 +7289,7 @@ public sealed record CheckInMetricDto(string Code, string Frequency)
 `backend/src/Coaching.Infrastructure/Persistence/Configurations/PhaseConfiguration.cs` — thêm ngay sau `builder.Property(p => p.Version).IsRowVersion();`:
 ```csharp
         // @ADR-f05b-thuc-don-chi-tieu-009: chỉ tiêu là cột trên Phases (Liquibase v0.8.0-0003). Targets bắt buộc (luôn khác null);
-        // 4 chỉ tiêu con là complex type tuỳ chọn — cột {Loại}Kind/From NULL = chưa đặt. Bước là int, còn lại decimal(3,1).
+        // 4 chỉ tiêu con là complex type tuỳ chọn — cột {Loại}Kind/From NULL = chưa đặt. Bước là int, còn lại decimal(9,1).
         builder.ComplexProperty(p => p.Targets, targets =>
         {
             MapTarget(targets.ComplexProperty(t => t.Steps), "Steps", whole: true);
@@ -7297,8 +7317,8 @@ và thêm method private trong class:
         }
         else
         {
-            from.HasPrecision(3, 1);
-            to.HasPrecision(3, 1);
+            from.HasPrecision(9, 1);
+            to.HasPrecision(9, 1);
         }
     }
 ```
@@ -7354,8 +7374,6 @@ public static class TargetText
 
     /// <summary>Tên ô trong <c>extensions.field</c> của ProblemDetails (steps|sleep|water|salt|weight).</summary>
     public static string ApiField(string field) => ApiFields[field];
-
-    public static string Unit(string field) => Units[field];
 
     public static TargetCommand Parse(string field, string text)
     {
@@ -7537,17 +7555,6 @@ public sealed class PhaseTargetSteps(AcceptanceContext ctx, StudentApi students,
     [Then(@"^phase không được lưu vì chỉ tiêu chỉ được tối đa 1 chữ số thập phân$")]
     public Task Precision() => RejectedAsync("target.precision");
 
-    // @BR-f05b-thuc-don-chi-tieu-041: câu báo nêu trần kèm đơn vị ("100.000" của living doc → "100.000 bước")
-    [Then(@"^phase không được lưu vì chỉ tiêu " + Field + @" vượt mức tối đa (.+)$")]
-    public async Task TooLarge(string field, string max)
-    {
-        Assert.Equal(TargetText.ApiField(field), TargetText.ApiField(_field!));
-        await RejectedAsync("target.too_large");
-        var unit = TargetText.Unit(field);
-        var withUnit = max.EndsWith(unit, StringComparison.Ordinal) ? max : $"{max} {unit}";
-        Assert.Equal($"Chỉ tiêu {field} tối đa {withUnit}.", await TitleAsync());
-    }
-
     // @BR-f05b-thuc-don-chi-tieu-042
     [Then(@"^phase không được lưu vì chỉ tiêu cân nặng quá 200 ký tự$")]
     public Task WeightTooLong() => RejectedAsync("target.weight_too_long");
@@ -7656,7 +7663,7 @@ Ghi chú: `SaveMetricsAsync([.. codes.Append(…)])` — `codes` là `IReadOnlyL
 - [ ] **Step 11: Chạy acceptance của Task 6 — kỳ vọng PASS**
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f05b-thuc-don-chi-tieu-035|Category=BR-f05b-thuc-don-chi-tieu-036|Category=BR-f05b-thuc-don-chi-tieu-037|Category=BR-f05b-thuc-don-chi-tieu-038|Category=BR-f05b-thuc-don-chi-tieu-039|Category=BR-f05b-thuc-don-chi-tieu-040|Category=BR-f05b-thuc-don-chi-tieu-041|Category=BR-f05b-thuc-don-chi-tieu-042|Category=BR-f05b-thuc-don-chi-tieu-043|Category=BR-f05b-thuc-don-chi-tieu-044|Category=BR-f05b-thuc-don-chi-tieu-045|Category=BR-f05b-thuc-don-chi-tieu-046)&Category!=web&Category!=manual"`
-Expected: `Failed: 0` — 26 scenario Passed (BR-035 ×2, 036 ×4, 037 ×2, 038 ×2, 039 ×1, 040 ×3, 041 ×4, 042 ×2, 043 ×2, 044 ×1, 045 ×1, 046 ×2); không có `Ambiguous step definitions` (câu `phase "…" có chỉ tiêu …` của task này không đè `phase "…" có mục tiêu …` của F05a, câu `coach lưu phase đó với …` không đè `coach lưu phase đó` của Task 1 vì neo `$`).
+Expected: `Failed: 0` — 25 scenario Passed (BR-035 ×2, 036 ×4, 037 ×2, 038 ×2, 039 ×1, 040 ×3, 041 ×3, 042 ×2, 043 ×2, 044 ×1, 045 ×1, 046 ×2); không có `Ambiguous step definitions` (câu `phase "…" có chỉ tiêu …` của task này không đè `phase "…" có mục tiêu …` của F05a, câu `coach lưu phase đó với …` không đè `coach lưu phase đó` của Task 1 vì neo `$`).
 
 Run (missing step còn lại của living doc): `cd backend && dotnet test tests/Coaching.Acceptance --filter "Category=BR-f05b-thuc-don-chi-tieu-047|Category=BR-f05b-thuc-don-chi-tieu-048|Category=BR-f05b-thuc-don-chi-tieu-049"`
 Expected: 6 scenario FAIL `No matching step definition found`, chờ Task 7 — BR-047 ×1 (`nơi thứ nhất đã lưu phase với chỉ tiêu bước …`), BR-048 "Học viên đang tạm dừng vẫn được soạn thực đơn" ×1 (`học viên đó đang tạm dừng coaching`), BR-049 ×4 (`coach xoá thực phẩm "…" khỏi thư viện`); BR-048 "Học viên đã kết thúc coaching thì không đổi được chỉ tiêu" đã **Passed** (câu `coach đặt chỉ tiêu ngủ là "từ 7 giờ" cho phase đó` của task này + câu F05a; handler kiểm Ended trước chỉ tiêu).
@@ -7751,7 +7758,7 @@ describe('parseTarget — ô trống', () => {
 });
 
 // @BR-f05b-thuc-don-chi-tieu-036 @BR-f05b-thuc-don-chi-tieu-037 @BR-f05b-thuc-don-chi-tieu-038 @BR-f05b-thuc-don-chi-tieu-040
-// @BR-f05b-thuc-don-chi-tieu-041 @ADR-f05b-thuc-don-chi-tieu-009: một số / khoảng từ–đến / chỉ có "từ"; bước dùng "." phân cách nghìn
+// @BR-f05b-thuc-don-chi-tieu-041 @ADR-f05b-thuc-don-chi-tieu-009: một số / khoảng từ–đến / chỉ có "từ" (không có mức trần); bước dùng "." phân cách nghìn
 describe('parseTarget — hợp lệ', () => {
   it.each<[TargetField, string, TargetModel]>([
     ['steps', '8000', exact(8000)],
@@ -7760,17 +7767,18 @@ describe('parseTarget — hợp lệ', () => {
     ['steps', '10.000–12.000', range(10000, 12000)],
     ['steps', '10000-12000', range(10000, 12000)], // gạch nối thường giữa hai số cũng là khoảng (viết lại thành "–")
     ['steps', 'Từ 10.000', atLeast(10000)],
-    ['steps', '100.000', exact(100000)],
+    ['steps', '150.000', exact(150000)], // BR-041: không có mức trần
     ['sleep', 'Từ 7 giờ', atLeast(7)],
     ['sleep', 'từ 7,5 giờ', atLeast(7.5)],
     ['sleep', '8–8 giờ', range(8, 8)],
-    ['sleep', '24 giờ', exact(24)],
+    ['sleep', '30 giờ', exact(30)], // BR-041
     ['water', '3 lít', exact(3)],
     ['water', '2,5 lít', exact(2.5)],
     ['water', '2–3 lít', range(2, 3)],
     ['salt', '0 gram', exact(0)],
     ['salt', 'Từ 5 gram', atLeast(5)],
-    ['salt', '50', exact(50)],
+    ['salt', '60,5', exact(60.5)], // BR-041
+    ['water', '21 lít', exact(21)], // BR-041
   ])('%s "%s"', (field, text, value) => {
     expect(parseTarget(field, text)).toEqual({ ok: true, value });
   });
@@ -7788,10 +7796,7 @@ describe('parseTarget — bị từ chối', () => {
     ['steps', '12.000–10.000', 'Chỉ tiêu bước: "từ" đang lớn hơn "đến".'], // BR-038
     ['steps', '8.000,5', 'Chỉ tiêu bước là số nguyên.'], // BR-039
     ['salt', '2,25 gram', 'Chỉ tiêu muối tối đa 1 chữ số thập phân.'], // BR-040
-    ['steps', '100.001', 'Chỉ tiêu bước tối đa 100.000 bước.'], // BR-041
-    ['sleep', '24,5 giờ', 'Chỉ tiêu ngủ tối đa 24 giờ.'], // BR-041
-    ['water', '20,5 lít', 'Chỉ tiêu nước tối đa 20 lít.'], // BR-041
-    ['salt', '50,5 gram', 'Chỉ tiêu muối tối đa 50 gram.'], // BR-041
+    ['water', '100000000 lít', 'Chỉ tiêu nước không hợp lệ.'], // vượt khả năng lưu của cột — không phải mức trần (BR-041)
   ])('%s "%s" → %s', (field, text, error) => {
     expect(parseTarget(field, text)).toEqual({ ok: false, error });
   });
@@ -7857,17 +7862,19 @@ export type ParseResult = { ok: true; value: TargetModel | null } | { ok: false;
 interface TargetRule {
   label: string;
   unit: string;
-  max: number;
   decimals: number;
 }
 
-// @BR-f05b-thuc-don-chi-tieu-039 @BR-f05b-thuc-don-chi-tieu-040 @BR-f05b-thuc-don-chi-tieu-041 (OQ-16)
+// @BR-f05b-thuc-don-chi-tieu-039 @BR-f05b-thuc-don-chi-tieu-040; @BR-f05b-thuc-don-chi-tieu-041: không có mức trần (OQ-16)
 const RULES: Record<TargetField, TargetRule> = {
-  steps: { label: 'bước', unit: 'bước', max: 100000, decimals: 0 },
-  sleep: { label: 'ngủ', unit: 'giờ', max: 24, decimals: 1 },
-  water: { label: 'nước', unit: 'lít', max: 20, decimals: 1 },
-  salt: { label: 'muối', unit: 'gram', max: 50, decimals: 1 },
+  steps: { label: 'bước', unit: 'bước', decimals: 0 },
+  sleep: { label: 'ngủ', unit: 'giờ', decimals: 1 },
+  water: { label: 'nước', unit: 'lít', decimals: 1 },
+  salt: { label: 'muối', unit: 'gram', decimals: 1 },
 };
+
+/** Khả năng lưu của cột (= `TargetRule.StorageMax` của server) — giới hạn kỹ thuật, không phải mức trần nghiệp vụ. */
+const STORAGE_MAX = 99_999_999.9;
 
 const STEPS_NUMBER = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$/;
 const DECIMAL_NUMBER = /^-?\d+(?:,\d+)?$/;
@@ -7888,7 +7895,7 @@ function readNumber(field: TargetField, text: string): ReadNumber | null {
   return { value: Number(`${whole}.${fraction || '0'}`), fractionDigits: fraction.replace(/0+$/, '').length };
 }
 
-/** Kiểm một giá trị: âm → số nguyên/thập phân → trần (cùng thứ tự `TargetRule.CheckValue` của server). */
+/** Kiểm một giá trị: âm → số nguyên/thập phân → khả năng lưu (cùng thứ tự `TargetRule.CheckValue` của server). */
 function valueError(field: TargetField, n: ReadNumber): string | null {
   const rule = RULES[field];
   if (n.value < 0) return `Chỉ tiêu ${rule.label} không được âm.`; // @BR-f05b-thuc-don-chi-tieu-037
@@ -7897,7 +7904,7 @@ function valueError(field: TargetField, n: ReadNumber): string | null {
       ? 'Chỉ tiêu bước là số nguyên.' // @BR-f05b-thuc-don-chi-tieu-039
       : `Chỉ tiêu ${rule.label} tối đa 1 chữ số thập phân.`; // @BR-f05b-thuc-don-chi-tieu-040
   }
-  if (n.value > rule.max) return `Chỉ tiêu ${rule.label} tối đa ${formatNumber(field, rule.max)} ${rule.unit}.`; // @BR-f05b-thuc-don-chi-tieu-041
+  if (n.value > STORAGE_MAX) return `Chỉ tiêu ${rule.label} không hợp lệ.`; // vượt khả năng lưu — BR-041 không có mức trần
   return null;
 }
 
@@ -8608,7 +8615,7 @@ Screen (tech-design §3 UI): màn **Soạn phase** `/hoc-vien/:id/giao-an/:phase
   export type MainMacro = 'protein' | 'carb' | 'fat' | null;
   export function mainMacroOf(group: FoodGroupCode): MainMacro;   // Protein→protein; Carb/Fruit/Vegetable→carb; Fat→fat; Other→null
   export interface SwapFood { group: FoodGroupCode; unit: FoodUnitCode; per: Macro | null; }
-  export function swapQuantity(from: SwapFood, quantity: number, to: SwapFood): number | null; // round half up to 1 gram; null when khác macro chính / Khác / không tính macro / macro 0 / khác gram / kết quả ngoài 1..5000
+  export function swapQuantity(from: SwapFood, quantity: number, to: SwapFood): number | null; // round half up to 1 gram; null when khác macro chính / Khác / không tính macro / macro 0 / khác gram / kết quả làm tròn < 1 gram (không có mức tối đa — OQ-12, OQ-13)
   // menu-editor.component.ts
   @Component({ selector: 'app-menu-editor', standalone: true })
   export class MenuEditorComponent {
@@ -8706,9 +8713,13 @@ describe('swapQuantity — @ADR-f05b-thuc-don-chi-tieu-005', () => {
     ['món cũ có macro chính 0', gram('Protein', per(10, 1, 1, 0)), 200, CA_TRANG],
     ['khác đơn vị (Ức gà gram → Trứng gà quả)', UC_GA, 200, TRUNG_GA],
     ['ra dưới 1 gram (Cải bó xôi 1 gram → Bông cải: 0,04)', CAI_BO_XOI, 1, BONG_CAI],
-    ['ra trên 5000 gram (Bông cải 5000 → Cải bó xôi)', BONG_CAI, 5000, CAI_BO_XOI],
   ])('%s → null (coach nhập lượng)', (_name, from, quantity, to) => {
     expect(swapQuantity(from, quantity, to)).toBeNull();
+  });
+
+  // @BR-f05b-thuc-don-chi-tieu-020: lượng không có mức tối đa (OQ-12, OQ-13) — lượng lớn vẫn tự tính
+  it('Bông cải 5000 gram → Cải bó xôi = 116667 gram (5000 × 7 / 0,3 = 116666,67)', () => {
+    expect(swapQuantity(BONG_CAI, 5000, CAI_BO_XOI)).toBe(116667);
   });
 
   it('lượng cũ chưa nhập (0) → null', () => {
@@ -8751,12 +8762,12 @@ export interface SwapFood {
 }
 
 const MIN_GRAM = 1;
-const MAX_GRAM = 5000;
 
 /**
  * @BR-f05b-thuc-don-chi-tieu-020: cùng macro chính, cùng gram, hai bên macro chính > 0 → lượng mới = lượng cũ × macro cũ / macro mới.
  * @BR-f05b-thuc-don-chi-tieu-021: làm tròn tới 1 gram, phần lẻ ≥ 0,5 làm tròn lên.
- * @BR-f05b-thuc-don-chi-tieu-022: còn lại (khác macro chính, nhóm Khác, không tính macro, macro 0, khác đơn vị, ngoài 1–5000) → null.
+ * @BR-f05b-thuc-don-chi-tieu-022: còn lại (khác macro chính, nhóm Khác, không tính macro, macro 0, khác đơn vị, làm tròn ra 0 gram) → null.
+ * Không có mức tối đa (OQ-12, OQ-13).
  */
 export function swapQuantity(from: SwapFood, quantity: number, to: SwapFood): number | null {
   const macro = mainMacroOf(from.group);
@@ -8768,14 +8779,14 @@ export function swapQuantity(from: SwapFood, quantity: number, to: SwapFood): nu
   // toFixed(6) bỏ sai số dấu phẩy động (200 × 23,35 / 20 = 233,50000000000003) trước khi làm tròn nửa lên
   const exact = Number(((quantity * before) / after).toFixed(6));
   const rounded = Math.floor(exact + 0.5);
-  return rounded >= MIN_GRAM && rounded <= MAX_GRAM ? rounded : null;
+  return rounded >= MIN_GRAM ? rounded : null;
 }
 ```
 
 - [ ] **Step 4: Chạy — kỳ vọng PASS**
 
 Run: `cd frontend && npx ng test admin --watch=false`
-Expected: PASS — `food-swap.spec.ts` 25 test (6 + 1 + 5 + 2 + 10 + 1) xanh; spec cũ và spec Task 3/4/6 (`nutrition-math`, `menu-diff`, `target-text`) vẫn xanh.
+Expected: PASS — `food-swap.spec.ts` 25 test (6 + 1 + 5 + 2 + 9 + 1 + 1) xanh; spec cũ và spec Task 3/4/6 (`nutrition-math`, `menu-diff`, `target-text`) vẫn xanh.
 
 - [ ] **Step 5: Viết spec `menu-editor.component.spec.ts`**
 
@@ -9045,16 +9056,16 @@ describe('MenuEditorComponent', () => {
     confirm.mockRestore();
   });
 
-  // @BR-f05b-thuc-don-chi-tieu-003
+  // @BR-f05b-thuc-don-chi-tieu-003: chỉ có giờ bắt đầu là hợp lệ (OQ-08)
   it('stores an empty meal time as null', async () => {
     const { mealRow, render, component } = await setup([meal('Bữa trưa', [], { startTime: '12:00', endTime: '13:00' })]);
 
-    const start = mealRow('Bữa trưa').querySelector<HTMLInputElement>('input[aria-label="Giờ bắt đầu Bữa trưa"]')!;
-    start.value = '';
-    start.dispatchEvent(new Event('change'));
+    const end = mealRow('Bữa trưa').querySelector<HTMLInputElement>('input[aria-label="Giờ kết thúc Bữa trưa"]')!;
+    end.value = '';
+    end.dispatchEvent(new Event('change'));
     await render();
 
-    expect(component.meals()[0]).toMatchObject({ startTime: null, endTime: '13:00' });
+    expect(component.meals()[0]).toMatchObject({ startTime: '12:00', endTime: null });
   });
 
   it('disables every control while disabled (học viên đã kết thúc / đang lưu)', async () => {
@@ -9206,7 +9217,7 @@ export class MenuEditorComponent {
     });
   }
 
-  // @BR-f05b-thuc-don-chi-tieu-003: ô trống → null; đủ/thiếu cặp và thứ tự do server kiểm (BR-003, 004)
+  // @BR-f05b-thuc-don-chi-tieu-003: ô trống → null; chỉ có giờ kết thúc và thứ tự do server kiểm (BR-003, 004)
   protected setTime(m: number, field: 'startTime' | 'endTime', value: string): void {
     this.edit((meals) => {
       meals[m][field] = value || null;
@@ -10790,10 +10801,10 @@ describe('TargetsEditorComponent', () => {
   it('shows a server error next to its field', async () => {
     const { fixture, render, errorOf } = await setup();
 
-    fixture.componentRef.setInput('serverErrors', { water: 'Chỉ tiêu nước tối đa 20 lít.' });
+    fixture.componentRef.setInput('serverErrors', { water: 'Chỉ tiêu nước không được âm.' });
     await render();
 
-    expect(errorOf('Nước')).toBe('Chỉ tiêu nước tối đa 20 lít.');
+    expect(errorOf('Nước')).toBe('Chỉ tiêu nước không được âm.');
   });
 
   it('disables every control while disabled', async () => {
@@ -11021,18 +11032,18 @@ Expected: PASS — `TargetsEditorComponent` 8 test xanh; spec Task 8 và cũ xan
       expect(s.q('.msg[role="alert"]').textContent?.trim()).toBe('Sửa chỉ tiêu chưa hợp lệ trước khi lưu.');
     });
 
-    // @BR-f05b-thuc-don-chi-tieu-041: lỗi target.* của server đặt cạnh ô theo extensions.field
+    // @BR-f05b-thuc-don-chi-tieu-037: lỗi target.* của server đặt cạnh ô theo extensions.field
     it('puts a target.* server error next to its field', async () => {
       const s = await setup();
       await openCheckIn(s);
 
-      s.button('Lưu nháp')!.click(); // web đã kiểm trần (Task 6 parseTarget) nhưng server vẫn kiểm lại — giả lập server trả lỗi cho ô Nước
+      s.button('Lưu nháp')!.click(); // web đã kiểm (Task 6 parseTarget) nhưng server vẫn kiểm lại — giả lập server trả lỗi cho ô Nước
       s.http.expectOne({ method: 'PUT', url: PHASE }).flush(
-        { title: 'Chỉ tiêu nước tối đa 20 lít.', status: 400, code: 'target.too_large', field: 'water' },
+        { title: 'Chỉ tiêu nước không được âm.', status: 400, code: 'target.negative', field: 'water' },
         { status: 400, statusText: 'Bad Request' });
       await s.render();
 
-      expect(field(s, 'Nước').parentElement!.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Chỉ tiêu nước tối đa 20 lít.');
+      expect(field(s, 'Nước').parentElement!.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Chỉ tiêu nước không được âm.');
       expect(s.tab('Phần giáo án', 'Check-in và chỉ tiêu').getAttribute('aria-selected')).toBe('true');
     });
 
