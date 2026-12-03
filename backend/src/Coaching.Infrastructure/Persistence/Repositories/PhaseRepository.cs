@@ -5,9 +5,13 @@ namespace Coaching.Infrastructure.Persistence.Repositories;
 
 internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
 {
-    // NFR-f05a-phase-buoi-tap-002: lọc CoachId; buổi nạp cùng phase trong 1 truy vấn (NFR-f05a-phase-buoi-tap-001)
+    // NFR-f05a-phase-buoi-tap-002: lọc CoachId. @ADR-f05b-thuc-don-chi-tieu-013: buổi→bài và bữa nạp bằng split query (tránh tích
+    // Descartes giữa các nhánh — NFR-f05b-thuc-don-chi-tieu-001); Task 2/4/5 thêm Include món, thực đơn gốc, thực phẩm bổ sung
     public Task<Phase?> GetAsync(Guid id, Guid coachId, CancellationToken ct = default) =>
-        db.Phases.Include(p => p.Sessions).ThenInclude(s => s.Exercises)
+        db.Phases
+            .Include(p => p.Sessions).ThenInclude(s => s.Exercises)
+            .Include(p => p.Meals)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(p => p.Id == id && p.CoachId == coachId, ct);
 
     public async Task<Phase?> GetForUpdateAsync(Guid id, Guid coachId, byte[] expectedVersion, CancellationToken ct = default)

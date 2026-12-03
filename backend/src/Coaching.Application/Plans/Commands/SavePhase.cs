@@ -9,8 +9,9 @@ using Coaching.Domain.Students;
 namespace Coaching.Application.Plans.Commands;
 
 /// <summary>
-/// @ADR-f05a-phase-buoi-tap-003: "Lưu nháp" gửi trọn phase + version lúc mở. null ở thông tin = coach chưa nhập (Domain báo lỗi
-/// theo mã); <see cref="Sessions"/> null = giữ nguyên buổi tập.
+/// @ADR-f05a-phase-buoi-tap-003 @ADR-f05b-thuc-don-chi-tieu-002: "Lưu nháp" gửi trọn phase + version lúc mở. null ở thông tin = coach
+/// chưa nhập (Domain báo lỗi theo mã); <see cref="Sessions"/> / <see cref="Meals"/> null = giữ nguyên phần đó (thân F05a vẫn hợp lệ —
+/// NFR-f05b-thuc-don-chi-tieu-003).
 /// </summary>
 public sealed record SavePhaseCommand(
     string? Name,
@@ -20,10 +21,23 @@ public sealed record SavePhaseCommand(
     string? Goal,
     string? ScheduleNote,
     IReadOnlyList<SessionDraft>? Sessions,
-    string? Version)
+    string? Version,
+    IReadOnlyList<MealCommand?>? Meals = null)
 {
     internal PhaseInfo ToInfo() => new(Name, StartDate, Weeks, SessionsPerWeek, Goal, ScheduleNote);
 }
+
+/// <summary>Bữa trong thân PUT. Giờ "HH:mm" hoặc null; <see cref="Id"/> null = bữa mới.</summary>
+public sealed record MealCommand(
+    Guid? Id,
+    Guid? OriginalMealId,
+    string? Name,
+    string? StartTime,
+    string? EndTime,
+    IReadOnlyList<MealItemCommand?>? Items);
+
+/// <summary>Món trong thân PUT. <see cref="Id"/> null = món mới (server chụp bản thư viện — Task 2).</summary>
+public sealed record MealItemCommand(Guid? Id, Guid? OriginalItemId, Guid FoodId, decimal? Quantity);
 
 public sealed class SavePhaseHandler(
     CurrentCoach currentCoach,
@@ -52,6 +66,11 @@ public sealed class SavePhaseHandler(
         if (student.CoachingStatus == CoachingStatus.Ended)
             return PhaseErrors.StudentEnded;
 
+        // @ADR-f05b-thuc-don-chi-tieu-002: Meals null → giữ nguyên thực đơn; thân hỏng → 400 trước khi đổi gì
+        IReadOnlyList<MealDraft>? menu = null;
+        if (command.Meals is not null && (menu = MenuMapping.ToDrafts(command.Meals)) is null)
+            return PhaseErrors.MenuInvalid;
+
         // @ADR-f05a-phase-buoi-tap-003 @BR-f05a-phase-buoi-tap-003…007 @BR-f05a-phase-buoi-tap-010 @BR-f05a-phase-buoi-tap-011:
         // thay toàn bộ thông tin → 400 phase.* (phase giữ nguyên)
         phase.UpdateInfo(command.ToInfo());
@@ -70,6 +89,11 @@ public sealed class SavePhaseHandler(
                 PlanExerciseLibrary.ExerciseIdsOf(command.Sessions), ct);
             phase.ReplaceSessions(command.Sessions, library.SnapshotFor, library.DefaultDoseFor);
         }
+
+        // @BR-f05b-thuc-don-chi-tieu-001 … 005 @BR-f05b-thuc-don-chi-tieu-007 @ADR-f05b-thuc-don-chi-tieu-002: thay trọn thực đơn
+        // (DomainException meal.* → 400, phase giữ nguyên)
+        if (menu is not null)
+            phase.ReplaceMenu(menu);
 
         // @BR-f05a-phase-buoi-tap-008 @BR-f05a-phase-buoi-tap-009
         if (await PhaseOverlap.FindAsync(phases, phase, ct) is { } overlap)

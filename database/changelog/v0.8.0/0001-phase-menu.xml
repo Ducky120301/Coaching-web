@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+  <!-- @ADR-f05b-thuc-don-chi-tieu-001 @ADR-f05b-thuc-don-chi-tieu-008 @ADR-f05b-thuc-don-chi-tieu-012: PhaseMeals, PhaseMealItems, PhaseOriginalMeals, PhaseOriginalMealItems -->
+  <changeSet id="v0.8.0-0001-phase-menu" author="duc.hm4@kiotviet.com">
+    <comment>F05b: thực đơn theo bữa (bản chụp món, lượng), thực đơn gốc; món trỏ thư viện thực phẩm bằng FK NO ACTION</comment>
+    <sqlFile path="scripts/0001-phase-menu.sql" relativeToChangelogFile="true" splitStatements="true" endDelimiter="\nGO" stripComments="false"/>
+    <rollback>
+      <sqlFile path="rollback/0001-phase-menu.rollback.sql" relativeToChangelogFile="true" splitStatements="true" endDelimiter="\nGO"/>
+    </rollback>
+  </changeSet>
+</databaseChangeLog>

@@ -25,13 +25,14 @@ public sealed class PhaseSchemaTests(ApiFactory factory)
             .SingleAsync());
 
         Assert.Equal(new[] { "CoachId", "CreatedAt", "Id", "StudentId" }, await ColumnsAsync(db, "Programs"));
-        Assert.Equal(
-            new[]
+        // v0.8.0 (F05b) thêm cột chỉ tiêu + CheckInMetrics → chỉ kiểm cột của v0.7.0 còn đủ
+        Assert.Subset(
+            (await ColumnsAsync(db, "Phases")).ToHashSet(StringComparer.Ordinal),
+            new HashSet<string>(StringComparer.Ordinal)
             {
                 "CoachId", "Goal", "Id", "Name", "ProgramId", "ScheduleNote", "SessionsPerWeek", "StartDate", "Status", "StudentId",
                 "Version", "Weeks",
-            },
-            await ColumnsAsync(db, "Phases"));
+            });
         Assert.Equal(
             new[] { "DurationMinutes", "Id", "MuscleGroups", "Name", "Note", "PhaseId", "Position", "Type", "Weekday" },
             await ColumnsAsync(db, "PhaseSessions"));
@@ -75,22 +76,23 @@ public sealed class PhaseSchemaTests(ApiFactory factory)
             .SingleAsync());
 
         var checks = (await db.Database.SqlQuery<string>(
-                $"SELECT [name] AS [Value] FROM sys.check_constraints WHERE [parent_object_id] IN (OBJECT_ID(N'Phases'), OBJECT_ID(N'PhaseSessions'))")
+                $"SELECT [name] AS [Value] FROM sys.check_constraints WHERE [parent_object_id] IN (OBJECT_ID(N'Phases'), OBJECT_ID(N'PhaseSessions')) AND [name] NOT LIKE {"CK_Phases_%Kind"} AND [name] <> {"CK_Phases_CheckInMetrics"}")
             .ToListAsync()).Order(StringComparer.Ordinal).ToArray();
         Assert.Equal(
             new[] { "CK_PhaseSessions_DurationMinutes", "CK_PhaseSessions_Weekday", "CK_Phases_SessionsPerWeek", "CK_Phases_Weeks" },
             checks);
     }
 
+    // tag v0.7.0 là changeset cuối của v0.7.0 (v0.8.0 trở đi chạy sau nó)
     [Fact]
-    public async Task Changelog_ends_with_the_v0_7_0_tag()
+    public async Task Changelog_v0_7_0_ends_with_its_tag()
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        var last = await db.Database
-            .SqlQuery<string>($"SELECT TOP 1 [ID] AS [Value] FROM [DATABASECHANGELOG] ORDER BY [ORDEREXECUTED] DESC")
-            .SingleAsync();
-        Assert.Equal("v0.7.0-tag", last);
+        var v070 = await db.Database
+            .SqlQuery<string>($"SELECT [ID] AS [Value] FROM [DATABASECHANGELOG] WHERE [ID] LIKE {"v0.7.0-%"} ORDER BY [ORDEREXECUTED]")
+            .ToListAsync();
+        Assert.Equal("v0.7.0-tag", v070[^1]);
     }
 }

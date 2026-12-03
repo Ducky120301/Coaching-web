@@ -28,6 +28,9 @@ internal sealed class PhaseConfiguration : IEntityTypeConfiguration<Phase>
 
         builder.HasMany(p => p.Sessions).WithOne().HasForeignKey("PhaseId").IsRequired().OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(p => p.Sessions).UsePropertyAccessMode(PropertyAccessMode.Field); // field _sessions
+        // @ADR-f05b-thuc-don-chi-tieu-001: bữa là entity con (bảng PhaseMeals, FK bóng PhaseId, xoá theo phase)
+        builder.HasMany(p => p.Meals).WithOne().HasForeignKey("PhaseId").IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(p => p.Meals).UsePropertyAccessMode(PropertyAccessMode.Field); // field _meals
         builder.Ignore(p => p.DomainEvents);
     }
 }

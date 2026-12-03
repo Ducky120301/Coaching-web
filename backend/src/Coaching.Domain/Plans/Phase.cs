@@ -17,6 +17,7 @@ public sealed class Phase : AggregateRoot<Guid>
     public const int MaxSessions = 7;
 
     private readonly List<PhaseSession> _sessions = [];
+    private readonly List<Meal> _meals = [];
 
     public Guid ProgramId { get; private set; }
 
@@ -45,6 +46,9 @@ public sealed class Phase : AggregateRoot<Guid>
     public DateOnly EndDate => PhaseCalendar.EndDate(StartDate, Weeks);
 
     public IReadOnlyList<PhaseSession> Sessions => _sessions.OrderBy(s => s.Position).ToList();
+
+    /// <summary>@BR-f05b-thuc-don-chi-tieu-001 @BR-f05b-thuc-don-chi-tieu-005: thực đơn duy nhất của phase, theo Position.</summary>
+    public IReadOnlyList<Meal> Meals => _meals.OrderBy(m => m.Position).ToList();
 
     private Phase() { }
 
@@ -183,6 +187,34 @@ public sealed class Phase : AggregateRoot<Guid>
         var kept = next.Select(s => s.Id).ToHashSet();
         _sessions.RemoveAll(s => !kept.Contains(s.Id));
         _sessions.AddRange(next.Where(s => !current.ContainsKey(s.Id)));
+    }
+
+    /// <summary>
+    /// @ADR-f05b-thuc-don-chi-tieu-002 @BR-f05b-thuc-don-chi-tieu-001 @BR-f05b-thuc-don-chi-tieu-005 @BR-f05b-thuc-don-chi-tieu-007:
+    /// thay trọn thực đơn theo danh sách gửi lên — thứ tự danh sách là Position 1..n; bữa có Id đang thuộc phase (chưa dòng nào nhận)
+    /// được sửa tại chỗ, không Id / Id lạ / Id lặp là bữa mới, bữa vắng mặt bị bỏ; danh sách rỗng = thực đơn chưa có bữa.
+    /// Kiểm hết rồi mới ghi. Task 1: chỉ dựng bữa, bỏ qua <see cref="MealDraft.Items"/>.
+    /// </summary>
+    public void ReplaceMenu(IReadOnlyList<MealDraft> meals)
+    {
+        ArgumentNullException.ThrowIfNull(meals);
+
+        // @BR-f05b-thuc-don-chi-tieu-002 @BR-f05b-thuc-don-chi-tieu-003 @BR-f05b-thuc-don-chi-tieu-004
+        var details = meals.Select(Meal.Check).ToList();
+
+        var current = _meals.ToDictionary(m => m.Id);
+        var claimed = new HashSet<Guid>();
+        var next = new List<Meal>(meals.Count);
+        for (var i = 0; i < meals.Count; i++)
+        {
+            var meal = meals[i].Id is { } id && current.TryGetValue(id, out var existing) && claimed.Add(id) ? existing : Meal.New();
+            meal.Apply(details[i], i + 1, meals[i].OriginalMealId);
+            next.Add(meal);
+        }
+
+        var kept = next.Select(m => m.Id).ToHashSet();
+        _meals.RemoveAll(m => !kept.Contains(m.Id));
+        _meals.AddRange(next.Where(m => !current.ContainsKey(m.Id)));
     }
 
     /// <summary>@BR-f05a-phase-buoi-tap-013: lịch tuần mẫu áp y hệt mọi tuần — ngày trong phase có buổi xếp vào thứ của ngày đó.</summary>
