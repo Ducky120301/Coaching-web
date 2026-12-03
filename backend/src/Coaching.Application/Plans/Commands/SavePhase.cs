@@ -27,7 +27,10 @@ public sealed record SavePhaseCommand(
     // @ADR-f05b-thuc-don-chi-tieu-006: true = chốt thực đơn (sau khi thay) làm thực đơn gốc; null/false = không chốt
     bool? PinOriginalMenu = null,
     // @ADR-f05b-thuc-don-chi-tieu-002: null = giữ nguyên; có = thay trọn danh sách
-    IReadOnlyList<SupplementCommand?>? Supplements = null)
+    IReadOnlyList<SupplementCommand?>? Supplements = null,
+    // @ADR-f05b-thuc-don-chi-tieu-009 @ADR-f05b-thuc-don-chi-tieu-010: null = giữ nguyên; có = thay trọn
+    TargetsCommand? Targets = null,
+    IReadOnlyList<string?>? CheckInMetrics = null)
 {
     internal PhaseInfo ToInfo() => new(Name, StartDate, Weeks, SessionsPerWeek, Goal, ScheduleNote);
 }
@@ -46,6 +49,24 @@ public sealed record MealItemCommand(Guid? Id, Guid? OriginalItemId, Guid FoodId
 
 /// <summary>@ADR-f05b-thuc-don-chi-tieu-011: một thực phẩm bổ sung gửi lên — không Id; <see cref="Group"/> = "PreWorkout"|"PostWorkout"|"Vitamin"|"Micronutrient".</summary>
 public sealed record SupplementCommand(string? Name, string? Dose, string? Group, string? Timing);
+
+/// <summary>
+/// @ADR-f05b-thuc-don-chi-tieu-009: một chỉ tiêu dạng cấu trúc — Kind "Exact" | "Range" | "AtLeast"; cả ba null = không đặt
+/// (@BR-f05b-thuc-don-chi-tieu-035).
+/// </summary>
+public sealed record TargetCommand(string? Kind, decimal? From, decimal? To);
+
+/// <summary>@ADR-f05b-thuc-don-chi-tieu-002: chỉ tiêu của phase, gửi thì thay trọn; chỉ tiêu con null = chưa đặt.</summary>
+public sealed record TargetsCommand(TargetCommand? Steps, TargetCommand? Sleep, TargetCommand? Water, TargetCommand? Salt, string? Weight)
+{
+    // @BR-f05b-thuc-don-chi-tieu-035 … @BR-f05b-thuc-don-chi-tieu-042: Domain kiểm từng luật, lỗi DomainException mang field
+    internal ActivityTargets ToTargets() => ActivityTargets.Create(
+        Target(TargetType.Steps, Steps), Target(TargetType.Sleep, Sleep), Target(TargetType.Water, Water),
+        Target(TargetType.Salt, Salt), Weight);
+
+    private static ActivityTarget? Target(TargetType type, TargetCommand? command) =>
+        command is null ? null : ActivityTarget.Create(type, command.Kind, command.From, command.To);
+}
 
 public sealed class SavePhaseHandler(
     CurrentCoach currentCoach,
@@ -120,6 +141,17 @@ public sealed class SavePhaseHandler(
             phase.ReplaceSupplements(supplements
                 .Select(s => new SupplementDraft(s!.Name, s.Dose, s.Group, s.Timing))
                 .ToList());
+
+        // @ADR-f05b-thuc-don-chi-tieu-002 @ADR-f05b-thuc-don-chi-tieu-009 @BR-f05b-thuc-don-chi-tieu-035 @BR-f05b-thuc-don-chi-tieu-036
+        // @BR-f05b-thuc-don-chi-tieu-037 @BR-f05b-thuc-don-chi-tieu-038 @BR-f05b-thuc-don-chi-tieu-039 @BR-f05b-thuc-don-chi-tieu-040
+        // @BR-f05b-thuc-don-chi-tieu-041 @BR-f05b-thuc-don-chi-tieu-042: targets null = giữ nguyên; có = thay trọn (400 target.* kèm field)
+        if (command.Targets is { } targets)
+            phase.SetTargets(targets.ToTargets());
+
+        // @ADR-f05b-thuc-don-chi-tieu-010 @BR-f05b-thuc-don-chi-tieu-043: checkInMetrics null = giữ nguyên; [] = không chỉ số nào;
+        // mã lạ/null → 400 checkin.metric_invalid
+        if (command.CheckInMetrics is { } metrics)
+            phase.SetCheckInMetrics(CheckInMetrics.Parse(metrics));
 
         // @BR-f05a-phase-buoi-tap-008 @BR-f05a-phase-buoi-tap-009
         if (await PhaseOverlap.FindAsync(phases, phase, ct) is { } overlap)

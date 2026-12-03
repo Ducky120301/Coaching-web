@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ExerciseListItem } from '../exercises/exercise.models';
-import { EMPTY_MENU, PhaseDetail, SavePhaseBody } from './plan.models';
+import { DEFAULT_CHECKIN_METRICS, EMPTY_MENU, EMPTY_TARGETS, PhaseDetail, SavePhaseBody } from './plan.models';
 import { SessionAddComponent, doseLine } from './session-add.component';
 import { UNSAVED_CHANGES_PROMPT, unsavedChangesGuard } from './unsaved-changes.guard';
 
@@ -14,7 +14,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 function phase(overrides: Partial<PhaseDetail> = {}): PhaseDetail {
   return {
     id: 'p1', studentId: 's1', name: 'PPL + Upper', startDate: '2026-11-30', endDate: '2026-12-27', weeks: 4, sessionsPerWeek: 4,
-    goal: null, scheduleNote: null, status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=', originalMenu: null, supplements: [], menu: EMPTY_MENU,
+    goal: null, scheduleNote: null, status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=', originalMenu: null, supplements: [], targets: EMPTY_TARGETS, checkInMetrics: [...DEFAULT_CHECKIN_METRICS], menu: EMPTY_MENU,
     sessions: [
       { id: 'ss1', position: 0, name: 'Push', type: 'PUSH', muscleGroups: 'Ngực + Vai + Tay sau', durationMinutes: 60, note: null, weekday: 0, exercises: [] },
       {

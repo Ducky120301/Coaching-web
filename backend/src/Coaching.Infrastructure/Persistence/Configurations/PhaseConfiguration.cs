@@ -26,6 +26,21 @@ internal sealed class PhaseConfiguration : IEntityTypeConfiguration<Phase>
 
         builder.Property(p => p.Version).IsRowVersion();
 
+        // @ADR-f05b-thuc-don-chi-tieu-009: chỉ tiêu là cột trên Phases (Liquibase v0.8.0-0003). Targets bắt buộc (luôn khác null);
+        // 4 chỉ tiêu con là complex type tuỳ chọn — cột {Loại}Kind/From NULL = chưa đặt. Bước là int, còn lại decimal(9,1).
+        builder.ComplexProperty(p => p.Targets, targets =>
+        {
+            MapTarget(targets.ComplexProperty(t => t.Steps), "Steps", whole: true);
+            MapTarget(targets.ComplexProperty(t => t.Sleep), "Sleep", whole: false);
+            MapTarget(targets.ComplexProperty(t => t.Water), "Water", whole: false);
+            MapTarget(targets.ComplexProperty(t => t.Salt), "Salt", whole: false);
+            targets.Property(t => t.Weight).HasColumnName("WeightTarget").HasMaxLength(ActivityTargets.WeightMaxLength);
+        });
+
+        // @ADR-f05b-thuc-don-chi-tieu-010: tinyint cờ. KHÔNG HasDefaultValue — EF sẽ bỏ qua None (0) khi chèn và DB đổi thành 15;
+        // DEFAULT 15 của cột chỉ dành cho dòng có trước F05b (NFR-f05b-thuc-don-chi-tieu-003)
+        builder.Property(p => p.CheckInMetrics).HasColumnType("tinyint").IsRequired();
+
         builder.HasMany(p => p.Sessions).WithOne().HasForeignKey("PhaseId").IsRequired().OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(p => p.Sessions).UsePropertyAccessMode(PropertyAccessMode.Field); // field _sessions
         // @ADR-f05b-thuc-don-chi-tieu-001: bữa là entity con (bảng PhaseMeals, FK bóng PhaseId, xoá theo phase)
@@ -39,5 +54,22 @@ internal sealed class PhaseConfiguration : IEntityTypeConfiguration<Phase>
         builder.HasMany(p => p.Supplements).WithOne().HasForeignKey("PhaseId").IsRequired().OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(p => p.Supplements).UsePropertyAccessMode(PropertyAccessMode.Field); // field _supplements
         builder.Ignore(p => p.DomainEvents);
+    }
+
+    private static void MapTarget(ComplexPropertyBuilder<ActivityTarget> target, string prefix, bool whole)
+    {
+        target.Property(t => t.Kind).HasColumnName($"{prefix}Kind").HasConversion<string>().HasMaxLength(10);
+        var from = target.Property(t => t.From).HasColumnName($"{prefix}From");
+        var to = target.Property(t => t.To).HasColumnName($"{prefix}To");
+        if (whole)
+        {
+            from.HasConversion<int>();
+            to.HasConversion<int?>();
+        }
+        else
+        {
+            from.HasPrecision(9, 1);
+            to.HasPrecision(9, 1);
+        }
     }
 }

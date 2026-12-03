@@ -121,6 +121,52 @@ export const SUPPLEMENT_GROUPS: { code: SupplementGroupCode; label: string; sche
   { code: 'Micronutrient', label: 'Vi chất', scheduleLabel: 'Hằng ngày' },
 ];
 
+/** @ADR-f05b-thuc-don-chi-tieu-009: một chỉ tiêu — một số (Exact), khoảng từ–đến (Range), chỉ có "từ" (AtLeast); `to` null trừ Range. */
+export type TargetKindCode = 'Exact' | 'Range' | 'AtLeast';
+
+export interface TargetModel {
+  kind: TargetKindCode;
+  from: number;
+  to: number | null;
+}
+
+/** @BR-f05b-thuc-don-chi-tieu-035: mọi chỉ tiêu không bắt buộc (null = chưa đặt); cân nặng là chữ tự do (@BR-f05b-thuc-don-chi-tieu-042). */
+export interface TargetsModel {
+  steps: TargetModel | null;
+  sleep: TargetModel | null;
+  water: TargetModel | null;
+  salt: TargetModel | null;
+  weight: string | null;
+}
+
+export const EMPTY_TARGETS: TargetsModel = { steps: null, sleep: null, water: null, salt: null, weight: null };
+
+/** @ADR-f05b-thuc-don-chi-tieu-010 @BR-f05b-thuc-don-chi-tieu-043: 5 chỉ số check-in, mã API. */
+export type CheckInMetricCode = 'Weight' | 'Steps' | 'Sleep' | 'Adherence' | 'Waist';
+
+/** @BR-f05b-thuc-don-chi-tieu-044 @BR-f05b-thuc-don-chi-tieu-045: Vòng eo mỗi tuần, còn lại mỗi ngày (server trả theo thứ tự cố định). */
+export interface CheckInMetricModel {
+  code: CheckInMetricCode;
+  frequency: 'Daily' | 'Weekly';
+}
+
+/** Nhãn checkbox của tab "Check-in và chỉ tiêu", đúng thứ tự prototype `AdSoanGiaoAn`. */
+export const CHECKIN_METRICS: readonly { code: CheckInMetricCode; label: string }[] = [
+  { code: 'Weight', label: 'Cân nặng' },
+  { code: 'Steps', label: 'Bước' },
+  { code: 'Sleep', label: 'Ngủ' },
+  { code: 'Adherence', label: 'Tuân thủ tập và ăn' },
+  { code: 'Waist', label: 'Vòng eo (mỗi tuần)' },
+];
+
+/** @BR-f05b-thuc-don-chi-tieu-046: phase mới có sẵn 4 chỉ số, Vòng eo chưa chọn. */
+export const DEFAULT_CHECKIN_METRICS: readonly CheckInMetricModel[] = [
+  { code: 'Weight', frequency: 'Daily' },
+  { code: 'Steps', frequency: 'Daily' },
+  { code: 'Sleep', frequency: 'Daily' },
+  { code: 'Adherence', frequency: 'Daily' },
+];
+
 /** GET /api/admin/phases/{id}. */
 export interface PhaseDetail {
   id: string;
@@ -142,6 +188,9 @@ export interface PhaseDetail {
   originalMenu: MenuModel | null;
   /** @BR-f05b-thuc-don-chi-tieu-034: theo thứ tự coach sắp. */
   supplements: SupplementModel[];
+  /** @ADR-f05b-thuc-don-chi-tieu-009 @ADR-f05b-thuc-don-chi-tieu-010 */
+  targets: TargetsModel;
+  checkInMetrics: CheckInMetricModel[];
 }
 
 /** Thông tin phase gửi lên (POST và phần đầu của PUT). `startDate` null → server báo phase.start_required. */
@@ -186,6 +235,9 @@ export interface SavePhaseBody extends PhaseInfoBody {
   pinOriginalMenu?: boolean;
   /** null/thiếu = giữ nguyên; có = thay trọn danh sách (@ADR-f05b-thuc-don-chi-tieu-011). */
   supplements?: SupplementModel[];
+  /** Không gửi = giữ nguyên (@ADR-f05b-thuc-don-chi-tieu-002); Task 9 gửi từ tab "Check-in và chỉ tiêu". */
+  targets?: TargetsModel;
+  checkInMetrics?: CheckInMetricCode[];
 }
 
 /** GET /api/admin/phase-exercise-defaults/{exerciseId} (@ADR-f05a-phase-buoi-tap-005). */

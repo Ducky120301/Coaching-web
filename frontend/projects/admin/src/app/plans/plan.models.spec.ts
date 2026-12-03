@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  EMPTY_MENU, PhaseDetail, SESSION_TYPES, WEEKDAY_LABELS, addDays, defaultMuscles, formatDateRange, formatDayMonth, phaseEndDate, toSaveBody, todayIso,
+  DEFAULT_CHECKIN_METRICS, EMPTY_MENU, EMPTY_TARGETS, PhaseDetail, SESSION_TYPES, WEEKDAY_LABELS, addDays, defaultMuscles, formatDateRange, formatDayMonth, phaseEndDate, toSaveBody, todayIso,
 } from './plan.models';
 import { SUPPLEMENT_GROUPS } from './plan.models';
 
@@ -42,7 +42,7 @@ describe('toSaveBody', () => {
   it('turns a phase into a full PUT body, keeping ids and sending RIR only', () => {
     const detail: PhaseDetail = {
       id: 'p1', studentId: 's1', name: 'PPL', startDate: '2026-11-30', endDate: '2026-12-27', weeks: 4, sessionsPerWeek: 3,
-      goal: null, scheduleNote: 'Nghỉ CN', status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=', originalMenu: null, supplements: [], menu: EMPTY_MENU,
+      goal: null, scheduleNote: 'Nghỉ CN', status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=', originalMenu: null, supplements: [], targets: EMPTY_TARGETS, checkInMetrics: [...DEFAULT_CHECKIN_METRICS], menu: EMPTY_MENU,
       sessions: [{
         id: 'ss1', position: 1, name: 'Push A', type: 'PUSH', muscleGroups: 'Ngực', durationMinutes: 60, note: null, weekday: 0,
         exercises: [{
@@ -65,7 +65,7 @@ describe('toSaveBody', () => {
   it('leaves the menu out of the PUT body until the menu editor sends it', () => {
     const detail: PhaseDetail = {
       id: 'p1', studentId: 's1', name: 'PPL', startDate: '2026-11-30', endDate: '2026-12-27', weeks: 4, sessionsPerWeek: 3,
-      goal: null, scheduleNote: null, status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=', originalMenu: null, supplements: [], sessions: [],
+      goal: null, scheduleNote: null, status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=', originalMenu: null, supplements: [], targets: EMPTY_TARGETS, checkInMetrics: [...DEFAULT_CHECKIN_METRICS], sessions: [],
       menu: { meals: [{ id: 'm1', name: 'Bữa sáng', startTime: '07:00', endTime: '08:00', items: [] }], totals: EMPTY_MENU.totals },
     };
 

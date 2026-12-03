@@ -42,6 +42,12 @@ public sealed class Phase : AggregateRoot<Guid>
     /// <summary>rowversion do SQL Server sinh, dùng chặn ghi đè khi lưu nháp.</summary>
     public byte[] Version { get; private set; } = [];
 
+    /// <summary>@ADR-f05b-thuc-don-chi-tieu-009 @BR-f05b-thuc-don-chi-tieu-035: chỉ tiêu hoạt động; phase mới/phase cũ = chưa đặt gì.</summary>
+    public ActivityTargets Targets { get; private set; } = ActivityTargets.Empty;
+
+    /// <summary>@ADR-f05b-thuc-don-chi-tieu-010 @BR-f05b-thuc-don-chi-tieu-043: chỉ số học viên phải check-in.</summary>
+    public CheckInMetric CheckInMetrics { get; private set; }
+
     // @BR-f05a-phase-buoi-tap-007
     public DateOnly EndDate => PhaseCalendar.EndDate(StartDate, Weeks);
 
@@ -82,6 +88,8 @@ public sealed class Phase : AggregateRoot<Guid>
             CoachId = coachId,
             StudentId = studentId,
             Status = PhaseStatus.Draft,
+            // @BR-f05b-thuc-don-chi-tieu-046 @ADR-f05b-thuc-don-chi-tieu-010: Cân nặng, Bước, Ngủ, Tuân thủ; Vòng eo chưa chọn
+            CheckInMetrics = global::Coaching.Domain.Plans.CheckInMetrics.Default,
         };
         phase.UpdateInfo(info);
         return phase;
@@ -324,6 +332,25 @@ public sealed class Phase : AggregateRoot<Guid>
         && original.FoodId == row.FoodId
             ? original.Snapshot
             : null;
+
+    /// <summary>
+    /// @ADR-f05b-thuc-don-chi-tieu-002 @ADR-f05b-thuc-don-chi-tieu-009 @BR-f05b-thuc-don-chi-tieu-035 … @BR-f05b-thuc-don-chi-tieu-042:
+    /// thay trọn chỉ tiêu; kiểm lại mọi luật (giá trị có thể dựng thẳng bằng constructor) rồi mới ghi — lỗi thì giữ cũ.
+    /// </summary>
+    public void SetTargets(ActivityTargets targets)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+        targets.Check();
+        Targets = targets;
+    }
+
+    /// <summary>@ADR-f05b-thuc-don-chi-tieu-010 @BR-f05b-thuc-don-chi-tieu-043: tập con (có thể rỗng) của 5 chỉ số; cờ lạ → lỗi, giữ cũ.</summary>
+    public void SetCheckInMetrics(CheckInMetric metrics)
+    {
+        if ((metrics & ~global::Coaching.Domain.Plans.CheckInMetrics.All) != 0)
+            throw global::Coaching.Domain.Plans.CheckInMetrics.Invalid();
+        CheckInMetrics = metrics;
+    }
 
     /// <summary>@BR-f05a-phase-buoi-tap-013: lịch tuần mẫu áp y hệt mọi tuần — ngày trong phase có buổi xếp vào thứ của ngày đó.</summary>
     public PhaseSession? SessionOn(DateOnly date) =>

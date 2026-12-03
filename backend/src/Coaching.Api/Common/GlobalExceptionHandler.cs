@@ -22,6 +22,9 @@ internal sealed class GlobalExceptionHandler(
                 Type = domain.Code,
             };
             problem.Extensions["code"] = domain.Code;
+            // @ADR-f05b-thuc-don-chi-tieu-009: lỗi chỉ tiêu mang ô gây lỗi (steps|sleep|water|salt|weight) để web đặt câu báo cạnh ô
+            if (domain.Field is { } field)
+                problem.Extensions["field"] = field;
         }
         else
         {

@@ -116,7 +116,9 @@ public sealed record PhaseDetailDto(
     string Version,
     MenuDto Menu,
     MenuDto? OriginalMenu, // @BR-f05b-thuc-don-chi-tieu-026 @BR-f05b-thuc-don-chi-tieu-027: null = chưa chốt
-    IReadOnlyList<SupplementDto> Supplements) // @BR-f05b-thuc-don-chi-tieu-034: theo Position
+    IReadOnlyList<SupplementDto> Supplements, // @BR-f05b-thuc-don-chi-tieu-034: theo Position
+    TargetsDto Targets,
+    IReadOnlyList<CheckInMetricDto> CheckInMetrics)
 {
     public static PhaseDetailDto From(Phase p) => new(
         p.Id, p.StudentId, p.Name, p.StartDate, p.EndDate, p.Weeks, p.SessionsPerWeek, p.Goal, p.ScheduleNote, p.Status.ToString(),
@@ -125,5 +127,33 @@ public sealed record PhaseDetailDto(
         StudentVersion.Format(p.Version), // cùng định dạng version base64 với hồ sơ (ADR-f02-ho-so-hoc-vien-004)
         MenuMapping.ToMenu(p), // @ADR-f05b-thuc-don-chi-tieu-002
         MenuMapping.ToOriginalMenu(p),
-        p.Supplements.Select(SupplementDto.From).ToList());
+        p.Supplements.Select(SupplementDto.From).ToList(),
+        TargetsDto.Of(p.Targets), // @ADR-f05b-thuc-don-chi-tieu-009
+        CheckInMetricDto.ListFrom(p.CheckInMetrics)); // @ADR-f05b-thuc-don-chi-tieu-010
+}
+
+/// <summary>@ADR-f05b-thuc-don-chi-tieu-009: một chỉ tiêu — Kind "Exact" | "Range" | "AtLeast"; To null khi không phải khoảng.</summary>
+public sealed record TargetDto(string Kind, decimal From, decimal? To)
+{
+    public static TargetDto? Of(ActivityTarget? target) =>
+        target is null ? null : new TargetDto(target.Kind.ToString(), target.From, target.To);
+}
+
+/// <summary>@BR-f05b-thuc-don-chi-tieu-035: chỉ tiêu hoạt động; null = chưa đặt.</summary>
+public sealed record TargetsDto(TargetDto? Steps, TargetDto? Sleep, TargetDto? Water, TargetDto? Salt, string? Weight)
+{
+    public static TargetsDto Of(ActivityTargets t) =>
+        new(TargetDto.Of(t.Steps), TargetDto.Of(t.Sleep), TargetDto.Of(t.Water), TargetDto.Of(t.Salt), t.Weight);
+}
+
+/// <summary>
+/// @ADR-f05b-thuc-don-chi-tieu-010 @BR-f05b-thuc-don-chi-tieu-044 @BR-f05b-thuc-don-chi-tieu-045: chỉ số check-in đã chọn — Code
+/// "Weight"…, Frequency "Daily" | "Weekly"; theo thứ tự cố định Cân nặng, Bước, Ngủ, Tuân thủ, Vòng eo.
+/// </summary>
+public sealed record CheckInMetricDto(string Code, string Frequency)
+{
+    public static IReadOnlyList<CheckInMetricDto> ListFrom(CheckInMetric metrics) =>
+        CheckInMetrics.Order.Where(m => metrics.HasFlag(m))
+            .Select(m => new CheckInMetricDto(m.ToString(), CheckInMetrics.FrequencyOf(m).ToString()))
+            .ToList();
 }
