@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-12-03-f05b-thuc-don-chi-tieu
-status: draft
+status: ready
 ---
 
 # Spec: F05b — Thực đơn và chỉ tiêu
