@@ -1,4 +1,5 @@
 import { BadgeTone } from '@coaching/shared';
+import { FoodGroup, FoodUnit } from '../foods/food.models';
 
 /** F05a — khớp PhaseDtos (tech-design API Contracts). Ngày là DateOnly "yyyy-MM-dd"; reps/rir/rpe là mã dấu "-" ("8-10"), FE hiển thị "–". */
 export type PhaseStatus = 'Draft' | 'Scheduled' | 'Running' | 'Ended';
@@ -49,6 +50,57 @@ export interface PhaseSession {
   exercises: SessionExercise[];
 }
 
+/** F05b — mã nhóm/đơn vị thực phẩm của F04 (không định nghĩa lại). */
+export type FoodGroupCode = FoodGroup;
+export type FoodUnitCode = FoodUnit;
+
+/** kcal/Carb/Fat/Protein chưa làm tròn (@BR-f05b-thuc-don-chi-tieu-018 — làm tròn khi trình bày bằng formatMacro). */
+export interface Macro {
+  kcal: number;
+  carb: number;
+  fat: number;
+  protein: number;
+}
+
+/**
+ * Món = bản chụp thực phẩm lúc thêm (@BR-f05b-thuc-don-chi-tieu-010) + lượng. `per`: số liệu trên 100g (gram) / 1 đơn vị, null = không
+ * tính macro. `quantity` null = coach chưa nhập (đổi món không tự tính được — Task 8). `amounts` do server trả, web tính lại bằng
+ * itemAmounts khi đang sửa.
+ */
+export interface MealItemModel {
+  id?: string;
+  originalItemId?: string | null;
+  foodId: string;
+  name: string;
+  group: FoodGroupCode;
+  unit: FoodUnitCode;
+  quantity: number | null;
+  per: Macro | null;
+  amounts?: Macro;
+  differsFromOriginal?: boolean;
+}
+
+/** Bữa; giờ "HH:mm" hoặc null (@BR-f05b-thuc-don-chi-tieu-003). */
+export interface MealModel {
+  id?: string;
+  originalMealId?: string | null;
+  name: string;
+  startTime: string | null;
+  endTime: string | null;
+  items: MealItemModel[];
+  totals?: Macro;
+  differsFromOriginal?: boolean;
+}
+
+/** @BR-f05b-thuc-don-chi-tieu-001: thực đơn duy nhất của phase; `totals` = tổng ngày. */
+export interface MenuModel {
+  meals: MealModel[];
+  totals: Macro;
+}
+
+/** Thực đơn trống (phase mới, phase có trước F05b — NFR-f05b-thuc-don-chi-tieu-003). */
+export const EMPTY_MENU: MenuModel = { meals: [], totals: { kcal: 0, carb: 0, fat: 0, protein: 0 } };
+
 /** GET /api/admin/phases/{id}. */
 export interface PhaseDetail {
   id: string;
@@ -64,6 +116,8 @@ export interface PhaseDetail {
   weekRanges: WeekRange[];
   sessions: PhaseSession[];
   version: string;
+  /** @ADR-f05b-thuc-don-chi-tieu-002 (Task 4/5/6 thêm originalMenu, supplements, targets, checkInMetrics). */
+  menu: MenuModel;
 }
 
 /** Thông tin phase gửi lên (POST và phần đầu của PUT). `startDate` null → server báo phase.start_required. */

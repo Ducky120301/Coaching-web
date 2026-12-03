@@ -305,4 +305,93 @@ public sealed class PhaseMenuSteps(AcceptanceContext ctx, StudentApi students, P
         await phases.AssertErrorAsync(HttpStatusCode.BadRequest, "menu.quantity_invalid");
         Assert.EndsWith("là bội số của 0,5 lớn hơn 0.", await TitleAsync());
     }
+
+    private Coaching.Application.Plans.PhaseDetailDto? _viewed;
+
+    /// <summary>Món giả "Món N kcal": nhóm Khác, 100 kcal / 0 Carb / 0 Fat / 0 Protein trong 100g, lượng N gram → đúng N kcal.</summary>
+    private async Task<MealItemCommand> KcalItemAsync(int kcal) =>
+        MenuApi.NewItem(await menus.EnsureFoodAsync($"Món {kcal} kcal", "Khác", "gram", 100m, 0m, 0m, 0m), kcal);
+
+    // @BR-f05b-thuc-don-chi-tieu-013 @BR-f05b-thuc-don-chi-tieu-014: nhóm theo bảng mặc định; số liệu khác lấy từ bảng đó
+    [Given("^thư viện có thực phẩm " + Q + " tính theo " + Q + @" với (.+?) (?:trong 100g|mỗi (?:" + MenuText.UnitPattern + "))$")]
+    public Task LibraryHasNutrientPerBasis(string food, string unit, string nutrient)
+    {
+        var (field, value) = MenuText.Nutrient(nutrient);
+        var group = MenuApi.Defaults.TryGetValue(food, out var d) ? d.Group : "Khác";
+        return menus.EnsureFoodAsync(food, group, unit,
+            kcal: field == "Kcal" ? value : null, carb: field == "Carb" ? value : null,
+            fat: field == "Fat" ? value : null, protein: field == "Protein" ? value : null);
+    }
+
+    // @BR-f05b-thuc-don-chi-tieu-013 @BR-f05b-thuc-don-chi-tieu-014: "Protein 46g", "325 kcal", "Protein 12,6g", "138 kcal"
+    [Then("^món " + Q + " có (.+)$")]
+    public async Task ItemHasAmount(string food, string amount)
+    {
+        AssertSaved();
+        var (field, value) = MenuText.Nutrient(amount);
+        var item = (await phases.GetAsync(phases.Phase)).Menu.Meals.SelectMany(m => m.Items).First(i => i.Name == food);
+        Assert.Equal(value, MenuText.Pick(item.Amounts, field));
+    }
+
+    // @BR-f05b-thuc-don-chi-tieu-015
+    [Given("^thư viện có thực phẩm " + Q + " nhóm " + Q + " tính theo " + Q + " không tính macro$")]
+    public async Task LibraryHasNoMacroFood(string food, string group, string unit)
+    {
+        var created = await foods.CreateOkAsync(food, group, unit);
+        Assert.Null(created.Kcal);
+    }
+
+    // @BR-f05b-thuc-don-chi-tieu-015 @BR-f05b-thuc-don-chi-tieu-016: bữa có một món đúng N kcal
+    [Given("^học viên " + Q + " có phase nháp " + Q + " với bữa " + Q + @" có (?:tổng|một món) (\d+) kcal$")]
+    public async Task DraftWithMealKcal(string student, string phase, string meal, int kcal) =>
+        await menus.CreateDraftAsync(student, phase, MenuApi.NewMeal(meal, null, null, await KcalItemAsync(kcal)));
+
+    // @BR-f05b-thuc-don-chi-tieu-016
+    [Given("^học viên " + Q + " có phase nháp " + Q + " với bữa " + Q + @" gồm một món (\d+) kcal và một món (\d+) kcal$")]
+    public async Task DraftWithTwoKcalItems(string student, string phase, string meal, int first, int second) =>
+        await menus.CreateDraftAsync(student, phase,
+            MenuApi.NewMeal(meal, null, null, await KcalItemAsync(first), await KcalItemAsync(second)));
+
+    // @BR-f05b-thuc-don-chi-tieu-017: "Bữa 1" … "Bữa 3", mỗi bữa một món đúng số kcal
+    [Given("^học viên " + Q + " có phase nháp " + Q + @" với ba bữa có tổng (\d+), (\d+) và (\d+) kcal$")]
+    public async Task DraftWithThreeMeals(string student, string phase, int first, int second, int third)
+    {
+        var meals = new List<MealCommand>();
+        foreach (var (kcal, i) in new[] { first, second, third }.Select((k, i) => (k, i)))
+            meals.Add(MenuApi.NewMeal($"Bữa {i + 1}", null, null, await KcalItemAsync(kcal)));
+        await menus.CreateDraftAsync(student, phase, [.. meals]);
+    }
+
+    // @BR-f05b-thuc-don-chi-tieu-016
+    [When(@"^coach thêm một món (\d+) kcal vào bữa " + Q + "$")]
+    public async Task AddKcalItem(int kcal, string meal) =>
+        await menus.TryAddItemAsync(phases.Phase, meal, await KcalItemAsync(kcal));
+
+    // @BR-f05b-thuc-don-chi-tieu-016
+    [When(@"^coach bỏ món (\d+) kcal khỏi bữa " + Q + "$")]
+    public Task RemoveKcalItem(int kcal, string meal) => menus.TryEditMealAsync(phases.Phase, meal,
+        rows => rows.Where(r => r.Item.Name != $"Món {kcal} kcal").Select(r => r.Command));
+
+    // @BR-f05b-thuc-don-chi-tieu-015 @BR-f05b-thuc-don-chi-tieu-016: tổng bữa đọc lại từ server (không sửa tay được)
+    [Then("^bữa " + Q + @" (?:vẫn )?có tổng ([\d,]+) kcal$")]
+    public async Task MealTotalIs(string meal, string kcal)
+    {
+        AssertSaved();
+        Assert.Equal(FoodApi.Number(kcal), (await menus.MealAsync(phases.Phase, meal)).Totals.Kcal);
+    }
+
+    // @BR-f05b-thuc-don-chi-tieu-017
+    [When("coach xem thực đơn của phase đó")]
+    public async Task ViewMenu() => _viewed = await phases.GetAsync(phases.Phase);
+
+    // @BR-f05b-thuc-don-chi-tieu-017
+    [Then(@"^tổng ngày của thực đơn là ([\d,]+) kcal$")]
+    public void DayTotalKcal(string kcal) => Assert.Equal(FoodApi.Number(kcal), _viewed!.Menu.Totals.Kcal);
+
+    // @BR-f05b-thuc-don-chi-tieu-017
+    [Then(@"^tổng ngày của thực đơn là ([\d,]+) kcal, Carb ([\d,]+), Fat ([\d,]+), Protein ([\d,]+)$")]
+    public void DayTotalAll(string kcal, string carb, string fat, string protein) =>
+        Assert.Equal(
+            new Coaching.Application.Plans.MacroDto(FoodApi.Number(kcal), FoodApi.Number(carb), FoodApi.Number(fat), FoodApi.Number(protein)),
+            _viewed!.Menu.Totals);
 }

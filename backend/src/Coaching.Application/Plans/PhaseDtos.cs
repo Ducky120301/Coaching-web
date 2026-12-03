@@ -53,6 +53,8 @@ public sealed record PhaseSessionDto(
 public sealed record MacroDto(decimal Kcal, decimal Carb, decimal Fat, decimal Protein)
 {
     public static readonly MacroDto Zero = new(0, 0, 0, 0);
+
+    public static MacroDto From(MacroAmounts a) => new(a.Kcal, a.Carb, a.Fat, a.Protein);
 }
 
 /// <summary>

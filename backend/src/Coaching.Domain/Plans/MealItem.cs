@@ -34,6 +34,9 @@ public sealed class MealItem : Entity<Guid>
 
     public FoodQuantity Quantity { get; private set; } = default!;
 
+    /// <summary>@BR-f05b-thuc-don-chi-tieu-013 @BR-f05b-thuc-don-chi-tieu-014 @BR-f05b-thuc-don-chi-tieu-015: số liệu của món, chưa làm tròn.</summary>
+    public MacroAmounts Amounts => MacroAmounts.Of(Snapshot, Quantity.Value);
+
     /// <summary>@ADR-f05b-thuc-don-chi-tieu-008: món gốc tương ứng (không FK); null = chưa ghép.</summary>
     public Guid? OriginalItemId { get; private set; }
 

@@ -6,7 +6,7 @@ namespace Coaching.Application.Plans;
 
 /// <summary>
 /// @ADR-f05b-thuc-don-chi-tieu-002: thực đơn trong thân PUT ↔ Domain, và Domain → DTO. Giờ ăn trên dây là "HH:mm".
-/// Tổng = 0 và không đánh dấu khác gốc cho tới Task 3 (số liệu) / Task 4 (khác gốc); món trả bản chụp (Task 2).
+/// Task 1–3: tổng tính từ Domain; Task 4 thêm cờ khác gốc.
 /// </summary>
 public static class MenuMapping
 {
@@ -28,20 +28,23 @@ public static class MenuMapping
         return drafts;
     }
 
-    // @BR-f05b-thuc-don-chi-tieu-001 @BR-f05b-thuc-don-chi-tieu-005: một thực đơn, bữa theo Position
-    public static MenuDto ToMenu(Phase p) => new(p.Meals.Select(ToMeal).ToList(), MacroDto.Zero);
+    // @BR-f05b-thuc-don-chi-tieu-001 @BR-f05b-thuc-don-chi-tieu-005 @BR-f05b-thuc-don-chi-tieu-017 @ADR-f05b-thuc-don-chi-tieu-004:
+    // một thực đơn, bữa theo Position, tổng ngày chưa làm tròn
+    public static MenuDto ToMenu(Phase p) => new(p.Meals.Select(ToMeal).ToList(), MacroDto.From(p.MenuTotals));
 
+    // @BR-f05b-thuc-don-chi-tieu-016: tổng bữa tính lại từ món
     private static MealDto ToMeal(Meal m) => new(
-        m.Id, m.Position, m.Name, Format(m.Time?.Start), Format(m.Time?.End), m.OriginalMealId, false, MacroDto.Zero,
+        m.Id, m.Position, m.Name, Format(m.Time?.Start), Format(m.Time?.End), m.OriginalMealId, false, MacroDto.From(m.Totals),
         m.Items.Select(ToItem).ToList()); // @BR-f05b-thuc-don-chi-tieu-006: theo Position
 
-    // @BR-f05b-thuc-don-chi-tieu-010 @ADR-f05b-thuc-don-chi-tieu-003: tên/nhóm/đơn vị/số liệu lấy từ bản chụp; Amounts = 0 tới Task 3
+    // @BR-f05b-thuc-don-chi-tieu-010 @BR-f05b-thuc-don-chi-tieu-013 @BR-f05b-thuc-don-chi-tieu-014 @BR-f05b-thuc-don-chi-tieu-015:
+    // per = số liệu bản chụp (null = không tính macro), amounts = số liệu của món theo lượng
     private static MealItemDto ToItem(MealItem i)
     {
         var s = i.Snapshot;
         var per = s.Nutrition is { } n ? new MacroDto(n.Kcal, n.Carb, n.Fat, n.Protein) : null;
         return new MealItemDto(i.Id, i.Position, i.FoodId, i.OriginalItemId, s.Name, s.Group.ToString(), s.Unit.ToString(),
-            i.Quantity.Value, per, MacroDto.Zero, false);
+            i.Quantity.Value, per, MacroDto.From(i.Amounts), false);
     }
 
     private static string? Format(TimeOnly? time) => time?.ToString(TimeFormat, CultureInfo.InvariantCulture);

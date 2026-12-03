@@ -50,6 +50,9 @@ public sealed class Phase : AggregateRoot<Guid>
     /// <summary>@BR-f05b-thuc-don-chi-tieu-001 @BR-f05b-thuc-don-chi-tieu-005: thực đơn duy nhất của phase, theo Position.</summary>
     public IReadOnlyList<Meal> Meals => _meals.OrderBy(m => m.Position).ToList();
 
+    /// <summary>@BR-f05b-thuc-don-chi-tieu-017: tổng ngày = mọi món của mọi bữa (thực đơn dùng chung mọi ngày — BR-f05b-thuc-don-chi-tieu-001).</summary>
+    public MacroAmounts MenuTotals => MacroAmounts.Sum(_meals.Select(m => m.Totals));
+
     private Phase() { }
 
     private Phase(Guid id) : base(id) { }

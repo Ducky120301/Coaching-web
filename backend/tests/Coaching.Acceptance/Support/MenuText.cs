@@ -20,4 +20,22 @@ public static class MenuText
     /// <summary>(1.5, "Scoop") → "1,5 scoop"; (250.0, "Gram") → "250 gram".</summary>
     public static string Show(decimal q, string unitCode) =>
         $"{q.ToString("0.#", CultureInfo.InvariantCulture).Replace('.', ',')} {FoodApi.Units.Single(u => u.Value == unitCode).Key}";
+
+    /// <summary>"Protein 22,5" / "Protein 46g" → ("Protein", 22.5 / 46); "130 kcal" → ("Kcal", 130).</summary>
+    public static (string Field, decimal Value) Nutrient(string text)
+    {
+        var m = Regex.Match(text.Trim(), @"^(?:(?<v>[\d,]+) kcal|(?<f>Protein|Carb|Fat) (?<v>[\d,]+)g?)$");
+        Assert.True(m.Success, $"Không đọc được số liệu \"{text}\".");
+        return (m.Groups["f"].Success ? m.Groups["f"].Value : "Kcal", FoodApi.Number(m.Groups["v"].Value));
+    }
+
+    /// <summary>Giá trị của trường <paramref name="field"/> ("Kcal", "Carb", "Fat", "Protein") trong <paramref name="macro"/>.</summary>
+    public static decimal Pick(Coaching.Application.Plans.MacroDto macro, string field) => field switch
+    {
+        "Kcal" => macro.Kcal,
+        "Carb" => macro.Carb,
+        "Fat" => macro.Fat,
+        "Protein" => macro.Protein,
+        _ => throw new ArgumentOutOfRangeException(nameof(field), field, "Không có trường số liệu này."),
+    };
 }

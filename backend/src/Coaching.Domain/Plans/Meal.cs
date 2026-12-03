@@ -32,6 +32,9 @@ public sealed class Meal : Entity<Guid>
     /// <summary>@BR-f05b-thuc-don-chi-tieu-006: các món, sắp theo Position khi đọc.</summary>
     public IReadOnlyList<MealItem> Items => _items.OrderBy(i => i.Position).ToList();
 
+    /// <summary>@BR-f05b-thuc-don-chi-tieu-016: tổng bữa luôn tính lại từ các món (không có chỗ sửa tay).</summary>
+    public MacroAmounts Totals => MacroAmounts.Sum(_items.Select(i => i.Amounts));
+
     private Meal() { }
 
     private Meal(Guid id) : base(id) { }
