@@ -74,9 +74,9 @@
                       }
                     </optgroup>
                   }
-                  <option [value]="noFood">{{ isExtra(item) ? '✕ Bỏ món thêm này' : '✕ Không chọn (xoá dòng này)' }}</option>
+                  <option [value]="noFood">{{ isExtra(item, m, i) ? '✕ Bỏ món thêm này' : '✕ Không chọn (xoá dòng này)' }}</option>
                 </select>
-                <div class="tag">{{ tag(item) }}</div>
+                <div class="tag">{{ tag(item, m, i) }}</div>
               </td>
               <td class="num" data-testid="item-carb">{{ shown ? format(a.carb) : '' }}</td>
               <td class="num" data-testid="item-fat">{{ shown ? format(a.fat) : '' }}</td>

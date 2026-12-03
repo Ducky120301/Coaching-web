@@ -178,6 +178,22 @@ describe('MenuEditorComponent', () => {
     expect(component.meals()[0].items.map((i) => i.name)).toEqual(['Ức gà']);
   });
 
+  // @BR-f05b-thuc-don-chi-tieu-025: món thêm lại giống hệt gốc (ví dụ Hạnh nhân) khớp ở bước 2 → không tô hồng, không phải "món thêm"
+  it('does not tag an item re-added exactly as in the original as an extra item', async () => {
+    const original: MenuModel = {
+      meals: [{ id: 'om1', name: 'Bữa trưa', startTime: null, endTime: null,
+        items: [item('f-uc', 200, { id: 'oi1' }), item('f-dau', 10, { id: 'oi2' })] }],
+      totals: { kcal: 0, carb: 0, fat: 0, protein: 0 },
+    };
+    const { rows } = await setup([meal('Bữa trưa',
+      [item('f-uc', 200, { id: 'i1', originalItemId: 'oi1' }), item('f-dau', 10)], { id: 'm1', originalMealId: 'om1' })], original);
+
+    const readded = rows()[1];
+    expect(readded.classList.contains('differs')).toBe(false);
+    expect(readded.querySelector('.tag')?.textContent?.trim()).toBe('Chất béo');
+    expect([...readded.querySelectorAll('option')].at(-1)?.textContent?.trim()).toBe('✕ Không chọn (xoá dòng này)');
+  });
+
   // @BR-f05b-thuc-don-chi-tieu-022: "Nhập lượng cho món mới." đi theo dòng khi đổi thứ tự món/bữa
   it('keeps the quantity prompt on the swapped row when items or meals are reordered', async () => {
     const { rows, choose, el, mealRow, render } = await setup([

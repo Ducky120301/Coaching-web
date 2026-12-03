@@ -516,7 +516,7 @@ describe('PhaseEditorComponent', () => {
     });
 
     // @ADR-f05b-thuc-don-chi-tieu-006 @BR-f05b-thuc-don-chi-tieu-023
-    it('pins the current menu locally: no marks, restore disabled, PUT sends pinOriginalMenu and no local lineage', async () => {
+    it('pins the current menu locally: no marks, restore disabled, PUT sends pinOriginalMenu and the server lineage', async () => {
       const original = menu([{ ...lunch(), id: 'om1', items: [{ ...lunch().items[0], id: 'oi1' }] }]);
       const changed = { ...lunch(250), originalMealId: 'om1', items: [{ ...lunch(250).items[0], originalItemId: 'oi1' }] };
       const s = await setup(phase({ menu: menu([changed]), originalMenu: original }));
@@ -532,7 +532,30 @@ describe('PhaseEditorComponent', () => {
       s.button('Lưu nháp')!.click();
       expect(s.http.expectOne({ method: 'PUT', url: PHASE }).request.body).toMatchObject({
         pinOriginalMenu: true,
-        meals: [{ id: 'm1', originalMealId: null, items: [{ id: 'i1', originalItemId: null, foodId: 'f-uc', quantity: 250 }] }],
+        meals: [{ id: 'm1', originalMealId: 'om1', items: [{ id: 'i1', originalItemId: 'oi1', foodId: 'f-uc', quantity: 250 }] }],
+      });
+    });
+
+    // @BR-f05b-thuc-don-chi-tieu-027 @ADR-f05b-thuc-don-chi-tieu-003 (b): "Về thực đơn gốc" rồi "Chốt" trước khi lưu vẫn gửi lineage
+    // server → server chép bản chụp lúc chốt, không chụp lại thư viện (thực phẩm đã sửa/ẩn sau khi chốt)
+    it('keeps the server lineage when pinning after restoring the original menu', async () => {
+      const original = menu([{ ...lunch(), id: 'om1', items: [{ ...lunch().items[0], id: 'oi1' }] }]);
+      const changed = { ...lunch(), originalMealId: 'om1', items: [{ ...lunch().items[0], foodId: 'f-ca', name: 'Cá trắng', quantity: 230, originalItemId: 'oi1' }] };
+      const s = await setup(phase({ menu: menu([changed]), originalMenu: original }));
+      await openNutrition(s);
+
+      s.button('Về thực đơn gốc')!.click();
+      await s.render();
+      s.button('Chốt làm thực đơn gốc')!.click();
+      await s.render();
+      s.type(s.q<HTMLInputElement>('[data-testid="item-quantity"]'), '210');
+      await s.render();
+      s.button('Lưu nháp')!.click();
+
+      const body = s.http.expectOne({ method: 'PUT', url: PHASE }).request.body;
+      expect(body).toMatchObject({
+        pinOriginalMenu: true,
+        meals: [{ id: null, originalMealId: 'om1', items: [{ id: null, originalItemId: 'oi1', foodId: 'f-uc', quantity: 210 }] }],
       });
     });
 

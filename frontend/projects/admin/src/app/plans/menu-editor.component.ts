@@ -98,13 +98,16 @@ export class MenuEditorComponent {
     return q === null ? '' : `${q}`.replace('.', ',');
   }
 
-  /** "món thêm" (prototype): đã có bản gốc mà món không nối với món gốc nào. */
-  protected isExtra(item: MealItemModel): boolean {
-    return this.original() !== null && !item.originalItemId;
+  /**
+   * "món thêm" (prototype): món không nối với món gốc nào và bị đánh dấu khác gốc. @BR-f05b-thuc-don-chi-tieu-025: món thêm lại
+   * giống hệt gốc (khớp ở bước 2 của diff, ví dụ Hạnh nhân) không phải món thêm.
+   */
+  protected isExtra(item: MealItemModel, m: number, i: number): boolean {
+    return !item.originalItemId && this.diff().itemDiffers[m]?.[i] === true;
   }
 
-  protected tag(item: MealItemModel): string {
-    return groupLabel(item.group) + (this.isExtra(item) ? ', món thêm' : '');
+  protected tag(item: MealItemModel, m: number, i: number): string {
+    return groupLabel(item.group) + (this.isExtra(item, m, i) ? ', món thêm' : '');
   }
 
   protected pin(): void {

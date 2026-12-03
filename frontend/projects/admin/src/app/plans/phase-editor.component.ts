@@ -85,14 +85,34 @@ function toMeals(meals: MealModel[]): MealModel[] {
   }));
 }
 
+const LOCAL = 'local-';
+
+/**
+ * Lineage thật (Id bữa/món gốc của server) của một lineage trong bản nháp: id tạm `local-N` của bản chép cục bộ → lineage server
+ * mà bản chép đó mang; id khác giữ nguyên.
+ */
+function serverLineage(menu: MenuModel | null): { meal: (id?: string | null) => string | null; item: (id?: string | null) => string | null } {
+  const meals = new Map<string, string | null>();
+  const items = new Map<string, string | null>();
+  for (const m of menu?.meals ?? []) {
+    if (m.id?.startsWith(LOCAL)) meals.set(m.id, m.originalMealId ?? null);
+    for (const i of m.items) if (i.id?.startsWith(LOCAL)) items.set(i.id, i.originalItemId ?? null);
+  }
+  const resolve = (map: Map<string, string | null>) => (id?: string | null) => (id && id.startsWith(LOCAL) ? map.get(id) ?? null : id ?? null);
+  return { meal: resolve(meals), item: resolve(items) };
+}
+
 /**
  * @ADR-f05b-thuc-don-chi-tieu-006 @BR-f05b-thuc-don-chi-tieu-023: chốt trên web = chép thực đơn đang soạn thành bản gốc cục bộ
  * (id tạm) và nối bữa/món vào bản chép → hết đánh dấu khác gốc ngay; server chép lại thật khi lưu với `pinOriginalMenu: true`.
+ * Bản chép giữ lineage server của từng bữa/món (vd. sau "Về thực đơn gốc") để `toBody` vẫn gửi nó → server chụp theo nhánh (b)
+ * của @ADR-f05b-thuc-don-chi-tieu-003 (bản chụp lúc chốt), không chụp lại thư viện (@BR-f05b-thuc-don-chi-tieu-027).
  */
-function pinCopy(meals: MealModel[]): { meals: MealModel[]; original: MenuModel } {
+function pinCopy(meals: MealModel[], previous: MenuModel | null): { meals: MealModel[]; original: MenuModel } {
+  const lineage = serverLineage(previous);
   const copies = meals.map((m) => ({
-    ...m, id: `local-${++localId}`, originalMealId: null,
-    items: m.items.map((i) => ({ ...i, id: `local-${++localId}`, originalItemId: null })),
+    ...m, id: `${LOCAL}${++localId}`, originalMealId: lineage.meal(m.originalMealId),
+    items: m.items.map((i) => ({ ...i, id: `${LOCAL}${++localId}`, originalItemId: lineage.item(i.originalItemId) })),
   }));
   return {
     original: { meals: copies, totals: dayTotals(copies) },
@@ -123,7 +143,8 @@ function toDraft(p: PhaseDetail): DraftPhase {
 }
 
 /** @ADR-f05a-phase-buoi-tap-003: gửi trọn phase; dòng không `id` là bài mới; chỉ gửi RIR (@ADR-f05a-phase-buoi-tap-004). */
-function toBody(d: DraftPhase, version: string): SavePhaseBody {
+function toBody(d: DraftPhase, version: string, original: MenuModel | null): SavePhaseBody {
+  const lineage = serverLineage(d.pin ? original : null);
   return {
     name: d.name.trim(), startDate: d.startDate || null, weeks: d.weeks, sessionsPerWeek: d.sessionsPerWeek,
     goal: d.goal.trim() || null, scheduleNote: d.scheduleNote.trim() || null, version,
@@ -134,12 +155,12 @@ function toBody(d: DraftPhase, version: string): SavePhaseBody {
         id: e.id, exerciseId: e.exerciseId as string, sets: e.sets, reps: e.reps, rir: e.rir, restSeconds: e.restSeconds, note: e.note.trim() || null,
       })),
     })),
-    // @BR-f05b-thuc-don-chi-tieu-001 … 012: gửi trọn thực đơn; lineage cục bộ của lần chốt chưa lưu không gửi (server tự nối)
+    // @BR-f05b-thuc-don-chi-tieu-001 … 012: gửi trọn thực đơn; lần chốt chưa lưu gửi lineage server thay id tạm (server nối lại sau khi chốt)
     meals: d.meals.map((m) => ({
-      id: m.id ?? null, originalMealId: d.pin ? null : m.originalMealId ?? null, name: m.name.trim(),
+      id: m.id ?? null, originalMealId: lineage.meal(m.originalMealId), name: m.name.trim(),
       startTime: m.startTime, endTime: m.endTime,
       items: m.items.map((i) => ({
-        id: i.id ?? null, originalItemId: d.pin ? null : i.originalItemId ?? null, foodId: i.foodId, quantity: i.quantity as number,
+        id: i.id ?? null, originalItemId: lineage.item(i.originalItemId), foodId: i.foodId, quantity: i.quantity as number,
       })),
     })),
     pinOriginalMenu: d.pin,
@@ -435,7 +456,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     // @ADR-f05b-thuc-don-chi-tieu-006 @BR-f05b-thuc-don-chi-tieu-023: server chốt thực đơn lúc lưu (PinOriginalMenu sau ReplaceMenu),
     // nên khi đang chờ chốt, bản gốc cục bộ chép lại từ thực đơn hiện tại sau mỗi lần sửa → chưa có dấu "khác gốc" tới khi lưu
     const pending = this.draft()?.pin === true;
-    const next = pending ? pinCopy(meals) : null;
+    const next = pending ? pinCopy(meals, this.original()) : null;
     if (next) this.original.set(next.original);
     this.edit((d) => {
       d.meals = next ? next.meals : meals;
@@ -451,7 +472,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
   protected pinMenu(): void {
     const d = this.draft();
     if (!d) return;
-    const { meals, original } = pinCopy(d.meals);
+    const { meals, original } = pinCopy(d.meals, this.original());
     this.original.set(original);
     this.edit((x) => {
       x.meals = meals;
@@ -501,7 +522,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     this.targetErrors.set({});
     this.busy.set(true);
     try {
-      this.apply(await firstValueFrom(this.plans.savePhase(p.id, toBody(d, p.version))));
+      this.apply(await firstValueFrom(this.plans.savePhase(p.id, toBody(d, p.version, this.original()))));
       this.savedAt.set(new Date());
     } catch (error) {
       if (problemCode(error) === 'phase.version_conflict') this.conflict.set(problemTitle(error, VERSION_CONFLICT));
