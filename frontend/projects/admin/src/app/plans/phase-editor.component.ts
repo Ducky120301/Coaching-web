@@ -419,8 +419,13 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
 
   // NFR-f05b-thuc-don-chi-tieu-004: mọi thay đổi ở tab Dinh dưỡng đi qua draft → `dirty` → guard/beforeunload hỏi xác nhận
   protected setMeals(meals: MealModel[]): void {
+    // @ADR-f05b-thuc-don-chi-tieu-006 @BR-f05b-thuc-don-chi-tieu-023: server chốt thực đơn lúc lưu (PinOriginalMenu sau ReplaceMenu),
+    // nên khi đang chờ chốt, bản gốc cục bộ chép lại từ thực đơn hiện tại sau mỗi lần sửa → chưa có dấu "khác gốc" tới khi lưu
+    const pending = this.draft()?.pin === true;
+    const next = pending ? pinCopy(meals) : null;
+    if (next) this.original.set(next.original);
     this.edit((d) => {
-      d.meals = meals;
+      d.meals = next ? next.meals : meals;
     });
   }
 

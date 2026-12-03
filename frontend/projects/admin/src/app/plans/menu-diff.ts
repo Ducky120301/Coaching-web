@@ -9,6 +9,13 @@ export interface MenuDiffResult {
 
 const same = (a: MealItemModel, b: MealItemModel): boolean => a.foodId === b.foodId && a.quantity === b.quantity;
 
+// @BR-f05b-thuc-don-chi-tieu-027: bản chụp (đơn vị + số liệu) khác → chưa giống hệt; không ảnh hưởng cờ khác gốc (OQ-14/OQ-22)
+const sameSnapshot = (a: MealItemModel, b: MealItemModel): boolean =>
+  a.unit === b.unit &&
+  (a.per === null || b.per === null
+    ? a.per === b.per
+    : a.per.kcal === b.per.kcal && a.per.carb === b.per.carb && a.per.fat === b.per.fat && a.per.protein === b.per.protein);
+
 /**
  * @ADR-f05b-thuc-don-chi-tieu-007: cùng thuật toán với MenuComparison (C#) để tô hồng ngay khi sửa.
  * @BR-f05b-thuc-don-chi-tieu-024 @BR-f05b-thuc-don-chi-tieu-025 @BR-f05b-thuc-don-chi-tieu-026
@@ -68,7 +75,7 @@ function timeOf(m: MealModel): string | null {
   return m.startTime ? `${m.startTime}–${m.endTime || ''}` : null;
 }
 
-// @BR-f05b-thuc-don-chi-tieu-027 / OQ-22: giống hệt = cùng bữa (thứ tự, tên, giờ ăn) và cùng món (thứ tự, thực phẩm, lượng)
+// @BR-f05b-thuc-don-chi-tieu-027 / OQ-22: giống hệt = cùng bữa (thứ tự, tên, giờ ăn) và cùng món (thứ tự, thực phẩm, lượng, bản chụp)
 function sameContent(meals: MealModel[], originals: MealModel[]): boolean {
   return (
     meals.length === originals.length &&
@@ -78,7 +85,7 @@ function sameContent(meals: MealModel[], originals: MealModel[]): boolean {
         m.name === o.name &&
         timeOf(m) === timeOf(o) &&
         m.items.length === o.items.length &&
-        m.items.every((it, k) => same(it, o.items[k]))
+        m.items.every((it, k) => same(it, o.items[k]) && sameSnapshot(it, o.items[k]))
       );
     })
   );

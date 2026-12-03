@@ -29,7 +29,11 @@ export function dayTotals(meals: MealModel[]): Macro {
   return meals.reduce((total, meal) => add(total, mealTotals(meal)), { ...ZERO_MACRO });
 }
 
-/** @BR-f05b-thuc-don-chi-tieu-018: 1 chữ số thập phân (nửa lên), dấu phẩy, luôn có ",0": 46 → "46,0", 0.12 → "0,1". */
+/**
+ * @BR-f05b-thuc-don-chi-tieu-018: 1 chữ số thập phân (nửa lên), dấu phẩy, luôn có ",0": 46 → "46,0", 0.12 → "0,1"; nhóm hàng nghìn
+ * bằng dấu chấm như prototype (toLocaleString('vi-VN')): 2204.3 → "2.204,3".
+ */
 export function formatMacro(n: number): string {
-  return formatNutrition(n);
+  const [whole, decimal] = formatNutrition(n).split(',');
+  return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${decimal}`;
 }

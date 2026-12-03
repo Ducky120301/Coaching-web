@@ -388,9 +388,8 @@ Given(re('sau khi chốt, thư viện sửa Protein của "([^"]*)" thành ([\\d
   });
   expect(updated.status()).toBe(200);
   const saved = await putMenu(this, (meals) => meals.map((m) => ({
-    // món mới (không id, không gốc) → chụp số liệu mới; lượng khác gốc (+50 gram) để thực đơn khác gốc: diffMenu/OQ-22 chỉ so
-    // thực phẩm + lượng, cùng 200 gram thì "giống hệt" và nút "Về thực đơn gốc" bị tắt
-    ...m, items: m.items.map((i) => (i.foodId === f.id ? item(f.id, i.quantity + 50) : i)),
+    // món mới (không id, không gốc), cùng lượng → chụp số liệu mới; bản chụp khác bản gốc nên "Về thực đơn gốc" vẫn bật
+    ...m, items: m.items.map((i) => (i.foodId === f.id ? item(f.id, i.quantity) : i)),
   })));
   const again = saved.menu.meals.flatMap((m) => m.items).find((i) => i.foodId === f.id)!;
   expect(again.per?.protein).toBe(num(protein));

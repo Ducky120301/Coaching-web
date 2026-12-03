@@ -88,6 +88,20 @@ describe('diffMenu — đã có thực đơn gốc', () => {
     expect(diffMenu(meals, ORIGINAL)).toEqual({ mealDiffers: [false, false], itemDiffers: [[false], [false, false]], identical: true });
   });
 
+  // @BR-f05b-thuc-don-chi-tieu-027: thêm lại cùng thực phẩm + lượng nhưng bản chụp thư viện mới hơn → không đánh dấu (OQ-14/OQ-22) nhưng
+  // không giống hệt → "Về thực đơn gốc" bật để lấy lại bản chụp lúc chốt (cùng ví dụ MenuComparisonTests)
+  it('is not identical when an item added back like the original carries a newer snapshot', () => {
+    const meals = pinned();
+    meals[1].items = [{ ...item('again', 'uc-ga', 200), per: { ...UC_GA, protein: 25 } }, meals[1].items[1]];
+    expect(diffMenu(meals, ORIGINAL)).toEqual({ mealDiffers: [false, false], itemDiffers: [[false], [false, false]], identical: false });
+  });
+
+  it('is not identical when an item snapshot unit differs', () => {
+    const meals = pinned();
+    meals[1].items[0] = { ...meals[1].items[0], unit: 'Piece' };
+    expect(diffMenu(meals, ORIGINAL).identical).toBe(false);
+  });
+
   // OQ-14
   it('marks every item of a meal added after pin', () => {
     const meals = [...pinned(), meal('k', 'Bữa khuya', [item('k1', 'chuoi', 100), item('k2', 'hanh-nhan', 10)])];

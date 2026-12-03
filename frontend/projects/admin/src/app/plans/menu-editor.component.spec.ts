@@ -162,6 +162,44 @@ describe('MenuEditorComponent', () => {
     expect([...com.querySelectorAll('option')].at(-1)?.textContent?.trim()).toBe('✕ Không chọn (xoá dòng này)');
   });
 
+  // tech-design §3 UI (prototype: extra ? '✕ Bỏ món thêm này' : '✕ Không chọn (xoá dòng này)')
+  it('offers "✕ Bỏ món thêm này" for an item added after the pin', async () => {
+    const original: MenuModel = {
+      meals: [{ id: 'om1', name: 'Bữa trưa', startTime: null, endTime: null, items: [item('f-uc', 200, { id: 'oi1' })] }],
+      totals: { kcal: 0, carb: 0, fat: 0, protein: 0 },
+    };
+    const { rows, choose, component } = await setup([meal('Bữa trưa',
+      [item('f-uc', 200, { id: 'i1', originalItemId: 'oi1' }), item('f-com', 100)], { id: 'm1', originalMealId: 'om1' })], original);
+
+    const last = (row: Element) => [...row.querySelectorAll('option')].at(-1)?.textContent?.trim();
+    expect(last(rows()[0])).toBe('✕ Không chọn (xoá dòng này)');
+    expect(last(rows()[1])).toBe('✕ Bỏ món thêm này');
+    await choose(rows()[1], '__none');
+    expect(component.meals()[0].items.map((i) => i.name)).toEqual(['Ức gà']);
+  });
+
+  // @BR-f05b-thuc-don-chi-tieu-022: "Nhập lượng cho món mới." đi theo dòng khi đổi thứ tự món/bữa
+  it('keeps the quantity prompt on the swapped row when items or meals are reordered', async () => {
+    const { rows, choose, el, mealRow, render } = await setup([
+      meal('Bữa sáng', [item('f-trung', 2)]),
+      meal('Bữa trưa', [item('f-uc', 200), item('f-com', 100)]),
+    ]);
+    const prompted = () => el.querySelector('[role="alert"]')?.closest('[data-testid="item-row"]')?.getAttribute('data-food-name');
+
+    await choose(rows()[1], 'f-com'); // Ức gà → Cơm trắng: không tự tính được lượng
+    expect(prompted()).toBe('Cơm trắng');
+    const swapped = () => rows().filter((r) => r.querySelector<HTMLInputElement>('[data-testid="item-quantity"]')!.value === '');
+
+    mealRow('Bữa trưa').querySelector<HTMLButtonElement>('button[aria-label="Đưa Cơm trắng xuống"]')!.click();
+    await render();
+    expect(swapped()).toHaveLength(1);
+    expect(el.querySelector('[role="alert"]')?.closest('[data-testid="item-row"]')).toBe(swapped()[0]);
+
+    el.querySelector<HTMLButtonElement>('button[aria-label="Đưa Bữa trưa lên"]')!.click();
+    await render();
+    expect(el.querySelector('[role="alert"]')?.closest('[data-testid="item-row"]')).toBe(swapped()[0]);
+  });
+
   it('removes an item when "✕ Không chọn" is chosen', async () => {
     const { rows, choose, component } = await setup([meal('Bữa trưa', [item('f-uc', 200), item('f-com', 100)])]);
 

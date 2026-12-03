@@ -27,7 +27,7 @@ td.strong { font-weight: 600; }
 .meal-head.lost { background: var(--soft); }
 .meal-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .meal-name { height: 34px; border-radius: 10px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); padding: 0 8px;
-  font: inherit; font-size: 16px; font-weight: 700; min-width: 140px; }
+  font: inherit; font-size: 16px; font-weight: 700; width: 140px; box-sizing: border-box; }
 .times { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--ink2); }
 .time { height: 34px; border-radius: 10px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); padding: 0 8px;
   font: inherit; font-size: 14px; }
@@ -48,7 +48,7 @@ tr.differs > td { background: var(--soft); }
 .foot-label { padding: 12px 8px; font-weight: 700; border-bottom: 0; }
 .foot { font-weight: 700; border-bottom: 0; }
 .ops { white-space: nowrap; display: inline-flex; gap: 4px; }
-td.ops { display: table-cell; }
+td.ops { display: table-cell; width: 1%; }
 .op { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--field); background: var(--surface); color: var(--ink);
   cursor: pointer; font: inherit; font-weight: 700; }
 td.ops .op + .op { margin-left: 4px; }

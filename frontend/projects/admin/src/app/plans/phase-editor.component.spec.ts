@@ -532,6 +532,25 @@ describe('PhaseEditorComponent', () => {
       });
     });
 
+    // @ADR-f05b-thuc-don-chi-tieu-006 @BR-f05b-thuc-don-chi-tieu-023: server chốt thực đơn lúc lưu → bản gốc cục bộ theo thực đơn hiện tại
+    it('keeps a pending pin in step with later menu edits: no marks, PUT carries the edited menu', async () => {
+      const s = await setup(phase({ menu: menu([lunch()]) }));
+      await openNutrition(s);
+
+      s.button('Chốt làm thực đơn gốc')!.click();
+      await s.render();
+      s.type(s.q<HTMLInputElement>('[data-testid="item-quantity"]'), '300');
+      await s.render();
+
+      expect(s.q('[data-testid="item-row"]').classList.contains('differs')).toBe(false);
+      expect(s.button('Về thực đơn gốc')!.disabled).toBe(true);
+      s.button('Lưu nháp')!.click();
+      expect(s.http.expectOne({ method: 'PUT', url: PHASE }).request.body).toMatchObject({
+        pinOriginalMenu: true,
+        meals: [{ id: 'm1', originalMealId: null, items: [{ id: 'i1', originalItemId: null, foodId: 'f-uc', quantity: 300 }] }],
+      });
+    });
+
     // @BR-f05b-thuc-don-chi-tieu-027: về gốc gửi lineage của bản gốc server (món không id, có originalItemId)
     it('restores the server original menu and sends it with its lineage', async () => {
       const original = menu([{ ...lunch(), id: 'om1', items: [{ ...lunch().items[0], id: 'oi1' }] }]);

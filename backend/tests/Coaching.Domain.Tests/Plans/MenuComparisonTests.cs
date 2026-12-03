@@ -148,6 +148,28 @@ public sealed class MenuComparisonTests
         Assert.Empty(diff.DifferentItemIds);
     }
 
+    // @BR-f05b-thuc-don-chi-tieu-027: thêm lại "Ức gà 200" như gốc nhưng thư viện đã sửa Protein → không đánh dấu (OQ-14/OQ-22 so thực
+    // phẩm + lượng) nhưng không giống hệt, để "Về thực đơn gốc" lấy lại bản chụp lúc chốt (cùng ví dụ menu-diff.spec.ts)
+    [Fact]
+    public void BR027_Item_added_back_with_a_newer_library_snapshot_is_not_identical()
+    {
+        var phase = Menu(pin: true);
+        var newer = new Dictionary<Guid, FoodSnapshot>(Library)
+        {
+            [UcGa] = Library[UcGa] with { Nutrition = new FoodNutrition(120m, 0m, 2.6m, 25m) },
+        };
+        var meals = Current(phase)
+            .Select(m => m.Name == "Bữa trưa" ? m with { Items = [Item(UcGa, 200), m.Items[1]] } : m)
+            .ToList();
+        phase.ReplaceMenu(meals, newer.GetValueOrDefault);
+
+        var diff = Diff(phase);
+
+        Assert.Empty(diff.DifferentItemIds);
+        Assert.Empty(diff.DifferentMealIds);
+        Assert.False(diff.Identical);
+    }
+
     // OQ-14: bữa thêm sau khi chốt → mọi món của bữa là món thêm; bản thân bữa không đánh dấu
     [Fact]
     public void BR024_Items_of_a_meal_added_after_pin_are_marked()

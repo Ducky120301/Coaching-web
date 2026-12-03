@@ -91,6 +91,12 @@ describe('formatMacro', () => {
     [0.04, '0,0'],
     [2.65, '2,7'],
     [937, '937,0'],
+    // prototype: toLocaleString('vi-VN') nhóm hàng nghìn bằng dấu chấm
+    [1071.75, '1.071,8'],
+    [2204.3, '2.204,3'],
+    [12345.65, '12.345,7'],
+    [1000, '1.000,0'],
+    [999.96, '1.000,0'],
   ])('%s → "%s"', (value, text) => {
     expect(formatMacro(value)).toBe(text);
   });

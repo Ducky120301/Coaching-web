@@ -99,8 +99,12 @@ export class MenuEditorComponent {
   }
 
   /** "món thêm" (prototype): đã có bản gốc mà món không nối với món gốc nào. */
+  protected isExtra(item: MealItemModel): boolean {
+    return this.original() !== null && !item.originalItemId;
+  }
+
   protected tag(item: MealItemModel): string {
-    return groupLabel(item.group) + (this.original() && !item.originalItemId ? ', món thêm' : '');
+    return groupLabel(item.group) + (this.isExtra(item) ? ', món thêm' : '');
   }
 
   protected pin(): void {
@@ -141,6 +145,8 @@ export class MenuEditorComponent {
       const target = m + delta;
       if (target < 0 || target >= meals.length) return;
       [meals[m], meals[target]] = [meals[target], meals[m]];
+      // @BR-f05b-thuc-don-chi-tieu-022: lời nhắc nhập lượng đi theo dòng của nó
+      this.needQuantity.update((n) => (n && (n.meal === m || n.meal === target) ? { ...n, meal: n.meal === m ? target : m } : n));
     });
   }
 
@@ -169,6 +175,8 @@ export class MenuEditorComponent {
       const target = i + delta;
       if (target < 0 || target >= items.length) return;
       [items[i], items[target]] = [items[target], items[i]];
+      this.needQuantity.update((n) =>
+        n?.meal === m && (n.item === i || n.item === target) ? { meal: m, item: n.item === i ? target : i } : n);
     });
   }
 

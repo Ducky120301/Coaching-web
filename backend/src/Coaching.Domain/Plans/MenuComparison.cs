@@ -76,7 +76,11 @@ public static class MenuComparison
     private static bool SameAs(MealItem item, OriginalMealItem original) =>
         item.FoodId == original.FoodId && item.Quantity.Value == original.Quantity.Value;
 
-    // @BR-f05b-thuc-don-chi-tieu-027: giống hệt = cùng bữa (thứ tự, tên, giờ ăn) và cùng món (thứ tự, thực phẩm, lượng)
+    // @BR-f05b-thuc-don-chi-tieu-027: bản chụp (đơn vị + số liệu) khác → chưa giống hệt; không đổi cờ khác gốc (OQ-14/OQ-22)
+    private static bool SameSnapshot(MealItem item, OriginalMealItem original) =>
+        item.Snapshot.Unit == original.Snapshot.Unit && item.Snapshot.Nutrition == original.Snapshot.Nutrition;
+
+    // @BR-f05b-thuc-don-chi-tieu-027: giống hệt = cùng bữa (thứ tự, tên, giờ ăn) và cùng món (thứ tự, thực phẩm, lượng, bản chụp)
     private static bool SameContent(IReadOnlyList<Meal> meals, IReadOnlyList<OriginalMeal> originals)
     {
         var ordered = originals.OrderBy(m => m.Position).ToList();
@@ -89,7 +93,7 @@ public static class MenuComparison
             if (meal.Name != original.Name || meal.Time != original.Time || items.Count != originalItems.Count)
                 return false;
             for (var k = 0; k < items.Count; k++)
-                if (!SameAs(items[k], originalItems[k]))
+                if (!SameAs(items[k], originalItems[k]) || !SameSnapshot(items[k], originalItems[k]))
                     return false;
         }
         return true;

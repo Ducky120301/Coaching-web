@@ -74,7 +74,7 @@
                       }
                     </optgroup>
                   }
-                  <option [value]="noFood">✕ Không chọn (xoá dòng này)</option>
+                  <option [value]="noFood">{{ isExtra(item) ? '✕ Bỏ món thêm này' : '✕ Không chọn (xoá dòng này)' }}</option>
                 </select>
                 <div class="tag">{{ tag(item) }}</div>
               </td>
