@@ -15,7 +15,7 @@ Thư viện bài tập (F03) và thực phẩm (F04) không cho xoá bài/thực
 ## 2. User Stories
 | ID | User Story | Related BRs |
 |----|------------|-------------|
-| US-01 | Là coach, tôi muốn tìm phase cũ theo tên học viên hoặc tên phase trong mọi học viên của mình, để chọn phase làm nguồn nhân bản. | BR-f05c-nhan-ban-phase-001, BR-f05c-nhan-ban-phase-002, BR-f05c-nhan-ban-phase-003, BR-f05c-nhan-ban-phase-004 |
+| US-01 | Là coach, tôi muốn tìm phase cũ theo tên học viên hoặc tên phase trong mọi học viên của mình, để chọn phase làm nguồn nhân bản. | BR-f05c-nhan-ban-phase-001, BR-f05c-nhan-ban-phase-002, BR-f05c-nhan-ban-phase-003 |
 | US-02 | Là coach, tôi muốn nhân bản phase đã chọn cho một học viên với ngày bắt đầu mới, để có ngay một phase nháp cho học viên đó. | BR-f05c-nhan-ban-phase-005, BR-f05c-nhan-ban-phase-006, BR-f05c-nhan-ban-phase-007, BR-f05c-nhan-ban-phase-008, BR-f05c-nhan-ban-phase-009, BR-f05c-nhan-ban-phase-010, BR-f05c-nhan-ban-phase-011, BR-f05c-nhan-ban-phase-012, BR-f05c-nhan-ban-phase-013, BR-f05c-nhan-ban-phase-014 |
 | US-03 | Là coach, tôi muốn bản nhân bản có đủ mọi nội dung của phase nguồn, giữ đúng bản chụp, để chỉ cần cá nhân hoá phần khác biệt. | BR-f05c-nhan-ban-phase-015, BR-f05c-nhan-ban-phase-016, BR-f05c-nhan-ban-phase-017, BR-f05c-nhan-ban-phase-018, BR-f05c-nhan-ban-phase-019, BR-f05c-nhan-ban-phase-020, BR-f05c-nhan-ban-phase-021, BR-f05c-nhan-ban-phase-022, BR-f05c-nhan-ban-phase-023, BR-f05c-nhan-ban-phase-024, BR-f05c-nhan-ban-phase-025 |
 | US-04 | Là coach, tôi muốn sửa bản nhân bản mà không ảnh hưởng phase nguồn hay học viên khác, và ngược lại. | BR-f05c-nhan-ban-phase-026, BR-f05c-nhan-ban-phase-027, BR-f05c-nhan-ban-phase-028 |
@@ -36,9 +36,6 @@ Mọi quy tắc dưới đây là Thêm mới (feature mới, living doc riêng)
   - ✅ Từ khoá "upper" → thấy phase "PPL + Upper"
   - ✅ Từ khoá "nguyen" → thấy mọi phase của học viên "Nguyễn Văn A"
   - ❌ Từ khoá "Legs" khi không phase nào có "Legs" trong tên và không học viên nào có "Legs" trong tên → không có kết quả (dù có buổi tên "Legs" trong phase)
-- `BR-f05c-nhan-ban-phase-004` — Phase thuộc học viên của coach khác không nhân bản được và được xử lý như không tồn tại.
-  - ❌ Coach nhân bản phase của học viên thuộc coach khác → báo không tìm thấy, không tạo phase nào
-
 ### Học viên đích và phase mới
 - `BR-f05c-nhan-ban-phase-005` — Học viên đích của nhân bản phải là học viên của coach; học viên của coach khác được xử lý như không tồn tại.
   - ✅ Nhân bản phase của C cho học viên A của mình → tạo được
@@ -131,7 +128,7 @@ Mọi quy tắc dưới đây là Thêm mới (feature mới, living doc riêng)
 ## 4. Design Requirements / NFR + Compliance/Security
 - `NFR-f05c-nhan-ban-phase-001` (Performance) — Nhân bản một phase ở mức tối đa của F05a và F05b (52 tuần, 7 buổi × 12 bài, thực đơn 8 bữa × 15 món, thực đơn gốc cùng cỡ, 20 thực phẩm bổ sung) có p95 < 500 ms.
 - `NFR-f05c-nhan-ban-phase-002` (Performance) — Tìm phase nguồn trên 200 học viên, mỗi học viên 10 phase, có p95 < 500 ms.
-- `NFR-f05c-nhan-ban-phase-003` (Security) — Coach chỉ tìm, xem làm nguồn và nhân bản được phase của học viên mình, và chỉ nhân bản cho học viên của mình; học viên không truy cập được chức năng nhân bản.
+- `NFR-f05c-nhan-ban-phase-003` (Security) — Coach chỉ tìm, xem làm nguồn và nhân bản được phase của học viên mình, và chỉ nhân bản cho học viên của mình; học viên không truy cập được chức năng nhân bản. Phase thuộc học viên của coach khác được xử lý như không tồn tại (báo không tìm thấy, không tạo phase) — gộp từ quy tắc 004 cũ theo OQ-10.
 - `NFR-f05c-nhan-ban-phase-004` (Data integrity) — Nhân bản là trọn vẹn: hoặc tạo đủ phase mới với toàn bộ nội dung, hoặc không tạo gì; không có phase nháp nhân bản dở.
 
 ## 5. Out of Scope
@@ -155,7 +152,7 @@ Mọi quy tắc dưới đây là Thêm mới (feature mới, living doc riêng)
 | OQ-07 | Đánh dấu khác gốc ở bản nhân bản (BR-f05c-nhan-ban-phase-023): giữ y như phase nguồn hay coi thực đơn hiện tại là gốc mới? Đề xuất: giữ y như phase nguồn (chép cả thực đơn gốc và quan hệ món/bữa với gốc), để "về thực đơn gốc" trên bản nhân bản hoạt động như ở phase nguồn. | Business | ❌ | PO | PO chốt 2026-12-03: theo đề xuất |
 | OQ-08 | Nhân bản lấy nội dung nào khi phase nguồn đang được sửa ở nơi khác (BR-f05c-nhan-ban-phase-026)? Đề xuất: nội dung đã lưu gần nhất; thay đổi chưa lưu không được chép. | Business | ❌ | PO | PO chốt 2026-12-03: theo đề xuất |
 | OQ-09 | Prototype không có màn nhân bản (chỉ có mục rail "Giáo án và template" ở `AdSoanGiaoAn`). Đề xuất: lối vào "Nhân bản phase cũ" trên màn Giáo án của học viên đích; tìm theo từ khoá → chọn phase nguồn → nhập ngày bắt đầu → mở phase nháp vừa tạo; chi tiết ở tech-design §UI (phần suy ra). | UX | ❌ | PO | PO chốt 2026-12-03: theo đề xuất |
-| OQ-10 | BR-f05c-nhan-ban-phase-004 (phase của học viên coach khác không nhân bản được) chỉ có ví dụ ❌ "coach khác", và MVP chỉ có 1 coach nên coach không gặp trường hợp này khi dùng thật (chỉ request tự chế mới gửi được); ví dụ "coach khác" của BR-f05c-nhan-ban-phase-001 và BR-f05c-nhan-ban-phase-005 cũng vậy. Lựa chọn: (a) chuyển BR-f05c-nhan-ban-phase-004 thành một phần của NFR-f05c-nhan-ban-phase-003 (phủ bằng integration test phân quyền, không có scenario living doc); (b) giữ là BR, viết scenario @api dựng coach thứ hai bằng dữ liệu test. Đề xuất (a), giống F05b (thực phẩm của coach khác → integration test phân quyền). Tạm thời living doc không có scenario cho BR-f05c-nhan-ban-phase-004 (cảnh báo coverage được chấp nhận). | Business | ❌ | PO | (chờ PO — tạm theo đề xuất) |
+| OQ-10 | quy tắc 004 cũ (phase của học viên coach khác không nhân bản được) chỉ có ví dụ ❌ "coach khác", và MVP chỉ có 1 coach nên coach không gặp trường hợp này khi dùng thật (chỉ request tự chế mới gửi được); ví dụ "coach khác" của BR-f05c-nhan-ban-phase-001 và BR-f05c-nhan-ban-phase-005 cũng vậy. Lựa chọn: (a) chuyển quy tắc 004 cũ thành một phần của NFR-f05c-nhan-ban-phase-003 (phủ bằng integration test phân quyền, không có scenario living doc); (b) giữ là BR, viết scenario @api dựng coach thứ hai bằng dữ liệu test. Đề xuất (a), giống F05b (thực phẩm của coach khác → integration test phân quyền). Tạm thời living doc không có scenario cho quy tắc 004 cũ (cảnh báo coverage được chấp nhận). | Business | ❌ | PO | PO chốt 2026-12-03: (a) — gộp vào NFR-f05c-nhan-ban-phase-003, phủ bằng integration test phân quyền |
 
 ## 7. Dependencies
 | Dependency | Type | Status |
