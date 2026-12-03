@@ -42,4 +42,20 @@ describe('PlansApi', () => {
     http.expectOne({ method: 'GET', url: '/api/admin/phase-exercise-defaults/x1' });
     http.verify();
   });
+
+  it('sends the F05b parts of the phase body unchanged', () => {
+    const { api, http } = setup();
+    const body = {
+      name: 'PPL', startDate: '2026-11-30', weeks: 4, sessionsPerWeek: 4, goal: null, scheduleNote: null, sessions: [], version: 'v1',
+      meals: [{ id: null, originalMealId: null, name: 'Bữa trưa', startTime: '12:00', endTime: '13:00',
+        items: [{ id: null, originalItemId: null, foodId: 'f-uc', quantity: 200 }] }],
+      pinOriginalMenu: true,
+      supplements: [{ name: 'Creatine', dose: '5 gram', group: 'PreWorkout' as const, timing: null }],
+    };
+
+    api.savePhase('p1', body).subscribe();
+
+    expect(http.expectOne({ method: 'PUT', url: '/api/admin/phases/p1' }).request.body).toEqual(body);
+    http.verify();
+  });
 });

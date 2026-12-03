@@ -227,15 +227,34 @@ export interface SessionBody {
   exercises: SessionExerciseBody[];
 }
 
-/** PUT /api/admin/phases/{id} — trọn phase + version (@ADR-f05a-phase-buoi-tap-003). */
+/** PUT — một món: không `id` = món mới (server chụp lại thư viện, BR-010); `originalItemId` nối với món gốc (ADR-008). */
+export interface MealItemBody {
+  id: string | null;
+  originalItemId: string | null;
+  foodId: string;
+  quantity: number;
+}
+
+/** PUT — một bữa; giờ "HH:mm" hoặc null (BR-003). */
+export interface MealBody {
+  id: string | null;
+  originalMealId: string | null;
+  name: string;
+  startTime: string | null;
+  endTime: string | null;
+  items: MealItemBody[];
+}
+
+/** PUT — thực phẩm bổ sung; server suy ra `schedule` (ADR-f05b-thuc-don-chi-tieu-011). */
+export type SupplementBody = Omit<SupplementModel, 'schedule'>;
+
+/** Body PUT /api/admin/phases/{id}: F05a + phần F05b (null/thiếu = giữ nguyên). */
 export interface SavePhaseBody extends PhaseInfoBody {
   sessions: SessionBody[];
   version: string;
-  /** @ADR-f05b-thuc-don-chi-tieu-006: true = chốt thực đơn của lần lưu này làm thực đơn gốc. */
+  meals?: MealBody[];
   pinOriginalMenu?: boolean;
-  /** null/thiếu = giữ nguyên; có = thay trọn danh sách (@ADR-f05b-thuc-don-chi-tieu-011). */
-  supplements?: SupplementModel[];
-  /** Không gửi = giữ nguyên (@ADR-f05b-thuc-don-chi-tieu-002); Task 9 gửi từ tab "Check-in và chỉ tiêu". */
+  supplements?: SupplementBody[];
   targets?: TargetsModel;
   checkInMetrics?: CheckInMetricCode[];
 }

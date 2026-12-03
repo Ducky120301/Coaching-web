@@ -84,3 +84,6 @@ td { padding: 8px; border-bottom: 1px solid var(--rowLine); vertical-align: midd
   font-size: 14px; text-decoration: underline; cursor: pointer; }
 
 @media (max-width: 879.98px) { h1 { font-size: 38px; } }
+
+// Dinh dưỡng (prototype isDD) — card thực đơn rồi card thực phẩm bổ sung
+.nutrition { display: flex; flex-direction: column; gap: 18px; }

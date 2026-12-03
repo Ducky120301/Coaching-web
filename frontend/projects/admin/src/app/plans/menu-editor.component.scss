@@ -1,0 +1,61 @@
+// Giá trị nguyên văn prototype AdSoanGiaoAn nhánh isDD; phần suy ra (↑↓✕, + Thêm bữa, hàng Tổng bữa, bữa có món bị bỏ) theo tech-design §3 UI.
+:host { display: block; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.edit-area { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+h2 { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 28px; }
+.head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--field); background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.pill:disabled { opacity: .6; cursor: default; }
+.lead { margin: 0; font-size: 14px; color: var(--ink2); }
+.kpis { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.kpi { background: var(--bg); border-radius: 12px; padding: 12px 14px; }
+.kpi dt { font-size: 13px; color: var(--muted); }
+.kpi-value { margin: 2px 0 0; font-family: var(--font-head); font-weight: 800; font-size: 30px; line-height: 1.1; color: var(--navInk);
+  font-variant-numeric: tabular-nums; }
+.kpi-unit { margin: 0; font-size: 12px; color: var(--muted); }
+.table-wrap { position: relative; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; }
+thead th { padding: 10px 8px; font-weight: 500; font-size: 13px; color: var(--muted); text-align: left; border-bottom: 1px solid var(--line);
+  white-space: nowrap; }
+thead th.num { text-align: right; }
+td { padding: 8px; border-bottom: 1px solid var(--rowLine); vertical-align: middle; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.strong { font-weight: 600; }
+.meal-head { padding: 12px 8px; background: var(--bg); text-align: left; border-bottom: 1px solid var(--line); }
+.meal-head.lost { background: var(--soft); }
+.meal-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.meal-name { height: 34px; border-radius: 10px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); padding: 0 8px;
+  font: inherit; font-size: 16px; font-weight: 700; min-width: 140px; }
+.times { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--ink2); }
+.time { height: 34px; border-radius: 10px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); padding: 0 8px;
+  font: inherit; font-size: 14px; }
+.meal-kcal { font-weight: 600; color: var(--muted); }
+.lost-note { margin-top: 4px; font-size: 12px; font-weight: 500; color: var(--navInk); }
+tr.differs > td { background: var(--soft); }
+.qty { white-space: nowrap; }
+.cell { height: 38px; border-radius: 10px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); padding: 0 8px;
+  font: inherit; font-size: 14px; }
+.cell.q { width: 64px; text-align: right; box-sizing: border-box; }
+.cell.food { width: 100%; min-width: 240px; max-width: 360px; }
+.unit { font-size: 13px; color: var(--muted); }
+.need { margin-top: 3px; font-size: 12px; font-weight: 600; color: var(--alert); white-space: normal; }
+.tag { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.subtotal td { font-weight: 600; }
+.adds { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.adds-label { font-size: 13px; color: var(--muted); }
+.foot-label { padding: 12px 8px; font-weight: 700; border-bottom: 0; }
+.foot { font-weight: 700; border-bottom: 0; }
+.ops { white-space: nowrap; display: inline-flex; gap: 4px; }
+td.ops { display: table-cell; }
+.op { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--field); background: var(--surface); color: var(--ink);
+  cursor: pointer; font: inherit; font-weight: 700; }
+td.ops .op + .op { margin-left: 4px; }
+.op.del { color: var(--alert); }
+.op:disabled { cursor: default; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.empty { margin: 0; font-size: 14px; color: var(--muted); }
+.add-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.add { height: 44px; padding: 0 18px; border-radius: 999px; border: 1px dashed var(--dashed); background: var(--surface); color: var(--primary);
+  font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }

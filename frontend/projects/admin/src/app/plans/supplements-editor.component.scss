@@ -1,0 +1,26 @@
+// Suy ra (OQ-21): card + H2 như "Thực đơn theo bữa"; tiêu đề nhóm + nhãn ngày áp dụng theo HvDinhDuong (h3 17px/700, pill --soft/--navInk).
+:host { display: block; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.edit-area { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+h2 { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 28px; }
+.group { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; }
+.group-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+h3 { margin: 0; font-size: 17px; font-weight: 700; }
+.schedule { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600;
+  background: var(--soft); color: var(--navInk); }
+.row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.cell { height: 38px; border-radius: 10px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); padding: 0 8px;
+  font: inherit; font-size: 14px; box-sizing: border-box; width: 100%; min-width: 0; }
+.ops { white-space: nowrap; }
+.op { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--field); background: var(--surface); color: var(--ink);
+  cursor: pointer; font: inherit; font-weight: 700; }
+.op + .op { margin-left: 4px; }
+.op.del { color: var(--alert); }
+.op:disabled { cursor: default; }
+.none { margin: 0; font-size: 13px; color: var(--muted); }
+.pill { height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--field); background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+@media (max-width: 879.98px) {
+  .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .row > .cell:first-child { grid-column: 1 / -1; }
+}

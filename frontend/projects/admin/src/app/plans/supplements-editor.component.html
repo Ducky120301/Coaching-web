@@ -1,0 +1,29 @@
+<section class="card" aria-labelledby="h-tpbs"><fieldset class="edit-area" [disabled]="disabled()">
+  <h2 id="h-tpbs">Thực phẩm bổ sung</h2>
+  @for (g of groups(); track g.code) {
+    <section class="group" [attr.aria-label]="g.label">
+      <div class="group-head">
+        <h3>{{ g.label }}</h3>
+        <span class="schedule">{{ g.scheduleLabel }}</span>
+      </div>
+      @for (s of g.rows; track $index; let i = $index, first = $first, last = $last) {
+        <div class="row">
+          <input class="cell" maxlength="100" placeholder="Tên" [value]="s.name" [attr.aria-label]="'Tên ' + g.label + ' ' + (i + 1)"
+                 (input)="set(g.code, i, 'name', $any($event.target).value)">
+          <input class="cell" maxlength="100" placeholder="Liều dùng" [value]="s.dose ?? ''" [attr.aria-label]="'Liều dùng ' + g.label + ' ' + (i + 1)"
+                 (input)="set(g.code, i, 'dose', $any($event.target).value)">
+          <input class="cell" maxlength="100" placeholder="Thời điểm" [value]="s.timing ?? ''" [attr.aria-label]="'Thời điểm ' + g.label + ' ' + (i + 1)"
+                 (input)="set(g.code, i, 'timing', $any($event.target).value)">
+          <span class="ops">
+            <button type="button" class="op" title="Lên" [attr.aria-label]="'Đưa ' + (s.name || 'dòng ' + (i + 1)) + ' lên'" [disabled]="first" (click)="move(g.code, i, -1)">↑</button>
+            <button type="button" class="op" title="Xuống" [attr.aria-label]="'Đưa ' + (s.name || 'dòng ' + (i + 1)) + ' xuống'" [disabled]="last" (click)="move(g.code, i, 1)">↓</button>
+            <button type="button" class="op del" title="Xoá" [attr.aria-label]="'Xoá ' + (s.name || 'dòng ' + (i + 1))" (click)="remove(g.code, i)">✕</button>
+          </span>
+        </div>
+      } @empty {
+        <p class="none">Chưa có.</p>
+      }
+      <div><button type="button" class="pill" [attr.aria-label]="'Thêm thực phẩm bổ sung ' + g.label" (click)="add(g.code)">+ Thêm</button></div>
+    </section>
+  }
+</fieldset></section>

@@ -1,0 +1,130 @@
+<section class="card" aria-labelledby="h-td"><fieldset class="edit-area" [disabled]="disabled()">
+  <div class="card-head">
+    <h2 id="h-td">Thực đơn theo bữa</h2>
+    <div class="head-actions">
+      <button type="button" class="pill" [disabled]="meals().length === 0" (click)="pin()">Chốt làm thực đơn gốc</button>
+      <button type="button" class="pill" [disabled]="!canRestore()" (click)="restore()">Về thực đơn gốc</button>
+    </div>
+  </div>
+  <p class="lead">Đổi món thì lượng tự tính lại để giữ đúng lượng đạm, tinh bột hoặc chất béo như món cũ. Dòng tô hồng là món đã đổi hoặc món thêm.</p>
+  <dl class="kpis">
+    @for (k of kpis(); track k.key) {
+      <div class="kpi">
+        <dt>{{ k.label }}</dt>
+        <dd class="kpi-value" [attr.data-testid]="'menu-kpi-' + k.key">{{ k.value }}</dd>
+        <dd class="kpi-unit">{{ k.unit }}</dd>
+      </div>
+    }
+  </dl>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Lượng</th><th scope="col">Thực phẩm</th><th scope="col" class="num">Carb</th><th scope="col" class="num">Fat</th>
+          <th scope="col" class="num">Pro</th><th scope="col" class="num">Calo</th><th scope="col"><span class="sr-only">Thao tác</span></th>
+        </tr>
+      </thead>
+      @for (meal of meals(); track $index; let m = $index, firstMeal = $first, lastMeal = $last) {
+        @let t = mealTotals(meal);
+        <tbody data-testid="meal-row" [attr.data-meal-name]="meal.name">
+          <tr>
+            <th colspan="7" scope="colgroup" class="meal-head" [class.lost]="diff().mealDiffers[m]">
+              <div class="meal-line">
+                <input class="meal-name" maxlength="100" [value]="meal.name" [attr.aria-label]="'Tên bữa ' + (m + 1)"
+                       (input)="renameMeal(m, $any($event.target).value)">
+                <span class="times">Giờ ăn
+                  <input type="time" class="time" [value]="meal.startTime ?? ''" [attr.aria-label]="'Giờ bắt đầu ' + meal.name"
+                         (change)="setTime(m, 'startTime', $any($event.target).value)">
+                  –
+                  <input type="time" class="time" [value]="meal.endTime ?? ''" [attr.aria-label]="'Giờ kết thúc ' + meal.name"
+                         (change)="setTime(m, 'endTime', $any($event.target).value)">
+                </span>
+                <span class="meal-kcal">{{ t.kcal ? format(t.kcal) + ' kcal' : '' }}</span>
+                <span class="ops">
+                  <button type="button" class="op" title="Lên" [attr.aria-label]="'Đưa ' + meal.name + ' lên'" [disabled]="firstMeal" (click)="moveMeal(m, -1)">↑</button>
+                  <button type="button" class="op" title="Xuống" [attr.aria-label]="'Đưa ' + meal.name + ' xuống'" [disabled]="lastMeal" (click)="moveMeal(m, 1)">↓</button>
+                  <button type="button" class="op del" title="Xoá bữa" [attr.aria-label]="'Xoá ' + meal.name" (click)="removeMeal(m)">✕</button>
+                </span>
+              </div>
+              @if (diff().mealDiffers[m]) {
+                <div class="lost-note">Có món bị bỏ so với thực đơn gốc</div>
+              }
+            </th>
+          </tr>
+          @for (item of meal.items; track $index; let i = $index, first = $first, last = $last) {
+            @let a = amounts(item);
+            @let shown = item.per !== null && item.quantity !== null;
+            <tr data-testid="item-row" [attr.data-food-name]="item.name" [class.differs]="diff().itemDiffers[m]?.[i]">
+              <td class="qty">
+                <input data-testid="item-quantity" class="cell q" inputmode="decimal" [value]="showQuantity(item.quantity)"
+                       [attr.data-meal]="m" [attr.data-item]="i" [attr.aria-label]="'Lượng ' + item.name"
+                       (input)="setQuantity(m, i, $any($event.target).value)">
+                <span class="unit">{{ unitLabel(item.unit) }}</span>
+                @if (needQuantity()?.meal === m && needQuantity()?.item === i) {
+                  <div class="need" role="alert">{{ needQuantityText }}</div>
+                }
+              </td>
+              <td>
+                <select data-testid="item-food" class="cell food" [attr.aria-label]="'Chọn món thay ' + item.name"
+                        (change)="swap(m, i, $any($event.target).value)">
+                  @for (g of optionGroups(item); track g.label) {
+                    <optgroup [label]="g.label">
+                      @for (o of g.options; track o.id) {
+                        <option [value]="o.id" [selected]="o.id === item.foodId">{{ o.name }}</option>
+                      }
+                    </optgroup>
+                  }
+                  <option [value]="noFood">✕ Không chọn (xoá dòng này)</option>
+                </select>
+                <div class="tag">{{ tag(item) }}</div>
+              </td>
+              <td class="num" data-testid="item-carb">{{ shown ? format(a.carb) : '' }}</td>
+              <td class="num" data-testid="item-fat">{{ shown ? format(a.fat) : '' }}</td>
+              <td class="num" data-testid="item-protein">{{ shown ? format(a.protein) : '' }}</td>
+              <td class="num strong" data-testid="item-kcal">{{ shown ? format(a.kcal) : '' }}</td>
+              <td class="ops">
+                <button type="button" class="op" title="Lên" [attr.aria-label]="'Đưa ' + item.name + ' lên'" [disabled]="first" (click)="moveItem(m, i, -1)">↑</button>
+                <button type="button" class="op" title="Xuống" [attr.aria-label]="'Đưa ' + item.name + ' xuống'" [disabled]="last" (click)="moveItem(m, i, 1)">↓</button>
+                <button type="button" class="op del" title="Xoá món" [attr.aria-label]="'Xoá ' + item.name" (click)="removeItem(m, i)">✕</button>
+              </td>
+            </tr>
+          }
+          <tr class="subtotal">
+            <td colspan="2">Tổng {{ meal.name }}</td>
+            <td class="num" data-testid="meal-total-carb">{{ format(t.carb) }}</td>
+            <td class="num" data-testid="meal-total-fat">{{ format(t.fat) }}</td>
+            <td class="num" data-testid="meal-total-protein">{{ format(t.protein) }}</td>
+            <td class="num" data-testid="meal-total-kcal">{{ format(t.kcal) }}</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td colspan="7">
+              <div class="adds">
+                <span class="adds-label">Thêm món:</span>
+                @for (g of addGroups; track g) {
+                  <button type="button" class="pill" [disabled]="!firstOf(g)" (click)="addItem(m, g)">+ {{ groupLabel(g) }}</button>
+                }
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      }
+      <tfoot>
+        <tr>
+          <td colspan="2" class="foot-label">Tổng</td>
+          <td class="num foot">{{ format(dayTotal().carb) }}</td>
+          <td class="num foot">{{ format(dayTotal().fat) }}</td>
+          <td class="num foot">{{ format(dayTotal().protein) }}</td>
+          <td class="num foot">{{ format(dayTotal().kcal) }}</td>
+          <td class="foot"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  @if (meals().length === 0) {
+    <p class="empty">Thực đơn chưa có bữa. Bấm Thêm bữa để bắt đầu.</p>
+  }
+  <div class="add-row">
+    <button type="button" class="add" (click)="addMeal()">+ Thêm bữa</button>
+  </div>
+</fieldset></section>

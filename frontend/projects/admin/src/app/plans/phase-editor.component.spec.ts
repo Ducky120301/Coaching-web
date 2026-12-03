@@ -5,9 +5,10 @@ import { provideRouter } from '@angular/router';
 import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Categories, ExerciseListItem } from '../exercises/exercise.models';
+import { FoodListItem } from '../foods/food.models';
 import { CoachingStatus } from '../students/student.models';
 import { PhaseEditorComponent, VERSION_CONFLICT } from './phase-editor.component';
-import { DEFAULT_CHECKIN_METRICS, EMPTY_MENU, EMPTY_TARGETS, PhaseDetail, SessionExercise } from './plan.models';
+import { DEFAULT_CHECKIN_METRICS, EMPTY_MENU, EMPTY_TARGETS, MealModel, MenuModel, PhaseDetail, SessionExercise } from './plan.models';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const PHASE = '/api/admin/phases/p1';
@@ -42,6 +43,17 @@ const LIBRARY: ExerciseListItem[] = [
   { id: 'x3', name: 'Pec Deck', muscleGroup: 'Ngực', equipment: 'Máy', hasVideo: true, isHidden: false },
 ];
 const CATEGORIES: Categories = { muscleGroups: [{ id: 'g1', name: 'Ngực' }, { id: 'g2', name: 'Vai' }], equipment: [] };
+const FOODS: FoodListItem[] = [
+  { id: 'f-ca', name: 'Cá trắng', group: 'Protein', unit: 'Gram', kcal: 90, carb: 0, fat: 1, protein: 20, isHidden: false },
+  { id: 'f-uc', name: 'Ức gà', group: 'Protein', unit: 'Gram', kcal: 120, carb: 0, fat: 2.6, protein: 23, isHidden: false },
+];
+const ZERO = { kcal: 0, carb: 0, fat: 0, protein: 0 };
+const lunch = (quantity = 200): MealModel => ({
+  id: 'm1', originalMealId: null, name: 'Bữa trưa', startTime: '12:00:00', endTime: '13:00:00',
+  items: [{ id: 'i1', originalItemId: null, foodId: 'f-uc', name: 'Ức gà', group: 'Protein', unit: 'Gram', quantity,
+    per: { kcal: 120, carb: 0, fat: 2.6, protein: 23 } }],
+});
+const menu = (meals: MealModel[]): MenuModel => ({ meals, totals: ZERO });
 
 describe('PhaseEditorComponent', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -65,6 +77,7 @@ describe('PhaseEditorComponent', () => {
     http.expectOne('/api/admin/students/s1').flush({ id: 's1', fullName: 'Phạm Hoàng Quân', coachingStatus });
     http.expectOne((r) => r.url === '/api/admin/exercises').flush(LIBRARY);
     http.expectOne('/api/admin/exercise-categories').flush(CATEGORIES);
+    http.expectOne((r) => r.url === '/api/admin/foods').flush(FOODS);
     const el = fixture.nativeElement as HTMLElement;
     const render = async () => {
       await settle();
@@ -113,8 +126,8 @@ describe('PhaseEditorComponent', () => {
     expect(tabs('Phần giáo án').map((t) => [t.textContent?.trim(), t.getAttribute('aria-selected')])).toEqual([
       ['Tổng quan phase', 'false'],
       ['Lịch và buổi tập', 'true'],
+      ['Dinh dưỡng', 'false'],
     ]);
-    expect(el.textContent).not.toContain('Dinh dưỡng');
     expect(component.hasUnsavedChanges()).toBe(false);
   });
 
@@ -318,6 +331,8 @@ describe('PhaseEditorComponent', () => {
         { id: 'ss2', name: 'Pull A', type: 'PULL', muscleGroups: 'Lưng + Vai sau + Tay trước', durationMinutes: null, note: null, weekday: 1, exercises: [] },
         { id: 'ss3', name: 'Legs', type: null, muscleGroups: null, durationMinutes: null, note: null, weekday: null, exercises: [] },
       ],
+      // F05b (Task 8): tab Dinh dưỡng luôn gửi trọn thực đơn + thực phẩm bổ sung
+      meals: [], pinOriginalMenu: false, supplements: [],
     });
     expect(button('Lưu nháp')!.disabled).toBe(true);
 
@@ -451,5 +466,112 @@ describe('PhaseEditorComponent', () => {
 
     const ended = await setup(phase(), 'Ended');
     expect(ended.q('a.add-session')).toBeNull();
+  });
+
+  describe('tab Dinh dưỡng', () => {
+    const openNutrition = async (s: Awaited<ReturnType<typeof setup>>) => {
+      s.tab('Phần giáo án', 'Dinh dưỡng').click();
+      await s.render();
+    };
+
+    it('shows the menu and the supplements of the phase', async () => {
+      const s = await setup(phase({ menu: menu([lunch()]), supplements: [{ name: 'Creatine', dose: '5 gram', group: 'PreWorkout', timing: null, schedule: 'TrainingDays' }] }));
+      await openNutrition(s);
+
+      expect(s.tab('Phần giáo án', 'Dinh dưỡng').getAttribute('aria-selected')).toBe('true');
+      expect(s.q('app-menu-editor')).not.toBeNull();
+      expect(s.q('app-supplements-editor')).not.toBeNull();
+      expect(s.q<HTMLInputElement>('input[aria-label="Giờ bắt đầu Bữa trưa"]').value).toBe('12:00'); // "12:00:00" của API → "HH:mm"
+      expect(s.q<HTMLInputElement>('input[aria-label="Tên Pre-workout 1"]').value).toBe('Creatine');
+      expect(s.component.hasUnsavedChanges()).toBe(false);
+    });
+
+    // NFR-f05b-thuc-don-chi-tieu-004 + @BR-f05b-thuc-don-chi-tieu-001: menu/supplement edits make the phase dirty; PUT sends them
+    it('marks the phase dirty and sends meals and supplements with "Lưu nháp"', async () => {
+      const s = await setup(phase({ menu: menu([lunch()]) }));
+      await openNutrition(s);
+
+      const quantity = s.q<HTMLInputElement>('[data-testid="item-quantity"]');
+      s.type(quantity, '250');
+      s.q<HTMLButtonElement>('button[aria-label="Thêm thực phẩm bổ sung Vitamin"]').click();
+      await s.render();
+      s.type('input[aria-label="Tên Vitamin 1"]', ' Vitamin C ');
+      expect(s.component.hasUnsavedChanges()).toBe(true);
+
+      s.button('Lưu nháp')!.click();
+      const req = s.http.expectOne({ method: 'PUT', url: PHASE });
+      expect(req.request.body).toMatchObject({
+        meals: [{ id: 'm1', originalMealId: null, name: 'Bữa trưa', startTime: '12:00', endTime: '13:00',
+          items: [{ id: 'i1', originalItemId: null, foodId: 'f-uc', quantity: 250 }] }],
+        pinOriginalMenu: false,
+        supplements: [{ name: 'Vitamin C', dose: null, group: 'Vitamin', timing: null }],
+      });
+      req.flush(phase({ menu: menu([lunch(250)]), supplements: [{ name: 'Vitamin C', dose: null, group: 'Vitamin', timing: null, schedule: 'EveryDay' }], version: 'v2' }));
+      await s.render();
+      expect(s.component.hasUnsavedChanges()).toBe(false);
+    });
+
+    // @ADR-f05b-thuc-don-chi-tieu-006 @BR-f05b-thuc-don-chi-tieu-023
+    it('pins the current menu locally: no marks, restore disabled, PUT sends pinOriginalMenu and no local lineage', async () => {
+      const original = menu([{ ...lunch(), id: 'om1', items: [{ ...lunch().items[0], id: 'oi1' }] }]);
+      const changed = { ...lunch(250), originalMealId: 'om1', items: [{ ...lunch(250).items[0], originalItemId: 'oi1' }] };
+      const s = await setup(phase({ menu: menu([changed]), originalMenu: original }));
+      await openNutrition(s);
+      expect(s.q('[data-testid="item-row"]').classList.contains('differs')).toBe(true);
+
+      s.button('Chốt làm thực đơn gốc')!.click();
+      await s.render();
+
+      expect(s.q('[data-testid="item-row"]').classList.contains('differs')).toBe(false);
+      expect(s.button('Về thực đơn gốc')!.disabled).toBe(true);
+      expect(s.component.hasUnsavedChanges()).toBe(true);
+      s.button('Lưu nháp')!.click();
+      expect(s.http.expectOne({ method: 'PUT', url: PHASE }).request.body).toMatchObject({
+        pinOriginalMenu: true,
+        meals: [{ id: 'm1', originalMealId: null, items: [{ id: 'i1', originalItemId: null, foodId: 'f-uc', quantity: 250 }] }],
+      });
+    });
+
+    // @BR-f05b-thuc-don-chi-tieu-027: về gốc gửi lineage của bản gốc server (món không id, có originalItemId)
+    it('restores the server original menu and sends it with its lineage', async () => {
+      const original = menu([{ ...lunch(), id: 'om1', items: [{ ...lunch().items[0], id: 'oi1' }] }]);
+      const changed = { ...lunch(), originalMealId: 'om1', items: [{ ...lunch().items[0], foodId: 'f-ca', name: 'Cá trắng', quantity: 230, originalItemId: 'oi1' }] };
+      const s = await setup(phase({ menu: menu([changed]), originalMenu: original }));
+      await openNutrition(s);
+
+      s.button('Về thực đơn gốc')!.click();
+      await s.render();
+      s.button('Lưu nháp')!.click();
+
+      expect(s.http.expectOne({ method: 'PUT', url: PHASE }).request.body).toMatchObject({
+        pinOriginalMenu: false,
+        meals: [{ originalMealId: 'om1', items: [{ originalItemId: 'oi1', foodId: 'f-uc', quantity: 200 }] }],
+      });
+    });
+
+    // @BR-f05b-thuc-don-chi-tieu-022: món đổi chưa có lượng thì chưa lưu
+    it('does not save while an item has no quantity and opens the nutrition tab', async () => {
+      const s = await setup(phase({ menu: menu([lunch()]) }));
+      await openNutrition(s);
+      s.type(s.q<HTMLInputElement>('[data-testid="item-quantity"]'), '');
+      s.tab('Phần giáo án', 'Lịch và buổi tập').click();
+      await s.render();
+
+      s.button('Lưu nháp')!.click();
+      await s.render();
+
+      s.http.expectNone({ method: 'PUT', url: PHASE });
+      expect(s.tab('Phần giáo án', 'Dinh dưỡng').getAttribute('aria-selected')).toBe('true');
+      expect(s.q('.msg[role="alert"]').textContent?.trim()).toBe('Nhập lượng cho mọi món trong thực đơn trước khi lưu.');
+    });
+
+    // @BR-f05b-thuc-don-chi-tieu-048: học viên đã kết thúc → tab chỉ xem
+    it('disables the nutrition editors when the student has ended coaching', async () => {
+      const s = await setup(phase({ menu: menu([lunch()]) }), 'Ended');
+      await openNutrition(s);
+
+      expect([...s.el.querySelectorAll<HTMLFieldSetElement>('app-menu-editor fieldset, app-supplements-editor fieldset')].map((f) => f.disabled))
+        .toEqual([true, true]);
+    });
   });
 });

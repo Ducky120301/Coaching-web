@@ -32,6 +32,7 @@
   <div role="tablist" aria-label="Phần giáo án" class="tabs">
     <button type="button" role="tab" class="chip" [attr.aria-selected]="tab() === 'tong'" (click)="tab.set('tong')">Tổng quan phase</button>
     <button type="button" role="tab" class="chip" [attr.aria-selected]="tab() === 'lich'" (click)="tab.set('lich')">Lịch và buổi tập</button>
+    <button type="button" role="tab" class="chip" [attr.aria-selected]="tab() === 'dd'" (click)="tab.set('dd')">Dinh dưỡng</button>
   </div>
 
   @if (tab() === 'tong') {
@@ -233,6 +234,14 @@
           }
         </section>
       }
+    </div>
+  }
+
+  @if (tab() === 'dd') {
+    <div class="nutrition">
+      <app-menu-editor [meals]="d.meals" (mealsChange)="setMeals($event)" [original]="original()" [foods]="foods()"
+                       [disabled]="busy() || readOnly()" (pinRequested)="pinMenu()" />
+      <app-supplements-editor [supplements]="d.supplements" (supplementsChange)="setSupplements($event)" [disabled]="busy() || readOnly()" />
     </div>
   }
 }

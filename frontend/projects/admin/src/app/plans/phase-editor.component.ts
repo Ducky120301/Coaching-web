@@ -2,15 +2,20 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, si
 import { RouterLink } from '@angular/router';
 import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
 import { ExercisesApi, problemCode, problemTitle } from '../exercises/exercises.api';
+import { FoodListItem } from '../foods/food.models';
+import { FoodsApi } from '../foods/foods.api';
 import { StudentDetail } from '../students/student.models';
 import { StudentsApi } from '../students/students.api';
 import { displayRange, restLabel, rirFromRpe, rpeFromRir } from './dose';
 import { LibraryGroup, groupLibrary } from './exercise-options';
+import { MenuEditorComponent } from './menu-editor.component';
+import { dayTotals } from './nutrition-math';
 import {
-  DEFAULT_DOSE, PHASE_STATUS_LABEL, PhaseDetail, REPS_OPTIONS, REST_OPTIONS, RIR_OPTIONS, RPE_OPTIONS, SESSIONS_PER_WEEK_OPTIONS, SESSION_TYPES,
-  SETS_OPTIONS, STUDENT_ENDED_NOTICE, SavePhaseBody, WEEKDAY_LABELS, WEEK_OPTIONS, defaultMuscles, formatDayMonth, phaseEndDate,
+  DEFAULT_DOSE, MealModel, MenuModel, PHASE_STATUS_LABEL, PhaseDetail, REPS_OPTIONS, REST_OPTIONS, RIR_OPTIONS, RPE_OPTIONS, SESSIONS_PER_WEEK_OPTIONS, SESSION_TYPES,
+  SETS_OPTIONS, STUDENT_ENDED_NOTICE, SavePhaseBody, SupplementModel, WEEKDAY_LABELS, WEEK_OPTIONS, defaultMuscles, formatDayMonth, phaseEndDate,
 } from './plan.models';
 import { PlansApi } from './plans.api';
+import { SupplementsEditorComponent } from './supplements-editor.component';
 import { HasUnsavedChanges } from './unsaved-changes.guard';
 
 export const VERSION_CONFLICT = 'Phase vừa được lưu ở nơi khác. Tải lại để xem bản mới nhất.';
@@ -49,14 +54,50 @@ interface DraftPhase {
   goal: string;
   scheduleNote: string;
   sessions: DraftSession[];
+  /** F05b — thực đơn đang soạn (chỉ trường sửa được; số liệu tính lại ở web). */
+  meals: MealModel[];
+  /** @ADR-f05b-thuc-don-chi-tieu-006: coach đã bấm "Chốt làm thực đơn gốc", chờ "Lưu nháp". */
+  pin: boolean;
+  supplements: SupplementModel[];
 }
 
-type Tab = 'tong' | 'lich';
+type Tab = 'tong' | 'lich' | 'dd';
 type DoseField = 'sets' | 'reps' | 'rir' | 'rpe' | 'restSeconds';
 
 let nextKey = 0;
 const pad = (n: number) => String(n).padStart(2, '0');
 const serialize = (d: DraftPhase) => JSON.stringify(d, (k, v) => (k === 'key' ? undefined : v));
+let localId = 0;
+/** "12:00:00" (TimeOnly của API) → "12:00" cho input type=time và body PUT. */
+const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : null);
+
+function toMeals(meals: MealModel[]): MealModel[] {
+  return meals.map((m) => ({
+    id: m.id, originalMealId: m.originalMealId ?? null, name: m.name, startTime: hhmm(m.startTime), endTime: hhmm(m.endTime),
+    items: m.items.map((i) => ({
+      id: i.id, originalItemId: i.originalItemId ?? null, foodId: i.foodId, name: i.name, group: i.group, unit: i.unit,
+      quantity: i.quantity, per: i.per,
+    })),
+  }));
+}
+
+/**
+ * @ADR-f05b-thuc-don-chi-tieu-006 @BR-f05b-thuc-don-chi-tieu-023: chốt trên web = chép thực đơn đang soạn thành bản gốc cục bộ
+ * (id tạm) và nối bữa/món vào bản chép → hết đánh dấu khác gốc ngay; server chép lại thật khi lưu với `pinOriginalMenu: true`.
+ */
+function pinCopy(meals: MealModel[]): { meals: MealModel[]; original: MenuModel } {
+  const copies = meals.map((m) => ({
+    ...m, id: `local-${++localId}`, originalMealId: null,
+    items: m.items.map((i) => ({ ...i, id: `local-${++localId}`, originalItemId: null })),
+  }));
+  return {
+    original: { meals: copies, totals: dayTotals(copies) },
+    meals: meals.map((m, mi) => ({
+      ...m, originalMealId: copies[mi].id,
+      items: m.items.map((i, ii) => ({ ...i, originalItemId: copies[mi].items[ii].id })),
+    })),
+  };
+}
 
 function toDraft(p: PhaseDetail): DraftPhase {
   return {
@@ -69,6 +110,9 @@ function toDraft(p: PhaseDetail): DraftPhase {
         restSeconds: e.restSeconds, note: e.note ?? '',
       })),
     })),
+    meals: toMeals(p.menu.meals),
+    pin: false,
+    supplements: p.supplements.map((s) => ({ name: s.name, dose: s.dose, group: s.group, timing: s.timing })),
   };
 }
 
@@ -84,13 +128,26 @@ function toBody(d: DraftPhase, version: string): SavePhaseBody {
         id: e.id, exerciseId: e.exerciseId as string, sets: e.sets, reps: e.reps, rir: e.rir, restSeconds: e.restSeconds, note: e.note.trim() || null,
       })),
     })),
+    // @BR-f05b-thuc-don-chi-tieu-001 … 012: gửi trọn thực đơn; lineage cục bộ của lần chốt chưa lưu không gửi (server tự nối)
+    meals: d.meals.map((m) => ({
+      id: m.id ?? null, originalMealId: d.pin ? null : m.originalMealId ?? null, name: m.name.trim(),
+      startTime: m.startTime, endTime: m.endTime,
+      items: m.items.map((i) => ({
+        id: i.id ?? null, originalItemId: d.pin ? null : i.originalItemId ?? null, foodId: i.foodId, quantity: i.quantity as number,
+      })),
+    })),
+    pinOriginalMenu: d.pin,
+    // @BR-f05b-thuc-don-chi-tieu-028 @BR-f05b-thuc-don-chi-tieu-029 @BR-f05b-thuc-don-chi-tieu-031 @BR-f05b-thuc-don-chi-tieu-034
+    supplements: d.supplements.map((s) => ({
+      name: s.name.trim(), dose: s.dose?.trim() || null, group: s.group, timing: s.timing?.trim() || null,
+    })),
   };
 }
 
 /** Soạn phase — prototype AdSoanGiaoAn (tab Tổng quan phase, Lịch và buổi tập). */
 @Component({
   selector: 'app-phase-editor',
-  imports: [RouterLink],
+  imports: [RouterLink, MenuEditorComponent, SupplementsEditorComponent],
   templateUrl: './phase-editor.component.html',
   styleUrl: './phase-editor.component.scss',
   host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
@@ -105,6 +162,11 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
   private readonly plans = inject(PlansApi);
   private readonly students = inject(StudentsApi);
   private readonly exercises = inject(ExercisesApi);
+  private readonly foodsApi = inject(FoodsApi);
+  /** Thư viện thực phẩm (F04 `list()`: sắp theo tên, đủ số liệu; ẩn/không ẩn — editor chỉ cho chọn món không ẩn). */
+  protected readonly foods = signal<FoodListItem[]>([]);
+  /** Thực đơn gốc đang dùng để so: của server, hoặc bản chép cục bộ sau khi bấm Chốt. */
+  protected readonly original = signal<MenuModel | null>(null);
 
   protected readonly phase = signal<PhaseDetail | null>(null);
   protected readonly draft = signal<DraftPhase | null>(null);
@@ -194,6 +256,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     void this.load();
     void this.loadStudent();
     void this.loadLibrary();
+    void this.loadFoods();
   }
 
   hasUnsavedChanges(): boolean {
@@ -354,6 +417,30 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     });
   }
 
+  // NFR-f05b-thuc-don-chi-tieu-004: mọi thay đổi ở tab Dinh dưỡng đi qua draft → `dirty` → guard/beforeunload hỏi xác nhận
+  protected setMeals(meals: MealModel[]): void {
+    this.edit((d) => {
+      d.meals = meals;
+    });
+  }
+
+  protected setSupplements(supplements: SupplementModel[]): void {
+    this.edit((d) => {
+      d.supplements = supplements;
+    });
+  }
+
+  protected pinMenu(): void {
+    const d = this.draft();
+    if (!d) return;
+    const { meals, original } = pinCopy(d.meals);
+    this.original.set(original);
+    this.edit((x) => {
+      x.meals = meals;
+      x.pin = true;
+    });
+  }
+
   // @BR-f05a-phase-buoi-tap-016 @BR-f05a-phase-buoi-tap-029
   protected async save(): Promise<void> {
     const d = this.draft();
@@ -366,6 +453,12 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
       this.tab.set('lich');
       this.selected.set(blank);
       this.error.set(`Chọn bài tập cho mọi dòng của Buổi ${blank + 1} trước khi lưu.`);
+      return;
+    }
+    // @BR-f05b-thuc-don-chi-tieu-022: món vừa đổi mà chưa nhập lượng thì chưa lưu
+    if (d.meals.some((m) => m.items.some((i) => i.quantity === null))) {
+      this.tab.set('dd');
+      this.error.set('Nhập lượng cho mọi món trong thực đơn trước khi lưu.');
       return;
     }
     this.busy.set(true);
@@ -383,6 +476,8 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
   private apply(p: PhaseDetail): void {
     const d = toDraft(p);
     this.phase.set(p);
+    // Bản gốc của server, giờ ăn chuẩn hoá "HH:mm" như thực đơn đang soạn để so "giống hệt" (BR-027)
+    this.original.set(p.originalMenu && { ...p.originalMenu, meals: toMeals(p.originalMenu.meals) });
     this.draft.set(d);
     this.baseline.set(serialize(d));
     this.conflict.set(null);
@@ -427,6 +522,14 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
       this.library.set(groupLibrary(items, categories));
     } catch {
       this.library.set([]);
+    }
+  }
+
+  private async loadFoods(): Promise<void> {
+    try {
+      this.foods.set(await firstValueFrom(this.foodsApi.list()));
+    } catch {
+      this.foods.set([]); // thực đơn vẫn xem/sửa lượng được; không thêm/đổi món được
     }
   }
 }
