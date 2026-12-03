@@ -10675,7 +10675,7 @@ Không có scenario `@web` (BR-035…046 là `@api`, bind ở Task 6). Task này
 - Chữ chỉ tiêu được đọc khi ô đổi (`change` — rời ô/Enter), không đọc theo từng phím, để `formatTarget` viết lại chữ chuẩn mà không nhảy chữ khi đang gõ; ô đang lỗi giữ nguyên chữ coach gõ.
 - Lỗi `target.*` từ server: ProblemDetails có `field` ở cấp gốc JSON (extensions của ASP.NET Core được làm phẳng) → web đọc `error.error.field`.
 
-- [ ] **Step 1: Viết spec `targets-editor.component.spec.ts`**
+- [x] **Step 1: Viết spec `targets-editor.component.spec.ts`**
 
 `frontend/projects/admin/src/app/plans/targets-editor.component.spec.ts`:
 ```ts
@@ -10815,12 +10815,12 @@ describe('TargetsEditorComponent', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy — kỳ vọng FAIL**
+- [x] **Step 2: Chạy — kỳ vọng FAIL**
 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: FAIL — `Failed to resolve import "./targets-editor.component"`.
 
-- [ ] **Step 3: Viết `targets-editor.component.{ts,html,scss}`**
+- [x] **Step 3: Viết `targets-editor.component.{ts,html,scss}`**
 
 `frontend/projects/admin/src/app/plans/targets-editor.component.ts`:
 ```ts
@@ -10947,12 +10947,12 @@ export class TargetsEditorComponent {
 .checkin input { accent-color: var(--primary); width: 18px; height: 18px; }
 ```
 
-- [ ] **Step 4: Chạy — kỳ vọng PASS (targets-editor)**
+- [x] **Step 4: Chạy — kỳ vọng PASS (targets-editor)**
 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: PASS — `TargetsEditorComponent` 8 test xanh; spec Task 8 và cũ xanh.
 
-- [ ] **Step 5: Viết spec tab "Check-in và chỉ tiêu" trong `phase-editor.component.spec.ts`**
+- [x] **Step 5: Viết spec tab "Check-in và chỉ tiêu" trong `phase-editor.component.spec.ts`**
 
 `frontend/projects/admin/src/app/plans/phase-editor.component.spec.ts`:
 
@@ -11069,12 +11069,12 @@ Expected: PASS — `TargetsEditorComponent` 8 test xanh; spec Task 8 và cũ xan
   });
 ```
 
-- [ ] **Step 6: Chạy — kỳ vọng FAIL**
+- [x] **Step 6: Chạy — kỳ vọng FAIL**
 
 Run: `cd frontend && npx ng test admin --watch=false`
 Expected: FAIL — test đầu (4 tab) và 5 test "tab Check-in và chỉ tiêu" fail: không có tab "Check-in và chỉ tiêu".
 
-- [ ] **Step 7: Nối tab "Check-in và chỉ tiêu" vào `phase-editor`**
+- [x] **Step 7: Nối tab "Check-in và chỉ tiêu" vào `phase-editor`**
 
 `frontend/projects/admin/src/app/plans/phase-editor.component.ts`:
 
@@ -11176,7 +11176,7 @@ và trong `catch (error)` của `save()`, thay nhánh `else this.error.set(…)`
 
 > Khác 3 tab kia (`@if`), `targets-editor` luôn được dựng và chỉ ẩn bằng `[hidden]` (scss của nó có `:host([hidden]) { display: none; }`): chữ coach gõ sai và lỗi dưới ô phải còn khi coach đổi tab rồi bấm "Lưu nháp" (bị chặn, mở lại tab này) — nếu dựng lại, ô lỗi sẽ hiện chữ chuẩn của model và `targetsValid` kẹt ở false.
 
-- [ ] **Step 8: Chạy — kỳ vọng PASS (unit + build)**
+- [x] **Step 8: Chạy — kỳ vọng PASS (unit + build)**
 
 Run: `cd frontend && npm run test:ci`
 Expected: PASS — `TargetsEditorComponent` 8, `PhaseEditorComponent` (F05a + 6 "tab Dinh dưỡng" + 5 "tab Check-in và chỉ tiêu"), `MenuEditorComponent` 15, `SupplementsEditorComponent` 4, `food-swap` 25, `target-text`/`nutrition-math`/`menu-diff` của Task 3/4/6; shared + client xanh.
@@ -11189,7 +11189,7 @@ cd frontend && npm run e2e
 ```
 Expected: mọi scenario `@web` passed (gồm 14 pickle F05b của Task 8 và 4 pickle F05a — tab "Lịch và buổi tập" không đổi), không `ambiguous`.
 
-- [ ] **Step 9: Kiểm tay (bắt buộc trước khi coi là xong)**
+- [x] **Step 9: Kiểm tay (bắt buộc trước khi coi là xong)**
 
 Compose đang chạy (`docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --wait`). Ghi kết quả từng mục vào báo cáo task.
 
@@ -11272,7 +11272,7 @@ report('PUT phase', puts);
 ```
 Expected: `GET phase … p95=<500ms` và `PUT phase … p95=<500ms`. Nếu vượt: ghi số đo vào báo cáo và mở follow-up (không đổi plan) — kiểm `AsSplitQuery` và index `IX_PhaseMealItems_MealId`, `IX_PhaseOriginalMealItems_OriginalMealId` trước.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add frontend/projects/admin/src/app/plans/targets-editor.component.ts frontend/projects/admin/src/app/plans/targets-editor.component.html \
