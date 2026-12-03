@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-12-03-f05c-nhan-ban-phase
-status: draft
+status: ready
 ---
 
 # Spec: F05c — Nhân bản phase
