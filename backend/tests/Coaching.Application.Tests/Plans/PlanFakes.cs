@@ -41,6 +41,10 @@ internal sealed class FakePhaseRepository : IPhaseRepository
 
     public void Add(Phase p) => Added.Add(p);
 
+    // @ADR-f05c-nhan-ban-phase-004: như PhaseRepository — chỉ phase của coach, không sắp (handler sắp)
+    public Task<IReadOnlyList<Phase>> ListByCoachAsync(Guid coachId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Phase>>(Added.Where(p => p.CoachId == coachId).ToList());
+
     public Task<Phase?> GetForUpdateAsync(Guid id, Guid coachId, byte[] expectedVersion, CancellationToken ct = default) =>
         throw new NotImplementedException();
 
@@ -64,8 +68,11 @@ internal sealed class FakeStudentRepository : IStudentRepository
     public Task<Student?> GetAsync(Guid id, Guid coachId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Students.SingleOrDefault(s => s.Id == id && s.CoachId == coachId));
 
-    public Task<IReadOnlyList<StudentSummary>> ListAsync(Guid coachId, string normalizedQuery, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<StudentSummary>>(Summaries.ToList());
+    public Task<IReadOnlyList<StudentSummary>> ListAsync(Guid coachId, string normalizedQuery,
+        CancellationToken cancellationToken = default) =>
+        normalizedQuery.Length == 0
+            ? Task.FromResult<IReadOnlyList<StudentSummary>>(Summaries.ToList())
+            : throw new NotSupportedException("SearchPhasesHandler chỉ gọi ListAsync với từ khoá rỗng.");
 
     public Task<Student?> GetForUpdateAsync(Guid id, Guid coachId, byte[] expectedVersion, CancellationToken cancellationToken = default) =>
         throw new NotImplementedException();

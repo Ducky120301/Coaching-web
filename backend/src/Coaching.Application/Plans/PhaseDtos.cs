@@ -9,6 +9,13 @@ public sealed record PhaseListItemDto(Guid Id, string Name, DateOnly StartDate, 
     public static PhaseListItemDto From(Phase p) => new(p.Id, p.Name, p.StartDate, p.EndDate, p.Weeks, p.Status.ToString());
 }
 
+/// <summary>
+/// @ADR-f05c-nhan-ban-phase-005 @BR-f05c-nhan-ban-phase-001: một dòng kết quả tìm phase nguồn (danh sách phẳng, mọi học viên của
+/// coach). Status = tên <see cref="PhaseStatus"/> như <see cref="PhaseListItemDto"/>.
+/// </summary>
+public sealed record PhaseSearchItemDto(Guid PhaseId, string PhaseName, string Status, DateOnly StartDate, DateOnly EndDate, int Weeks,
+    Guid StudentId, string StudentName);
+
 /// <summary>@BR-f05a-phase-buoi-tap-006: tuần n của phase.</summary>
 public sealed record WeekRangeDto(int Number, DateOnly Start, DateOnly End);
 

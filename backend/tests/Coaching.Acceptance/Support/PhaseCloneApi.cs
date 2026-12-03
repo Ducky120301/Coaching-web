@@ -22,6 +22,9 @@ public sealed class PhaseCloneApi(AcceptanceContext ctx, StudentApi students, Ph
     /// <summary>Học viên đích → số phase ngay trước lần nhân bản gần nhất (BR-f05c-nhan-ban-phase-006/010 "không có thêm phase nào").</summary>
     public Dictionary<string, int> CountsBefore { get; } = new();
 
+    /// <summary>@ADR-f05c-nhan-ban-phase-005: kết quả lần tìm gần nhất của scenario.</summary>
+    public IReadOnlyList<PhaseSearchItemDto> LastSearch { get; private set; } = [];
+
     /// <summary>Hôm qua theo giờ Việt Nam của đồng hồ scenario — như PhaseSteps (BR-f05c-nhan-ban-phase-010).</summary>
     public DateOnly Yesterday => StepText.VietnamDate(ctx.Clock.GetUtcNow()).AddDays(-1);
 
@@ -50,6 +53,17 @@ public sealed class PhaseCloneApi(AcceptanceContext ctx, StudentApi students, Ph
         foreach (var student in students.Ids.Keys)
             names.AddRange((await phases.ListAsync(student)).Where(p => !Clones.ContainsValue(p.Id)).Select(p => p.Name));
         return Assert.Single(names);
+    }
+
+    // @BR-f05c-nhan-ban-phase-003 @ADR-f05c-nhan-ban-phase-004: đọc — không ghi ctx.LastResponse (như mọi lần đọc của lớp này)
+    public async Task<IReadOnlyList<PhaseSearchItemDto>> SearchAsync(string q)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/admin/phases?q={Uri.EscapeDataString(q)}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", students.AdminToken);
+        using var response = await ctx.Client().SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        LastSearch = (await response.Content.ReadFromJsonAsync<List<PhaseSearchItemDto>>())!;
+        return LastSearch;
     }
 
     // @ADR-f05c-nhan-ban-phase-003: POST sau cùng để ctx.LastResponse là kết quả nhân bản

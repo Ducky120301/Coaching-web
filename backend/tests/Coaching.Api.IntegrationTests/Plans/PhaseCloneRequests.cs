@@ -13,6 +13,13 @@ internal static class PhaseCloneRequests
 
     public static string CloneUrl(Guid studentId) => $"/api/admin/students/{studentId}/phases/clone";
 
+    public const string SearchUrl = "/api/admin/phases";
+
+    // @ADR-f05c-nhan-ban-phase-004
+    public static async Task<List<PhaseSearchItemDto>> SearchAsync(HttpClient client, string? q) =>
+        (await client.GetFromJsonAsync<List<PhaseSearchItemDto>>(
+            q is null ? SearchUrl : $"{SearchUrl}?q={Uri.EscapeDataString(q)}"))!;
+
     public static Task<HttpResponseMessage> CloneAsync(HttpClient client, Guid studentId, Guid? sourcePhaseId, DateOnly? startDate) =>
         client.PostAsJsonAsync(CloneUrl(studentId), new ClonePhaseCommand(sourcePhaseId, startDate));
 

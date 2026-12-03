@@ -21,6 +21,12 @@ public interface IPhaseRepository
     Task<IReadOnlyList<Phase>> ListByStudentAsync(Guid studentId, Guid coachId, CancellationToken ct = default);
 
     /// <summary>
+    /// @ADR-f05c-nhan-ban-phase-004 @BR-f05c-nhan-ban-phase-001: mọi phase của coach (mọi học viên, mọi trạng thái), chỉ dòng
+    /// Phases — không nạp buổi/thực đơn (chỉ đọc).
+    /// </summary>
+    Task<IReadOnlyList<Phase>> ListByCoachAsync(Guid coachId, CancellationToken ct = default);
+
+    /// <summary>
     /// @BR-f05a-phase-buoi-tap-008 @BR-f05a-phase-buoi-tap-009: phase Đã lên lịch / Đang chạy của chương trình, trừ
     /// <paramref name="exceptPhaseId"/> (chỉ đọc). Phase Nháp không bao giờ có trong danh sách.
     /// </summary>

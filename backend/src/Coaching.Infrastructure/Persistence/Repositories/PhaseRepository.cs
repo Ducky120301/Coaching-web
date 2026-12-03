@@ -70,6 +70,13 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
             .OrderBy(p => p.StartDate).ThenBy(p => p.Name).ThenBy(p => p.Id)
             .ToListAsync(ct);
 
+    // @ADR-f05c-nhan-ban-phase-004 @BR-f05c-nhan-ban-phase-001: 1 SELECT chỉ-đọc trên dòng Phases của coach (không Include con —
+    // NFR-f05c-nhan-ban-phase-002); NFR-f05c-nhan-ban-phase-003: lọc CoachId nên phase của coach khác không bao giờ ra
+    public async Task<IReadOnlyList<Phase>> ListByCoachAsync(Guid coachId, CancellationToken ct = default) =>
+        await db.Phases.AsNoTracking()
+            .Where(p => p.CoachId == coachId)
+            .ToListAsync(ct);
+
     // @BR-f05a-phase-buoi-tap-008 @BR-f05a-phase-buoi-tap-009 @ADR-f05a-phase-buoi-tap-007: theo index (ProgramId, StartDate)
     public async Task<IReadOnlyList<Phase>> ListPublishedInProgramAsync(Guid programId, Guid exceptPhaseId,
         CancellationToken ct = default) =>

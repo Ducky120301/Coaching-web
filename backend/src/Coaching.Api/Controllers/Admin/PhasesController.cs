@@ -19,6 +19,14 @@ public sealed class PhasesController : AdminControllerBase
         CancellationToken cancellationToken) =>
         (await handler.HandleAsync(studentId, cancellationToken)).ToActionResult(this);
 
+    // @ADR-f05c-nhan-ban-phase-004 @ADR-f05c-nhan-ban-phase-005 @BR-f05c-nhan-ban-phase-003: tìm phase nguồn của mọi học viên
+    // của coach (AdminOnly — NFR-f05c-nhan-ban-phase-003)
+    [HttpGet("~/api/admin/phases")]
+    [ProducesResponseType<IReadOnlyList<PhaseSearchItemDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Search([FromQuery] string? q, [FromServices] SearchPhasesHandler handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(q, cancellationToken)).ToActionResult(this);
+
     // @BR-f05a-phase-buoi-tap-002 @BR-f05a-phase-buoi-tap-031
     [HttpPost("~/api/admin/students/{studentId:guid}/phases")]
     [ProducesResponseType<PhaseDetailDto>(StatusCodes.Status201Created)]
