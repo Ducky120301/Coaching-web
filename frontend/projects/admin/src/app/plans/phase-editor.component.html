@@ -33,6 +33,7 @@
     <button type="button" role="tab" class="chip" [attr.aria-selected]="tab() === 'tong'" (click)="tab.set('tong')">Tổng quan phase</button>
     <button type="button" role="tab" class="chip" [attr.aria-selected]="tab() === 'lich'" (click)="tab.set('lich')">Lịch và buổi tập</button>
     <button type="button" role="tab" class="chip" [attr.aria-selected]="tab() === 'dd'" (click)="tab.set('dd')">Dinh dưỡng</button>
+    <button type="button" role="tab" class="chip" [attr.aria-selected]="tab() === 'ci'" (click)="tab.set('ci')">Check-in và chỉ tiêu</button>
   </div>
 
   @if (tab() === 'tong') {
@@ -244,4 +245,9 @@
       <app-supplements-editor [supplements]="d.supplements" (supplementsChange)="setSupplements($event)" [disabled]="busy() || readOnly()" />
     </div>
   }
+
+  <!-- Luôn dựng, chỉ ẩn: ô chữ đang lỗi và lỗi dưới ô phải còn khi coach đổi tab rồi bấm "Lưu nháp" -->
+  <app-targets-editor [hidden]="tab() !== 'ci'" [targets]="d.targets" (targetsChange)="setTargets($event)" [checkInMetrics]="d.checkInMetrics"
+                      (checkInMetricsChange)="setCheckInMetrics($event)" [disabled]="busy() || readOnly()"
+                      [serverErrors]="targetErrors()" (valid)="targetsValid.set($event)" />
 }

@@ -1,0 +1,18 @@
+<section class="ci" aria-label="Check-in và chỉ tiêu"><fieldset class="edit-area" [disabled]="disabled()">
+  @for (f of fields; track f.key) {
+    <div class="field">
+      <label [for]="f.id">{{ f.label }}</label>
+      <input [id]="f.id" class="big" [attr.maxlength]="f.key === 'weight' ? 200 : null" [placeholder]="f.placeholder" [value]="texts()[f.key]"
+             [attr.aria-invalid]="errorFor(f.key) ? 'true' : null" (change)="onChange(f.key, $any($event.target).value)">
+      @if (errorFor(f.key); as e) {
+        <p class="err" role="alert">{{ e }}</p>
+      }
+    </div>
+  }
+  <fieldset class="checkin">
+    <legend>Học viên check-in hằng ngày</legend>
+    @for (m of metrics; track m.code) {
+      <label><input type="checkbox" [checked]="checkInMetrics().includes(m.code)" (change)="toggle(m.code, $any($event.target).checked)">{{ m.label }}</label>
+    }
+  </fieldset>
+</fieldset></section>

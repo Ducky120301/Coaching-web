@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
@@ -11,11 +12,12 @@ import { LibraryGroup, groupLibrary } from './exercise-options';
 import { MenuEditorComponent } from './menu-editor.component';
 import { dayTotals } from './nutrition-math';
 import {
-  DEFAULT_DOSE, MealModel, MenuModel, PHASE_STATUS_LABEL, PhaseDetail, REPS_OPTIONS, REST_OPTIONS, RIR_OPTIONS, RPE_OPTIONS, SESSIONS_PER_WEEK_OPTIONS, SESSION_TYPES,
-  SETS_OPTIONS, STUDENT_ENDED_NOTICE, SavePhaseBody, SupplementModel, WEEKDAY_LABELS, WEEK_OPTIONS, defaultMuscles, formatDayMonth, phaseEndDate,
+  CheckInMetricCode, DEFAULT_DOSE, MealModel, MenuModel, PHASE_STATUS_LABEL, PhaseDetail, REPS_OPTIONS, REST_OPTIONS, RIR_OPTIONS, RPE_OPTIONS, SESSIONS_PER_WEEK_OPTIONS, SESSION_TYPES,
+  SETS_OPTIONS, STUDENT_ENDED_NOTICE, SavePhaseBody, SupplementModel, TargetsModel, WEEKDAY_LABELS, WEEK_OPTIONS, defaultMuscles, formatDayMonth, phaseEndDate,
 } from './plan.models';
 import { PlansApi } from './plans.api';
 import { SupplementsEditorComponent } from './supplements-editor.component';
+import { TargetsEditorComponent, TargetsField } from './targets-editor.component';
 import { HasUnsavedChanges } from './unsaved-changes.guard';
 
 export const VERSION_CONFLICT = 'Phase vừa được lưu ở nơi khác. Tải lại để xem bản mới nhất.';
@@ -59,9 +61,11 @@ interface DraftPhase {
   /** @ADR-f05b-thuc-don-chi-tieu-006: coach đã bấm "Chốt làm thực đơn gốc", chờ "Lưu nháp". */
   pin: boolean;
   supplements: SupplementModel[];
+  targets: TargetsModel;
+  checkInMetrics: CheckInMetricCode[];
 }
 
-type Tab = 'tong' | 'lich' | 'dd';
+type Tab = 'tong' | 'lich' | 'dd' | 'ci';
 type DoseField = 'sets' | 'reps' | 'rir' | 'rpe' | 'restSeconds';
 
 let nextKey = 0;
@@ -113,6 +117,8 @@ function toDraft(p: PhaseDetail): DraftPhase {
     meals: toMeals(p.menu.meals),
     pin: false,
     supplements: p.supplements.map((s) => ({ name: s.name, dose: s.dose, group: s.group, timing: s.timing })),
+    targets: { ...p.targets },
+    checkInMetrics: p.checkInMetrics.map((c) => c.code),
   };
 }
 
@@ -141,13 +147,16 @@ function toBody(d: DraftPhase, version: string): SavePhaseBody {
     supplements: d.supplements.map((s) => ({
       name: s.name.trim(), dose: s.dose?.trim() || null, group: s.group, timing: s.timing?.trim() || null,
     })),
+    // @BR-f05b-thuc-don-chi-tieu-035 … 042 (server kiểm lại); @BR-f05b-thuc-don-chi-tieu-043: tập con theo thứ tự cố định
+    targets: { ...d.targets, weight: d.targets.weight?.trim() || null },
+    checkInMetrics: d.checkInMetrics,
   };
 }
 
-/** Soạn phase — prototype AdSoanGiaoAn (tab Tổng quan phase, Lịch và buổi tập). */
+/** Soạn phase — prototype AdSoanGiaoAn (tab Tổng quan phase, Lịch và buổi tập, Dinh dưỡng, Check-in và chỉ tiêu). */
 @Component({
   selector: 'app-phase-editor',
-  imports: [RouterLink, MenuEditorComponent, SupplementsEditorComponent],
+  imports: [RouterLink, MenuEditorComponent, SupplementsEditorComponent, TargetsEditorComponent],
   templateUrl: './phase-editor.component.html',
   styleUrl: './phase-editor.component.scss',
   host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
@@ -167,6 +176,10 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
   protected readonly foods = signal<FoodListItem[]>([]);
   /** Thực đơn gốc đang dùng để so: của server, hoặc bản chép cục bộ sau khi bấm Chốt. */
   protected readonly original = signal<MenuModel | null>(null);
+  /** false khi targets-editor còn ô chữ không đọc được. */
+  protected readonly targetsValid = signal(true);
+  /** Lỗi target.* của lần lưu gần nhất, theo extensions.field. */
+  protected readonly targetErrors = signal<Partial<Record<TargetsField, string>>>({});
 
   protected readonly phase = signal<PhaseDetail | null>(null);
   protected readonly draft = signal<DraftPhase | null>(null);
@@ -446,6 +459,20 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     });
   }
 
+  // NFR-f05b-thuc-don-chi-tieu-004: thay đổi ở tab Check-in và chỉ tiêu đi qua draft → dirty → guard/beforeunload hỏi
+  protected setTargets(targets: TargetsModel): void {
+    this.targetErrors.set({});
+    this.edit((d) => {
+      d.targets = targets;
+    });
+  }
+
+  protected setCheckInMetrics(metrics: CheckInMetricCode[]): void {
+    this.edit((d) => {
+      d.checkInMetrics = metrics;
+    });
+  }
+
   // @BR-f05a-phase-buoi-tap-016 @BR-f05a-phase-buoi-tap-029
   protected async save(): Promise<void> {
     const d = this.draft();
@@ -466,13 +493,27 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
       this.error.set('Nhập lượng cho mọi món trong thực đơn trước khi lưu.');
       return;
     }
+    if (!this.targetsValid()) {
+      this.tab.set('ci');
+      this.error.set('Sửa chỉ tiêu chưa hợp lệ trước khi lưu.');
+      return;
+    }
+    this.targetErrors.set({});
     this.busy.set(true);
     try {
       this.apply(await firstValueFrom(this.plans.savePhase(p.id, toBody(d, p.version))));
       this.savedAt.set(new Date());
     } catch (error) {
       if (problemCode(error) === 'phase.version_conflict') this.conflict.set(problemTitle(error, VERSION_CONFLICT));
-      else this.error.set(problemTitle(error, 'Không lưu được. Vui lòng thử lại.'));
+      else {
+        this.error.set(problemTitle(error, 'Không lưu được. Vui lòng thử lại.'));
+        // @BR-f05b-thuc-don-chi-tieu-036 … 042: lỗi target.* đặt cạnh ô theo extensions.field (ASP.NET làm phẳng ra cấp gốc)
+        const field = error instanceof HttpErrorResponse ? error.error?.field : undefined;
+        if (problemCode(error)?.startsWith('target.') && typeof field === 'string') {
+          this.targetErrors.set({ [field as TargetsField]: problemTitle(error, '') });
+          this.tab.set('ci');
+        }
+      }
     } finally {
       this.busy.set(false);
     }
@@ -487,6 +528,8 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     this.baseline.set(serialize(d));
     this.conflict.set(null);
     this.error.set(null);
+    // Ô đọc lại từ DTO. targetsValid giữ theo targets-editor: ô chữ đang lỗi vẫn còn sau "Tải lại" (409) nên vẫn chặn lưu.
+    this.targetErrors.set({});
   }
 
   private edit(fn: (d: DraftPhase) => void): void {

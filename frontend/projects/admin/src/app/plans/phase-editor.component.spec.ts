@@ -8,6 +8,7 @@ import { Categories, ExerciseListItem } from '../exercises/exercise.models';
 import { FoodListItem } from '../foods/food.models';
 import { CoachingStatus } from '../students/student.models';
 import { PhaseEditorComponent, VERSION_CONFLICT } from './phase-editor.component';
+import { formatTarget, parseTarget } from './target-text';
 import { DEFAULT_CHECKIN_METRICS, EMPTY_MENU, EMPTY_TARGETS, MealModel, MenuModel, PhaseDetail, SessionExercise } from './plan.models';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -112,7 +113,7 @@ describe('PhaseEditorComponent', () => {
     return { fixture, http, el, render, q, choose, type, button, tabs, tab, field, day, rows, rowValues, cell, component };
   }
 
-  it('shows the header, the two plan tabs and opens on the schedule tab', async () => {
+  it('shows the header, the plan tabs and opens on the schedule tab', async () => {
     const { el, q, tabs, button, component } = await setup();
 
     expect(q('h1').textContent?.trim()).toBe('Soạn PPL + Upper');
@@ -127,6 +128,7 @@ describe('PhaseEditorComponent', () => {
       ['Tổng quan phase', 'false'],
       ['Lịch và buổi tập', 'true'],
       ['Dinh dưỡng', 'false'],
+      ['Check-in và chỉ tiêu', 'false'],
     ]);
     expect(component.hasUnsavedChanges()).toBe(false);
   });
@@ -333,6 +335,8 @@ describe('PhaseEditorComponent', () => {
       ],
       // F05b (Task 8): tab Dinh dưỡng luôn gửi trọn thực đơn + thực phẩm bổ sung
       meals: [], pinOriginalMenu: false, supplements: [],
+      // F05b (Task 9): tab Check-in và chỉ tiêu luôn gửi chỉ tiêu + chỉ số check-in
+      targets: EMPTY_TARGETS, checkInMetrics: ['Weight', 'Steps', 'Sleep', 'Adherence'],
     });
     expect(button('Lưu nháp')!.disabled).toBe(true);
 
@@ -591,6 +595,104 @@ describe('PhaseEditorComponent', () => {
 
       expect([...s.el.querySelectorAll<HTMLFieldSetElement>('app-menu-editor fieldset, app-supplements-editor fieldset')].map((f) => f.disabled))
         .toEqual([true, true]);
+    });
+  });
+
+  describe('tab Check-in và chỉ tiêu', () => {
+    type Setup = Awaited<ReturnType<typeof setup>>;
+    const openCheckIn = async (s: Setup) => {
+      s.tab('Phần giáo án', 'Check-in và chỉ tiêu').click();
+      await s.render();
+    };
+    const field = (s: Setup, label: string) => {
+      const l = [...s.el.querySelectorAll<HTMLLabelElement>('app-targets-editor .field > label')].find((x) => x.textContent?.trim() === label)!;
+      return s.q<HTMLInputElement>(`#${l.htmlFor}`);
+    };
+    const change = async (s: Setup, label: string, value: string) => {
+      const input = field(s, label);
+      input.value = value;
+      input.dispatchEvent(new Event('change'));
+      await s.render();
+    };
+    const metric = (s: Setup, label: string) =>
+      [...s.el.querySelectorAll('app-targets-editor fieldset.checkin label')].find((x) => x.textContent?.trim() === label)!
+        .querySelector('input') as HTMLInputElement;
+    const steps = { kind: 'Range' as const, from: 10000, to: 12000 };
+
+    // @BR-f05b-thuc-don-chi-tieu-035 @BR-f05b-thuc-don-chi-tieu-043 + NFR-f05b-thuc-don-chi-tieu-004
+    it('shows the targets and check-in metrics, marks dirty and sends them with "Lưu nháp"', async () => {
+      const s = await setup(phase({
+        targets: { steps, sleep: null, water: null, salt: null, weight: null },
+        checkInMetrics: [{ code: 'Weight', frequency: 'Daily' }, { code: 'Waist', frequency: 'Weekly' }],
+      }));
+      await openCheckIn(s);
+
+      expect(field(s, 'Chỉ tiêu bước mỗi ngày').value).toBe(formatTarget('steps', steps));
+      expect([metric(s, 'Cân nặng').checked, metric(s, 'Bước').checked, metric(s, 'Vòng eo (mỗi tuần)').checked]).toEqual([true, false, true]);
+      expect(s.component.hasUnsavedChanges()).toBe(false);
+
+      await change(s, 'Nước', '3 lít');
+      metric(s, 'Vòng eo (mỗi tuần)').click();
+      await s.render();
+      expect(s.component.hasUnsavedChanges()).toBe(true);
+
+      s.button('Lưu nháp')!.click();
+      const water = parseTarget('water', '3 lít');
+      expect(s.http.expectOne({ method: 'PUT', url: PHASE }).request.body).toMatchObject({
+        targets: { steps, sleep: null, water: water.ok ? water.value : 'không đọc được', salt: null, weight: null },
+        checkInMetrics: ['Weight'],
+      });
+    });
+
+    // @BR-f05b-thuc-don-chi-tieu-036: chữ không đọc được thì chưa lưu
+    it('does not save while a target cannot be read and opens the tab', async () => {
+      const s = await setup();
+      await openCheckIn(s);
+      await change(s, 'Muối', 'khoảng 5 gram');
+      s.tab('Phần giáo án', 'Lịch và buổi tập').click();
+      await s.render();
+
+      s.button('Lưu nháp')!.click();
+      await s.render();
+
+      s.http.expectNone({ method: 'PUT', url: PHASE });
+      expect(s.tab('Phần giáo án', 'Check-in và chỉ tiêu').getAttribute('aria-selected')).toBe('true');
+      expect(s.q('.msg[role="alert"]').textContent?.trim()).toBe('Sửa chỉ tiêu chưa hợp lệ trước khi lưu.');
+    });
+
+    // @BR-f05b-thuc-don-chi-tieu-037: lỗi target.* của server đặt cạnh ô theo extensions.field
+    it('puts a target.* server error next to its field', async () => {
+      const s = await setup();
+      await openCheckIn(s);
+
+      s.button('Lưu nháp')!.click(); // web đã kiểm (Task 6 parseTarget) nhưng server vẫn kiểm lại — giả lập server trả lỗi cho ô Nước
+      s.http.expectOne({ method: 'PUT', url: PHASE }).flush(
+        { title: 'Chỉ tiêu nước không được âm.', status: 400, code: 'target.negative', field: 'water' },
+        { status: 400, statusText: 'Bad Request' });
+      await s.render();
+
+      expect(field(s, 'Nước').parentElement!.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Chỉ tiêu nước không được âm.');
+      expect(s.tab('Phần giáo án', 'Check-in và chỉ tiêu').getAttribute('aria-selected')).toBe('true');
+    });
+
+    // NFR-f05b-thuc-don-chi-tieu-003: phase có trước F05b (chỉ tiêu trống, 4 chỉ số mặc định) mở được
+    it('opens a phase without targets with the four default metrics ticked', async () => {
+      const s = await setup(phase({
+        targets: { steps: null, sleep: null, water: null, salt: null, weight: null },
+        checkInMetrics: ['Weight', 'Steps', 'Sleep', 'Adherence'].map((code) => ({ code: code as 'Weight', frequency: 'Daily' as const })),
+      }));
+      await openCheckIn(s);
+
+      expect(['Chỉ tiêu bước mỗi ngày', 'Giấc ngủ', 'Cân nặng', 'Nước', 'Muối'].map((l) => field(s, l).value)).toEqual(['', '', '', '', '']);
+      expect(metric(s, 'Vòng eo (mỗi tuần)').checked).toBe(false);
+      expect(metric(s, 'Tuân thủ tập và ăn').checked).toBe(true);
+    });
+
+    it('disables the tab when the student has ended coaching', async () => {
+      const s = await setup(phase(), 'Ended');
+      await openCheckIn(s);
+
+      expect(s.q<HTMLFieldSetElement>('app-targets-editor fieldset.edit-area').disabled).toBe(true);
     });
   });
 });
