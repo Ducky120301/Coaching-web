@@ -17,6 +17,9 @@ public sealed class PhaseMenuTests
 
     private static string[] Names(Phase phase) => phase.Meals.Select(m => m.Name).ToArray();
 
+    /// <summary>Thư viện rỗng — test bữa không có món nên không cần bản chụp.</summary>
+    private static FoodSnapshot? NoLibrary(Guid foodId) => null;
+
     // @BR-f05b-thuc-don-chi-tieu-001: một thực đơn duy nhất trên phase, không gắn ngày — phase mới chưa có bữa
     [Fact]
     public void BR001_New_phase_has_one_empty_menu()
@@ -31,7 +34,7 @@ public sealed class PhaseMenuTests
         var phase = NewPhase();
         var hundred = new string('a', 100);
 
-        phase.ReplaceMenu([Meal("  Wake Up Meal  "), Meal(hundred)]);
+        phase.ReplaceMenu([Meal("  Wake Up Meal  "), Meal(hundred)], NoLibrary);
 
         Assert.Equal(new[] { "Wake Up Meal", hundred }, Names(phase));
     }
@@ -43,14 +46,14 @@ public sealed class PhaseMenuTests
     [InlineData("   ", "meal.name_required")]
     public void BR002_Meal_without_name_is_rejected(string? name, string code)
     {
-        Assert.Equal(code, ErrorOf(() => NewPhase().ReplaceMenu([Meal(name)])));
+        Assert.Equal(code, ErrorOf(() => NewPhase().ReplaceMenu([Meal(name)], NoLibrary)));
     }
 
     // @BR-f05b-thuc-don-chi-tieu-002
     [Fact]
     public void BR002_Meal_name_longer_than_100_is_rejected_with_the_message()
     {
-        var error = Assert.Throws<DomainException>(() => NewPhase().ReplaceMenu([Meal(new string('a', 101))]));
+        var error = Assert.Throws<DomainException>(() => NewPhase().ReplaceMenu([Meal(new string('a', 101))], NoLibrary));
 
         Assert.Equal(("meal.name_too_long", "Tên bữa tối đa 100 ký tự."), (error.Code, error.Message));
     }
@@ -61,7 +64,7 @@ public sealed class PhaseMenuTests
     {
         var phase = NewPhase();
 
-        phase.ReplaceMenu([Meal("Bữa sáng", "07:00", "08:00"), Meal("Wake Up Meal"), Meal("Bữa phụ", "15:00", null)]);
+        phase.ReplaceMenu([Meal("Bữa sáng", "07:00", "08:00"), Meal("Wake Up Meal"), Meal("Bữa phụ", "15:00", null)], NoLibrary);
 
         Assert.Equal(new MealTime(new TimeOnly(7, 0), new TimeOnly(8, 0)), phase.Meals[0].Time);
         Assert.Null(phase.Meals[1].Time);
@@ -72,7 +75,7 @@ public sealed class PhaseMenuTests
     [Fact]
     public void BR003_Meal_with_end_time_only_is_rejected()
     {
-        var error = Assert.Throws<DomainException>(() => NewPhase().ReplaceMenu([Meal("Bữa sáng", null, "08:00")]));
+        var error = Assert.Throws<DomainException>(() => NewPhase().ReplaceMenu([Meal("Bữa sáng", null, "08:00")], NoLibrary));
 
         Assert.Equal(("meal.time_incomplete", "Bữa có giờ kết thúc thì phải có giờ bắt đầu."),
             (error.Code, error.Message));
@@ -83,10 +86,10 @@ public sealed class PhaseMenuTests
     public void BR004_Start_equal_to_end_is_saved_and_start_after_end_is_rejected()
     {
         var phase = NewPhase();
-        phase.ReplaceMenu([Meal("Bữa trưa", "12:00", "12:00")]);
+        phase.ReplaceMenu([Meal("Bữa trưa", "12:00", "12:00")], NoLibrary);
         Assert.Equal(new MealTime(new TimeOnly(12, 0), new TimeOnly(12, 0)), Assert.Single(phase.Meals).Time);
 
-        var error = Assert.Throws<DomainException>(() => phase.ReplaceMenu([Meal("Bữa sáng", "08:00", "07:00")]));
+        var error = Assert.Throws<DomainException>(() => phase.ReplaceMenu([Meal("Bữa sáng", "08:00", "07:00")], NoLibrary));
         Assert.Equal(("meal.time_reversed", "Giờ bắt đầu của bữa đang sau giờ kết thúc."), (error.Code, error.Message));
         Assert.Equal("Bữa trưa", Assert.Single(phase.Meals).Name);
     }
@@ -96,12 +99,12 @@ public sealed class PhaseMenuTests
     public void BR005_Order_sent_is_kept_and_existing_meals_keep_their_ids()
     {
         var phase = NewPhase();
-        phase.ReplaceMenu([Meal("Bữa sáng"), Meal("Bữa trưa"), Meal("Bữa phụ")]);
+        phase.ReplaceMenu([Meal("Bữa sáng"), Meal("Bữa trưa"), Meal("Bữa phụ")], NoLibrary);
         var ids = phase.Meals.ToDictionary(m => m.Name, m => m.Id);
 
         phase.ReplaceMenu([
             Meal("Bữa sáng", id: ids["Bữa sáng"]), Meal("Bữa phụ", id: ids["Bữa phụ"]), Meal("Bữa trưa", id: ids["Bữa trưa"]),
-        ]);
+        ], NoLibrary);
 
         Assert.Equal(new[] { "Bữa sáng", "Bữa phụ", "Bữa trưa" }, Names(phase));
         Assert.Equal(new[] { 1, 2, 3 }, phase.Meals.Select(m => m.Position));
@@ -113,10 +116,10 @@ public sealed class PhaseMenuTests
     public void ADR002_Replace_drops_missing_meals_and_treats_unknown_or_repeated_ids_as_new()
     {
         var phase = NewPhase();
-        phase.ReplaceMenu([Meal("Bữa sáng"), Meal("Bữa tối")]);
+        phase.ReplaceMenu([Meal("Bữa sáng"), Meal("Bữa tối")], NoLibrary);
         var breakfast = phase.Meals[0].Id;
 
-        phase.ReplaceMenu([Meal("Bữa sáng", id: breakfast), Meal("Bữa phụ", id: breakfast), Meal("Bữa khuya", id: Guid.NewGuid())]);
+        phase.ReplaceMenu([Meal("Bữa sáng", id: breakfast), Meal("Bữa phụ", id: breakfast), Meal("Bữa khuya", id: Guid.NewGuid())], NoLibrary);
 
         Assert.Equal(new[] { "Bữa sáng", "Bữa phụ", "Bữa khuya" }, Names(phase));
         Assert.Equal(breakfast, phase.Meals[0].Id);
@@ -128,10 +131,10 @@ public sealed class PhaseMenuTests
     public void ADR002_Error_in_any_meal_leaves_the_menu_unchanged()
     {
         var phase = NewPhase();
-        phase.ReplaceMenu([Meal("Bữa sáng")]);
+        phase.ReplaceMenu([Meal("Bữa sáng")], NoLibrary);
 
         Assert.Equal("meal.time_reversed",
-            ErrorOf(() => phase.ReplaceMenu([Meal("Bữa trưa"), Meal("Bữa phụ"), Meal("Bữa tối", "20:00", "19:00")])));
+            ErrorOf(() => phase.ReplaceMenu([Meal("Bữa trưa"), Meal("Bữa phụ"), Meal("Bữa tối", "20:00", "19:00")], NoLibrary)));
 
         Assert.Equal(new[] { "Bữa sáng" }, Names(phase));
         Assert.Equal(1, phase.Meals[0].Position);
@@ -142,9 +145,9 @@ public sealed class PhaseMenuTests
     public void BR007_Empty_menu_is_allowed()
     {
         var phase = NewPhase();
-        phase.ReplaceMenu([Meal("Bữa tối")]);
+        phase.ReplaceMenu([Meal("Bữa tối")], NoLibrary);
 
-        phase.ReplaceMenu([]);
+        phase.ReplaceMenu([], NoLibrary);
 
         Assert.Empty(phase.Meals);
     }

@@ -190,25 +190,42 @@ public sealed class Phase : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// @ADR-f05b-thuc-don-chi-tieu-002 @BR-f05b-thuc-don-chi-tieu-001 @BR-f05b-thuc-don-chi-tieu-005 @BR-f05b-thuc-don-chi-tieu-007:
-    /// thay trọn thực đơn theo danh sách gửi lên — thứ tự danh sách là Position 1..n; bữa có Id đang thuộc phase (chưa dòng nào nhận)
-    /// được sửa tại chỗ, không Id / Id lạ / Id lặp là bữa mới, bữa vắng mặt bị bỏ; danh sách rỗng = thực đơn chưa có bữa.
-    /// Kiểm hết rồi mới ghi. Task 1: chỉ dựng bữa, bỏ qua <see cref="MealDraft.Items"/>.
+    /// @ADR-f05b-thuc-don-chi-tieu-002 @BR-f05b-thuc-don-chi-tieu-001 @BR-f05b-thuc-don-chi-tieu-005 @BR-f05b-thuc-don-chi-tieu-006
+    /// @BR-f05b-thuc-don-chi-tieu-007: thay trọn thực đơn — thứ tự danh sách là Position 1..n của bữa và của món; bữa có Id đang thuộc phase
+    /// (chưa dòng nào nhận) được sửa tại chỗ, không Id / Id lạ / Id lặp là bữa mới, bữa vắng mặt bị bỏ cùng món.
+    /// @BR-f05b-thuc-don-chi-tieu-008 @BR-f05b-thuc-don-chi-tieu-010 @ADR-f05b-thuc-don-chi-tieu-003: món mới chụp bản từ
+    /// <paramref name="snapshotFor"/> (null = thực phẩm ẩn / không có / coach khác → từ chối); món cũ giữ bản chụp.
+    /// Mọi bữa và món được kiểm trước khi phase bị đổi.
     /// </summary>
-    public void ReplaceMenu(IReadOnlyList<MealDraft> meals)
+    public void ReplaceMenu(IReadOnlyList<MealDraft> meals, Func<Guid, FoodSnapshot?> snapshotFor)
     {
         ArgumentNullException.ThrowIfNull(meals);
+        ArgumentNullException.ThrowIfNull(snapshotFor);
 
         // @BR-f05b-thuc-don-chi-tieu-002 @BR-f05b-thuc-don-chi-tieu-003 @BR-f05b-thuc-don-chi-tieu-004
         var details = meals.Select(Meal.Check).ToList();
 
         var current = _meals.ToDictionary(m => m.Id);
-        var claimed = new HashSet<Guid>();
+        var claimedMeals = new HashSet<Guid>();
+        var targets = new List<Meal?>(meals.Count);
+        var pending = new List<IReadOnlyList<MealItem.Pending>>(meals.Count);
+        foreach (var draft in meals)
+        {
+            var existing = draft.Id is { } id && current.TryGetValue(id, out var meal) && claimedMeals.Add(id) ? meal : null;
+            targets.Add(existing);
+            IReadOnlyDictionary<Guid, MealItem> rows = existing?.Items.ToDictionary(i => i.Id) ?? new Dictionary<Guid, MealItem>();
+            var claimedItems = new HashSet<Guid>();
+            pending.Add((draft.Items ?? [])
+                .Select(item => MealItem.Check(item, rows, claimedItems, snapshotFor))
+                .ToList());
+        }
+
         var next = new List<Meal>(meals.Count);
         for (var i = 0; i < meals.Count; i++)
         {
-            var meal = meals[i].Id is { } id && current.TryGetValue(id, out var existing) && claimed.Add(id) ? existing : Meal.New();
+            var meal = targets[i] ?? Meal.New();
             meal.Apply(details[i], i + 1, meals[i].OriginalMealId);
+            meal.ReplaceItems(pending[i]);
             next.Add(meal);
         }
 

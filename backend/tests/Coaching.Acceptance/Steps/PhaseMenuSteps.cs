@@ -7,11 +7,20 @@ using Reqnroll;
 namespace Coaching.Acceptance.Steps;
 
 [Binding]
-public sealed class PhaseMenuSteps(AcceptanceContext ctx, StudentApi students, PhaseApi phases, MenuApi menus)
+public sealed class PhaseMenuSteps(AcceptanceContext ctx, StudentApi students, PhaseApi phases, MenuApi menus, FoodApi foods)
 {
     private const string QuotedList = @"(""[^""]+""(?:, ""[^""]+"")*)";
 
+    private const string Q = @"""([^""]*)""";
+    private const string Amount = @"([\d,]+) (" + MenuText.UnitPattern + ")";
+
     private void AssertSaved() => Assert.Equal(HttpStatusCode.OK, ctx.LastResponse!.StatusCode);
+
+    private async Task<string?> TitleAsync()
+    {
+        using var json = System.Text.Json.JsonDocument.Parse(await ctx.LastResponse!.Content.ReadAsStringAsync());
+        return json.RootElement.TryGetProperty("title", out var title) ? title.GetString() : null;
+    }
 
     // @BR-f05b-thuc-don-chi-tieu-001: phase 4 tuần có buổi vào thứ Hai (ngày tập), các thứ khác là ngày nghỉ
     [Given(@"^học viên ""([^""]*)"" có phase nháp ""([^""]*)"" dài (\d+) tuần, có cả ngày tập và ngày nghỉ$")]
@@ -174,4 +183,126 @@ public sealed class PhaseMenuSteps(AcceptanceContext ctx, StudentApi students, P
     [Given(@"^học viên ""([^""]*)"" có phase nháp ""([^""]*)"" với thực đơn (\d+) bữa$")]
     public Task DraftWithMealCount(string student, string phase, int count) =>
         menus.CreateDraftAsync(student, phase, [.. MenuApi.Meals(count)]);
+
+    // shared (BR-008, 009, 010, Task 3–8): phase nháp có một bữa với một món
+    [Given("^học viên " + Q + " có phase nháp " + Q + " với món " + Q + " " + Amount + " trong bữa " + Q + "$")]
+    public async Task DraftWithItem(string student, string phase, string food, string quantity, string unit, string meal) =>
+        await menus.CreateDraftAsync(student, phase,
+            MenuApi.NewMeal(meal, null, null, await menus.ItemAsync(food, FoodApi.Number(quantity), unit)));
+
+    // @BR-f05b-thuc-don-chi-tieu-006: món theo thứ tự liệt kê, lượng mặc định
+    [Given("^học viên " + Q + " có phase nháp " + Q + " với bữa " + Q + " gồm " + QuotedList + "$")]
+    public async Task DraftWithItems(string student, string phase, string meal, string list)
+    {
+        var items = new List<MealItemCommand>();
+        foreach (var food in StepText.Quoted(list))
+        {
+            var (quantity, unit) = MenuApi.DefaultAmount(food);
+            items.Add(await menus.ItemAsync(food, quantity, unit));
+        }
+        await menus.CreateDraftAsync(student, phase, MenuApi.NewMeal(meal, null, null, [.. items]));
+    }
+
+    // shared @BR-f05b-thuc-don-chi-tieu-008 @BR-f05b-thuc-don-chi-tieu-009 @BR-f05b-thuc-don-chi-tieu-011 @BR-f05b-thuc-don-chi-tieu-012:
+    // thực phẩm của scenario (kể cả đang ẩn) hoặc thực phẩm mặc định theo tên
+    [When("^coach thêm " + Amount + " " + Q + " vào bữa " + Q + "$")]
+    public async Task AddItem(string quantity, string unit, string food, string meal) =>
+        await menus.TryAddItemAsync(phases.Phase, meal, await menus.ItemAsync(food, FoodApi.Number(quantity), unit));
+
+    // @BR-f05b-thuc-don-chi-tieu-008: đổi món = giữ dòng (Id), đổi thực phẩm, giữ lượng
+    [When("^coach đổi món " + Q + " sang " + Q + "$")]
+    public async Task SwapFood(string from, string to)
+    {
+        var target = foods.Ids.TryGetValue(to, out var id) ? id : await menus.EnsureFoodAsync(to, MenuApi.DefaultAmount(to).UnitLabel);
+        var meal = await menus.MealWithItemAsync(phases.Phase, from);
+        var swapped = false;
+        await menus.TryEditMealAsync(phases.Phase, meal.Name, rows => rows.Select(r =>
+        {
+            if (swapped || r.Item.Name != from)
+                return r.Command;
+            swapped = true;
+            return r.Command with { FoodId = target };
+        }));
+    }
+
+    // @BR-f05b-thuc-don-chi-tieu-006
+    [When("^coach lưu phase với " + Q + " là món đầu tiên của " + Q + "$")]
+    public Task MoveItemFirst(string food, string meal) => menus.TryEditMealAsync(phases.Phase, meal, rows =>
+        rows.Where(r => r.Item.Name == food).Take(1).Concat(rows.Where(r => r.Item.Name != food)).Select(r => r.Command));
+
+    // @BR-f05b-thuc-don-chi-tieu-006
+    [Then("^khi mở lại phase, bữa " + Q + " có thứ tự (.+)$")]
+    public async Task MealOrderIs(string meal, string list)
+    {
+        AssertSaved();
+        Assert.Equal(StepText.Quoted(list), (await menus.MealAsync(phases.Phase, meal)).Items.Select(i => i.Name));
+    }
+
+    // shared @BR-f05b-thuc-don-chi-tieu-008 @BR-f05b-thuc-don-chi-tieu-010 @BR-f05b-thuc-don-chi-tieu-011 @BR-f05b-thuc-don-chi-tieu-012
+    [Then("^bữa " + Q + " (?:vẫn )?có món " + Q + " " + Amount + "$")]
+    public async Task MealHasItem(string meal, string food, string quantity, string unit)
+    {
+        AssertSaved();
+        Assert.Contains((await menus.MealAsync(phases.Phase, meal)).Items, i =>
+            i.Name == food && i.Quantity == FoodApi.Number(quantity) && i.Unit == FoodApi.Units[unit]);
+    }
+
+    // @BR-f05b-thuc-don-chi-tieu-009
+    [Then("^bữa " + Q + " có hai món " + Q + @": ([\d,]+) gram và ([\d,]+) gram$")]
+    public async Task MealHasTwoItems(string meal, string food, string first, string second)
+    {
+        AssertSaved();
+        var quantities = (await menus.MealAsync(phases.Phase, meal)).Items.Where(i => i.Name == food).Select(i => i.Quantity);
+        Assert.Equal(new[] { FoodApi.Number(first), FoodApi.Number(second) }, quantities);
+    }
+
+    // @BR-f05b-thuc-don-chi-tieu-008: 400 plan.food_unavailable; thực đơn không đổi
+    [Then("^món không được (?:thêm|đổi) vì thực phẩm đang ẩn trong thư viện$")]
+    public Task FoodUnavailable() => phases.AssertErrorAsync(HttpStatusCode.BadRequest, "plan.food_unavailable");
+
+    // @BR-f05b-thuc-don-chi-tieu-010: số liệu thiếu lấy từ bảng mặc định của MenuApi
+    [Given("^thư viện có thực phẩm " + Q + " nhóm " + Q + " tính theo " + Q + @" với (Protein|Carb|Fat) ([\d,]+)$")]
+    public Task LibraryHasWithNutrient(string food, string group, string unit, string nutrient, string value)
+    {
+        var v = FoodApi.Number(value);
+        return menus.EnsureFoodAsync(food, group, unit,
+            carb: nutrient == "Carb" ? v : null, fat: nutrient == "Fat" ? v : null, protein: nutrient == "Protein" ? v : null);
+    }
+
+    // @BR-f05b-thuc-don-chi-tieu-010
+    [When("^coach sửa thực phẩm " + Q + " trong thư viện thành tên " + Q + @" với Protein ([\d,]+)$")]
+    public async Task EditFoodInLibrary(string food, string newName, string protein)
+    {
+        var response = await foods.TryUpdateAsync(food, c => c with { Name = newName, Protein = FoodApi.Number(protein) });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    // @BR-f05b-thuc-don-chi-tieu-010
+    [When("^coach ẩn thực phẩm " + Q + " trong thư viện$")]
+    public Task HideFoodInLibrary(string food) => foods.HideAsync(food);
+
+    // @BR-f05b-thuc-don-chi-tieu-010: bản chụp giữ tên + số liệu lúc thêm
+    [Then("^món trong bữa " + Q + " vẫn là " + Q + @" tính theo Protein ([\d,]+)$")]
+    public async Task ItemKeepsSnapshot(string meal, string food, string protein)
+    {
+        AssertSaved();
+        var item = Assert.Single((await menus.MealAsync(phases.Phase, meal)).Items);
+        Assert.Equal((food, FoodApi.Number(protein)), (item.Name, item.Per!.Protein));
+    }
+
+    // @BR-f05b-thuc-don-chi-tieu-011
+    [Then("phase không được lưu vì lượng tính theo gram phải là số nguyên lớn hơn 0")]
+    public async Task GramQuantityInvalid()
+    {
+        await phases.AssertErrorAsync(HttpStatusCode.BadRequest, "menu.quantity_invalid");
+        Assert.Equal("Lượng tính theo gram là số nguyên lớn hơn 0.", await TitleAsync());
+    }
+
+    // @BR-f05b-thuc-don-chi-tieu-012
+    [Then("phase không được lưu vì lượng theo đơn vị đếm phải là bội số của 0,5 lớn hơn 0")]
+    public async Task CountQuantityInvalid()
+    {
+        await phases.AssertErrorAsync(HttpStatusCode.BadRequest, "menu.quantity_invalid");
+        Assert.EndsWith("là bội số của 0,5 lớn hơn 0.", await TitleAsync());
+    }
 }

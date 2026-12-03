@@ -42,6 +42,11 @@ public static class PhaseErrors
     public static readonly Error ExerciseUnavailable =
         new("plan.exercise_unavailable", "Bài tập không có trong thư viện hoặc đang ẩn.");
 
+    // @BR-f05b-thuc-don-chi-tieu-008 @ADR-f05b-thuc-don-chi-tieu-012: thực phẩm vừa bị xoá khỏi thư viện trong lúc lưu (FK SQL 547
+    // FK_…_Foods_FoodId) — cùng mã với thực phẩm ẩn/không có do Domain báo
+    public static readonly Error FoodUnavailable =
+        new("plan.food_unavailable", "Thực phẩm không có trong thư viện hoặc đang ẩn.");
+
     // @BR-f05a-phase-buoi-tap-030
     public static readonly Error NotDraft =
         new("phase.not_draft", "Chỉ xoá được phase Nháp.", ErrorKind.Conflict);

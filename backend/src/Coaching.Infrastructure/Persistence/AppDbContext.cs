@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Coaching.Application.Abstractions;
 using Coaching.Application.Common;
 using Coaching.Domain.Coaches;
@@ -90,9 +91,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 547 } sql && IsReferenceViolation(sql))
         {
             // @ADR-f05a-phase-buoi-tap-006: FK chặn xoá bài đang có trong phase → use case trả 409 thay vì 500
-            throw new ReferenceConstraintException(ex);
+            // @ADR-f05b-thuc-don-chi-tieu-012: kèm tên FK để use case biết bảng đích (Foods hay Exercises)
+            throw new ReferenceConstraintException(ex, ConstraintNameOf(sql));
         }
     }
+
+    // @ADR-f05b-thuc-don-chi-tieu-012: '… conflicted with the FOREIGN KEY constraint "FK_PhaseMealItems_Foods_FoodId". …'
+    private static readonly Regex ConstraintPattern = new("constraint \"([^\"]+)\"", RegexOptions.CultureInvariant);
+
+    private static string? ConstraintNameOf(SqlException sql) =>
+        ConstraintPattern.Match(sql.Message) is { Success: true } m ? m.Groups[1].Value : null;
 
     // SQL 547 gồm cả CHECK constraint; chỉ vi phạm khoá ngoại ("REFERENCE"/"FOREIGN KEY") mới là "đang được tham chiếu"
     private static bool IsReferenceViolation(SqlException sql) =>

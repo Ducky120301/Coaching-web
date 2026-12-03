@@ -3,6 +3,7 @@ using Coaching.Application.Coaches;
 using Coaching.Application.Common;
 using Coaching.Application.Students;
 using Coaching.Domain.Exercises;
+using Coaching.Domain.Foods;
 using Coaching.Domain.Plans;
 using Coaching.Domain.Students;
 
@@ -45,6 +46,7 @@ public sealed class SavePhaseHandler(
     IPhaseRepository phases,
     IExerciseRepository exercises,
     IExerciseCategoryRepository categories,
+    IFoodRepository foods,
     IUnitOfWork unitOfWork)
 {
     public async Task<Result<PhaseDetailDto>> HandleAsync(Guid id, SavePhaseCommand command, CancellationToken ct = default)
@@ -90,10 +92,13 @@ public sealed class SavePhaseHandler(
             phase.ReplaceSessions(command.Sessions, library.SnapshotFor, library.DefaultDoseFor);
         }
 
-        // @BR-f05b-thuc-don-chi-tieu-001 … 005 @BR-f05b-thuc-don-chi-tieu-007 @ADR-f05b-thuc-don-chi-tieu-002: thay trọn thực đơn
-        // (DomainException meal.* → 400, phase giữ nguyên)
+        // @BR-f05b-thuc-don-chi-tieu-001 … 012 @ADR-f05b-thuc-don-chi-tieu-002 @ADR-f05b-thuc-don-chi-tieu-003: thay trọn thực đơn;
+        // server chụp bản thực phẩm, không tin client; một truy vấn thực phẩm (NFR-f05b-thuc-don-chi-tieu-001)
         if (menu is not null)
-            phase.ReplaceMenu(menu);
+        {
+            var foodLibrary = await PlanFoodLibrary.LoadAsync(foods, coach.Id, PlanFoodLibrary.FoodIdsOf(menu), ct);
+            phase.ReplaceMenu(menu, foodLibrary.SnapshotFor);
+        }
 
         // @BR-f05a-phase-buoi-tap-008 @BR-f05a-phase-buoi-tap-009
         if (await PhaseOverlap.FindAsync(phases, phase, ct) is { } overlap)
@@ -106,6 +111,10 @@ public sealed class SavePhaseHandler(
         catch (ConcurrencyConflictException)
         {
             return PhaseErrors.VersionConflict; // @BR-f05a-phase-buoi-tap-029
+        }
+        catch (ReferenceConstraintException e) when (e.ConstraintName?.EndsWith("_Foods_FoodId", StringComparison.Ordinal) == true)
+        {
+            return PhaseErrors.FoodUnavailable; // @ADR-f05b-thuc-don-chi-tieu-012: thực phẩm bị xoá giữa lúc kiểm và lúc ghi
         }
         catch (ReferenceConstraintException)
         {

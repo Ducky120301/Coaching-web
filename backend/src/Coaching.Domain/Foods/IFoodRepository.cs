@@ -12,6 +12,12 @@ public interface IFoodRepository
     Task<Food?> FindByKeyAsync(Guid coachId, string nameKey, CancellationToken ct = default);
 
     /// <summary>
+    /// @ADR-f05b-thuc-don-chi-tieu-003: các thực phẩm của coach có Id trong <paramref name="ids"/> (kể cả đang ẩn — bên gọi lọc),
+    /// một truy vấn, không theo dõi. Id của coach khác / không có thì vắng mặt.
+    /// </summary>
+    Task<IReadOnlyList<Food>> ListByIdsAsync(Guid coachId, IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
+
+    /// <summary>
     /// @BR-f04-thu-vien-thuc-pham-008 @BR-f04-thu-vien-thuc-pham-010 @BR-f04-thu-vien-thuc-pham-011: thực phẩm của coach thoả MỌI
     /// điều kiện của <paramref name="filter"/>, sắp theo tên, không theo dõi.
     /// </summary>

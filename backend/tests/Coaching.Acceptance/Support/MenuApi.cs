@@ -110,4 +110,41 @@ public sealed class MenuApi(StudentApi students, PhaseApi phases, FoodApi foods)
     /// <summary>Thực phẩm theo bảng <see cref="Defaults"/> (nhóm theo bảng, đơn vị theo step; tên lạ → nhóm Khác, không tính macro).</summary>
     public Task<Guid> EnsureFoodAsync(string name, string unitLabel) =>
         EnsureFoodAsync(name, Defaults.TryGetValue(name, out var d) ? d.Group : "Khác", unitLabel);
+
+    /// <summary>Lượng mặc định khi living doc chỉ nêu tên món: đơn vị theo <see cref="Defaults"/>, 100 gram hoặc 1 đơn vị đếm.</summary>
+    public static (decimal Quantity, string UnitLabel) DefaultAmount(string food) =>
+        Defaults.TryGetValue(food, out var d) ? (d.Unit == "gram" ? 100m : 1m, d.Unit) : (100m, "gram");
+
+    /// <summary>Món mới của thực phẩm <paramref name="food"/> (tạo trong thư viện nếu scenario chưa tạo).</summary>
+    public async Task<MealItemCommand> ItemAsync(string food, decimal quantity, string unitLabel) =>
+        NewItem(await EnsureFoodAsync(food, unitLabel), quantity);
+
+    /// <summary>Lưu thực đơn hiện tại + <paramref name="item"/> ở cuối bữa <paramref name="mealName"/>. Ghi ctx.LastResponse.</summary>
+    public Task<HttpResponseMessage> TryAddItemAsync(string phaseName, string mealName, MealItemCommand item) =>
+        TrySaveMenuAsync(phaseName, meals => meals
+            .Select(m => m.Name == mealName ? m with { Items = (m.Items ?? []).Append(item).ToList() } : m)
+            .ToList());
+
+    /// <summary>
+    /// Lưu thực đơn hiện tại, món của bữa <paramref name="mealName"/> = <paramref name="edit"/>(các cặp (món đọc được, lệnh giữ món))
+    /// theo Position. Ghi ctx.LastResponse.
+    /// </summary>
+    public async Task<HttpResponseMessage> TryEditMealAsync(string phaseName, string mealName,
+        Func<IReadOnlyList<(MealItemDto Item, MealItemCommand Command)>, IEnumerable<MealItemCommand>> edit)
+    {
+        var opened = await phases.GetAsync(phaseName);
+        var meals = ToCommands(opened.Menu).Select(m =>
+        {
+            if (m.Name != mealName)
+                return m;
+            var rows = opened.Menu.Meals.Single(x => x.Id == m.Id).Items.OrderBy(i => i.Position)
+                .Zip(m.Items!, (dto, cmd) => (Item: dto, Command: cmd!)).ToList();
+            return m with { Items = edit(rows).Select(c => (MealItemCommand?)c).ToList() };
+        }).ToList();
+        return await phases.TrySaveAsync(phaseName, c => c with { Meals = meals }, opened);
+    }
+
+    /// <summary>Bữa đầu tiên có món tên <paramref name="food"/>.</summary>
+    public async Task<MealDto> MealWithItemAsync(string phaseName, string food) =>
+        (await phases.GetAsync(phaseName)).Menu.Meals.OrderBy(m => m.Position).First(m => m.Items.Any(i => i.Name == food));
 }

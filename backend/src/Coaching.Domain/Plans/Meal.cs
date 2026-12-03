@@ -27,6 +27,11 @@ public sealed class Meal : Entity<Guid>
     /// <summary>@ADR-f05b-thuc-don-chi-tieu-008: bữa gốc đã ghép (không FK); null = chưa ghép.</summary>
     public Guid? OriginalMealId { get; private set; }
 
+    private readonly List<MealItem> _items = [];
+
+    /// <summary>@BR-f05b-thuc-don-chi-tieu-006: các món, sắp theo Position khi đọc.</summary>
+    public IReadOnlyList<MealItem> Items => _items.OrderBy(i => i.Position).ToList();
+
     private Meal() { }
 
     private Meal(Guid id) : base(id) { }
@@ -56,6 +61,14 @@ public sealed class Meal : Entity<Guid>
         StartTime = details.Time?.Start;
         EndTime = details.Time?.End;
         OriginalMealId = originalMealId;
+    }
+
+    // @BR-f05b-thuc-don-chi-tieu-006: ghi theo đúng thứ tự gửi lên, Position = 1..n; món không còn bị bỏ khỏi bữa
+    internal void ReplaceItems(IReadOnlyList<MealItem.Pending> rows)
+    {
+        var applied = rows.Select((row, index) => row.Apply(index + 1)).ToList();
+        _items.Clear();
+        _items.AddRange(applied);
     }
 
     /// <summary>Bữa đã kiểm hợp lệ, chờ ghi.</summary>

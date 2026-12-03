@@ -6,7 +6,7 @@ namespace Coaching.Application.Plans;
 
 /// <summary>
 /// @ADR-f05b-thuc-don-chi-tieu-002: thực đơn trong thân PUT ↔ Domain, và Domain → DTO. Giờ ăn trên dây là "HH:mm".
-/// Task 1: tổng = 0, không đánh dấu khác gốc, bữa chưa có món (Task 2 thêm món, Task 3 số liệu, Task 4 khác gốc).
+/// Tổng = 0 và không đánh dấu khác gốc cho tới Task 3 (số liệu) / Task 4 (khác gốc); món trả bản chụp (Task 2).
 /// </summary>
 public static class MenuMapping
 {
@@ -32,7 +32,17 @@ public static class MenuMapping
     public static MenuDto ToMenu(Phase p) => new(p.Meals.Select(ToMeal).ToList(), MacroDto.Zero);
 
     private static MealDto ToMeal(Meal m) => new(
-        m.Id, m.Position, m.Name, Format(m.Time?.Start), Format(m.Time?.End), m.OriginalMealId, false, MacroDto.Zero, []);
+        m.Id, m.Position, m.Name, Format(m.Time?.Start), Format(m.Time?.End), m.OriginalMealId, false, MacroDto.Zero,
+        m.Items.Select(ToItem).ToList()); // @BR-f05b-thuc-don-chi-tieu-006: theo Position
+
+    // @BR-f05b-thuc-don-chi-tieu-010 @ADR-f05b-thuc-don-chi-tieu-003: tên/nhóm/đơn vị/số liệu lấy từ bản chụp; Amounts = 0 tới Task 3
+    private static MealItemDto ToItem(MealItem i)
+    {
+        var s = i.Snapshot;
+        var per = s.Nutrition is { } n ? new MacroDto(n.Kcal, n.Carb, n.Fat, n.Protein) : null;
+        return new MealItemDto(i.Id, i.Position, i.FoodId, i.OriginalItemId, s.Name, s.Group.ToString(), s.Unit.ToString(),
+            i.Quantity.Value, per, MacroDto.Zero, false);
+    }
 
     private static string? Format(TimeOnly? time) => time?.ToString(TimeFormat, CultureInfo.InvariantCulture);
 
