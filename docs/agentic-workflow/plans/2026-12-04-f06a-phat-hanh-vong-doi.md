@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-12-04-f06a-phat-hanh-vong-doi
-status: draft
+status: ready
 ---
 
 # F06a — Phát hành phase và vòng đời phase: Implementation Plan
