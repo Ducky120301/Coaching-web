@@ -86,6 +86,25 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
             .OrderBy(p => p.StartDate).ThenBy(p => p.Id)
             .ToListAsync(ct);
 
+    // @ADR-f06a-phat-hanh-vong-doi-003 NFR-f06a-phat-hanh-vong-doi-002: khoá dòng Programs tới hết transaction — thao tác vòng đời thứ hai
+    // của cùng chương trình chờ ở đây rồi mới đọc các phase khác
+    public async Task LockProgramAsync(Guid programId, CancellationToken ct = default)
+    {
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException(
+                "LockProgramAsync phải chạy trong transaction (IUnitOfWork.ExecuteInTransactionAsync).");
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT [Id] FROM [Programs] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {programId}", ct);
+    }
+
+    // @ADR-f06a-phat-hanh-vong-doi-003: chỉ dòng Phases (không Include con), tracked để đổi trạng thái; phase đang track (vd. phase vừa
+    // GetForUpdateAsync) giữ nguyên instance (identity resolution)
+    public async Task<IReadOnlyList<Phase>> ListInProgramForUpdateAsync(Guid programId, CancellationToken ct = default) =>
+        await db.Phases
+            .Where(p => p.ProgramId == programId)
+            .OrderBy(p => p.StartDate).ThenBy(p => p.Id)
+            .ToListAsync(ct);
+
     // @BR-f05a-phase-buoi-tap-033 @ADR-f05a-phase-buoi-tap-006: EXISTS theo index (ExerciseId) của SessionExercises
     public Task<bool> UsesExerciseAsync(Guid exerciseId, CancellationToken ct = default) =>
         db.Set<SessionExercise>().AnyAsync(e => e.ExerciseId == exerciseId, ct);

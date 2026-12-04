@@ -64,6 +64,29 @@ public sealed class PhasesController : AdminControllerBase
         CancellationToken cancellationToken) =>
         (await handler.HandleAsync(id, command, cancellationToken)).ToActionResult(this);
 
+    // @ADR-f06a-phat-hanh-vong-doi-011 @ADR-f06a-phat-hanh-vong-doi-002: kiểm tra trước khi phát hành (chỉ đọc) — AdminOnly,
+    // NFR-f06a-phat-hanh-vong-doi-005
+    [HttpGet("{id:guid}/publish-check")]
+    [ProducesResponseType<PublishCheckDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> PublishCheck(Guid id, [FromServices] GetPublishCheckHandler handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, cancellationToken)).ToActionResult(this);
+
+    // @ADR-f06a-phat-hanh-vong-doi-011 @BR-f06a-phat-hanh-vong-doi-001 @BR-f06a-phat-hanh-vong-doi-012 @BR-f06a-phat-hanh-vong-doi-013
+    // @BR-f06a-phat-hanh-vong-doi-014: phát hành → 200 PhaseDetailDto (version mới); còn phase chạy mà bắt đầu ≤ hôm nay → 409 running_exists
+    [HttpPost("{id:guid}/publish")]
+    [ProducesResponseType<PhaseDetailDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Publish(Guid id, [FromBody] PublishPhaseCommand command, [FromServices] PublishPhaseHandler handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, command, cancellationToken)).ToActionResult(this);
+
+    // @ADR-f06a-phat-hanh-vong-doi-007 @BR-f06a-phat-hanh-vong-doi-034: lịch sử đổi trạng thái của phase (cũ → mới)
+    [HttpGet("{id:guid}/history")]
+    [ProducesResponseType<IReadOnlyList<PhaseHistoryItemDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> History(Guid id, [FromServices] GetPhaseHistoryHandler handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, cancellationToken)).ToActionResult(this);
+
     // @BR-f05a-phase-buoi-tap-030
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

@@ -67,6 +67,9 @@ public static class DependencyInjection
         services.AddScoped<SearchPhasesHandler>(); // @ADR-f05c-nhan-ban-phase-004 @BR-f05c-nhan-ban-phase-001
         services.AddScoped<SavePhaseHandler>(); // @ADR-f05a-phase-buoi-tap-003 @BR-f05a-phase-buoi-tap-029
         services.AddScoped<DeletePhaseHandler>(); // @BR-f05a-phase-buoi-tap-030
+        services.AddScoped<PublishPhaseHandler>(); // @ADR-f06a-phat-hanh-vong-doi-011
+        services.AddScoped<GetPublishCheckHandler>(); // @ADR-f06a-phat-hanh-vong-doi-002 @ADR-f06a-phat-hanh-vong-doi-011
+        services.AddScoped<GetPhaseHistoryHandler>(); // @ADR-f06a-phat-hanh-vong-doi-007
         services.AddScoped<GetPhaseExerciseDefaultsHandler>(); // @ADR-f05a-phase-buoi-tap-005
         // @ADR-f03-thu-vien-bai-tap-004 @ADR-f05a-phase-buoi-tap-006: bài đang có trong phase bất kỳ không xoá được
         services.AddScoped<IExerciseUsage, PhaseExerciseUsage>();

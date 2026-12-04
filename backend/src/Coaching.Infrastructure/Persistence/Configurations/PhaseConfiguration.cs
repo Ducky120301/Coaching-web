@@ -19,6 +19,9 @@ internal sealed class PhaseConfiguration : IEntityTypeConfiguration<Phase>
         // @ADR-f05a-phase-buoi-tap-007: trạng thái lưu mã enum dạng chuỗi
         builder.Property(p => p.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Ignore(p => p.EndDate);
+        // @ADR-f06a-phat-hanh-vong-doi-012 @BR-f06a-phat-hanh-vong-doi-020: ngày kết thúc thực tế (date NULL, Liquibase v0.9.0-0001 — CHECK
+        // CK_Phases_EndedOn và index do Liquibase quản, không khai ở đây)
+        builder.Property(p => p.EndedOn);
 
         builder.HasIndex(p => new { p.ProgramId, p.StartDate });
         builder.HasIndex(p => new { p.StudentId, p.StartDate });

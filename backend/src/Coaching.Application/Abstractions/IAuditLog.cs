@@ -8,4 +8,10 @@ namespace Coaching.Application.Abstractions;
 public interface IAuditLog
 {
     void Record(string action, string entityType, string entityId, string? details = null);
+
+    /// <summary>
+    /// @ADR-f06a-phat-hanh-vong-doi-007: ghi vết do Hệ thống thực hiện (job nền, tự chuyển khi đọc) — ActorUserId/ActorEmail = null.
+    /// Quy ước: actor null = "Hệ thống"; chỉ method này được ghi actor null.
+    /// </summary>
+    void RecordSystem(string action, string entityType, string entityId, string? details = null);
 }

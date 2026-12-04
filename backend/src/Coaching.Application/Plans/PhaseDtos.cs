@@ -3,10 +3,12 @@ using Coaching.Domain.Plans;
 
 namespace Coaching.Application.Plans;
 
-/// <summary>Một dòng của màn Giáo án.</summary>
-public sealed record PhaseListItemDto(Guid Id, string Name, DateOnly StartDate, DateOnly EndDate, int Weeks, string Status)
+/// <summary>Một dòng của màn Giáo án. @BR-f06a-phat-hanh-vong-doi-020: <see cref="EndedOn"/> = ngày kết thúc thực tế (null trừ khi Ended).</summary>
+public sealed record PhaseListItemDto(Guid Id, string Name, DateOnly StartDate, DateOnly EndDate, int Weeks, string Status,
+    DateOnly? EndedOn = null)
 {
-    public static PhaseListItemDto From(Phase p) => new(p.Id, p.Name, p.StartDate, p.EndDate, p.Weeks, p.Status.ToString());
+    public static PhaseListItemDto From(Phase p) =>
+        new(p.Id, p.Name, p.StartDate, p.EndDate, p.Weeks, p.Status.ToString(), p.EndedOn);
 }
 
 /// <summary>
@@ -125,7 +127,8 @@ public sealed record PhaseDetailDto(
     MenuDto? OriginalMenu, // @BR-f05b-thuc-don-chi-tieu-026 @BR-f05b-thuc-don-chi-tieu-027: null = chưa chốt
     IReadOnlyList<SupplementDto> Supplements, // @BR-f05b-thuc-don-chi-tieu-034: theo Position
     TargetsDto Targets,
-    IReadOnlyList<CheckInMetricDto> CheckInMetrics)
+    IReadOnlyList<CheckInMetricDto> CheckInMetrics,
+    DateOnly? EndedOn = null) // @BR-f06a-phat-hanh-vong-doi-020 @ADR-f06a-phat-hanh-vong-doi-011
 {
     public static PhaseDetailDto From(Phase p) => new(
         p.Id, p.StudentId, p.Name, p.StartDate, p.EndDate, p.Weeks, p.SessionsPerWeek, p.Goal, p.ScheduleNote, p.Status.ToString(),
@@ -136,7 +139,8 @@ public sealed record PhaseDetailDto(
         MenuMapping.ToOriginalMenu(p),
         p.Supplements.Select(SupplementDto.From).ToList(),
         TargetsDto.Of(p.Targets), // @ADR-f05b-thuc-don-chi-tieu-009
-        CheckInMetricDto.ListFrom(p.CheckInMetrics)); // @ADR-f05b-thuc-don-chi-tieu-010
+        CheckInMetricDto.ListFrom(p.CheckInMetrics), // @ADR-f05b-thuc-don-chi-tieu-010
+        p.EndedOn);
 }
 
 /// <summary>@ADR-f05b-thuc-don-chi-tieu-009: một chỉ tiêu — Kind "Exact" | "Range" | "AtLeast"; To null khi không phải khoảng.</summary>
@@ -164,3 +168,78 @@ public sealed record CheckInMetricDto(string Code, string Frequency)
             .Select(m => new CheckInMetricDto(m.ToString(), CheckInMetrics.FrequencyOf(m).ToString()))
             .ToList();
 }
+
+/// <summary>@ADR-f06a-phat-hanh-vong-doi-002: một lỗi chặn trong extension "issues" của phase.not_publishable.</summary>
+public sealed record PublishIssueDto(string Code, string Text, IReadOnlyList<string> Sessions);
+
+/// <summary>@ADR-f06a-phat-hanh-vong-doi-011: mức của một dòng "Kiểm tra trước khi phát hành".</summary>
+public static class PublishCheckLevels
+{
+    public const string Ok = "ok";
+    public const string Warn = "warn";
+    public const string Block = "block";
+}
+
+/// <summary>
+/// @ADR-f06a-phat-hanh-vong-doi-011: mã dòng kiểm tra ngoài 3 mã của PublishBlocker. block: publish_not_draft (BR-001), student_ended
+/// (BR-002), overlaps (BR-007), running_exists (BR-013, OQ-05); warn/ok do Task 2 dùng (BR-008…011).
+/// </summary>
+public static class PublishCheckCodes
+{
+    public const string PublishNotDraft = "publish_not_draft";
+    public const string StudentEnded = "student_ended";
+    public const string Overlaps = "overlaps";
+    public const string RunningExists = "running_exists";
+    public const string ExerciseWithoutVideo = "exercise_without_video";
+    public const string SessionsMismatch = "sessions_mismatch";
+    public const string MenuEmpty = "menu_empty";
+    public const string CheckInNone = "checkin_none";
+    public const string ScheduleOk = "schedule_ok";
+    public const string MenuOk = "menu_ok";
+    public const string CheckInOk = "checkin_ok";
+}
+
+/// <summary>Một dòng kiểm tra: <see cref="ExerciseId"/> chỉ có ở exercise_without_video (web dựng link "Thêm video").</summary>
+public sealed record PublishCheckItemDto(string Level, string Code, string Text, IReadOnlyList<string> Sessions, Guid? ExerciseId);
+
+/// <summary>Buổi học viên thấy ngày đầu tiên; <see cref="DurationMinutes"/> null = chưa đặt thời lượng.</summary>
+public sealed record PublishPreviewSessionDto(string Name, int ExerciseCount, int? DurationMinutes);
+
+/// <summary><see cref="Date"/> = max(ngày bắt đầu, hôm nay); <see cref="Session"/> null = ngày nghỉ.</summary>
+public sealed record PublishPreviewDto(DateOnly Date, PublishPreviewSessionDto? Session, string? Goal);
+
+/// <summary>
+/// @ADR-f06a-phat-hanh-vong-doi-011 @ADR-f06a-phat-hanh-vong-doi-002: kết quả GET …/publish-check. <see cref="Today"/> = IClock.Today (giờ VN) để
+/// web chọn lựa chọn "Khi nào phát hành"; <see cref="CanPublish"/> = không có dòng block.
+/// </summary>
+public sealed record PublishCheckDto(
+    Guid PhaseId,
+    string PhaseName,
+    string Status,
+    string Version,
+    DateOnly Today,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    int Weeks,
+    int SessionsPerWeek,
+    bool ProgramHasRunning,
+    string? RunningPhaseName,
+    bool CanPublish,
+    IReadOnlyList<PublishCheckItemDto> Items,
+    PublishPreviewDto Preview);
+
+/// <summary>
+/// @ADR-f06a-phat-hanh-vong-doi-007 @BR-f06a-phat-hanh-vong-doi-034: một dòng lịch sử phase (cũ → mới). <see cref="OccurredAt"/> theo giờ VN
+/// (+07:00); <see cref="ActorName"/> = tên hiển thị coach, hoặc "Hệ thống" khi <see cref="BySystem"/>. Không có email.
+/// @BR-f06a-phat-hanh-vong-doi-023: <see cref="Reason"/> = lý do kết thúc coach ghi (chỉ dòng phase.ended; null = không ghi).
+/// </summary>
+public sealed record PhaseHistoryItemDto(
+    DateTimeOffset OccurredAt,
+    string Action,
+    string? From,
+    string? To,
+    DateOnly? StartDate,
+    DateOnly? EndedOn,
+    bool BySystem,
+    string ActorName,
+    string? Reason = null);

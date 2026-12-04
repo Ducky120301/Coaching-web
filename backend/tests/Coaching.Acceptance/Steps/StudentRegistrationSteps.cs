@@ -108,9 +108,10 @@ public sealed class StudentRegistrationSteps(AcceptanceContext ctx, StudentApi a
     public Task OutOfRange(string label) =>
         api.AssertErrorAsync(HttpStatusCode.BadRequest, $"student.{RegistrationLabels.Codes[label]}.out_of_range");
 
-    // @BR-f02-ho-so-hoc-vien-010 (dùng lại ở BR-014): "hôm nay" = 09:00 giờ VN của ngày đó
+    // @BR-f02-ho-so-hoc-vien-010 (dùng lại ở BR-014 và Background F06a): "hôm nay" = 00:00 giờ VN của ngày đó. F02 chỉ so NGÀY; F06a cần
+    // đầu ngày để các step "thời điểm hiện tại là "dd/MM/yyyy HH:mm" theo giờ Việt Nam" sau đó luôn tua tiến (NFR-f06a-phat-hanh-vong-doi-004)
     [Given(@"^hôm nay là ""([^""]*)"" theo giờ Việt Nam$")]
-    public Task TodayIs(string date) => api.MoveClockToAsync(StepText.VietnamTime(date, 9, 0));
+    public Task TodayIs(string date) => api.MoveClockToAsync(StepText.VietnamTime(date, 0, 0));
 
     [Given(@"^thời điểm hiện tại là (\d\d):(\d\d) ngày ""([^""]*)"" giờ UTC$")]
     public Task UtcNowIs(int hour, int minute, string date)

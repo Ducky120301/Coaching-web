@@ -141,7 +141,7 @@ public sealed class PhaseNutritionSchemaTests(ApiFactory factory)
                 "CK_PhaseSupplements_Group", "CK_Phases_CheckInMetrics", "CK_Phases_SaltKind", "CK_Phases_SleepKind",
                 "CK_Phases_StepsKind", "CK_Phases_WaterKind",
             },
-            await ListAsync(db, $"SELECT [name] AS [Value] FROM sys.check_constraints WHERE [parent_object_id] IN (OBJECT_ID(N'PhaseSupplements'), OBJECT_ID(N'Phases')) AND [name] NOT IN ('CK_Phases_Weeks', 'CK_Phases_SessionsPerWeek')"));
+            await ListAsync(db, $"SELECT [name] AS [Value] FROM sys.check_constraints WHERE [parent_object_id] IN (OBJECT_ID(N'PhaseSupplements'), OBJECT_ID(N'Phases')) AND [name] NOT IN ('CK_Phases_Weeks', 'CK_Phases_SessionsPerWeek', 'CK_Phases_EndedOn')")); // CK_Phases_EndedOn: v0.9.0 (F06a)
     }
 
     // @ADR-f05b-thuc-don-chi-tieu-010 NFR-f05b-thuc-don-chi-tieu-003: dòng Phases ghi bởi code chưa biết cột mới nhận CheckInMetrics = 15
@@ -179,9 +179,10 @@ public sealed class PhaseNutritionSchemaTests(ApiFactory factory)
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        var last = await db.Database
-            .SqlQuery<string>($"SELECT TOP 1 [ID] AS [Value] FROM [DATABASECHANGELOG] ORDER BY [ORDEREXECUTED] DESC")
-            .SingleAsync();
-        Assert.Equal("v0.8.0-tag", last);
+        // tag v0.8.0 là changeset cuối của v0.8.0 (v0.9.0 trở đi chạy sau nó)
+        var v080 = await db.Database
+            .SqlQuery<string>($"SELECT [ID] AS [Value] FROM [DATABASECHANGELOG] WHERE [ID] LIKE {"v0.8.0-%"} ORDER BY [ORDEREXECUTED]")
+            .ToListAsync();
+        Assert.Equal("v0.8.0-tag", v080[^1]);
     }
 }

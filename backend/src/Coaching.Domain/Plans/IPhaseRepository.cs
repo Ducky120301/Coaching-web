@@ -32,6 +32,18 @@ public interface IPhaseRepository
     /// </summary>
     Task<IReadOnlyList<Phase>> ListPublishedInProgramAsync(Guid programId, Guid exceptPhaseId, CancellationToken ct = default);
 
+    /// <summary>
+    /// @ADR-f06a-phat-hanh-vong-doi-003 NFR-f06a-phat-hanh-vong-doi-002: khoá dòng Programs (UPDLOCK, HOLDLOCK) tới hết transaction hiện tại —
+    /// tuần tự hoá mọi thao tác vòng đời của một chương trình. Không có transaction → InvalidOperationException.
+    /// </summary>
+    Task LockProgramAsync(Guid programId, CancellationToken ct = default);
+
+    /// <summary>
+    /// @ADR-f06a-phat-hanh-vong-doi-003: mọi phase của chương trình (mọi trạng thái), chỉ dòng Phases (không nạp buổi/thực đơn), được theo
+    /// dõi để đổi trạng thái; theo ngày bắt đầu rồi Id. Gọi SAU <see cref="LockProgramAsync"/>.
+    /// </summary>
+    Task<IReadOnlyList<Phase>> ListInProgramForUpdateAsync(Guid programId, CancellationToken ct = default);
+
     /// <summary>@BR-f05a-phase-buoi-tap-033: có dòng bài nào (phase bất kỳ trạng thái, kể cả Nháp) trỏ tới bài thư viện này.</summary>
     Task<bool> UsesExerciseAsync(Guid exerciseId, CancellationToken ct = default);
 

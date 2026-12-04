@@ -1,4 +1,6 @@
+using Coaching.Api.IntegrationTests.Students;
 using Coaching.Infrastructure.Persistence;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -75,8 +77,9 @@ public sealed class PhaseSchemaTests(ApiFactory factory)
                 $"SELECT COUNT(*) AS [Value] FROM sys.indexes WHERE [name] = {"IX_PhaseSessions_PhaseId_Weekday"} AND [is_unique] = 1 AND [has_filter] = 1")
             .SingleAsync());
 
+        // v0.9.0 (F06a) thêm CK_Phases_EndedOn → loại khỏi danh sách ràng buộc của v0.7.0 (kiểm ở Changelog_v0_9_0_…)
         var checks = (await db.Database.SqlQuery<string>(
-                $"SELECT [name] AS [Value] FROM sys.check_constraints WHERE [parent_object_id] IN (OBJECT_ID(N'Phases'), OBJECT_ID(N'PhaseSessions')) AND [name] NOT LIKE {"CK_Phases_%Kind"} AND [name] <> {"CK_Phases_CheckInMetrics"}")
+                $"SELECT [name] AS [Value] FROM sys.check_constraints WHERE [parent_object_id] IN (OBJECT_ID(N'Phases'), OBJECT_ID(N'PhaseSessions')) AND [name] NOT LIKE {"CK_Phases_%Kind"} AND [name] <> {"CK_Phases_CheckInMetrics"} AND [name] <> {"CK_Phases_EndedOn"}")
             .ToListAsync()).Order(StringComparer.Ordinal).ToArray();
         Assert.Equal(
             new[] { "CK_PhaseSessions_DurationMinutes", "CK_PhaseSessions_Weekday", "CK_Phases_SessionsPerWeek", "CK_Phases_Weeks" },
@@ -94,5 +97,60 @@ public sealed class PhaseSchemaTests(ApiFactory factory)
             .SqlQuery<string>($"SELECT [ID] AS [Value] FROM [DATABASECHANGELOG] WHERE [ID] LIKE {"v0.7.0-%"} ORDER BY [ORDEREXECUTED]")
             .ToListAsync();
         Assert.Equal("v0.7.0-tag", v070[^1]);
+    }
+
+    // @ADR-f06a-phat-hanh-vong-doi-012 @BR-f06a-phat-hanh-vong-doi-020: changeset v0.9.0-0001 thêm Phases.EndedOn (date NULL) và CHECK
+    // "chỉ Ended mới có EndedOn"; @ADR-f06a-phat-hanh-vong-doi-003 NFR-f06a-phat-hanh-vong-doi-002: filtered unique index tối đa một
+    // phase Running mỗi chương trình; @ADR-f06a-phat-hanh-vong-doi-005: index (Status, StartDate) INCLUDE (ProgramId) cho worker
+    [Fact]
+    public async Task Changelog_v0_9_0_adds_the_phase_lifecycle_schema()
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        Assert.Equal(1, await db.Database
+            .SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM [DATABASECHANGELOG] WHERE [ID] = {"v0.9.0-0001-phase-lifecycle"}")
+            .SingleAsync());
+        Assert.Equal(1, await db.Database
+            .SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM [DATABASECHANGELOG] WHERE [ID] = {"v0.9.0-tag"}")
+            .SingleAsync());
+
+        Assert.Equal("date:YES", await db.Database.SqlQuery<string>(
+                $"SELECT CONCAT(DATA_TYPE, ':', IS_NULLABLE) AS [Value] FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Phases' AND COLUMN_NAME = 'EndedOn'")
+            .SingleAsync());
+
+        Assert.Equal(1, await db.Database.SqlQuery<int>(
+                $"SELECT COUNT(*) AS [Value] FROM sys.check_constraints WHERE [name] = 'CK_Phases_EndedOn' AND [parent_object_id] = OBJECT_ID(N'Phases')")
+            .SingleAsync());
+
+        var running = await db.Database.SqlQuery<string>(
+                $"SELECT CONCAT(CAST([is_unique] AS int), ':', CAST([has_filter] AS int), ':', [filter_definition]) AS [Value] FROM sys.indexes WHERE [object_id] = OBJECT_ID(N'Phases') AND [name] = 'UX_Phases_ProgramId_Running'")
+            .SingleAsync();
+        Assert.StartsWith("1:1:", running);                    // unique + có filter
+        Assert.Contains("[Status]", running);
+        Assert.Contains("'Running'", running);                  // SQL Server lưu dạng ([Status]='Running') hoặc ([Status]=N'Running')
+
+        Assert.Equal(1, await db.Database.SqlQuery<int>(
+                $"SELECT COUNT(*) AS [Value] FROM sys.indexes WHERE [object_id] = OBJECT_ID(N'Phases') AND [name] = 'IX_Phases_Status_StartDate'")
+            .SingleAsync());
+    }
+
+    // @ADR-f06a-phat-hanh-vong-doi-012 @BR-f06a-phat-hanh-vong-doi-020: Ended thiếu EndedOn (hoặc Draft có EndedOn) bị CHECK chặn
+    [Fact]
+    public async Task CK_Phases_EndedOn_requires_ended_on_only_for_ended_phases()
+    {
+        var admin = await factory.AdminClientAsync();
+        var student = await StudentRequests.CreateAsync(admin);
+        var phase = await PhaseRequests.CreateAsync(admin, student.Id);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var endedWithoutDate = await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE [Phases] SET [Status] = 'Ended', [EndedOn] = NULL WHERE [Id] = {phase.Id}"));
+        Assert.Equal(547, endedWithoutDate.Number);
+
+        var draftWithDate = await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE [Phases] SET [EndedOn] = '2026-12-04' WHERE [Id] = {phase.Id}"));
+        Assert.Equal(547, draftWithDate.Number);
     }
 }

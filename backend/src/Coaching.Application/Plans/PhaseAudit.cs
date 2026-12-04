@@ -1,0 +1,86 @@
+using System.Globalization;
+using System.Text.Json;
+using Coaching.Application.Abstractions;
+using Coaching.Domain.Plans;
+
+namespace Coaching.Application.Plans;
+
+/// <summary>
+/// @ADR-f06a-phat-hanh-vong-doi-007 @BR-f06a-phat-hanh-vong-doi-034: lịch sử đổi trạng thái phase dùng AuditLogs sẵn có — EntityType "Phase",
+/// EntityId = Id phase, Details = JSON {"from","to","startDate","endedOn"} (ngày yyyy-MM-dd) + "reason" khi coach ghi lý do kết thúc
+/// (@BR-f06a-phat-hanh-vong-doi-023). Actor null = "Hệ thống".
+/// </summary>
+public static class PhaseAudit
+{
+    public const string EntityType = "Phase";
+    public const string Published = "phase.published";
+    public const string Activated = "phase.activated";
+    public const string Ended = "phase.ended";
+    public const string Unscheduled = "phase.unscheduled";
+    public const string ScheduledEdited = "phase.scheduled_edited";
+    public const string SystemActorName = "Hệ thống";
+
+    private const string DateFormat = "yyyy-MM-dd";
+
+    /// <summary><paramref name="reason"/> != null → thêm khoá "reason" (chỉ phase.ended — BR-f06a-phat-hanh-vong-doi-023).</summary>
+    public static string Details(PhaseTransition transition, string? reason = null)
+    {
+        ArgumentNullException.ThrowIfNull(transition);
+        var details = new Dictionary<string, string?>
+        {
+            ["from"] = transition.From.ToString(),
+            ["to"] = transition.To.ToString(),
+            ["startDate"] = transition.StartDate.ToString(DateFormat, CultureInfo.InvariantCulture),
+            ["endedOn"] = transition.EndedOn?.ToString(DateFormat, CultureInfo.InvariantCulture),
+        };
+        if (reason is not null)
+            details["reason"] = reason;
+        return JsonSerializer.Serialize(details);
+    }
+
+    /// <summary>null khi không có / không phải JSON object (dòng audit cũ của thực thể khác).</summary>
+    public static PhaseAuditDetails? ParseDetails(string? details)
+    {
+        if (string.IsNullOrWhiteSpace(details))
+            return null;
+        try
+        {
+            using var json = JsonDocument.Parse(details);
+            var root = json.RootElement;
+            return root.ValueKind != JsonValueKind.Object
+                ? null
+                : new PhaseAuditDetails(Text(root, "from"), Text(root, "to"), Date(root, "startDate"), Date(root, "endedOn"),
+                    Text(root, "reason"));
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    // @BR-f06a-phat-hanh-vong-doi-034: người thực hiện = coach đang đăng nhập (IAuditLog lấy từ ICurrentUser);
+    // @BR-f06a-phat-hanh-vong-doi-023: Task 4 truyền lý do kết thúc (đã trim, null = không ghi)
+    public static void Record(IAuditLog audit, string action, Phase phase, PhaseTransition transition, string? reason = null) =>
+        audit.Record(action, EntityType, phase.Id.ToString(), Details(transition, reason));
+
+    // @BR-f06a-phat-hanh-vong-doi-034: tự chuyển ghi "Hệ thống"
+    public static void RecordSystem(IAuditLog audit, string action, Phase phase, PhaseTransition transition) =>
+        audit.RecordSystem(action, EntityType, phase.Id.ToString(), Details(transition));
+
+    // @BR-f06a-phat-hanh-vong-doi-035 (Task 5): sửa phase Đã lên lịch — from = to = Scheduled
+    public static void RecordScheduledEdit(IAuditLog audit, Phase phase) =>
+        audit.Record(ScheduledEdited, EntityType, phase.Id.ToString(),
+            Details(new PhaseTransition(PhaseStatus.Scheduled, PhaseStatus.Scheduled, phase.StartDate, null)));
+
+    private static string? Text(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static DateOnly? Date(JsonElement root, string name) =>
+        Text(root, name) is { } text
+        && DateOnly.TryParseExact(text, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date
+            : null;
+}
+
+/// <summary>Details của một dòng lịch sử phase; From/To là tên <see cref="PhaseStatus"/>; Reason chỉ có ở phase.ended khi coach ghi lý do.</summary>
+public sealed record PhaseAuditDetails(string? From, string? To, DateOnly? StartDate, DateOnly? EndedOn, string? Reason = null);

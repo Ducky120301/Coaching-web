@@ -39,6 +39,12 @@ public sealed class Phase : AggregateRoot<Guid>
 
     public PhaseStatus Status { get; private set; }
 
+    /// <summary>
+    /// @BR-f06a-phat-hanh-vong-doi-020 @ADR-f06a-phat-hanh-vong-doi-012: ngày kết thúc thực tế (giờ VN) — chỉ có khi Ended
+    /// (CK_Phases_EndedOn); khác <see cref="EndDate"/> (kết thúc dự kiến).
+    /// </summary>
+    public DateOnly? EndedOn { get; private set; }
+
     /// <summary>rowversion do SQL Server sinh, dùng chặn ghi đè khi lưu nháp.</summary>
     public byte[] Version { get; private set; } = [];
 
@@ -393,6 +399,90 @@ public sealed class Phase : AggregateRoot<Guid>
         if ((metrics & ~global::Coaching.Domain.Plans.CheckInMetrics.All) != 0)
             throw global::Coaching.Domain.Plans.CheckInMetrics.Invalid();
         CheckInMetrics = metrics;
+    }
+
+    /// <summary>
+    /// @ADR-f06a-phat-hanh-vong-doi-002: MỌI điều kiện chặn phát hành (không dừng ở lỗi đầu) theo thứ tự no_sessions → buổi thiếu bài →
+    /// buổi chưa xếp thứ. Dùng chung cho kiểm tra trước phát hành, phát hành và lưu phase Đã lên lịch.
+    /// @BR-f06a-phat-hanh-vong-doi-006 (OQ-04): ngày kết thúc dự kiến trước hôm nay KHÔNG chặn — vì vậy không nhận "hôm nay".
+    /// </summary>
+    public IReadOnlyList<PublishBlocker> PublishBlockers() => SessionBlockers();
+
+    /// <summary>@ADR-f06a-phat-hanh-vong-doi-002: 3 điều kiện về buổi (PublishBlockers và PhaseBlockers.ForScheduledSave dùng chung).</summary>
+    internal IReadOnlyList<PublishBlocker> SessionBlockers()
+    {
+        var sessions = Sessions; // theo Position
+        var scheduled = sessions.Where(s => s.Weekday is not null).ToList();
+        var blockers = new List<PublishBlocker>();
+
+        // @BR-f06a-phat-hanh-vong-doi-003: ít nhất một buổi xếp vào một thứ
+        if (scheduled.Count == 0)
+            blockers.Add(PublishBlocker.NoScheduledSessions());
+
+        // @BR-f06a-phat-hanh-vong-doi-004: mỗi buổi đã xếp thứ có ít nhất một bài — nêu mọi buổi thiếu
+        var withoutExercises = scheduled.Where(s => s.Exercises.Count == 0).Select(s => s.Name).ToList();
+        if (withoutExercises.Count > 0)
+            blockers.Add(PublishBlocker.WithoutExercises(withoutExercises));
+
+        // @BR-f06a-phat-hanh-vong-doi-005 (OQ-01): không còn buổi chưa xếp thứ
+        var unscheduled = sessions.Where(s => s.Weekday is null).Select(s => s.Name).ToList();
+        if (unscheduled.Count > 0)
+            blockers.Add(PublishBlocker.Unscheduled(unscheduled));
+
+        return blockers;
+    }
+
+    /// <summary>
+    /// @ADR-f06a-phat-hanh-vong-doi-001: phát hành phase Nháp. <paramref name="programHasRunning"/> = chương trình đang có phase Đang
+    /// chạy khác (handler đọc sau khi khoá chương trình — ADR-f06a-phat-hanh-vong-doi-003). <paramref name="startToday"/> = lựa chọn
+    /// "Phát hành ngay" của web (ADR-f06a-phat-hanh-vong-doi-013, OQ-T4).
+    /// </summary>
+    public PhaseTransition Publish(DateOnly today, bool programHasRunning, bool startToday)
+    {
+        // @BR-f06a-phat-hanh-vong-doi-001 @BR-f06a-phat-hanh-vong-doi-022: chỉ từ Nháp
+        if (Status != PhaseStatus.Draft)
+            throw new DomainException(PhaseStateCodes.PublishNotDraft, "Chỉ phát hành được phase Nháp.");
+
+        // @ADR-f06a-phat-hanh-vong-doi-002: phòng thủ — handler đã trả danh sách lỗi chặn trước khi gọi
+        if (PublishBlockers().Count > 0)
+            throw new DomainException(PhaseStateCodes.NotPublishable, "Phase chưa đủ điều kiện phát hành.");
+
+        // @ADR-f06a-phat-hanh-vong-doi-013: "Phát hành ngay" khi ngày bắt đầu ở tương lai → bắt đầu hôm nay (tuần 1 từ hôm nay)
+        var start = StartDateOnPublish(today, startToday);
+
+        // @BR-f06a-phat-hanh-vong-doi-013 (OQ-05): bắt đầu từ hôm nay trở về trước mà chương trình còn phase Đang chạy → từ chối TRƯỚC khi
+        // đổi gì (handler kiểm trước để trả 409 phase.running_exists có tên phase đang chạy — đây là phòng thủ)
+        if (start <= today && programHasRunning)
+            throw new DomainException(PhaseStateCodes.PublishRunningExists,
+                "Chương trình đang có phase chạy. Kết thúc phase đó trước, hoặc đặt ngày bắt đầu sau hôm nay.");
+
+        var from = Status;
+        StartDate = start;
+        // @BR-f06a-phat-hanh-vong-doi-012: tới ngày bắt đầu (chương trình không có phase chạy) → Đang chạy ngay
+        // @BR-f06a-phat-hanh-vong-doi-006 (OQ-04): kể cả khi ngày kết thúc dự kiến đã qua — coach tự kết thúc
+        // @BR-f06a-phat-hanh-vong-doi-014: bắt đầu sau hôm nay → Đã lên lịch (kể cả khi còn phase chạy — BR-013)
+        // NFR-f06a-phat-hanh-vong-doi-004: today là ngày giờ VN do handler lấy từ IClock
+        Status = start <= today ? PhaseStatus.Running : PhaseStatus.Scheduled;
+        return new PhaseTransition(from, Status, StartDate, null);
+    }
+
+    /// <summary>
+    /// @ADR-f06a-phat-hanh-vong-doi-013: ngày bắt đầu phase sẽ có nếu phát hành hôm nay — "Phát hành ngay" (<paramref name="startToday"/>)
+    /// với ngày bắt đầu ở tương lai thì là hôm nay, ngược lại giữ ngày đã soạn. Không đổi gì (handler dùng để kiểm chồng ngày và BR-013
+    /// trước khi gọi <see cref="Publish"/>).
+    /// </summary>
+    public DateOnly StartDateOnPublish(DateOnly today, bool startToday) => startToday && StartDate > today ? today : StartDate;
+
+    /// <summary>
+    /// @ADR-f06a-phat-hanh-vong-doi-001: phase Đang chạy (đến F06b — OQ-11) và phase Kết thúc không sửa được. Task 5 gọi ở đầu mọi mutator
+    /// (UpdateInfo, ReplaceSessions, ReplaceMenu, PinOriginalMenu, ReplaceSupplements, SetTargets, SetCheckInMetrics).
+    /// </summary>
+    public void EnsureEditable()
+    {
+        if (Status == PhaseStatus.Running)
+            throw new DomainException(PhaseStateCodes.NotEditable, "Phase đang chạy chỉ xem được, chưa sửa được.");
+        if (Status == PhaseStatus.Ended)
+            throw new DomainException(PhaseStateCodes.NotEditable, "Phase đã kết thúc, không sửa được.");
     }
 
     /// <summary>@BR-f05a-phase-buoi-tap-013: lịch tuần mẫu áp y hệt mọi tuần — ngày trong phase có buổi xếp vào thứ của ngày đó.</summary>

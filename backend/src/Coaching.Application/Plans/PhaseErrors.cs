@@ -1,5 +1,6 @@
 using System.Globalization;
 using Coaching.Application.Common;
+using Coaching.Domain.Plans;
 
 namespace Coaching.Application.Plans;
 
@@ -50,4 +51,36 @@ public static class PhaseErrors
     // @BR-f05a-phase-buoi-tap-030
     public static readonly Error NotDraft =
         new("phase.not_draft", "Chỉ xoá được phase Nháp.", ErrorKind.Conflict);
+
+    // @BR-f06a-phat-hanh-vong-doi-001 @ADR-f06a-phat-hanh-vong-doi-001
+    public static readonly Error PublishNotDraft =
+        new(PhaseStateCodes.PublishNotDraft, "Chỉ phát hành được phase Nháp.", ErrorKind.Conflict);
+
+    // @ADR-f06a-phat-hanh-vong-doi-002 @BR-f06a-phat-hanh-vong-doi-003 @BR-f06a-phat-hanh-vong-doi-004 @BR-f06a-phat-hanh-vong-doi-005:
+    // MỌI lỗi chặn trong extension "issues" = [{ code, text, sessions[] }]
+    public static Error NotPublishable(IReadOnlyList<PublishBlocker> blockers) =>
+        new(PhaseStateCodes.NotPublishable, "Phase chưa đủ điều kiện phát hành.", ErrorKind.Validation,
+            new Dictionary<string, object?>
+            {
+                ["issues"] = blockers.Select(b => new PublishIssueDto(b.Code, b.Message, b.Sessions)).ToList(),
+            });
+
+    // @ADR-f06a-phat-hanh-vong-doi-003 NFR-f06a-phat-hanh-vong-doi-002: lần ghi vi phạm UX_Phases_ProgramId_Running (lưới an toàn dưới khoá)
+    public static readonly Error Conflict =
+        new("phase.conflict", "Trạng thái phase của học viên vừa thay đổi ở nơi khác. Tải lại rồi thử lại.", ErrorKind.Conflict);
+
+    // @BR-f06a-phat-hanh-vong-doi-013 (OQ-05): phát hành với ngày bắt đầu từ hôm nay trở về trước khi chương trình còn phase Đang chạy
+    public static Error RunningExists(string runningPhaseName) =>
+        new("phase.running_exists",
+            $"Phase {runningPhaseName} đang chạy. Kết thúc phase đó trước, hoặc đặt ngày bắt đầu sau hôm nay.", ErrorKind.Conflict);
+
+    // @ADR-f06a-phat-hanh-vong-doi-001: mã Domain "sai trạng thái" PhaseLifecycle map 409 — thêm mã mới thì thêm ở đây
+    public static readonly IReadOnlySet<string> StateConflictCodes = new HashSet<string>(StringComparer.Ordinal)
+    {
+        PhaseStateCodes.PublishNotDraft,
+        PhaseStateCodes.PublishRunningExists, // @BR-f06a-phat-hanh-vong-doi-013 — phòng thủ (handler kiểm trước)
+        PhaseStateCodes.EndNotRunning,
+        PhaseStateCodes.UnscheduleNotScheduled,
+        PhaseStateCodes.NotEditable,
+    };
 }

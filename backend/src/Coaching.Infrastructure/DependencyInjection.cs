@@ -1,6 +1,7 @@
 using Coaching.Application.Abstractions;
 using Coaching.Application.Accounts;
 using Coaching.Application.Auth;
+using Coaching.Application.Plans;
 using Coaching.Application.Students;
 using Coaching.Application.Students.Import;
 using Coaching.Domain.Coaches;
@@ -63,6 +64,7 @@ public static class DependencyInjection
         services.AddScoped<JwtTokenGenerator>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IAuditLog, AuditLog>();
+        services.AddScoped<IPhaseHistoryReader, PhaseHistoryReader>(); // @ADR-f06a-phat-hanh-vong-doi-007
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<ICoachRepository, CoachRepository>();
         services.AddScoped<IStudentRepository, StudentRepository>();

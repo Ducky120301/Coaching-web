@@ -45,8 +45,32 @@ internal sealed class FakePhaseRepository : IPhaseRepository
     public Task<IReadOnlyList<Phase>> ListByCoachAsync(Guid coachId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Phase>>(Added.Where(p => p.CoachId == coachId).ToList());
 
-    public Task<Phase?> GetForUpdateAsync(Guid id, Guid coachId, byte[] expectedVersion, CancellationToken ct = default) =>
-        throw new NotImplementedException();
+    /// <summary>F06a: như <see cref="GetAsync"/>; ghi version client gửi vào <see cref="ExpectedVersions"/>.</summary>
+    public async Task<Phase?> GetForUpdateAsync(Guid id, Guid coachId, byte[] expectedVersion, CancellationToken ct = default)
+    {
+        ExpectedVersions.Add(expectedVersion);
+        return await GetAsync(id, coachId, ct);
+    }
+
+    public List<byte[]> ExpectedVersions { get; } = [];
+
+    /// <summary>@ADR-f06a-phat-hanh-vong-doi-003: mọi phase của chương trình (mọi trạng thái) cho ListInProgramForUpdateAsync.</summary>
+    public List<Phase> InProgram { get; } = [];
+
+    /// <summary>@ADR-f06a-phat-hanh-vong-doi-003: chương trình đã bị khoá (theo thứ tự gọi).</summary>
+    public List<Guid> Locks { get; } = [];
+
+    public Task LockProgramAsync(Guid programId, CancellationToken ct = default)
+    {
+        Locks.Add(programId);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<Phase>> ListInProgramForUpdateAsync(Guid programId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Phase>>(InProgram
+            .Where(p => p.ProgramId == programId)
+            .OrderBy(p => p.StartDate).ThenBy(p => p.Id)
+            .ToList());
 
     public Task<IReadOnlyList<Phase>> ListByStudentAsync(Guid studentId, Guid coachId, CancellationToken ct = default) =>
         throw new NotImplementedException();
@@ -129,8 +153,41 @@ internal sealed class FakeUnitOfWork : IUnitOfWork
         return Task.FromResult(1);
     }
 
+    /// <summary>F06a: số lần mở transaction (lệnh vòng đời luôn chạy trong transaction — ADR-f06a-phat-hanh-vong-doi-003).</summary>
+    public int Transactions { get; private set; }
+
     public Task<Result<T>> ExecuteInTransactionAsync<T>(Func<CancellationToken, Task<Result<T>>> operation,
-        CancellationToken cancellationToken = default) => operation(cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        Transactions++;
+        return operation(cancellationToken);
+    }
+}
+
+/// <summary>@ADR-f06a-phat-hanh-vong-doi-007: audit giả — <see cref="FakeAuditEntry.System"/> = ghi bằng RecordSystem (actor null).</summary>
+internal sealed class FakeAuditLog : IAuditLog
+{
+    public List<FakeAuditEntry> Entries { get; } = [];
+
+    public void Record(string action, string entityType, string entityId, string? details = null) =>
+        Entries.Add(new FakeAuditEntry(action, entityType, entityId, details, false));
+
+    public void RecordSystem(string action, string entityType, string entityId, string? details = null) =>
+        Entries.Add(new FakeAuditEntry(action, entityType, entityId, details, true));
+}
+
+internal sealed record FakeAuditEntry(string Action, string EntityType, string EntityId, string? Details, bool System);
+
+/// <summary>NFR-f06a-phat-hanh-vong-doi-004: đồng hồ giả — "hôm nay" theo giờ VN, bây giờ = 00:00 giờ VN của ngày đó.</summary>
+internal sealed class FakeClock(DateOnly today) : IClock
+{
+    public DateTimeOffset VietnamNow { get; } = new(today.ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(7));
+
+    public DateTimeOffset UtcNow => VietnamNow.ToUniversalTime();
+
+    public DateOnly Today => today;
+
+    public DateTimeOffset ToVietnamTime(DateTimeOffset instant) => instant.ToOffset(TimeSpan.FromHours(7));
 }
 
 internal static class PlanFakes
@@ -150,4 +207,29 @@ internal static class PlanFakes
     public static Phase Phase(Guid coachId, string name = "PPL + Upper") =>
         Coaching.Domain.Plans.Phase.CreateDraft(Guid.NewGuid(), coachId, Guid.NewGuid(),
             new PhaseInfo(name, new DateOnly(2026, 11, 10), 4, 4, null, null));
+
+    /// <summary>
+    /// F06a: phase Nháp đủ điều kiện phát hành trong chương trình <paramref name="programId"/> — 5 buổi/tuần Push(T2) Pull(T3) Upper(T5)
+    /// Legs(T6) Lower(T7), mỗi buổi 1 bài (bài thư viện Id mới, bản chụp có video).
+    /// </summary>
+    public static Phase PublishablePhase(Guid coachId, Guid programId, Guid studentId, DateOnly start, int weeks = 4,
+        string name = "Phase 3")
+    {
+        var phase = Coaching.Domain.Plans.Phase.CreateDraft(programId, coachId, studentId,
+            new PhaseInfo(name, start, weeks, 5, "Recomp · giảm mỡ, tăng cơ", null));
+        var snapshot = new ExerciseSnapshot("Bench press", "Ngực", "Barbell", "https://www.youtube.com/watch?v=fake");
+        (string Name, int Weekday)[] sessions = [("Push", 0), ("Pull", 1), ("Upper", 3), ("Legs", 4), ("Lower", 5)];
+        phase.ReplaceSessions(
+            sessions.Select(s => new SessionDraft(null, s.Name, null, null, null, null, s.Weekday,
+                [new SessionExerciseDraft(null, Guid.NewGuid(), null, null, null, null, null, null)])).ToList(),
+            _ => snapshot, _ => PlanDose.Default);
+        return phase;
+    }
+
+    /// <summary>@BR-f06a-phat-hanh-vong-doi-002 @BR-f06a-phat-hanh-vong-doi-018: đổi trạng thái coaching của học viên giả.</summary>
+    public static Student WithCoaching(Student student, CoachingStatus status)
+    {
+        student.ChangeCoachingStatus(status, "Kiểm thử vòng đời phase", Guid.NewGuid(), DateTimeOffset.UnixEpoch);
+        return student;
+    }
 }

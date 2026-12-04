@@ -60,12 +60,16 @@ internal static class PhaseRequests
         return (await response.Content.ReadFromJsonAsync<PhaseDetailDto>())!;
     }
 
-    /// <summary>@ADR-f05a-phase-buoi-tap-007: F05 chỉ tạo Nháp — đặt trạng thái thẳng trong DB (phát hành có ở F06).</summary>
+    /// <summary>
+    /// @ADR-f05a-phase-buoi-tap-007: đặt trạng thái thẳng trong DB (dựng tiền đề cho test). @ADR-f06a-phat-hanh-vong-doi-012: "Ended" kèm
+    /// EndedOn = ngày kết thúc dự kiến (CK_Phases_EndedOn), trạng thái khác thì EndedOn = NULL.
+    /// </summary>
     public static async Task SetStatusAsync(ApiFactory factory, Guid id, string status)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE [Phases] SET [Status] = {status} WHERE [Id] = {id}");
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE [Phases] SET [Status] = {status}, [EndedOn] = CASE WHEN {status} = 'Ended' THEN DATEADD(day, 7 * [Weeks] - 1, [StartDate]) ELSE NULL END WHERE [Id] = {id}");
     }
 
     /// <summary>Câu báo lỗi (ProblemDetails.title).</summary>
