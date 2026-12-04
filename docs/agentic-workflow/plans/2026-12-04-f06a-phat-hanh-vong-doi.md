@@ -3548,7 +3548,7 @@ EOF
 | Then | `"^kết quả kiểm tra có cảnh báo chưa theo dõi chỉ số check-in nào$"` | `CheckInWarning` |
 | Then | `"^phase " + Q + " đủ điều kiện phát hành$"` | `Publishable` |
 
-- [ ] **Step 1: Domain test cho `FillMissingVideos` (đỏ)**
+- [x] **Step 1: Domain test cho `FillMissingVideos` (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseVideoFillTests.cs`:
 ```csharp
@@ -3629,7 +3629,7 @@ public sealed class PhaseVideoFillTests
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseVideoFillTests"`
 Expected: FAIL — build error `CS1061: 'Phase' does not contain a definition for 'FillMissingVideos'`.
 
-- [ ] **Step 2: `SessionExercise.FillVideo`, `Phase.FillMissingVideos` (xanh)**
+- [x] **Step 2: `SessionExercise.FillVideo`, `Phase.FillMissingVideos` (xanh)**
 
 `backend/src/Coaching.Domain/Plans/SessionExercise.cs` — thêm ngay SAU method `CopyOf(...)` (trước `// @BR-f05a-phase-buoi-tap-028: không bắt buộc, ≤ 500 ký tự sau trim`):
 ```csharp
@@ -3670,7 +3670,7 @@ Expected: FAIL — build error `CS1061: 'Phase' does not contain a definition fo
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
 Expected: PASS — `PhaseVideoFillTests` 4 kết quả (2 Fact + Theory 2 dòng) Passed; mọi test Domain khác vẫn Passed.
 
-- [ ] **Step 3: Application test cho `PublishReadiness` + điền video khi phát hành (đỏ)**
+- [x] **Step 3: Application test cho `PublishReadiness` + điền video khi phát hành (đỏ)**
 
 `backend/tests/Coaching.Application.Tests/Plans/PlanFakes.cs` — thêm `using Coaching.Domain.Exercises;` và thêm class ngay TRƯỚC `internal static class PlanFakes`:
 ```csharp
@@ -3897,7 +3897,7 @@ bằng
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~PublishReadinessTests|FullyQualifiedName~PublishPhaseHandlerTests"`
 Expected: FAIL — build error `CS0246: The type or namespace name 'PublishReadiness' could not be found` và `CS1729: 'PublishPhaseHandler' does not contain a constructor that takes 7 arguments`.
 
-- [ ] **Step 4: `PublishReadiness` + gắn vào publish-check và phát hành (xanh)**
+- [x] **Step 4: `PublishReadiness` + gắn vào publish-check và phát hành (xanh)**
 
 `backend/src/Coaching.Application/Plans/PublishReadiness.cs`:
 ```csharp
@@ -4046,7 +4046,7 @@ public sealed class GetPublishCheckHandler(
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj`
 Expected: PASS — `PublishReadinessTests` 8 kết quả (6 Fact + Theory 2 dòng) Passed, `PublishPhaseHandlerTests` 17 kết quả Passed (16 cũ + 1 mới); test khác vẫn Passed.
 
-- [ ] **Step 5: Integration test cảnh báo + điền video (đỏ → xanh)**
+- [x] **Step 5: Integration test cảnh báo + điền video (đỏ → xanh)**
 
 Thêm vào cuối class `PhaseLifecycleApiTests` (`backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseLifecycleApiTests.cs`), thêm `using Coaching.Domain.Plans;`:
 ```csharp
@@ -4108,7 +4108,7 @@ Thêm vào cuối class `PhaseLifecycleApiTests` (`backend/tests/Coaching.Api.In
 Run: `dotnet build backend/Coaching.slnx` rồi `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseLifecycle"`
 Expected: PASS — `PhaseLifecycleApiTests` 13 Passed (11 của Task 1 + 2 mới), `PhaseLifecycleConcurrencyTests` vẫn Passed. (Chạy hai test mới TRƯỚC Step 4 sẽ FAIL ở `Assert.Single(before.Items, …)` — "no matches".)
 
-- [ ] **Step 6: Acceptance — cảnh báo trước khi phát hành (xanh)**
+- [x] **Step 6: Acceptance — cảnh báo trước khi phát hành (xanh)**
 
 `backend/tests/Coaching.Acceptance/Steps/PhaseReadinessSteps.cs`:
 ```csharp
@@ -4242,7 +4242,7 @@ Expected: `Failed: 0`, `Passed: 5` — BR-008 ×2, 009 ×1, 010 ×1, 011 ×1.
 
 Run (hồi quy Task 1): lệnh acceptance 23 scenario của Task 1 Step 12 → `Passed: 23`.
 
-- [ ] **Step 7: Verify + commit**
+- [x] **Step 7: Verify + commit**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj` ; `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj` ; `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~Plans"`
 Expected: `Failed: 0` cả ba.
