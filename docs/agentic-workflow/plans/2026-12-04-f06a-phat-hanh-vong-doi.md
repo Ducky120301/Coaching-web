@@ -524,7 +524,7 @@ Dùng lại binding có sẵn (KHÔNG bind lại): `coach "…" đã đăng nh�
 
 Câu dành cho task sau (Task 1 KHÔNG bind): Task 2 — `coach kiểm tra phase "…" trước khi phát hành`, `kết quả kiểm tra …`, `phase "…" đủ điều kiện phát hành`, `bài "…" chưa có video mẫu trong thư viện và có ở 3 buổi của phase đó`, `coach đã thêm video mẫu cho "…" trong thư viện`, `học viên "…" có phase nháp "…" bắt đầu "…", N tuần, khai báo N buổi mỗi tuần`, `phase đó mới xếp N buổi, buổi nào cũng có bài`, `thực đơn của phase đó chưa có món nào`, `phase đó không theo dõi chỉ số check-in nào`. Task 3 — `hệ thống không hoạt động từ "…" đến "…" theo giờ Việt Nam`, `cơ chế tự chuyển trạng thái chạy hai lần liên tiếp`. Task 4 — `coach kết thúc phase "…"` (+ các biến thể "và …", "mà không ghi lý do", "với lý do "…""), `phase "…" đã kết thúc`, `phase "…" đã kết thúc, ngày kết thúc "…"`, `phase "…" đang chạy, bắt đầu "…"`, `phase "…" đang chạy, tuần 1 từ "…" đến "…"`, `việc kết thúc bị từ chối …`, `dòng lịch sử "…" của phase "…" không có lý do` / `… có lý do "…"`, `coach được báo đã giữ ngày hẹn "…" vì chồng phase "…"`, `coach không nhận thông báo giữ ngày hẹn`. Task 5 — `coach thu hồi phase "…"`, `coach đã thu hồi phase "…"`, `phase "…" là nháp, bắt đầu "…", nội dung không đổi`, `việc thu hồi bị từ chối …`, `việc xoá bị từ chối …`, `phase "…" vẫn còn trong chương trình`, `phase "…" không còn trong chương trình`, `học viên "…" có phase "…" đã lên lịch bắt đầu "…" có bài "…" trong buổi "…"`, `coach lưu phase "…" với …`, `coach đổi ngày bắt đầu của phase "…" thành "…"`, `việc lưu bị từ chối …`, `buổi "…" của phase đó có bài "…"`, `phase "…" giữ nội dung cũ`, `phase "…" được lưu và vẫn đã lên lịch`, `phase "…" không đổi`, `phase "…" vẫn bắt đầu "…"`, `phase "…" giữ tên cũ`, `coach có học viên "…"`, `coach nhân bản phase "…" cho học viên "…" với ngày bắt đầu "…"`, `học viên "…" có thêm phase nháp "…"`, `phase "…" của học viên "…" vẫn đã kết thúc`, `lịch sử của phase "…" có thêm một dòng "sửa phase đã lên lịch" do coach "…" lúc "…"`.
 
-- [ ] **Step 1: Viết integration test schema v0.9.0 (đỏ)**
+- [x] **Step 1: Viết integration test schema v0.9.0 (đỏ)**
 
 Thêm vào cuối class `PhaseSchemaTests` (`backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseSchemaTests.cs`, trước dấu `}` đóng class):
 ```csharp
@@ -593,7 +593,7 @@ using Microsoft.Data.SqlClient;
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseSchemaTests"`
 Expected: FAIL — `Changelog_v0_9_0_adds_the_phase_lifecycle_schema` (`Assert.Equal() Failure: Expected 1, Actual 0`) và `CK_Phases_EndedOn_…` (`Invalid column name 'EndedOn'` / không ném `SqlException` 547); các test schema cũ vẫn Passed.
 
-- [ ] **Step 2: Changeset Liquibase v0.9.0 + sửa `PhaseRequests.SetStatusAsync` (xanh)**
+- [x] **Step 2: Changeset Liquibase v0.9.0 + sửa `PhaseRequests.SetStatusAsync` (xanh)**
 
 `database/changelog/v0.9.0/scripts/0001-phase-lifecycle.sql`:
 ```sql
@@ -693,7 +693,7 @@ docker rm -f f06a-lb-sql
 ```
 Expected: cả 4 lệnh `Liquibase command '…' was executed successfully.`
 
-- [ ] **Step 3: Domain test cho điều kiện chặn phát hành (đỏ)**
+- [x] **Step 3: Domain test cho điều kiện chặn phát hành (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseFixtures.cs`:
 ```csharp
@@ -828,7 +828,7 @@ public sealed class PhasePublishBlockerTests
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhasePublishBlockerTests"`
 Expected: FAIL — build error `CS1061: 'Phase' does not contain a definition for 'PublishBlockers'` / `CS0103: The name 'PublishBlocker' does not exist`.
 
-- [ ] **Step 4: `PublishBlocker`, `PhaseTransition`, `Phase.PublishBlockers` (xanh)**
+- [x] **Step 4: `PublishBlocker`, `PhaseTransition`, `Phase.PublishBlockers` (xanh)**
 
 `backend/src/Coaching.Domain/Plans/PhaseTransition.cs`:
 ```csharp
@@ -936,7 +936,7 @@ public static class PhaseBlockers
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhasePublishBlockerTests"`
 Expected: PASS — 9 kết quả Passed (6 Fact + Theory `BR006…` 3 dòng).
 
-- [ ] **Step 5: Domain test cho `Publish` và `EnsureEditable` (đỏ)**
+- [x] **Step 5: Domain test cho `Publish` và `EnsureEditable` (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseLifecycleTests.cs`:
 ```csharp
@@ -1106,7 +1106,7 @@ public sealed class PhaseLifecycleTests
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseLifecycleTests"`
 Expected: FAIL — build error `CS1061: 'Phase' does not contain a definition for 'Publish'` (và `EndedOn`, `EnsureEditable`, `StartDateOnPublish`) / `CS0117: 'PhaseStateCodes' does not contain a definition for 'PublishRunningExists'`.
 
-- [ ] **Step 6: `Phase.EndedOn`, `Phase.Publish`, `Phase.EnsureEditable` (xanh)**
+- [x] **Step 6: `Phase.EndedOn`, `Phase.Publish`, `Phase.EnsureEditable` (xanh)**
 
 `backend/src/Coaching.Domain/Plans/Phase.cs`:
 
@@ -1180,7 +1180,7 @@ Expected: FAIL — build error `CS1061: 'Phase' does not contain a definition fo
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
 Expected: PASS — `PhaseLifecycleTests` 14 kết quả Passed (Theory `BR012` 2 + Theory `BR013_Start…` 3 + Theory `ADR001_Start_today…` 2 + 7 Fact), `PhasePublishBlockerTests` Passed, mọi test Domain cũ (`PhaseTests`, `PhaseCloneTests`, …) vẫn Passed.
 
-- [ ] **Step 7: Application test cho `PhaseLifecycle` và `PublishPhaseHandler` (đỏ)**
+- [x] **Step 7: Application test cho `PhaseLifecycle` và `PublishPhaseHandler` (đỏ)**
 
 `backend/tests/Coaching.Application.Tests/Plans/PlanFakes.cs`:
 
@@ -1652,7 +1652,7 @@ public sealed class PublishPhaseHandlerTests
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~PhaseLifecycleMappingTests|FullyQualifiedName~PublishPhaseHandlerTests"`
 Expected: FAIL — build error `CS0246: The type or namespace name 'PublishPhaseHandler' could not be found` (tương tự `PhaseLifecycle`, `PhaseAudit`, `PublishIssueDto`, `PhaseAuditDetails`, `PublishPhaseCommand`) và `CS0117: 'PhaseErrors' does not contain a definition for 'StateConflictCodes'`.
 
-- [ ] **Step 8: Application — `RecordSystem`, mã lỗi, `PhaseLifecycle`, `PhaseAudit`, overlap trên danh sách, DTO, port repository/lịch sử, 3 handler (xanh)**
+- [x] **Step 8: Application — `RecordSystem`, mã lỗi, `PhaseLifecycle`, `PhaseAudit`, overlap trên danh sách, DTO, port repository/lịch sử, 3 handler (xanh)**
 
 `backend/src/Coaching.Application/Abstractions/IAuditLog.cs` — thêm vào interface, sau `Record`:
 ```csharp
@@ -2229,7 +2229,7 @@ public sealed class GetPhaseHistoryHandler(CurrentCoach currentCoach, IPhaseRepo
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj`
 Expected: PASS — `PhaseLifecycleMappingTests` 10 kết quả (Theory 5 dòng + Theory 2 dòng + 3 Fact) Passed, `PublishPhaseHandlerTests` 16 kết quả (12 Fact + Theory `BR013` 2 + Theory `ADR003` 2) Passed; `ClonePhaseHandlerTests`, `SearchPhasesHandlerTests` vẫn Passed. (`Coaching.Infrastructure` chưa build lại được ở bước này — `AuditLog`/`PhaseRepository` chưa cài method mới — nên KHÔNG chạy solution; Step 10 làm xanh.)
 
-- [ ] **Step 9: Integration test cho publish / publish-check / history / đồng thời (đỏ)**
+- [x] **Step 9: Integration test cho publish / publish-check / history / đồng thời (đỏ)**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseLifecycleRequests.cs`:
 ```csharp
@@ -2606,7 +2606,7 @@ public sealed class PhaseLifecycleConcurrencyTests(ApiFactory factory)
 Run: `dotnet build backend/Coaching.slnx`
 Expected: FAIL — `CS0535: 'AuditLog' does not implement interface member 'IAuditLog.RecordSystem(...)'` và `CS0535: 'PhaseRepository' does not implement interface member 'IPhaseRepository.LockProgramAsync(...)'` / `ListInProgramForUpdateAsync(...)`.
 
-- [ ] **Step 10: Infrastructure + Api — `RecordSystem`, khoá chương trình, map `EndedOn`, đọc lịch sử, 3 endpoint (xanh)**
+- [x] **Step 10: Infrastructure + Api — `RecordSystem`, khoá chương trình, map `EndedOn`, đọc lịch sử, 3 endpoint (xanh)**
 
 `backend/src/Coaching.Infrastructure/Audit/AuditLog.cs` — thêm method vào class, sau `Record`:
 ```csharp
@@ -2739,7 +2739,7 @@ internal sealed class PhaseHistoryReader(AppDbContext db, IClock clock) : IPhase
 Run: `dotnet build backend/Coaching.slnx` rồi `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseLifecycle|FullyQualifiedName~PhaseSchemaTests|FullyQualifiedName~PhaseCrudTests|FullyQualifiedName~PhaseSaveTests|FullyQualifiedName~PhaseDeleteTests|FullyQualifiedName~PhaseOverlapApiTests|FullyQualifiedName~PhaseCloneApiTests|FullyQualifiedName~PhaseSearchApiTests"`
 Expected: build 0 error 0 warning; PASS — `PhaseLifecycleApiTests` 11 Passed, `PhaseLifecycleConcurrencyTests` 4 kết quả Passed (Theory 2 + 2 Fact), `PhaseSchemaTests` (kể cả 2 test v0.9.0) và các test phase F05 cũ vẫn Passed (`PhaseCrudTests` so `PhaseListItemDto` 6 tham số vẫn bằng vì `EndedOn` mặc định null).
 
-- [ ] **Step 11: Acceptance support — `PhaseStateSeeder`, `PhaseLifecycleApi`; "hôm nay là …" = 00:00 giờ VN**
+- [x] **Step 11: Acceptance support — `PhaseStateSeeder`, `PhaseLifecycleApi`; "hôm nay là …" = 00:00 giờ VN**
 
 `backend/tests/Coaching.Acceptance/Steps/StudentRegistrationSteps.cs` — thay
 ```csharp
@@ -3028,7 +3028,7 @@ public sealed class PhaseLifecycleApi(AcceptanceContext ctx, StudentApi students
 Run: `dotnet build backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj`
 Expected: build 0 error 0 warning.
 
-- [ ] **Step 12: Acceptance step bindings của Task 1 + chạy scenario (xanh)**
+- [x] **Step 12: Acceptance step bindings của Task 1 + chạy scenario (xanh)**
 
 `backend/tests/Coaching.Acceptance/Steps/PhaseLifecycleSteps.cs`:
 ```csharp
@@ -3458,7 +3458,7 @@ Expected: `Passed: 2` ("Phát hành ghi một dòng lịch sử của coach", "P
 Run (hồi quy F02 vì đổi giờ "hôm nay là …"): `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category=BR-f02-ho-so-hoc-vien-010|Category=BR-f02-ho-so-hoc-vien-014"`
 Expected: `Failed: 0`, `Passed: 5`.
 
-- [ ] **Step 13: Verify toàn bộ + commit**
+- [x] **Step 13: Verify toàn bộ + commit**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj` ; `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj` ; `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj` ; `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"`
 Expected: Domain/Application/Integration `Failed: 0`. Acceptance: mọi feature khác F06a Passed; trong `phat-hanh-vong-doi.feature` chỉ còn fail các scenario thiếu step của Task 2–5 và 4 scenario fail assert tạm thời đã liệt kê ở "Lệch" (BR-015 ví dụ 00:00, BR-017, BR-018 ví dụ tạm dừng, BR-034 tự chạy).
