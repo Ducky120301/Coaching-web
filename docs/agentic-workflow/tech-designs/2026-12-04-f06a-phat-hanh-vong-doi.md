@@ -15,7 +15,7 @@ status: draft
 | BDD | `@BR-f06a-phat-hanh-vong-doi-*` trong `features/giao-an/phat-hanh/phat-hanh-vong-doi.feature` (61 scenario, `@api`) |
 | JIRA | N/A — local-only |
 
-> Spec còn `draft`: OQ-01…OQ-11 chưa được PO chốt, design viết theo đề xuất của spec (giống quy tắc tạm của spec). Chỗ nào phụ thuộc OQ thì ghi mã OQ tại chỗ. Câu hỏi kỹ thuật mới nằm ở §9 (OQ-T1…).
+> PO chốt OQ-01…OQ-11 (spec §6) và OQ-T1…OQ-T4 (§9) ngày 04/12/2026. Bốn câu khác đề xuất ban đầu: OQ-04 (cho phát hành phase đã qua ngày kết thúc dự kiến), OQ-05 (phát hành ngày bắt đầu ≤ hôm nay khi còn phase Đang chạy → từ chối), OQ-07 (lý do kết thúc tuỳ chọn), OQ-08 (bắt đầu hôm nay mà chồng phase sau nữa → tự giữ ngày hẹn và báo coach). Chỗ nào phụ thuộc OQ thì ghi mã OQ tại chỗ.
 
 ---
 
@@ -73,8 +73,8 @@ flowchart LR
 ### Quyết định kiến trúc
 
 - `ADR-f06a-phat-hanh-vong-doi-001` — Vòng đời là method nghiệp vụ của aggregate `Phase`; mỗi method kiểm trạng thái nguồn và ném `DomainException` mã `phase.*` khi sai:
-  - `PhaseTransition Publish(DateOnly today, bool programHasRunning, bool startToday)` — chỉ từ `Draft` (`phase.publish_not_draft`, BR-001); `startToday && StartDate > today` → `StartDate = today` (lựa chọn "Phát hành ngay" của UI, ADR-013); còn điều kiện chặn (ADR-002) → `phase.not_publishable`; `StartDate <= today && !programHasRunning` → `Running` (BR-012), ngược lại → `Scheduled` (BR-013, 014).
-  - `PhaseTransition Activate(DateOnly today, DateOnly newStart)` — chỉ từ `Scheduled` có `StartDate <= today`; `newStart` chỉ được là `today` hoặc `StartDate` (BR-025, `phase.next_start_invalid`) → `Running` (BR-015, 024).
+  - `PhaseTransition Publish(DateOnly today, bool programHasRunning, bool startToday)` — chỉ từ `Draft` (`phase.publish_not_draft`, BR-001); `startToday && StartDate > today` → `StartDate = today` (lựa chọn "Phát hành ngay" của UI, ADR-013); còn điều kiện chặn (ADR-002) → `phase.not_publishable`; `StartDate <= today && programHasRunning` → `phase.publish_running_exists` (BR-013, OQ-05 — handler kiểm trước để trả 409 `phase.running_exists` có tên phase đang chạy); `StartDate <= today` → `Running` (BR-012, kể cả `EndDate < today` — BR-006, OQ-04); `StartDate > today` → `Scheduled` (BR-014).
+  - `PhaseTransition Activate(DateOnly today, DateOnly newStart)` — chỉ từ `Scheduled` có `StartDate <= today`; `newStart` chỉ được là `today` hoặc `StartDate` (BR-025, `phase.next_start_invalid`) → `Running` (BR-015, 024). Việc chọn `newStart` khi chồng ngày (BR-026) nằm ở handler kết thúc (ADR-010), không ở Domain.
   - `PhaseTransition End(DateOnly today)` — chỉ từ `Running` (`phase.end_not_running`, BR-019, 022) → `Ended`, `EndedOn = today` (cột mới, BR-020). Không có method nào chuyển ra khỏi `Ended` (BR-022), không có gì tự gọi `End` (BR-021).
   - `PhaseTransition Unschedule()` — chỉ từ `Scheduled` (`phase.unschedule_not_scheduled`) → `Draft`, giữ nội dung và `StartDate` (BR-028, OQ-09).
   - `EnsureEditable()` — `Running`/`Ended` → `phase.not_editable` (BR-032, 033, OQ-11); gọi ở đầu `UpdateInfo`, `ReplaceSessions`, `ReplaceMenu`, `PinOriginalMenu`, `ReplaceSupplements`, `SetTargets`, `SetCheckInMetrics`. `CloneTo` không đổi (đọc nguồn, phase mới là Nháp — BR-033 ví dụ nhân bản).
@@ -84,7 +84,7 @@ flowchart LR
   - **Lý do:** Invariant trạng thái nằm trong aggregate (CLAUDE.md, không anemic) và test được không cần DB; đặt `EnsureEditable` trong từng mutator thì không đường gọi nào (kể cả F06b sau này) sửa lén được phase đã chạy.
   - **Trade-off:** Mã lỗi trạng thái phải khai ở hai nơi (Domain ném, Application liệt kê để map 409); khoá bằng Application test "mỗi mã trong `StateConflictCodes` ra 409".
 
-- `ADR-f06a-phat-hanh-vong-doi-002` — Điều kiện **chặn** phát hành là method Domain `IReadOnlyList<PublishBlocker> Phase.PublishBlockers(DateOnly today)` trả **mọi** vi phạm, mỗi dòng `PublishBlocker(string Code, string Message, IReadOnlyList<string> Sessions)`: `no_sessions` — không buổi nào có `Weekday` (BR-003); `session_without_exercises` — nêu **mọi** buổi đã xếp thứ mà không có bài (BR-004); `session_unscheduled` — nêu mọi buổi `Weekday == null` (BR-005, OQ-01); `ended_before_today` — `EndDate < today` (BR-006, OQ-04). Dùng chung cho kiểm tra trước phát hành, phát hành (BR-003…006) và lưu phase Đã lên lịch (`PhaseBlockers.ForScheduledSave` = 3 mã đầu, BR-031). **Cảnh báo** (không chặn, BR-008…011) là query Application `PublishReadiness` vì cần thư viện bài tập (ADR-006).
+- `ADR-f06a-phat-hanh-vong-doi-002` — Điều kiện **chặn** phát hành là method Domain `IReadOnlyList<PublishBlocker> Phase.PublishBlockers()` trả **mọi** vi phạm, mỗi dòng `PublishBlocker(string Code, string Message, IReadOnlyList<string> Sessions)`: `no_sessions` — không buổi nào có `Weekday` (BR-003); `session_without_exercises` — nêu **mọi** buổi đã xếp thứ mà không có bài (BR-004); `session_unscheduled` — nêu mọi buổi `Weekday == null` (BR-005, OQ-01). `EndDate < today` **không** chặn (BR-006, OQ-04 — `PublishBlockers` không nhận `today`). Dùng chung cho kiểm tra trước phát hành, phát hành (BR-003…005) và lưu phase Đã lên lịch (`PhaseBlockers.ForScheduledSave` = 3 mã đầu, BR-031). **Cảnh báo** (không chặn, BR-008…011) là query Application `PublishReadiness` vì cần thư viện bài tập (ADR-006).
   - **Lý do:** Phát hành và lưu phase Đã lên lịch phải dùng đúng một định nghĩa "đủ buổi để phát hành"; trả danh sách thay vì lỗi đầu tiên để nêu được cả Pull và Legs (BR-004).
   - **Trade-off:** Một `DomainException` không mang được danh sách, nên handler gọi `PublishBlockers` trước rồi trả `Error` 400 `phase.not_publishable` với `Extensions["issues"]`; `Publish` vẫn tự kiểm lại (phòng thủ, trùng một lần duyệt buổi — rẻ).
 
@@ -116,11 +116,11 @@ flowchart LR
   - **Lý do:** Kết thúc coaching không tự kết thúc phase (phase không tự kết thúc — BR-021), nên phải còn một đường để coach đóng phase đang chạy của học viên đã nghỉ.
   - **Trade-off:** Một ngoại lệ so với "học viên Ended thì không đụng phase"; nếu PO không đồng ý thì chỉ bỏ một nhánh ở `EndPhaseHandler`.
 
-- `ADR-f06a-phat-hanh-vong-doi-010` — Kết thúc phase là **một** transaction (NFR-003): kiểm `nextStart` ∈ {`"today"`, `"scheduled"`, null = `"today"`} trước mọi thứ (khác → 400 `phase.next_start_invalid`, BR-025 ví dụ 09/12) → khoá chương trình → `phase.End(today)` → `next = PhaseSchedule.NextToActivate(phasesĐãNạp, today)` (phase vừa End không còn Running trong bộ nhớ) → nếu có `next` và học viên không Ended: `next.Activate(today, nextStart == "today" ? today : next.StartDate)` (BR-024, 025), rồi kiểm khoảng ngày mới của `next` với các phase `Scheduled` còn lại, **bỏ qua phase vừa kết thúc** (`PhaseOverlap` thêm tham số `exceptIds`) → chồng thì 409 `phase.next_overlaps` "Phase {next} bắt đầu hôm nay sẽ trùng ngày với phase {khác} ({dd/MM}–{dd/MM})." và rollback, không phase nào đổi (BR-026, OQ-08) → audit `phase.ended` + `phase.activated` → `SaveChanges`. Phase `Scheduled` có `StartDate > today` không bị đụng (BR-027). Body không có trường lý do (BR-023, OQ-07).
+- `ADR-f06a-phat-hanh-vong-doi-010` — Kết thúc phase là **một** transaction (NFR-003): kiểm `nextStart` ∈ {`"today"`, `"scheduled"`, null = `"today"`} trước mọi thứ (khác → 400 `phase.next_start_invalid`, BR-025 ví dụ 09/12) → khoá chương trình → `phase.End(today)` → `next = PhaseSchedule.NextToActivate(phasesĐãNạp, today)` (phase vừa End không còn Running trong bộ nhớ) → nếu có `next` và học viên không Ended: chọn `start` = `next.StartDate` khi `nextStart == "scheduled"`; khi `"today"` (hoặc null) thì thử khoảng `[today, today + 7×Weeks − 1]` với các phase `Scheduled` còn lại, **bỏ qua phase vừa kết thúc và chính `next`** (`PhaseOverlap.Find` trên danh sách đã nạp, tham số `exceptIds`) — không chồng → `start = today`; chồng → `start = next.StartDate` và ghi nhận `keptScheduledStart = true` + tên phase bị chồng (BR-026, OQ-08: không từ chối) → `next.Activate(today, start)` (BR-024, 025) → audit `phase.ended` (details có `reason` nếu có) + `phase.activated` (actor = coach, OQ-T3) → `SaveChanges`. Phase `Scheduled` có `StartDate > today` không bị đụng (BR-027). Body có `reason?` tuỳ chọn: trim, rỗng → null, > 500 ký tự → 400 `phase.end_reason_too_long` (BR-023, OQ-07).
   - **Lý do:** `ListPublishedInProgramAsync` đọc DB (AsNoTracking) nên vẫn thấy phase đang kết thúc là Running với khoảng ngày dự kiến cũ — không loại trừ nó thì kết thúc sớm rồi cho phase kế bắt đầu hôm nay sẽ bị báo chồng ngày sai.
   - **Trade-off:** Chồng ngày của bước này so trên danh sách đã nạp (tracked, sau khoá) thay vì truy vấn riêng như `PhaseOverlap.FindAsync`; thêm một overload nhận danh sách.
 
-- `ADR-f06a-phat-hanh-vong-doi-011` — API (cùng `PhasesController`, AdminOnly): `GET /api/admin/phases/{id}/publish-check` (lỗi chặn + cảnh báo + mục đạt + xem trước), `POST /api/admin/phases/{id}/publish` `{ version, startToday? }`, `POST /api/admin/phases/{id}/end` `{ version, nextStart? }`, `POST /api/admin/phases/{id}/unschedule` `{ version }`, `GET /api/admin/phases/{id}/history`; ba POST trả `200 PhaseDetailDto` mới (có `version` mới). `PhaseListItemDto` và `PhaseDetailDto` thêm `endedOn` (nullable). Lệnh dùng `version` bắt buộc như `PUT` (thiếu → 400 `phase.version_required`, cũ → 409 `phase.version_conflict`).
+- `ADR-f06a-phat-hanh-vong-doi-011` — API (cùng `PhasesController`, AdminOnly): `GET /api/admin/phases/{id}/publish-check` (lỗi chặn + cảnh báo + mục đạt + xem trước), `POST /api/admin/phases/{id}/publish` `{ version, startToday? }`, `POST /api/admin/phases/{id}/end` `{ version, nextStart?, reason? }` (trả `200 EndPhaseResultDto`), `POST /api/admin/phases/{id}/unschedule` `{ version }`, `GET /api/admin/phases/{id}/history`; `publish`/`unschedule` trả `200 PhaseDetailDto` mới (có `version` mới). `PhaseListItemDto` và `PhaseDetailDto` thêm `endedOn` (nullable). Lệnh dùng `version` bắt buộc như `PUT` (thiếu → 400 `phase.version_required`, cũ → 409 `phase.version_conflict`).
   - **Lý do:** Mỗi chuyển trạng thái là một use case có tên nghiệp vụ (CQRS nhẹ, một handler + validator) thay vì `PATCH status`; trả `PhaseDetailDto` để màn soạn/phát hành cập nhật version mà không cần GET lại.
   - **Trade-off:** Năm route mới; `publish-check` chỉ đọc (không gọi `RunAsync`) nên "chương trình đang có phase chạy" trong xem trước có thể trễ so với lúc bấm phát hành — `publish` luôn tính lại sau khoá.
 
@@ -134,7 +134,7 @@ flowchart LR
 
 ### Component Design
 - **Domain** `backend/src/Coaching.Domain/Plans/`:
-  - sửa `Phase.cs` — `EndedOn : DateOnly?`; `Publish`, `Activate`, `End`, `Unschedule`, `EnsureEditable` (gọi trong mọi mutator), `PublishBlockers(today)`, `FillMissingVideos(...)` (ADR-001, 002, 006).
+  - sửa `Phase.cs` — `EndedOn : DateOnly?`; `Publish`, `Activate`, `End`, `Unschedule`, `EnsureEditable` (gọi trong mọi mutator), `PublishBlockers()`, `FillMissingVideos(...)` (ADR-001, 002, 006).
   - tạo mới `PhaseTransition.cs` (record), `PublishBlocker.cs` (record + hằng mã), `PhaseSchedule.cs` (domain service `NextToActivate`, ADR-004).
   - sửa `SessionExercise.cs` — `internal void FillVideo(string url)` (chỉ khi `Snapshot.VideoUrl` null).
   - sửa `IPhaseRepository.cs` — `LockProgramAsync(programId)`, `ListInProgramForUpdateAsync(programId)` (tracked, chỉ dòng Phases), `ListProgramsWithDueScheduledAsync(today)`; sửa `IProgramRepository.cs` — `GetAsync(programId)` (không lọc coach, chỉ cho Hệ thống).
@@ -158,7 +158,7 @@ flowchart LR
 |---|---|---|---|
 | `GET /api/admin/phases/{id}/publish-check` | — | `200 PublishCheckDto` | 001–011, NFR-005, 006 |
 | `POST /api/admin/phases/{id}/publish` | `{ version, startToday?: bool }` (mặc định `false`) | `200 PhaseDetailDto` (`status` = `Scheduled` hoặc `Running`) | 001–007, 012–014, 034 |
-| `POST /api/admin/phases/{id}/end` | `{ version, nextStart?: "today" \| "scheduled" }` (null = `"today"`) | `200 PhaseDetailDto` của phase vừa kết thúc | 019–027, 034, NFR-003 |
+| `POST /api/admin/phases/{id}/end` | `{ version, nextStart?: "today" \| "scheduled", reason?: string }` (null = `"today"`; `reason` ≤ 500 ký tự) | `200 EndPhaseResultDto` | 019–027, 034, NFR-003 |
 | `POST /api/admin/phases/{id}/unschedule` | `{ version }` | `200 PhaseDetailDto` (`status = Draft`) | 028, 034 |
 | `GET /api/admin/phases/{id}/history` | — | `200 PhaseHistoryItemDto[]` (cũ → mới) | 034, 035 |
 | `PUT /api/admin/phases/{id}` | không đổi | Draft như cũ; Scheduled kiểm thêm (ADR-008); Running/Ended → 409 | 030–033, 035 |
@@ -179,7 +179,8 @@ flowchart LR
 
 // codes của items:
 //  block: "publish_not_draft" (001) | "student_ended" (002) | "no_sessions" (003) | "session_without_exercises" (004)
-//         | "session_unscheduled" (005) | "ended_before_today" (006) | "overlaps" (007)
+//         | "session_unscheduled" (005) | "overlaps" (007)
+//         | "running_exists" (013 — startDate <= today và chương trình có phase Đang chạy: "Phase {runningPhaseName} đang chạy. Kết thúc phase đó trước, hoặc đặt ngày bắt đầu sau hôm nay.")
 //  warn:  "exercise_without_video" (008, exerciseId = bài; một item/bài) | "sessions_mismatch" (009, "Lịch mới xếp 4/5 buổi mỗi tuần")
 //         | "menu_empty" (010) | "checkin_none" (011)
 //  ok:    "schedule_ok" ("Lịch đủ {n} buổi mỗi tuần, {w} tuần") | "menu_ok" ("Thực đơn {k} bữa") | "checkin_ok" ("Chỉ tiêu check-in: bước, ngủ, cân nặng")
@@ -187,7 +188,14 @@ flowchart LR
 // PhaseHistoryItemDto
 { occurredAt: "yyyy-MM-ddTHH:mm:ss+07:00", action: "phase.published" | "phase.activated" | "phase.ended" | "phase.unscheduled" | "phase.scheduled_edited",
   from: PhaseStatus | null, to: PhaseStatus | null, startDate: "yyyy-MM-dd" | null, endedOn: "yyyy-MM-dd" | null,
-  bySystem: bool, actorName: string }     // actorName = Coach.DisplayName, hoặc "Hệ thống" khi bySystem
+  bySystem: bool, actorName: string,     // actorName = Coach.DisplayName, hoặc "Hệ thống" khi bySystem
+  reason: string | null }                 // chỉ phase.ended (BR-023)
+
+// EndPhaseResultDto
+{ phase: PhaseDetailDto,                  // phase vừa kết thúc (version mới)
+  next: { phaseId, phaseName, startDate: "yyyy-MM-dd",
+          keptScheduledStart: bool,       // true = chọn/mặc định hôm nay nhưng chồng phase sau nữa → giữ ngày hẹn (BR-026)
+          overlapsPhaseName: string | null } | null }
 ```
 
 Lỗi (thứ tự kiểm từ trên xuống; câu chữ server trả, web hiện bằng `problemTitle`):
@@ -197,15 +205,16 @@ Lỗi (thứ tự kiểm từ trên xuống; câu chữ server trả, web hiện
 | 401/403 | — | — (học viên gọi `/api/admin/*`) | mọi | NFR-005 |
 | 400 | `phase.version_required` | (có sẵn) | publish, end, unschedule | — |
 | 400 | `phase.next_start_invalid` | "Ngày bắt đầu phase kế tiếp chỉ có thể là hôm nay hoặc ngày đã hẹn." | end | 025 |
+| 400 | `phase.end_reason_too_long` | "Lý do kết thúc tối đa 500 ký tự." | end | 023 |
 | 404 | `phase.not_found` | (có sẵn) — phase không có hoặc của coach khác | mọi | NFR-005 |
 | 409 | `phase.publish_not_draft` | "Chỉ phát hành được phase Nháp." | publish | 001 |
 | 409 | `phase.end_not_running` | "Chỉ kết thúc được phase đang chạy." | end | 019, 022 |
 | 409 | `phase.unschedule_not_scheduled` | "Chỉ thu hồi được phase đã lên lịch." | unschedule | 028 |
 | 409 | `phase.not_editable` | "Phase đang chạy chỉ xem được, chưa sửa được." / "Phase đã kết thúc, không sửa được." | PUT | 032, 033 |
 | 409 | `phase.student_ended` | (có sẵn) | publish, unschedule, PUT (end: không — ADR-009) | 002 |
-| 400 | `phase.not_publishable` | "Phase chưa đủ điều kiện phát hành." + `issues: [{ code, text, sessions[] }]`, ví dụ `{ "code": "session_without_exercises", "text": "Buổi Pull, Legs chưa có bài.", "sessions": ["Pull","Legs"] }` | publish, PUT (Scheduled) | 003–006, 031 |
+| 400 | `phase.not_publishable` | "Phase chưa đủ điều kiện phát hành." + `issues: [{ code, text, sessions[] }]`, ví dụ `{ "code": "session_without_exercises", "text": "Buổi Pull, Legs chưa có bài.", "sessions": ["Pull","Legs"] }` | publish, PUT (Scheduled) | 003–005, 031 |
 | 409 | `phase.overlaps` | (có sẵn) "Trùng ngày với phase {tên} ({dd/MM}–{dd/MM})." | publish, PUT (Scheduled) | 007 |
-| 409 | `phase.next_overlaps` | "Phase {tên} bắt đầu hôm nay sẽ trùng ngày với phase {tên khác} ({dd/MM}–{dd/MM})." | end | 026 |
+| 409 | `phase.running_exists` | "Phase {tên} đang chạy. Kết thúc phase đó trước, hoặc đặt ngày bắt đầu sau hôm nay." | publish (sau `overlaps`) | 013 |
 | 409 | `phase.version_conflict` | (có sẵn) | publish, end, unschedule, PUT | — |
 | 409 | `phase.conflict` | "Trạng thái phase của học viên vừa thay đổi ở nơi khác. Tải lại rồi thử lại." (vi phạm `UX_Phases_ProgramId_Running`) | publish, end, PUT, tự chuyển | NFR-002 |
 
@@ -275,8 +284,8 @@ sequenceDiagram
 - **Cột phải** `flex: 999 1 420px; min-width:0; gap:16px`:
   - **"Kiểm tra trước khi phát hành"** — `section[aria-labelledby]` card `background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px 18px; gap:10px`; H2 Barlow 700 24px. `ul` 14px gap 8px, mỗi `li` `display:flex; gap:10px; align-items:center` theo `items`: `ok` → svg check 16×16 stroke 2.5 màu `var(--ok)`; `warn` → chấm tròn 16px `background:var(--warn)`; `block` → chấm tròn 16px `background:var(--alert)` *(suy ra — prototype không có dòng chặn)* + chữ. `exercise_without_video` kèm link "Thêm video" → `/thu-vien/bai-tap/{exerciseId}/sua`. Icon `aria-hidden`, mỗi dòng có chữ đủ nghĩa.
   - **"Khi nào phát hành"** — `fieldset` cùng kiểu card, `legend` Barlow 700 24px `padding:0 6px`. Mỗi lựa chọn là `label` `display:flex; gap:12px; align-items:flex-start; padding:12px 14px; border-radius:14px; font-size:15px`, chọn: `background:var(--soft); border:1.5px solid var(--primary)`, không chọn: `border:1px solid var(--line)`; `input[type=radio]` 18×18 `accent-color:var(--primary); margin:2px 0 0`; tiêu đề 600, mô tả 13px `var(--ink2)`. Lựa chọn theo `startDate` so với `today` (của server):
-    - `startDate > today`: "Phát hành ngay" — "Học viên thấy {tên phase} từ hôm nay; ngày bắt đầu đổi thành {dd/MM/yyyy hôm nay}." *(suy ra — prototype viết theo trường hợp còn phase đang chạy; khi `programHasRunning`: "Học viên thấy {tên phase} ngay khi {runningPhaseName} kết thúc hoặc được kết thúc sớm." đúng câu prototype)* → `startToday: true`; "Đặt ngày bắt đầu {dd/MM/yyyy}" — "Trạng thái Đã lên lịch. Tự chạy lúc 00:00 giờ Việt Nam ngày {dd/MM}." (mặc định chọn, như prototype `mode: 'hen'`) → `startToday: false`; "Giữ ở dạng nháp" — "Chưa phát hành, học viên chưa thấy."
-    - `startDate <= today`: chỉ "Phát hành ngay" (mặc định; mô tả như trên theo `programHasRunning`, không đổi ngày) và "Giữ ở dạng nháp".
+    - `startDate > today`: "Phát hành ngay" — "Học viên thấy {tên phase} từ hôm nay; ngày bắt đầu đổi thành {dd/MM/yyyy hôm nay}." *(suy ra — câu prototype "thấy … ngay khi phase 2 kết thúc" không còn đúng vì OQ-05)* → `startToday: true`, **ẩn khi `programHasRunning`** (OQ-T4); "Đặt ngày bắt đầu {dd/MM/yyyy}" — "Trạng thái Đã lên lịch. Tự chạy lúc 00:00 giờ Việt Nam ngày {dd/MM}." (mặc định chọn, như prototype `mode: 'hen'`) → `startToday: false`; "Giữ ở dạng nháp" — "Chưa phát hành, học viên chưa thấy."
+    - `startDate <= today`: "Phát hành ngay" (mặc định, không đổi ngày) và "Giữ ở dạng nháp". Khi `programHasRunning` thì cũng ẩn "Phát hành ngay" (OQ-T4) — chỉ còn "Giữ ở dạng nháp", và server trả item `block` `running_exists` để coach biết lý do.
   - Nút chính đổi theo lựa chọn: "Phát hành ngay" / "Lên lịch phát hành" / "Lưu nháp" — `height:50px; padding:0 26px; border-radius:999px; border:0; background:var(--primary); color:var(--onPrimary)`, Barlow 700 20px; tắt khi `canPublish == false` (trừ "Lưu nháp") hoặc đang gửi. "Giữ ở dạng nháp" + "Lưu nháp" không gọi API (phase đã lưu ở màn Soạn) — chỉ hiện thông báo. Nút phụ "Quay lại soạn" (link, `height:50px; padding:0 22px; border-radius:999px; border:1px solid var(--field); color:var(--ink); font-weight:600`) → màn Soạn. Hàng nút `display:flex; flex-wrap:wrap; gap:10px`.
   - Thông báo xong `p[role=status]` `padding:12px 14px; border-radius:14px; background:var(--okBg); color:var(--okInk); font-size:14px`, theo **trạng thái server trả**: `Running` → "Đã phát hành {tên phase}."; `Scheduled` → "Đã lên lịch {tên phase}, bắt đầu {dd/MM/yyyy}."; nháp → "Đã lưu nháp {tên phase}.". Sau phát hành thành công, ẩn "Khi nào phát hành" và nút chính, nút phụ đổi thành "Về giáo án" *(suy ra)* (phase không còn là nháp).
   - Lỗi: `.msg role=alert` (cùng kiểu màn Soạn) hiện `problemTitle`; `phase.not_publishable` kèm danh sách `issues[].text`; `phase.version_conflict` kèm nút "Tải lại".
@@ -293,7 +302,8 @@ sequenceDiagram
 - Dòng phase `Running` (học viên chưa Ended hoặc Ended — ADR-009): nút "Kết thúc phase" kiểu `.secondary` 40px → mở `phase-end-panel` ngay dưới dòng (card `background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px 18px; gap:10px`, `aria-labelledby` H3 "Kết thúc {tên phase}?" 15px/600). Không dùng `window.confirm` vì cần chọn ngày.
   - Câu 14px `var(--ink2)`: "Ngày kết thúc thực tế là hôm nay {dd/MM}. Phase đã kết thúc không mở lại được."
   - Nếu danh sách có phase `Scheduled` với `startDate <= vietnamTodayIso()` (phase sớm nhất) và học viên chưa Ended: thêm "Phase kế tiếp {tên} đã tới ngày hẹn {dd/MM}." và hai radio kiểu `label` của AdPhatHanh: "Bắt đầu hôm nay {dd/MM}" (mặc định) — "Tuần 1 tính từ hôm nay." → `nextStart: "today"`; "Giữ ngày đã hẹn {dd/MM}" — "Học viên vào thẳng tuần {n}." (n tính bằng `PhaseCalendar` phía client) → `"scheduled"`. Ngày hẹn = hôm nay → không hiện lựa chọn.
-  - Nút "Kết thúc phase" (`.primary`) + "Huỷ" (`.secondary`); lỗi `phase.next_overlaps` hiện `role=alert` trong panel; thành công → nạp lại danh sách + `.msg.ok` "Đã kết thúc {tên phase}." (+ " {tên kế tiếp} đang chạy." nếu có).
+  - Ô "Lý do kết thúc (không bắt buộc)" — `textarea` kiểu input của màn Soạn (`border:1px solid var(--field); border-radius:10px; padding:11px 12px; font-size:14px`), `maxlength=500`, 3 dòng (BR-023, OQ-07).
+  - Nút "Kết thúc phase" (`.primary`) + "Huỷ" (`.secondary`); lỗi server hiện `role=alert` trong panel; thành công → nạp lại danh sách + `.msg.ok` "Đã kết thúc {tên phase}." + theo `next`: " {tên kế tiếp} đang chạy." hoặc, khi `keptScheduledStart`, " {tên kế tiếp} đang chạy từ ngày hẹn {dd/MM} vì bắt đầu hôm nay sẽ trùng ngày với {overlapsPhaseName}." (BR-026).
 - Dòng `Scheduled`: không có nút xoá (xoá chỉ cho Nháp — hiện có).
 - `PHASE_STATUS_LABEL/TONE` giữ nguyên (Nháp `paused`, Đã lên lịch `warn`, Đang chạy `ok`, Kết thúc `ended`).
 - < 880px: panel full width, radio xếp dọc; các nút `flex-wrap`.
@@ -346,7 +356,7 @@ Thứ tự: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 
 ### Acceptance / E2E
 - 61 scenario `@api` trong `features/giao-an/phat-hanh/phat-hanh-vong-doi.feature`, chạy bằng Reqnroll (`Coaching.Acceptance`, file `.feature` đã link sẵn qua `ReqnrollFeatureFiles`). Step mới ở `Steps/PhasePublishSteps.cs` (kiểm tra, phát hành, cảnh báo), `Steps/PhaseLifecycleSteps.cs` (tự chuyển, kết thúc, thu hồi, lưu, xoá, đồng thời, phân quyền), `Steps/PhaseHistorySteps.cs` (lịch sử); dùng lại step sẵn có (`coach … đã đăng nhập`, học viên/coaching, phase nháp, buổi/bài, nhân bản).
 - **Đồng hồ:** `FakeTimeProvider` của `AcceptanceContext` bắt đầu 01/11/2026 và chỉ tiến (`StudentApi.MoveClockToAsync`). Background "hôm nay là "04/12/2026" theo giờ Việt Nam" đặt **04/12/2026 00:00 +07:00** (step mới, khác step `hôm nay là "…"` 09:00 của import — regex neo `$` nên không nhập nhằng) để các step sau "04/12/2026 08:00", "15:20" chỉ tiến. "thời điểm hiện tại là "dd/MM/yyyy HH:mm" theo giờ Việt Nam" = `MoveClockToAsync` rồi coach `GET /students/{id}/phases` (đúng đường activation-on-read mà coach đi khi mở màn — BR-015…018); các scenario Outline 23:59/00:00 kiểm đúng biên ngày VN (NFR-004).
-- **Dựng trạng thái quá khứ:** trạng thái đi được bằng API ở "hôm nay" thì Given dùng API (phát hành → Running/Scheduled, kết thúc → Ended). Trạng thái không đi được vì luật (vd. phase 2 Đang chạy đã quá ngày dự kiến 30/11 — BR-006 chặn phát hành; phase Đã lên lịch quá hẹn trong khi còn phase chạy) dùng `Support/PhaseStateSeeder.cs`: tạo phase nháp qua API rồi `UPDATE Phases SET Status/StartDate/EndedOn` bằng `AppDbContext` từ `ctx.Host.Services` (như `SeedingSteps`), không ghi `AuditLogs` — để scenario lịch sử "đúng một dòng" chỉ thấy dòng do hành động trong `When`.
+- **Dựng trạng thái quá khứ:** trạng thái đi được bằng API ở "hôm nay" thì Given dùng API (phát hành → Running/Scheduled, kết thúc → Ended). Trạng thái không đi được vì luật (vd. phase 2 Đang chạy đã quá ngày dự kiến 30/11 khi đã có phase trước đó; phase Đã lên lịch quá hẹn trong khi còn phase chạy) dùng `Support/PhaseStateSeeder.cs`: tạo phase nháp qua API rồi `UPDATE Phases SET Status/StartDate/EndedOn` bằng `AppDbContext` từ `ctx.Host.Services` (như `SeedingSteps`), không ghi `AuditLogs` — để scenario lịch sử "đúng một dòng" chỉ thấy dòng do hành động trong `When`.
 - "cơ chế tự chuyển trạng thái chạy hai lần liên tiếp": gọi `PhaseActivationWorker.RunOnceAsync` (một vòng quét — method public cho test) hai lần qua scope của host; acceptance đặt `PhaseActivation:Enabled=false` trong `AcceptanceContext.Settings` để worker nền không chạy lẫn với step.
 - "coach phát hành đồng thời …": hai `POST …/publish` bằng `Task.WhenAll`; kết quả mong đợi một 200 và một 409 (`phase.overlaps`/`phase.conflict`), chương trình ≤ 1 Running.
 - `@web`: feature F06a không có scenario `@web` và design **không thêm**; UI kiểm bằng component spec + so trực quan (Manual). Nếu cần e2e sau này thì to-bdd thêm một scenario `@web` "phát hành phase nháp từ màn soạn" (step ở `frontend/e2e/steps/phase-publish.steps.ts`, tạo mới khi đó).
@@ -355,20 +365,20 @@ Thứ tự: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 
 | Kiểm | Ở đâu |
 |---|---|
 | Mọi chuyển hợp lệ/không hợp lệ: Draft→Scheduled/Running theo `today`/`programHasRunning`/`startToday`; Scheduled→Running (đúng hạn, chưa hạn, `newStart` khác hôm nay/ngày hẹn); Running→Ended (`EndedOn`), Scheduled→Draft (giữ nội dung, ngày); Ended→bất kỳ bị từ chối; `EnsureEditable` ở từng mutator với Running/Ended, Scheduled sửa được (BR-001, 012–015, 019–022, 025, 028, 030, 032, 033) | Domain `PhaseLifecycleTests` |
-| `PublishBlockers`: không buổi xếp thứ; nêu cả Pull và Legs; buổi chưa xếp thứ "Cardio"; `EndDate` = hôm nay được, < hôm nay chặn; nhiều lỗi cùng lúc (BR-003–006, 031) | Domain `PhasePublishBlockerTests` |
+| `PublishBlockers`: không buổi xếp thứ; nêu cả Pull và Legs; buổi chưa xếp thứ "Cardio"; `EndDate` < hôm nay không chặn (BR-006); nhiều lỗi cùng lúc (BR-003–005, 031) | Domain `PhasePublishBlockerTests` |
 | `FillMissingVideos`: chỉ điền bản chụp rỗng, không đổi tên/nhóm cơ/dụng cụ, bài có video giữ nguyên (ADR-006) | Domain |
 | `NextToActivate`: có Running → null; nhiều phase đến hạn → sớm nhất; chưa hạn → null (BR-015–017) | Domain `PhaseScheduleTests` |
 | `PhaseLifecycle.Try`: mỗi mã trong `StateConflictCodes` → `ErrorKind.Conflict`; mã khác vẫn ném (ADR-001) | Application |
 | `PublishReadiness`: một cảnh báo/bài (bài lặp 3 buổi), thư viện đã thêm video → hết cảnh báo, bài đã xoá khỏi thư viện → xét bản chụp; "4/5 buổi"; thực đơn trống; không chỉ số check-in (BR-008–011) | Application `PublishReadinessTests` (fake `IExerciseRepository`) |
 | `PhaseActivation`: học viên Ended không chạy, Paused chạy; idempotent (gọi 2 lần → 1 chuyển, 1 audit `RecordSystem`) (BR-018, NFR-001) | Application `PhaseActivationTests` |
-| `EndPhaseHandler`: `nextStart` sai → 400 trước khi đổi gì; mặc định hôm nay; giữ ngày hẹn; `next_overlaps` không đổi gì; phase hẹn sau hôm nay không đụng; học viên Ended → kết thúc được, không kích hoạt (BR-024–027, ADR-009) | Application `EndPhaseHandlerTests` + integration |
+| `EndPhaseHandler`: `nextStart` sai → 400 trước khi đổi gì; mặc định hôm nay; giữ ngày hẹn; chọn hôm nay mà chồng phase sau nữa → giữ ngày hẹn + `keptScheduledStart`; lý do lưu vào audit, > 500 → 400; phase hẹn sau hôm nay không đụng; học viên Ended → kết thúc được, không kích hoạt (BR-024–027, ADR-009) | Application `EndPhaseHandlerTests` + integration |
 | Phân quyền (NFR-005): học viên gọi 5 endpoint mới → 403; phase của coach khác → 404 `phase.not_found` | Integration `PhaseLifecycleApiTests` (coach thứ hai dựng như `PhaseCloneApiTests`) |
-| Nguyên tử (NFR-003): kết thúc bị `next_overlaps` → phase cũ vẫn Running, phase kế vẫn Scheduled, 0 dòng `AuditLogs` mới; phát hành bị chặn → 0 dòng audit (BR-034 ví dụ 4) | Integration |
+| Nguyên tử (NFR-003): kết thúc gặp `phase.version_conflict` lúc `SaveChanges` (sau khi phase kế đã kích hoạt trong bộ nhớ; `phase.conflict` phủ ở Application test) → phase cũ vẫn Running, phase kế vẫn Scheduled, 0 dòng `AuditLogs` mới; phát hành bị chặn → 0 dòng audit (BR-034 ví dụ 4) | Integration |
 | Đồng thời (NFR-002): 2 và 5 `publish` song song cùng chương trình → ≤ 1 Running, không cặp Scheduled/Running chồng ngày; `end` song song `RunAsync`; `UPDATE` tay tạo Running thứ hai → SQL 2601 (index tồn tại) | Integration `PhaseLifecycleConcurrencyTests` |
 | Worker: `Enabled=true` + `FakeTimeProvider` → vòng khởi động kích hoạt phase đến hạn; `Advance(15')` qua 00:00 VN → kích hoạt; lỗi một chương trình không dừng vòng | Integration `PhaseActivationWorkerTests` |
 | Schema: `EndedOn`, `CK_Phases_EndedOn`, `UX_Phases_ProgramId_Running`, `IX_Phases_Status_StartDate` có sau Liquibase; rollback v0.9.0 chạy được | Integration `PhaseSchemaTests` |
 | Xoá phase Scheduled/Running/Ended → 409 `phase.not_draft` (BR-029) | Integration `PhaseDeleteTests` |
-| UI: lựa chọn "Khi nào phát hành" theo `startDate`/`today`; nút chính đổi chữ; tắt khi có `block`; thông báo theo trạng thái server; link "Thêm video"; editor chỉ đọc theo trạng thái, nút thu hồi; panel kết thúc hiện/ẩn lựa chọn ngày, gửi `nextStart` | `phase-publish.component.spec.ts`, `phase-editor.component.spec.ts`, `phase-end-panel.component.spec.ts`, `phase-list.component.spec.ts`, `plans.api.spec.ts` |
+| UI: lựa chọn "Khi nào phát hành" theo `startDate`/`today`; nút chính đổi chữ; tắt khi có `block`; thông báo theo trạng thái server; link "Thêm video"; editor chỉ đọc theo trạng thái, nút thu hồi; ẩn "Phát hành ngay" khi còn phase chạy; panel kết thúc hiện/ẩn lựa chọn ngày, gửi `nextStart` + `reason`, thông báo giữ ngày hẹn | `phase-publish.component.spec.ts`, `phase-editor.component.spec.ts`, `phase-end-panel.component.spec.ts`, `phase-list.component.spec.ts`, `plans.api.spec.ts` |
 
 ### Automated verification
 ```bash
@@ -413,11 +423,11 @@ Liquibase `v0.9.0` chạy trước khi deploy API (CI: test → GHCR → Liquiba
 ---
 
 ## 9. Open Questions
-Câu hỏi nghiệp vụ OQ-01…OQ-11 nằm ở spec §6 (design theo đề xuất). Câu hỏi mới phát sinh khi thiết kế:
+Câu hỏi nghiệp vụ OQ-01…OQ-11 nằm ở spec §6 (PO đã chốt 04/12). Câu hỏi mới phát sinh khi thiết kế:
 
 | # | Question | Type | Blocking? | Owner | Resolution |
 |---|----------|------|-----------|-------|------------|
-| OQ-T1 | Học viên đã kết thúc coaching còn phase Đang chạy: coach có kết thúc được phase đó không? Spec không nói; F05a cấm mọi thay đổi phase của học viên Ended. Design cho phép kết thúc (không kích hoạt phase kế tiếp) để phase không treo Đang chạy mãi (ADR-009). Thu hồi và lưu vẫn bị chặn. | Business | ❌ | PO | (open — tạm theo design) |
-| OQ-T2 | Sửa phase Đã lên lịch sang ngày bắt đầu khiến ngày kết thúc dự kiến trước hôm nay: chặn như BR-006 khi phát hành không? BR-031 chỉ liệt kê điều kiện về buổi; design chỉ kiểm đúng BR-031 + chồng ngày, nên phase này vẫn lưu được và sẽ tự chạy ngay (coach tự kết thúc). | Business | ❌ | PO | (open — tạm không chặn) |
-| OQ-T3 | Khi coach kết thúc phase và phase kế tiếp chạy cùng lúc (BR-024), dòng lịch sử "Đã lên lịch → Đang chạy" ghi người thực hiện là coach hay Hệ thống? Design ghi coach (coach đã chọn ngày bắt đầu); các lần tự chuyển khác ghi Hệ thống (ADR-007). | Business | ❌ | PO | (open — tạm ghi coach) |
-| OQ-T4 | "Phát hành ngay" khi ngày bắt đầu trong tương lai: design đổi ngày bắt đầu thành hôm nay rồi phát hành (ADR-013). Nếu chương trình còn phase Đang chạy thì gần như luôn bị từ chối vì chồng ngày với phase đó — prototype mô tả "thấy phase 3 ngay khi phase 2 kết thúc". Có cần lựa chọn này không, hay khi còn phase chạy chỉ hiện "Đặt ngày bắt đầu" + "Giữ nháp"? | Business | ❌ | PO | (open — tạm hiện cả ba, server báo chồng ngày) |
+| OQ-T1 | Học viên đã kết thúc coaching còn phase Đang chạy: coach có kết thúc được phase đó không? Spec không nói; F05a cấm mọi thay đổi phase của học viên Ended. Design cho phép kết thúc (không kích hoạt phase kế tiếp) để phase không treo Đang chạy mãi (ADR-009). Thu hồi và lưu vẫn bị chặn. | Business | ❌ | PO | PO chốt 04/12: cho phép. |
+| OQ-T2 | Sửa phase Đã lên lịch sang ngày bắt đầu khiến ngày kết thúc dự kiến trước hôm nay: chặn như BR-006 khi phát hành không? BR-031 chỉ liệt kê điều kiện về buổi; design chỉ kiểm đúng BR-031 + chồng ngày, nên phase này vẫn lưu được và sẽ tự chạy ngay (coach tự kết thúc). | Business | ❌ | PO | PO chốt 04/12: không chặn. |
+| OQ-T3 | Khi coach kết thúc phase và phase kế tiếp chạy cùng lúc (BR-024), dòng lịch sử "Đã lên lịch → Đang chạy" ghi người thực hiện là coach hay Hệ thống? Design ghi coach (coach đã chọn ngày bắt đầu); các lần tự chuyển khác ghi Hệ thống (ADR-007). | Business | ❌ | PO | PO chốt 04/12: ghi coach. |
+| OQ-T4 | "Phát hành ngay" khi ngày bắt đầu trong tương lai: design đổi ngày bắt đầu thành hôm nay rồi phát hành (ADR-013). Nếu chương trình còn phase Đang chạy thì gần như luôn bị từ chối vì chồng ngày với phase đó — prototype mô tả "thấy phase 3 ngay khi phase 2 kết thúc". Có cần lựa chọn này không, hay khi còn phase chạy chỉ hiện "Đặt ngày bắt đầu" + "Giữ nháp"? | Business | ❌ | PO | PO chốt 04/12: ẩn "Phát hành ngay" khi chương trình còn phase Đang chạy. |

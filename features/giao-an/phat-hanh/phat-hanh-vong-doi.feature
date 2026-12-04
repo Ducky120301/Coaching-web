@@ -77,18 +77,13 @@ Feature: Phát hành phase và vòng đời phase
       And phase "Phase 3" vẫn là nháp
 
   @BR-f06a-phat-hanh-vong-doi-006
-  Rule: Phase có ngày kết thúc dự kiến trước hôm nay không phát hành được
+  Rule: Phase có ngày kết thúc dự kiến trước hôm nay vẫn phát hành được; coach tự kết thúc phase đó
 
-    Scenario: Phase kết thúc dự kiến đúng hôm nay vẫn phát hành được
-      Given học viên "Hoàng Minh Đức" có phase nháp "Phase 1" bắt đầu "07/11/2026", 4 tuần, đủ buổi và bài
+    Scenario: Phase đã qua toàn bộ ngày dự kiến vẫn phát hành được và đang chạy
+      Given học viên "Hoàng Minh Đức" chưa có phase nào đang chạy
+      And học viên đó có phase nháp "Phase 1" bắt đầu "01/10/2026", 4 tuần, đủ buổi và bài
       When coach phát hành phase "Phase 1"
       Then phase "Phase 1" đang chạy
-
-    Scenario: Phase đã qua toàn bộ không phát hành được
-      Given học viên "Hoàng Minh Đức" có phase nháp "Phase 1" bắt đầu "01/10/2026", 4 tuần, đủ buổi và bài
-      When coach phát hành phase "Phase 1"
-      Then việc phát hành bị từ chối vì phase đã qua ngày kết thúc dự kiến
-      And phase "Phase 1" vẫn là nháp
 
   @BR-f06a-phat-hanh-vong-doi-007
   Rule: Khoảng ngày của phase được phát hành không được chồng lên khoảng ngày của phase Đã lên lịch hoặc Đang chạy trong cùng chương trình
@@ -180,13 +175,28 @@ Feature: Phát hành phase và vòng đời phase
       Then phase "Phase 1" đang chạy, hôm nay thuộc tuần 4 từ "01/12/2026" đến "07/12/2026"
 
   @BR-f06a-phat-hanh-vong-doi-013
-  Rule: Phase được phát hành với ngày bắt đầu từ hôm nay trở về trước, khi chương trình đang có phase Đang chạy, chuyển sang Đã lên lịch và chờ
+  Rule: Phase có ngày bắt đầu từ hôm nay trở về trước không phát hành được khi chương trình đang có phase Đang chạy
 
-    Scenario: Phase mới chờ phase đang chạy quá hạn
+    Scenario: Phát hành ngay khi phase trước còn đang chạy bị từ chối
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "03/11/2026", 4 tuần
       And học viên đó có phase nháp "Phase 3" bắt đầu "01/12/2026", 4 tuần, đủ buổi và bài
       When coach phát hành phase "Phase 3"
-      Then phase "Phase 3" đã lên lịch bắt đầu "01/12/2026"
+      Then việc phát hành bị từ chối vì phase "Phase 2" đang chạy
+      And phase "Phase 3" vẫn là nháp
+      And phase "Phase 2" vẫn đang chạy
+
+    Scenario: Kết thúc phase đang chạy rồi phát hành thì phase mới chạy
+      Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "03/11/2026", 4 tuần
+      And học viên đó có phase nháp "Phase 3" bắt đầu "01/12/2026", 4 tuần, đủ buổi và bài
+      And coach đã kết thúc phase "Phase 2"
+      When coach phát hành phase "Phase 3"
+      Then phase "Phase 3" đang chạy
+
+    Scenario: Lên lịch phase kế tiếp trong lúc phase trước còn đang chạy
+      Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
+      And học viên đó có phase nháp "Phase 3" bắt đầu "08/12/2026", 4 tuần, đủ buổi và bài
+      When coach phát hành phase "Phase 3"
+      Then phase "Phase 3" đã lên lịch bắt đầu "08/12/2026"
       And phase "Phase 2" vẫn đang chạy
 
   @BR-f06a-phat-hanh-vong-doi-014
@@ -313,12 +323,19 @@ Feature: Phát hành phase và vòng đời phase
       And phase "Phase 1" vẫn đã kết thúc
 
   @BR-f06a-phat-hanh-vong-doi-023
-  Rule: Kết thúc phase không đòi lý do
+  Rule: Lý do kết thúc phase là tuỳ chọn; lý do coach ghi (nếu có) được lưu cùng dòng lịch sử kết thúc
 
     Scenario: Kết thúc phase không kèm lý do
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach kết thúc phase "Phase 2" mà không ghi lý do
       Then phase "Phase 2" đã kết thúc
+      And dòng lịch sử "Đang chạy → Kết thúc" của phase "Phase 2" không có lý do
+
+    Scenario: Lý do kết thúc được lưu vào lịch sử
+      Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
+      When coach kết thúc phase "Phase 2" với lý do "Học viên chấn thương vai"
+      Then phase "Phase 2" đã kết thúc
+      And dòng lịch sử "Đang chạy → Kết thúc" của phase "Phase 2" có lý do "Học viên chấn thương vai"
 
   # ---------- Phase kế tiếp khi kết thúc ----------
 
@@ -365,23 +382,24 @@ Feature: Phát hành phase và vòng đời phase
       And phase "Phase 3" vẫn đã lên lịch
 
   @BR-f06a-phat-hanh-vong-doi-026
-  Rule: Phase kế tiếp không được bắt đầu hôm nay nếu khoảng ngày mới chồng lên phase Đã lên lịch khác trong chương trình
+  Rule: Khi phase kế tiếp được bắt đầu hôm nay (coach chọn hoặc mặc định) mà khoảng ngày mới chồng lên phase Đã lên lịch khác trong chương trình, phase kế tiếp bắt đầu theo ngày đã hẹn và coach được báo là đã giữ ngày hẹn
 
-    Scenario: Bắt đầu hôm nay chồng phase sau nữa thì bị từ chối
+    Scenario: Bắt đầu hôm nay sẽ chồng phase sau nữa thì giữ ngày đã hẹn
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "03/11/2026", 4 tuần
       And học viên đó có phase "Phase 3" đã lên lịch bắt đầu "01/12/2026", 4 tuần
       And học viên đó có phase "Phase 4" đã lên lịch bắt đầu "29/12/2026"
       When coach kết thúc phase "Phase 2" và chọn bắt đầu phase kế tiếp hôm nay
-      Then việc kết thúc bị từ chối vì phase "Phase 3" sẽ chồng ngày phase "Phase 4"
-      And phase "Phase 2" vẫn đang chạy
-
-    Scenario: Giữ ngày đã hẹn thì kết thúc được
-      Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "03/11/2026", 4 tuần
-      And học viên đó có phase "Phase 3" đã lên lịch bắt đầu "01/12/2026", 4 tuần
-      And học viên đó có phase "Phase 4" đã lên lịch bắt đầu "29/12/2026"
-      When coach kết thúc phase "Phase 2" và giữ ngày đã hẹn cho phase kế tiếp
       Then phase "Phase 2" đã kết thúc
       And phase "Phase 3" đang chạy, bắt đầu "01/12/2026"
+      And coach được báo đã giữ ngày hẹn "01/12/2026" vì chồng phase "Phase 4"
+
+    Scenario: Bắt đầu hôm nay không chồng phase sau nữa thì bắt đầu hôm nay
+      Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "03/11/2026", 4 tuần
+      And học viên đó có phase "Phase 3" đã lên lịch bắt đầu "01/12/2026", 4 tuần
+      And học viên đó có phase "Phase 4" đã lên lịch bắt đầu "05/01/2027"
+      When coach kết thúc phase "Phase 2" và chọn bắt đầu phase kế tiếp hôm nay
+      Then phase "Phase 3" đang chạy, bắt đầu "04/12/2026"
+      And coach không nhận thông báo giữ ngày hẹn
 
   @BR-f06a-phat-hanh-vong-doi-027
   Rule: Khi phase Đang chạy kết thúc, phase Đã lên lịch có ngày hẹn sau hôm nay giữ Đã lên lịch và ngày hẹn

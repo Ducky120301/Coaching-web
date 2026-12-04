@@ -5,11 +5,11 @@ status: draft
 
 # F06a — Phát hành phase và vòng đời phase: Implementation Plan
 
-> Frontmatter `status: draft | ready` là gate (exec-plan yêu cầu spec + tech-design + plan đều `ready`). User mark Ready sau khi review. Spec và tech-design còn `draft`: OQ-01…OQ-11 (spec §6) và OQ-T1…OQ-T4 (tech-design §9) chưa được PO chốt — plan viết theo đề xuất của spec/design; chỗ phụ thuộc OQ ghi mã OQ tại chỗ.
+> Frontmatter `status: draft | ready` là gate (exec-plan yêu cầu spec + tech-design + plan đều `ready`). User mark Ready sau khi review. PO đã chốt OQ-01…OQ-11 (spec §6) và OQ-T1…OQ-T4 (tech-design §9) ngày 04/12/2026 — plan đã cập nhật theo các câu khác đề xuất ban đầu: OQ-04 (phase đã qua ngày kết thúc dự kiến vẫn phát hành được), OQ-05 (phát hành ngày bắt đầu ≤ hôm nay khi còn phase Đang chạy → 409 `phase.running_exists`), OQ-07 (lý do kết thúc tuỳ chọn, lưu vào lịch sử), OQ-08 (phase kế tiếp bắt đầu hôm nay mà chồng phase sau nữa → giữ ngày hẹn và báo coach), OQ-T4 (ẩn "Phát hành ngay" khi còn phase Đang chạy); chỗ phụ thuộc OQ ghi mã OQ tại chỗ.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `exec-plan` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Coach kiểm tra phase Nháp trước khi phát hành (lỗi chặn + cảnh báo + xem trước), phát hành ngay hoặc lên lịch; phase Đã lên lịch tự chạy từ 00:00 giờ Việt Nam khi chương trình không có phase Đang chạy (worker nền + tính lại khi đọc, idempotent); coach kết thúc phase Đang chạy (kèm chọn ngày bắt đầu cho phase kế tiếp đã quá hẹn), thu hồi phase Đã lên lịch về Nháp, sửa phase Đã lên lịch (vẫn đủ điều kiện + không chồng ngày), không sửa được phase Đang chạy/Kết thúc; mọi lần đổi trạng thái và mọi lần sửa phase Đã lên lịch có một dòng lịch sử (BR-f06a-phat-hanh-vong-doi-001→035, NFR-f06a-phat-hanh-vong-doi-001→006).
+**Goal:** Coach kiểm tra phase Nháp trước khi phát hành (lỗi chặn + cảnh báo + xem trước), phát hành ngay hoặc lên lịch; phase Đã lên lịch tự chạy từ 00:00 giờ Việt Nam khi chương trình không có phase Đang chạy (worker nền + tính lại khi đọc, idempotent); coach kết thúc phase Đang chạy (lý do tuỳ chọn; kèm chọn ngày bắt đầu cho phase kế tiếp đã quá hẹn — bắt đầu hôm nay mà chồng phase hẹn sau nữa thì giữ ngày hẹn và báo coach), thu hồi phase Đã lên lịch về Nháp, sửa phase Đã lên lịch (vẫn đủ điều kiện + không chồng ngày), không sửa được phase Đang chạy/Kết thúc; mọi lần đổi trạng thái và mọi lần sửa phase Đã lên lịch có một dòng lịch sử (BR-f06a-phat-hanh-vong-doi-001→035, NFR-f06a-phat-hanh-vong-doi-001→006).
 
 **Architecture:** Vòng đời là method nghiệp vụ của aggregate `Phase` (`Publish`, `Activate`, `End`, `Unschedule`, `EnsureEditable`, `PublishBlockers`, `FillMissingVideos`) ném `DomainException` mã `phase.*`; handler gọi qua `PhaseLifecycle.Try` để mã "sai trạng thái" ra 409 (ADR-001). Bất biến liên aggregate (≤ 1 phase Đang chạy / chương trình, không chồng ngày) kiểm trong `IUnitOfWork.ExecuteInTransactionAsync` sau `IPhaseRepository.LockProgramAsync` (`UPDLOCK, HOLDLOCK` dòng `Programs`), lưới DB là filtered unique index `UX_Phases_ProgramId_Running` (ADR-003). Tự chuyển dùng một hàm chọn `PhaseSchedule.NextToActivate` cho worker 15 phút (`PeriodicTimer` + `TimeProvider`), khi đọc (list/detail) và trong lệnh (ADR-004/005). Lịch sử dùng `IAuditLog` sẵn có (+ `RecordSystem` cho "Hệ thống") và đọc bằng `IPhaseHistoryReader` (ADR-007). 5 endpoint mới dưới `/api/admin/phases/{id}` (ADR-011), một changeset Liquibase `v0.9.0` (ADR-012). Web admin: màn mới "Xem trước và phát hành" `/hoc-vien/:id/giao-an/:phaseId/phat-hanh`, màn Soạn theo trạng thái, panel "Kết thúc phase" trên màn Giáo án (ADR-013).
 
@@ -21,12 +21,12 @@ status: draft
 - Dependency rule: `Api → Application → Domain`; `Infrastructure → Application, Domain`; Domain không tham chiếu EF Core/ASP.NET/package hạ tầng. Không thêm package mới.
 - Không gọi `DateTime.Now`/`DateTime.UtcNow`/`DateTimeOffset.Now` trong Domain/Application. Mọi "hôm nay", "đã tới ngày bắt đầu", ngày kết thúc thực tế lấy từ `IClock.Today` (ngày theo giờ Việt Nam UTC+7, `VietnamClock`) — NFR-f06a-phat-hanh-vong-doi-004; Domain nhận `DateOnly today` làm tham số. DB lưu `DateTimeOffset` (UTC) cho thời điểm, `date` cho ngày nghiệp vụ.
 - Lỗi nghiệp vụ trả `Result`/`Error` → `ProblemDetails` (`title` = câu chữ, `type` = `code` = mã, extension `issues` khi có) qua `ResultExtensions.ToProblem`. Mọi `DomainException` lọt ra ngoài thành 400 (`GlobalExceptionHandler`) — mã "sai trạng thái" phải đi qua `PhaseLifecycle.Try`/`PhaseLifecycle.Check` để ra 409 (ADR-f06a-phat-hanh-vong-doi-001). Không trả stack trace.
-- Mã lỗi + câu chữ theo bảng "Lỗi" của tech-design §3 API Contracts, nguyên văn: 400 `phase.version_required`, 400 `phase.next_start_invalid` "Ngày bắt đầu phase kế tiếp chỉ có thể là hôm nay hoặc ngày đã hẹn.", 404 `phase.not_found`, 409 `phase.publish_not_draft` "Chỉ phát hành được phase Nháp.", 409 `phase.end_not_running` "Chỉ kết thúc được phase đang chạy.", 409 `phase.unschedule_not_scheduled` "Chỉ thu hồi được phase đã lên lịch.", 409 `phase.not_editable` "Phase đang chạy chỉ xem được, chưa sửa được." / "Phase đã kết thúc, không sửa được.", 409 `phase.student_ended`, 400 `phase.not_publishable` "Phase chưa đủ điều kiện phát hành." + `issues: [{ code, text, sessions[] }]`, 409 `phase.overlaps` (câu chữ F05a), 409 `phase.next_overlaps` "Phase {tên} bắt đầu hôm nay sẽ trùng ngày với phase {tên khác} ({dd/MM}–{dd/MM}).", 409 `phase.version_conflict`, 409 `phase.conflict` "Trạng thái phase của học viên vừa thay đổi ở nơi khác. Tải lại rồi thử lại.".
+- Mã lỗi + câu chữ theo bảng "Lỗi" của tech-design §3 API Contracts, nguyên văn: 400 `phase.version_required`, 400 `phase.next_start_invalid` "Ngày bắt đầu phase kế tiếp chỉ có thể là hôm nay hoặc ngày đã hẹn.", 404 `phase.not_found`, 409 `phase.publish_not_draft` "Chỉ phát hành được phase Nháp.", 409 `phase.end_not_running` "Chỉ kết thúc được phase đang chạy.", 409 `phase.unschedule_not_scheduled` "Chỉ thu hồi được phase đã lên lịch.", 409 `phase.not_editable` "Phase đang chạy chỉ xem được, chưa sửa được." / "Phase đã kết thúc, không sửa được.", 409 `phase.student_ended`, 400 `phase.not_publishable` "Phase chưa đủ điều kiện phát hành." + `issues: [{ code, text, sessions[] }]`, 409 `phase.overlaps` (câu chữ F05a), 409 `phase.running_exists` "Phase {tên} đang chạy. Kết thúc phase đó trước, hoặc đặt ngày bắt đầu sau hôm nay." (publish, kiểm sau `phase.overlaps` — BR-013, OQ-05), 400 `phase.end_reason_too_long` "Lý do kết thúc tối đa 500 ký tự." (end — BR-023, OQ-07), 409 `phase.version_conflict`, 409 `phase.conflict` "Trạng thái phase của học viên vừa thay đổi ở nơi khác. Tải lại rồi thử lại.".
 - Khoá lạc quan: mọi lệnh vòng đời (`publish`, `end`, `unschedule`, `PUT`) bắt buộc `version` (base64 rowversion, thiếu → 400 `phase.version_required`), nạp phase bằng `IPhaseRepository.GetForUpdateAsync(id, coachId, version)`; `ConcurrencyConflictException` → 409 `phase.version_conflict`; `UniqueConstraintException` (vi phạm `UX_Phases_ProgramId_Running`) → 409 `phase.conflict`. Mọi bước nạp dữ liệu nằm TRONG delegate của `ExecuteInTransactionAsync` (execution strategy có thể chạy lại delegate sau `ChangeTracker.Clear()`); lỗi trả `Error` từ delegate → rollback, không ghi gì (BR-034 ví dụ 4, NFR-003).
 - Mọi đường ghi phase sang `Scheduled`/`Running` bắt buộc khoá chương trình trước (`LockProgramAsync` ném `InvalidOperationException` nếu không có transaction) rồi mới đọc các phase khác bằng `ListInProgramForUpdateAsync` (ADR-003).
 - Schema chỉ bằng Liquibase: changeset `database/changelog/v0.9.0/` theo khuôn `v0.8.0` (xml + `scripts/*.sql` + `rollback/*.rollback.sql` + changeset tag `v0.9.0`, include vào `db.changelog-master.xml`). KHÔNG dùng `dotnet ef migrations`. EF configuration chỉ map cột, không khai index.
 - Học viên chỉ đọc dữ liệu của mình; 5 endpoint mới thuộc `PhasesController` (AdminOnly) → học viên 403; phase của coach khác = 404 `phase.not_found` (NFR-f06a-phat-hanh-vong-doi-005). Truy vấn không lọc coach (`ListProgramsWithDueScheduledAsync`, `IProgramRepository.GetAsync`) chỉ dùng trong worker/`PhaseActivation.RunAsync`. Không có dữ liệu mới trong `/api/client`. Lịch sử chỉ trả tên hiển thị coach, không email.
-- Audit (`AuditLogs`): `EntityType = "Phase"`, `EntityId = phase.Id`, `Action` ∈ `phase.published | phase.activated | phase.ended | phase.unscheduled | phase.scheduled_edited`, `Details` JSON `{"from","to","startDate","endedOn"}` (ngày `yyyy-MM-dd`); actor null = "Hệ thống" (chỉ `IAuditLog.RecordSystem` ghi actor null) — ADR-f06a-phat-hanh-vong-doi-007.
+- Audit (`AuditLogs`): `EntityType = "Phase"`, `EntityId = phase.Id`, `Action` ∈ `phase.published | phase.activated | phase.ended | phase.unscheduled | phase.scheduled_edited`, `Details` JSON `{"from","to","startDate","endedOn"}` (ngày `yyyy-MM-dd`; `phase.ended` thêm `"reason"` khi coach ghi lý do — BR-023); actor null = "Hệ thống" (chỉ `IAuditLog.RecordSystem` ghi actor null) — ADR-f06a-phat-hanh-vong-doi-007.
 - Kết thúc phase + chạy phase kế tiếp + 2 dòng lịch sử là MỘT transaction (NFR-f06a-phat-hanh-vong-doi-003). Tự chuyển idempotent (NFR-f06a-phat-hanh-vong-doi-001). Không có gì tự gọi `End` (BR-021).
 - Performance: `publish-check`, `publish`, `end`, `unschedule` p95 < 500 ms ở phase cỡ tối đa F05a/F05b (NFR-f06a-phat-hanh-vong-doi-006) — kiểm tay ở Task 7.
 - FE: bám chính xác prototype `docs/duobexiuuu-coaching-design.html` page key `AdPhatHanh` (copy đúng inline style: px, `var(--…)`, font-weight, gap, padding, radius); phần không có trong prototype ghi *(suy ra)* và dựng từ token/pattern của `phase-editor`/`phase-list`. Không hard-code mã màu (chỉ `var(--…)`), breakpoint duy nhất 880px (< 880px H1 38px), kiểm ở 390px và ≥ 1280px. Câu chữ UI tiếng Việt nguyên văn tech-design §3 UI. Ngày `dd/MM`, `dd/MM/yyyy`. Route tiếng Việt dưới `/hoc-vien/:id/giao-an/:phaseId/…` (ADR-f06a-phat-hanh-vong-doi-013, ADR-f02-ho-so-hoc-vien-008).
@@ -50,7 +50,7 @@ database/changelog/
   v0.9.0/rollback/0001-phase-lifecycle.rollback.sql              C  Task 1
   db.changelog-master.xml                                        M  Task 1 (include v0.9.0)
 backend/src/Coaching.Domain/Plans/
-  Phase.cs                                                       M  Task 1 (EndedOn, Publish, PublishBlockers, SessionBlockers, EnsureEditable), Task 2 (FillMissingVideos),
+  Phase.cs                                                       M  Task 1 (EndedOn, Publish, StartDateOnPublish, PublishBlockers, SessionBlockers, EnsureEditable), Task 2 (FillMissingVideos),
                                                                     Task 3 (Activate), Task 4 (End), Task 5 (Unschedule + gọi EnsureEditable trong mọi mutator)
   PhaseTransition.cs                                             C  Task 1 (record PhaseTransition + PhaseStateCodes)
   PublishBlocker.cs                                              C  Task 1 (record PublishBlocker + PhaseBlockers.ForScheduledSave)
@@ -60,16 +60,16 @@ backend/src/Coaching.Domain/Plans/
   IProgramRepository.cs                                          M  Task 3 (GetAsync)
 backend/src/Coaching.Application/
   Abstractions/IAuditLog.cs                                      M  Task 1 (RecordSystem)
-  Plans/PhaseErrors.cs                                           M  Task 1 (PublishNotDraft, NotPublishable, Conflict, StateConflictCodes), Task 4 (NextStartInvalid, NextOverlaps)
+  Plans/PhaseErrors.cs                                           M  Task 1 (PublishNotDraft, NotPublishable, Conflict, RunningExists, StateConflictCodes), Task 4 (NextStartInvalid, EndReasonTooLong)
   Plans/PhaseLifecycle.cs                                        C  Task 1 (Try, Check — Task 4/5 dùng, KHÔNG thêm overload)
-  Plans/PhaseAudit.cs                                            C  Task 1 (hằng action + Details JSON + Record/RecordSystem/RecordScheduledEdit + ParseDetails)
+  Plans/PhaseAudit.cs                                            C  Task 1 (hằng action + Details JSON (+ reason tuỳ chọn) + Record/RecordSystem/RecordScheduledEdit + ParseDetails)
   Plans/IPhaseHistoryReader.cs                                   C  Task 1
-  Plans/PhaseOverlap.cs                                          M  Task 1 (overload Find trên danh sách + exceptIds), Task 4 (FirstClash; Find gọi lại FirstClash)
-  Plans/PhaseDtos.cs                                             M  Task 1 (EndedOn, PublishCheckDto + item/preview, PhaseHistoryItemDto, PublishIssueDto)
+  Plans/PhaseOverlap.cs                                          M  Task 1 (overload Find trên danh sách + exceptIds + start thử), Task 4 (FirstClash có start thử; Find gọi lại FirstClash)
+  Plans/PhaseDtos.cs                                             M  Task 1 (EndedOn, PublishCheckDto + item/preview, PhaseHistoryItemDto (+ Reason), PublishIssueDto)
   Plans/PublishReadiness.cs                                      C  Task 2
   Plans/PhaseActivation.cs                                       C  Task 3
   Plans/Commands/PublishPhase.cs                                 C  Task 1 (Task 2 thêm IExerciseRepository + FillMissingVideos, Task 3 thêm PhaseActivation + ActivateDue TRƯỚC Publish)
-  Plans/Commands/EndPhase.cs                                     C  Task 4
+  Plans/Commands/EndPhase.cs                                     C  Task 4 (EndPhaseCommand + EndPhaseResultDto/EndPhaseNextDto + EndPhaseHandler)
   Plans/Commands/UnschedulePhase.cs                              C  Task 5
   Plans/Commands/SavePhase.cs                                    M  Task 5 (nhánh Scheduled / Running / Ended)
   Plans/Commands/DeletePhase.cs                                  —  không đổi (Task 5 chỉ kiểm bằng test, BR-029)
@@ -139,10 +139,10 @@ frontend/projects/admin/src/app/
 
 | Task | Nội dung | Owns |
 |---|---|---|
-| 1 | Phát hành cơ bản (backend): Liquibase v0.9.0, `Phase.Publish` + `PublishBlockers` + `EnsureEditable` (khung), `LockProgramAsync`/`ListInProgramForUpdateAsync`, `PhaseLifecycle`, `IAuditLog.RecordSystem` + `PhaseAudit`, `IPhaseHistoryReader` + `GET …/history`, `GET …/publish-check` (lỗi chặn + xem trước), `POST …/publish`; acceptance support `PhaseStateSeeder` + `PhaseLifecycleApi` + step dùng chung | BR-001, 002, 003, 004, 005, 006, 007, 012, 013, 014, 034 · ADR-001, 002, 003, 007, 011, 012 · NFR-002, 004, 005 |
+| 1 | Phát hành cơ bản (backend): Liquibase v0.9.0, `Phase.Publish` + `PublishBlockers` + `EnsureEditable` (khung), `LockProgramAsync`/`ListInProgramForUpdateAsync`, `PhaseLifecycle`, `IAuditLog.RecordSystem` + `PhaseAudit`, `IPhaseHistoryReader` + `GET …/history`, `GET …/publish-check` (lỗi chặn + xem trước), `POST …/publish` (+ 409 `phase.running_exists`); acceptance support `PhaseStateSeeder` + `PhaseLifecycleApi` + step dùng chung | BR-001, 002, 003, 004, 005, 006, 007, 012, 013, 014, 034 · ADR-001, 002, 003, 007, 011, 012 · NFR-002, 004, 005 |
 | 2 | Cảnh báo + video: `PublishReadiness` (cảnh báo video/lịch/thực đơn/check-in + mục đạt) vào `publish-check`, `Phase.FillMissingVideos` khi phát hành | BR-008, 009, 010, 011 · ADR-006 |
 | 3 | Tự chạy: `PhaseSchedule.NextToActivate`, `Phase.Activate`, `PhaseActivation` (`ActivateDue` + `RunAsync`), `PhaseActivationWorker`, activation-on-read, gọi trong lệnh phát hành TRƯỚC `Publish` (BR-017) | BR-015, 016, 017, 018 · ADR-004, 005 · NFR-001 |
-| 4 | Kết thúc + phase kế tiếp: `Phase.End`, `POST …/end {version,nextStart}`, `phase.next_overlaps`, một transaction, 2 dòng audit | BR-019→027 · ADR-010 · NFR-003, 006 |
+| 4 | Kết thúc + phase kế tiếp: `Phase.End`, `POST …/end {version,nextStart,reason}` → `EndPhaseResultDto`, lý do tuỳ chọn, giữ ngày hẹn khi bắt đầu hôm nay chồng phase sau nữa, một transaction, 2 dòng audit | BR-019→027 · ADR-010 · NFR-003, 006 |
 | 5 | Thu hồi, xoá, sửa theo trạng thái: `Phase.Unschedule` + `POST …/unschedule`, `DeletePhase` (kiểm), `SavePhase` theo trạng thái, `EnsureEditable` trong mutator | BR-028→033, 035 · ADR-008, 009 |
 | 6 | [UI] Màn "Xem trước và phát hành" + nút trên màn Soạn | ADR-013 |
 | 7 | [UI] Màn Soạn theo trạng thái + panel "Kết thúc phase" trên màn Giáo án + kiểm tay | — |
@@ -157,24 +157,24 @@ Plan do 3 writer viết song song (Task 1–2, 3–4, 5–7) rồi ghép; review
 
 1. **Thứ tự bắt buộc 1 → 2 → 3 → 4 → 5 → 6 → 7.** Task 2 sửa `PublishPhase.cs`/`GetPublishCheck.cs`/`PublishPhaseHandlerTests` của Task 1; Task 3 chèn `ActivateDue` vào `PublishPhase.cs` SAU khối `FillMissingVideos` của Task 2; Task 4 dùng `PhaseLifecycleFixtures` (Domain.Tests) + `LifecyclePhaseRepository`/`LifecyclePhases` (Application.Tests) của Task 3 và sửa `PhaseOverlap.Find` của Task 1; Task 5 dùng `PhaseActivation` (Task 3) và `Phase.End` (Task 4, Domain test); Task 6–7 cần các endpoint của Task 1–5.
 2. **Chữ ký dùng chung (Task 1 định nghĩa — task sau KHÔNG định nghĩa lại, KHÔNG thêm overload):**
-   - `PhaseStateCodes` (Domain, `PhaseTransition.cs`): `PublishNotDraft`, `EndNotRunning`, `UnscheduleNotScheduled`, `NotEditable`, `NotPublishable`, `NextStartInvalid`. `Phase.End` (Task 4), `Phase.Unschedule` (Task 5), `Phase.Activate` (Task 3, mã `next_start_invalid`) ném bằng các hằng này. `PhaseErrors.StateConflictCodes` (`public static readonly IReadOnlySet<string>`, ở **`PhaseErrors`**, không ở `PhaseLifecycle`) = { publish_not_draft, end_not_running, unschedule_not_scheduled, not_editable } — đủ mọi mã trạng thái Task 3–5 cần ra 409. `phase.activate_not_scheduled` / `phase.activate_not_due` (Task 3) cố ý KHÔNG thuộc tập này: chỉ là bất biến nội bộ (`PhaseSchedule.NextToActivate` luôn chọn phase Đã lên lịch đã tới hẹn), lọt ra thì 400.
+   - `PhaseStateCodes` (Domain, `PhaseTransition.cs`): `PublishNotDraft`, `PublishRunningExists`, `EndNotRunning`, `UnscheduleNotScheduled`, `NotEditable`, `NotPublishable`, `NextStartInvalid`. `Phase.End` (Task 4), `Phase.Unschedule` (Task 5), `Phase.Activate` (Task 3, mã `next_start_invalid`) ném bằng các hằng này. `PhaseErrors.StateConflictCodes` (`public static readonly IReadOnlySet<string>`, ở **`PhaseErrors`**, không ở `PhaseLifecycle`) = { publish_not_draft, publish_running_exists, end_not_running, unschedule_not_scheduled, not_editable } — đủ mọi mã trạng thái Task 1–5 cần ra 409 (`publish_running_exists` chỉ là phòng thủ: `PublishPhaseHandler` kiểm trước và trả `PhaseErrors.RunningExists` có tên phase đang chạy). `phase.activate_not_scheduled` / `phase.activate_not_due` (Task 3) cố ý KHÔNG thuộc tập này: chỉ là bất biến nội bộ (`PhaseSchedule.NextToActivate` luôn chọn phase Đã lên lịch đã tới hẹn), lọt ra thì 400.
    - `PhaseLifecycle.Try(Func<PhaseTransition>) : Result<PhaseTransition>` và `PhaseLifecycle.Check(Action) : Error?` — Task 5 gọi `PhaseLifecycle.Check(phase.EnsureEditable)`; không có `Try(Action)`.
-   - `PhaseAudit` là `public static class`: `Record(IAuditLog, string action, Phase phase, PhaseTransition)`, `RecordSystem(IAuditLog, string, Phase, PhaseTransition)`, `RecordScheduledEdit(IAuditLog, Phase)` (Task 5 dùng cho `phase.scheduled_edited`). Không có overload nhận `Guid phaseId`.
+   - `PhaseAudit` là `public static class`: `Record(IAuditLog, string action, Phase phase, PhaseTransition, string? reason = null)` (Task 4 truyền lý do kết thúc vào `phase.ended`), `RecordSystem(IAuditLog, string, Phase, PhaseTransition)`, `RecordScheduledEdit(IAuditLog, Phase)` (Task 5 dùng cho `phase.scheduled_edited`). Không có overload nhận `Guid phaseId`.
    - `PhaseBlockers.ForScheduledSave(Phase)` ở **Domain** (`PublishBlocker.cs`, Task 1) — Task 5 chỉ gọi, KHÔNG tạo `Application/Plans/PhaseBlockers.cs` (trùng tên type giữa hai namespace → CS0104).
-   - `PhaseOverlap.Find(Phase, IReadOnlyList<Phase>, IReadOnlyCollection<Guid>? exceptIds = null) : Error?` (Task 1, publish) và `PhaseOverlap.FirstClash(Phase, IReadOnlyList<Phase>, IReadOnlyCollection<Guid>) : Phase?` (Task 4 — `end` cần tên phase để dựng `phase.next_overlaps`). Task 4 cho `Find` gọi lại `FirstClash` (một định nghĩa chồng ngày trên danh sách đã nạp). `SavePhaseHandler` (Task 5) vẫn dùng `FindAsync` của F05a (gọi sau khoá).
+   - `PhaseOverlap.Find(Phase, IReadOnlyList<Phase>, IReadOnlyCollection<Guid>? exceptIds = null, DateOnly? start = null) : Error?` (Task 1, publish — `start` = ngày bắt đầu thử, để kiểm chồng ngày TRƯỚC `Publish` khi xét `phase.running_exists`) và `PhaseOverlap.FirstClash(Phase, IReadOnlyList<Phase>, IReadOnlyCollection<Guid>, DateOnly? start = null) : Phase?` (Task 4 — `end` thử khoảng `[hôm nay, …]` của phase kế tiếp và cần tên phase bị chồng cho `overlapsPhaseName`, BR-026). Task 4 cho `Find` gọi lại `FirstClash` (một định nghĩa chồng ngày trên danh sách đã nạp). `SavePhaseHandler` (Task 5) vẫn dùng `FindAsync` của F05a (gọi sau khoá).
    - `Phase.EndedOn` + map EF + `endedOn` trong `PhaseListItemDto`/`PhaseDetailDto` + `PhaseRequests.SetStatusAsync` ghi `EndedOn` khi `"Ended"` (thoả `CK_Phases_EndedOn`) — tất cả ở Task 1; Task 4 chỉ gán `EndedOn` trong `Phase.End`, không thêm property/mapping/DTO.
-   - `PhaseHistoryItemDto(OccurredAt, Action, string? From, string? To, StartDate, EndedOn, BySystem, ActorName)` — From/To là tên `PhaseStatus` dạng chuỗi; Task 6–7 không có màn lịch sử nên không dùng.
+   - `PhaseHistoryItemDto(OccurredAt, Action, string? From, string? To, StartDate, EndedOn, BySystem, ActorName, string? Reason = null)` — From/To là tên `PhaseStatus` dạng chuỗi; `Reason` đọc từ `Details.reason` (chỉ `phase.ended` có — Task 4 ghi, BR-023); Task 6–7 không có màn lịch sử nên không dùng.
 3. **Constructor cuối cùng** (mọi test/factory dựng tay theo đúng thứ tự này):
    - `PublishPhaseHandler(CurrentCoach, IStudentRepository, IPhaseRepository, IExerciseRepository, IAuditLog, IClock, IUnitOfWork, PhaseActivation)` — Task 2 chèn `IExerciseRepository` sau `phases`; Task 3 thêm `PhaseActivation` cuối và **sửa factory `Handler()` trong `PublishPhaseHandlerTests`** (Task 3 Step 7, bắt buộc).
    - `GetPublishCheckHandler(CurrentCoach, IStudentRepository, IPhaseRepository, IExerciseRepository, IClock)` (sau Task 2).
    - `PhaseActivation(IClock, IUnitOfWork, IProgramRepository, IStudentRepository, IPhaseRepository, IAuditLog)`; `EndPhaseHandler(CurrentCoach, IStudentRepository, IPhaseRepository, IUnitOfWork, IAuditLog, IClock)`; `SavePhaseHandler(…7 tham số F05…, IClock, IAuditLog, PhaseActivation)`; `GetPhaseHandler(CurrentCoach, IPhaseRepository, PhaseActivation, IClock)`; `ListPhasesHandler(CurrentCoach, IStudentRepository, IPhaseRepository, PhaseActivation)`; `UnschedulePhaseHandler(CurrentCoach, IStudentRepository, IPhaseRepository, IAuditLog, IUnitOfWork)`.
-4. **Thứ tự `ActivateDue` trong `PublishPhaseHandler` (reviewer chốt):** gọi **TRƯỚC** `phase.Publish(...)` — ngay trước dòng tính `hasRunning` (sau khoá + nạp `programPhases`, sau lỗi chặn, sau `FillMissingVideos`). Lý do nghiệp vụ (BR-017 + BR-013): phase Đã lên lịch quá hẹn có ngày bắt đầu sớm hơn phải chạy trước; nếu tính `hasRunning` trước khi tự chuyển, phase vừa phát hành bắt đầu hôm nay thành Đang chạy và giành chỗ. Gọi sau `Publish` không bao giờ đổi gì. Lỗi ở bước sau (chồng ngày, version) → transaction rollback, việc tự chuyển trong bộ nhớ không được lưu. Khoá bằng integration test `BR017_Publish_first_runs_the_overdue_scheduled_phase` (Task 3). Mục "Thứ tự" ở Interfaces Task 1 đã sửa theo.
+4. **Thứ tự `ActivateDue` trong `PublishPhaseHandler` (reviewer chốt):** gọi **TRƯỚC** `phase.Publish(...)` — ngay trước dòng tính `hasRunning` (sau khoá + nạp `programPhases`, sau lỗi chặn, sau `FillMissingVideos`). Lý do nghiệp vụ (BR-017 + BR-013): phase Đã lên lịch quá hẹn có ngày bắt đầu sớm hơn phải chạy trước; nếu tính `hasRunning` trước khi tự chuyển, phase vừa phát hành bắt đầu hôm nay thành Đang chạy và giành chỗ. Đúng thứ tự thì phase hẹn sớm hơn thành Đang chạy và lần phát hành phase bắt đầu ≤ hôm nay bị từ chối 409 `phase.running_exists` nêu tên phase đó (BR-013, OQ-05) — transaction rollback cả việc tự chuyển trong bộ nhớ; lần đọc sau tự chuyển lại (activation-on-read). Gọi sau `Publish` không bao giờ đổi gì. Lỗi ở bước sau (chồng ngày, version) → transaction rollback, việc tự chuyển trong bộ nhớ không được lưu. Khoá bằng integration test `BR017_Publish_first_runs_the_overdue_scheduled_phase` (Task 3). Mục "Thứ tự" ở Interfaces Task 1 đã sửa theo.
 5. **Một bộ fake cho Application.Tests:** đồng hồ/audit giả DUY NHẤT là `FakeClock(DateOnly)` (00:00 giờ VN) và `FakeAuditLog` (`Entries: FakeAuditEntry(Action, EntityType, EntityId, Details, System)`) của `PlanFakes` (Task 1). Task 3/4 KHÔNG tạo `FixedClock`/`RecordingAuditLog` (đã sửa: dùng `FakeClock`, `.System` thay `.BySystem`). Kho phase: `FakePhaseRepository` (Task 1 — `Phases` theo lần nạp, `InProgram`, `Locks`) cho test phát hành; `LifecyclePhaseRepository` (Task 3, trong `PhaseActivationTests.cs` — mọi Get…/List… trả đúng object trong `Program`, như identity resolution của EF) cho test tự chuyển/kết thúc. Hai tên khác nhau, không trùng type. Domain.Tests: `PhaseFixtures` (Task 1) và `PhaseLifecycleFixtures` (Task 3, có `Scheduled`/`Running` dựng bằng `Publish`) cùng tồn tại.
 6. **Đồng hồ acceptance:** Task 1 đổi Background `hôm nay là "…" theo giờ Việt Nam` (binding F02 `StudentRegistrationSteps.TodayIs`) sang **00:00 giờ VN** (ngoài F06a chỉ `ho-so-hoc-vien.feature` dùng câu này và chỉ so NGÀY). `thời điểm hiện tại là "dd/MM/yyyy HH:mm" theo giờ Việt Nam` (Task 1 `NowIs`, Given + When) gọi `StudentApi.MoveClockToAsync` — **chỉ tiến** (lùi → `InvalidOperationException`) — rồi coach GET danh sách phase của mọi học viên scenario (đường tự chuyển khi đọc). Mọi mốc trong feature (07/12 23:59, 08/12 00:00, 04/12 08:00…) đều ≥ 04/12 00:00 nên BR-017 tiến được tới "04/12/2026 08:00". `hệ thống không hoạt động từ … đến …` (Task 3) cũng chỉ tua tiến.
 7. **Activation-on-read và test F05:** từ Task 3, GET chi tiết phase Đã lên lịch đã tới hẹn / GET danh sách tự chuyển phase. `PhaseDeleteTests.BR030_Only_draft_phases_can_be_deleted` (đặt Scheduled ở 10/11/2026 rồi đọc lại `Status`) sẽ đỏ → Task 3 Step 11 đổi ngày bắt đầu của test đó sang 07/01/2030. Các test F05 còn lại gọi `SetStatusAsync` (`PhaseOverlapApiTests`, `PhaseCloneApiTests`, `PhaseSearchApiTests`) không đổi kết quả. Acceptance F05 không dựng phase Đã lên lịch (scenario cần F06 vẫn `@manual`).
-8. **Acceptance/integration support:** chỉ Task 1 tạo `PhaseStateSeeder` + `PhaseLifecycleApi`; Task 4 dùng `PhaseLifecycleApi.TryEndAsync` (KHÔNG tạo `PhaseEndApi`); Task 5 dùng `PhaseLifecycleApi`/`PhaseApi`/`PhaseCloneApi`. Integration: Task 5 có helper riêng `PhaseEditLifecycleRequests` (`SetStateAsync` ghi `EndedOn` cho Ended) — trùng chức năng với `PhaseRequests.SetStatusAsync`/`PhaseLifecycleRequests` nhưng khác tên class, không xung đột. NFR-002 "kết thúc song song tự chuyển" (tech-design §6) do Task 4 kiểm (`PhaseEndApiTests.NFR002_End_in_parallel_with_activation_runs_the_next_phase_once`).
-9. **Step binding (Reqnroll) — chủ sở hữu:** Task 1 sở hữu mọi Given/Then dùng chung (bảng "Step binding" ở Task 1), gồm `học viên "…" có phase "…" ở dạng nháp` và `phase "…" vẫn đã kết thúc` — **Task 4 đã xoá binding trùng** (`HasPlainDraft`, `StillEnded`). When `coach đổi ngày bắt đầu của phase "…" thành "…"` (BR-015 + BR-032) **chỉ Task 5** bind (`PhaseEditLifecycleSteps.ChangeStart`, cần `RememberAsync`) — **Task 3 đã xoá binding trùng**. Reviewer chạy script node so mọi step của mọi `.feature` (Background + Outline đã thế Examples, đúng từ khoá Given/When/Then, And/But kế thừa) với mọi binding trong `backend/tests/Coaching.Acceptance/Steps` + mọi attribute `[Given/When/Then]` trong plan (giải hằng `Q`, `Day`, `Date`, `D`, `PlanText.WeekdayPattern`…): sau Task 7 mỗi step của `phat-hanh-vong-doi.feature` khớp đúng 1 binding; binding mới không gây trùng ở `.feature` khác (2 step trùng còn lại ở `thuc-don-chi-tieu.feature` có sẵn trên `main`, phân xử bằng `[Scope(Tag=…)]`); 0 nhóm bắt tuỳ chọn; số nhóm bắt = số tham số ở cả 102 method binding trong plan.
-10. **Số scenario `phat-hanh-vong-doi.feature` thiếu step** (68 = 61 scenario, Outline đã bung theo Examples): trước Task 1 **68** → sau Task 1 **38** → Task 2 **33** → Task 3 **31** → Task 4 **15** → Task 5 **0** → Task 6 **0** → Task 7 **0**.
+8. **Acceptance/integration support:** chỉ Task 1 tạo `PhaseStateSeeder` + `PhaseLifecycleApi`; Task 4 dùng `PhaseLifecycleApi.TryEndAsync(phase, nextStart, reason)` (KHÔNG tạo `PhaseEndApi`); Task 5 dùng `PhaseLifecycleApi`/`PhaseApi`/`PhaseCloneApi`. Integration: Task 5 có helper riêng `PhaseEditLifecycleRequests` (`SetStateAsync` ghi `EndedOn` cho Ended) — trùng chức năng với `PhaseRequests.SetStatusAsync`/`PhaseLifecycleRequests` nhưng khác tên class, không xung đột. NFR-002 "kết thúc song song tự chuyển" (tech-design §6) do Task 4 kiểm (`PhaseEndApiTests.NFR002_End_in_parallel_with_activation_runs_the_next_phase_once`).
+9. **Step binding (Reqnroll) — chủ sở hữu:** Task 1 sở hữu mọi Given/Then dùng chung (bảng "Step binding" ở Task 1), gồm `học viên "…" có phase "…" ở dạng nháp` và `phase "…" vẫn đã kết thúc` — **Task 4 đã xoá binding trùng** (`HasPlainDraft`, `StillEnded`). Given `coach đã kết thúc phase "…"` (BR-013 — tiền đề) do **Task 1** bind (`PhaseLifecycleSteps.AlreadyEnded`, dựng Kết thúc bằng `PhaseStateSeeder`, không gọi `POST …/end` của Task 4); When `coach kết thúc phase "…"` (+ biến thể) và Then lý do trong lịch sử / giữ ngày hẹn do Task 4 bind. When `coach đổi ngày bắt đầu của phase "…" thành "…"` (BR-015 + BR-032) **chỉ Task 5** bind (`PhaseEditLifecycleSteps.ChangeStart`, cần `RememberAsync`) — **Task 3 đã xoá binding trùng**. Reviewer chạy script node so mọi step của mọi `.feature` (Background + Outline đã thế Examples, đúng từ khoá Given/When/Then, And/But kế thừa) với mọi binding trong `backend/tests/Coaching.Acceptance/Steps` + mọi attribute `[Given/When/Then]` trong plan (giải hằng `Q`, `Day`, `Date`, `D`, `PlanText.WeekdayPattern`…): sau Task 7 mỗi step của `phat-hanh-vong-doi.feature` khớp đúng 1 binding; binding mới không gây trùng ở `.feature` khác (2 step trùng còn lại ở `thuc-don-chi-tieu.feature` có sẵn trên `main`, phân xử bằng `[Scope(Tag=…)]`); 0 nhóm bắt tuỳ chọn; số nhóm bắt = số tham số ở cả 107 method binding trong plan.
+10. **Số scenario `phat-hanh-vong-doi.feature` thiếu step** (70 = 63 scenario, Outline đã bung theo Examples — living doc sau khi PO chốt OQ-04/05/07/08): trước Task 1 **70** → sau Task 1 **39** → Task 2 **34** → Task 3 **32** → Task 4 **15** → Task 5 **0** → Task 6 **0** → Task 7 **0**.
 11. **Fail tạm được chấp nhận (mọi lỗi khác phải sửa):**
     - Sau Task 1 → trước Task 3 (đủ binding nhưng FAIL assert vì chưa có tự chuyển): BR-015 ví dụ `08/12/2026 00:00`, BR-017, BR-018 ví dụ `đang tạm dừng coaching`, BR-034 "Tự chạy ghi một dòng lịch sử của Hệ thống".
     - Sau Task 3 → trước Task 5: BR-015 "Đổi ngày bắt đầu của phase đã lên lịch về hôm nay thì phase chạy" thiếu step `coach đổi ngày bắt đầu …` (Task 5 bind).
@@ -206,6 +206,7 @@ Plan do 3 writer viết song song (Task 1–2, 3–4, 5–7) rồi ghép; review
   public static class PhaseStateCodes
   {
       public const string PublishNotDraft = "phase.publish_not_draft";            // 409 (Task 1)
+      public const string PublishRunningExists = "phase.publish_running_exists";  // 409 (Task 1 — phòng thủ; handler kiểm trước, trả phase.running_exists)
       public const string EndNotRunning = "phase.end_not_running";                // 409 (Task 4 ném trong Phase.End)
       public const string UnscheduleNotScheduled = "phase.unschedule_not_scheduled"; // 409 (Task 5 ném trong Phase.Unschedule)
       public const string NotEditable = "phase.not_editable";                     // 409 (Task 1 EnsureEditable)
@@ -219,23 +220,27 @@ Plan do 3 writer viết song song (Task 1–2, 3–4, 5–7) rồi ghép; review
       public const string NoSessions = "no_sessions";                             // "Phase chưa có buổi tập nào được xếp vào lịch tuần."
       public const string SessionWithoutExercises = "session_without_exercises";  // "Buổi Pull, Legs chưa có bài."
       public const string SessionUnscheduled = "session_unscheduled";             // "Buổi Cardio chưa xếp vào thứ nào."
-      public const string EndedBeforeToday = "ended_before_today";                // "Phase đã qua ngày kết thúc dự kiến 28/10/2026."
+      // @BR-f06a-phat-hanh-vong-doi-006 (OQ-04): KHÔNG có mã "đã qua ngày kết thúc dự kiến" — phase đó vẫn phát hành được
   }
   public static class PhaseBlockers
   {
-      // @BR-f06a-phat-hanh-vong-doi-031 (Task 5 dùng): 3 mã đầu, KHÔNG có ended_before_today
+      // @BR-f06a-phat-hanh-vong-doi-031 (Task 5 dùng): cùng 3 mã về buổi của PublishBlockers()
       public static IReadOnlyList<PublishBlocker> ForScheduledSave(Phase phase);
   }
 
   // ── Domain/Plans/Phase.cs (thêm) ────────────────────────────────────────────────────────────────
   public DateOnly? EndedOn { get; private set; }                                  // null trừ khi Ended (Task 4 gán)
-  public IReadOnlyList<PublishBlocker> PublishBlockers(DateOnly today);            // mọi vi phạm, thứ tự: no_sessions, session_without_exercises, session_unscheduled, ended_before_today
-  internal IReadOnlyList<PublishBlocker> SessionBlockers();                        // 3 mã đầu
+  public IReadOnlyList<PublishBlocker> PublishBlockers();                          // mọi vi phạm, thứ tự: no_sessions, session_without_exercises, session_unscheduled
+  //   KHÔNG nhận "hôm nay": EndDate < today không chặn (BR-006, OQ-04)
+  internal IReadOnlyList<PublishBlocker> SessionBlockers();                        // 3 mã về buổi (PublishBlockers trả lại đúng danh sách này)
+  public DateOnly StartDateOnPublish(DateOnly today, bool startToday);            // startToday && StartDate > today ? today : StartDate (không đổi gì)
   public PhaseTransition Publish(DateOnly today, bool programHasRunning, bool startToday);
-  //   Draft → Running nếu StartDate(sau khi áp startToday) <= today && !programHasRunning; ngược lại → Scheduled.
   //   Không Draft → DomainException(PhaseStateCodes.PublishNotDraft, "Chỉ phát hành được phase Nháp.").
   //   Còn lỗi chặn → DomainException(PhaseStateCodes.NotPublishable, "Phase chưa đủ điều kiện phát hành.").
-  //   startToday && StartDate > today → StartDate = today. Trả PhaseTransition(Draft, To, StartDate, null).
+  //   start = StartDateOnPublish(today, startToday); start <= today && programHasRunning → DomainException(
+  //   PhaseStateCodes.PublishRunningExists, …) TRƯỚC khi đổi gì (BR-013, OQ-05).
+  //   StartDate = start; start <= today → Running (BR-012, kể cả EndDate < today — BR-006); start > today → Scheduled (BR-014).
+  //   Trả PhaseTransition(Draft, To, StartDate, null).
   public void EnsureEditable();
   //   Running → DomainException(NotEditable, "Phase đang chạy chỉ xem được, chưa sửa được.");
   //   Ended   → DomainException(NotEditable, "Phase đã kết thúc, không sửa được."). Draft/Scheduled: không làm gì.
@@ -256,8 +261,9 @@ Plan do 3 writer viết song song (Task 1–2, 3–4, 5–7) rồi ghép; review
   public static readonly Error PublishNotDraft;                                   // 409 phase.publish_not_draft "Chỉ phát hành được phase Nháp."
   public static Error NotPublishable(IReadOnlyList<PublishBlocker> blockers);     // 400 phase.not_publishable + Extensions["issues"] = List<PublishIssueDto>
   public static readonly Error Conflict;                                          // 409 phase.conflict "Trạng thái phase của học viên vừa thay đổi ở nơi khác. Tải lại rồi thử lại."
-  public static readonly IReadOnlySet<string> StateConflictCodes;                 // { publish_not_draft, end_not_running, unschedule_not_scheduled, not_editable }
-  // (NextStartInvalid, NextOverlaps(...) do Task 4 thêm.)
+  public static Error RunningExists(string runningPhaseName);                     // 409 phase.running_exists "Phase {tên} đang chạy. Kết thúc phase đó trước, hoặc đặt ngày bắt đầu sau hôm nay." (BR-013)
+  public static readonly IReadOnlySet<string> StateConflictCodes;                 // { publish_not_draft, publish_running_exists, end_not_running, unschedule_not_scheduled, not_editable }
+  // (NextStartInvalid, EndReasonTooLong do Task 4 thêm.)
 
   // ── Application/Plans/PhaseLifecycle.cs ─────────────────────────────────────────────────────────
   internal static class PhaseLifecycle
@@ -277,18 +283,21 @@ Plan do 3 writer viết song song (Task 1–2, 3–4, 5–7) rồi ghép; review
       public const string Unscheduled = "phase.unscheduled";
       public const string ScheduledEdited = "phase.scheduled_edited";
       public const string SystemActorName = "Hệ thống";
-      public static string Details(PhaseTransition transition);                   // {"from":"Draft","to":"Scheduled","startDate":"2026-12-08","endedOn":null}
+      public static string Details(PhaseTransition transition, string? reason = null); // {"from":"Draft","to":"Scheduled","startDate":"2026-12-08","endedOn":null}
+      //   (+ "reason" khi reason != null — chỉ phase.ended, Task 4, BR-023)
       public static PhaseAuditDetails? ParseDetails(string? details);
-      public static void Record(IAuditLog audit, string action, Phase phase, PhaseTransition transition);       // actor = coach
+      public static void Record(IAuditLog audit, string action, Phase phase, PhaseTransition transition, string? reason = null); // actor = coach
       public static void RecordSystem(IAuditLog audit, string action, Phase phase, PhaseTransition transition); // actor = Hệ thống
       public static void RecordScheduledEdit(IAuditLog audit, Phase phase);       // phase.scheduled_edited, from = to = Scheduled (Task 5)
   }
-  public sealed record PhaseAuditDetails(string? From, string? To, DateOnly? StartDate, DateOnly? EndedOn);
+  public sealed record PhaseAuditDetails(string? From, string? To, DateOnly? StartDate, DateOnly? EndedOn, string? Reason = null);
 
   // ── Application/Plans/PhaseOverlap.cs (thêm overload) ───────────────────────────────────────────
   // @ADR-f06a-phat-hanh-vong-doi-010: so trên danh sách đã nạp (sau khoá): chỉ phase Scheduled/Running khác `phase`,
-  // bỏ các Id trong exceptIds (Task 4 bỏ phase vừa kết thúc); sắp StartDate rồi Id; null = không chồng
-  public static Error? Find(Phase phase, IReadOnlyList<Phase> programPhases, IReadOnlyCollection<Guid>? exceptIds = null);
+  // bỏ các Id trong exceptIds (Task 4 bỏ phase vừa kết thúc); sắp StartDate rồi Id; null = không chồng.
+  // start != null → so khoảng thử [start, start + 7×Weeks − 1] thay cho khoảng hiện tại của `phase` (publish kiểm chồng ngày TRƯỚC Publish)
+  public static Error? Find(Phase phase, IReadOnlyList<Phase> programPhases, IReadOnlyCollection<Guid>? exceptIds = null,
+      DateOnly? start = null);
 
   // ── Application/Plans/IPhaseHistoryReader.cs ────────────────────────────────────────────────────
   public interface IPhaseHistoryReader
@@ -303,7 +312,8 @@ Plan do 3 writer viết song song (Task 1–2, 3–4, 5–7) rồi ghép; review
   public sealed record PublishIssueDto(string Code, string Text, IReadOnlyList<string> Sessions);
   public static class PublishCheckLevels { public const string Ok = "ok"; public const string Warn = "warn"; public const string Block = "block"; }
   public static class PublishCheckCodes
-  {   // block ngoài 4 mã PublishBlocker: PublishNotDraft = "publish_not_draft", StudentEnded = "student_ended", Overlaps = "overlaps";
+  {   // block ngoài 3 mã PublishBlocker: PublishNotDraft = "publish_not_draft", StudentEnded = "student_ended", Overlaps = "overlaps",
+      //   RunningExists = "running_exists" (BR-013);
       // warn: ExerciseWithoutVideo = "exercise_without_video", SessionsMismatch = "sessions_mismatch", MenuEmpty = "menu_empty",
       //       CheckInNone = "checkin_none"; ok: ScheduleOk = "schedule_ok", MenuOk = "menu_ok", CheckInOk = "checkin_ok"  (const string)
   }
@@ -314,7 +324,7 @@ Plan do 3 writer viết song song (Task 1–2, 3–4, 5–7) rồi ghép; review
       DateOnly StartDate, DateOnly EndDate, int Weeks, int SessionsPerWeek, bool ProgramHasRunning, string? RunningPhaseName,
       bool CanPublish, IReadOnlyList<PublishCheckItemDto> Items, PublishPreviewDto Preview);
   public sealed record PhaseHistoryItemDto(DateTimeOffset OccurredAt, string Action, string? From, string? To, DateOnly? StartDate,
-      DateOnly? EndedOn, bool BySystem, string ActorName);                       // OccurredAt offset +07:00
+      DateOnly? EndedOn, bool BySystem, string ActorName, string? Reason = null); // OccurredAt offset +07:00; Reason chỉ ở phase.ended (BR-023)
 
   // ── Application/Plans/Commands/PublishPhase.cs ──────────────────────────────────────────────────
   public sealed record PublishPhaseCommand(string? Version, bool? StartToday);
@@ -326,10 +336,12 @@ Plan do 3 writer viết song song (Task 1–2, 3–4, 5–7) rồi ghép; review
       public Task<Result<PhaseDetailDto>> HandleAsync(Guid id, PublishPhaseCommand command, CancellationToken ct = default);
   }
   // Thứ tự: coach → version (400) → [transaction] GetForUpdateAsync (404) → Status ≠ Draft (409 publish_not_draft)
-  //   → học viên Ended (409 student_ended) → LockProgramAsync → ListInProgramForUpdateAsync → PublishBlockers (400 + issues)
+  //   → học viên Ended (409 student_ended) → LockProgramAsync → ListInProgramForUpdateAsync → PublishBlockers() (400 + issues)
   //   → [Task 2: FillMissingVideos] → [Task 3: activation.ActivateDue(programPhases, today, student.CoachingStatus) — TRƯỚC khi tính
-  //   hasRunning, để phase Đã lên lịch quá hẹn chạy trước phase vừa phát hành (BR-017)] → PhaseLifecycle.Try(Publish)
-  //   → PhaseOverlap.Find (409 overlaps) → PhaseAudit.Record(published) → SaveChanges
+  //   hasRunning, để phase Đã lên lịch quá hẹn chạy trước phase vừa phát hành (BR-017)] → running = phase Running khác;
+  //   start = StartDateOnPublish(today, startToday) <= today && running != null → PhaseOverlap.Find(…, start) (409 overlaps)
+  //   ?? 409 phase.running_exists (BR-013, OQ-05) → PhaseLifecycle.Try(Publish) → PhaseOverlap.Find (409 overlaps)
+  //   → PhaseAudit.Record(published) → SaveChanges
   //   (ConcurrencyConflict → 409 version_conflict; UniqueConstraint → 409 phase.conflict) → PhaseDetailDto.From(phase)
 
   // ── Application/Plans/Queries/GetPublishCheck.cs ────────────────────────────────────────────────
@@ -337,7 +349,8 @@ Plan do 3 writer viết song song (Task 1–2, 3–4, 5–7) rồi ghép; review
   {   // Task 2 thêm IExerciseRepository exercises (sau phases)
       public Task<Result<PublishCheckDto>> HandleAsync(Guid id, CancellationToken ct = default);
   }
-  // items (Task 1): block publish_not_draft → student_ended → PublishBlockers(today) → overlaps; Task 2 nối thêm mục đạt/cảnh báo.
+  // items (Task 1): block publish_not_draft → student_ended → PublishBlockers() → overlaps → running_exists (StartDate <= today và
+  // chương trình có phase Running — BR-013); Task 2 nối thêm mục đạt/cảnh báo.
   // preview.Date = max(StartDate, today); preview.Session = SessionOn(preview.Date); Goal = phase.Goal. Không khoá, không ghi.
 
   // ── Application/Plans/Queries/GetPhaseHistory.cs ────────────────────────────────────────────────
@@ -425,7 +438,7 @@ Plan do 3 writer viết song song (Task 1–2, 3–4, 5–7) rồi ghép; review
       public Task<HttpResponseMessage> PostAsync(string phase, string action, Dictionary<string, object?>? extra = null, string? accessToken = null);
       public Task<HttpResponseMessage> TryPublishAsync(string phase, bool? startToday = null, string? accessToken = null);
       public Task<PhaseDetailDto> PublishOkAsync(string phase);
-      public Task<HttpResponseMessage> TryEndAsync(string phase, string? nextStart);       // POST …/end { version, nextStart } (endpoint của Task 4)
+      public Task<HttpResponseMessage> TryEndAsync(string phase, string? nextStart, string? reason = null); // POST …/end { version, nextStart, reason } (endpoint của Task 4)
       public Task<HttpResponseMessage> TryUnscheduleAsync(string phase);                   // POST …/unschedule { version } (endpoint của Task 5)
       public Task<IReadOnlyList<HttpStatusCode>> PublishConcurrentlyAsync(params string[] phaseNames);
       public Task<PublishCheckDto> CheckAsync(string phase);                    // ghi ctx.LastResponse + LastCheck, Assert 200
@@ -443,9 +456,11 @@ Covers NFR: `NFR-f06a-phat-hanh-vong-doi-002` (khoá chương trình + `UX_Phase
 
 **Lệch / Giả định (ghi rõ cho reviewer):**
 - Step Background `hôm nay là "04/12/2026" theo giờ Việt Nam` ĐÃ có binding (`StudentRegistrationSteps.TodayIs`, 09:00 giờ VN, F02). Không thêm binding mới được (trùng câu → ambiguous) nên Task 1 sửa binding đó thành **00:00 giờ VN** (đúng ý tech-design §6 "04/12/2026 00:00 +07:00") để scenario BR-017 đi được tới "04/12/2026 08:00". F02 chỉ dùng câu này để so NGÀY (BR-f02-ho-so-hoc-vien-010/014) — Step 25 chạy lại `ho-so-hoc-vien.feature` để chắc không vỡ.
-- Tech-design §6 cho phép dựng Given bằng API khi đi được ở "hôm nay"; plan chọn **luôn dựng phase Đã lên lịch / Đang chạy / Kết thúc bằng `PhaseStateSeeder`** (Given là tiền đề, không phải hành vi) — tất định, không phụ thuộc BR-006/chồng ngày/tự chuyển, và không sinh dòng `AuditLogs` (scenario lịch sử "đúng một dòng" chỉ thấy dòng của `When`). Given `coach đã phát hành phase "…"` (BR-007) vẫn đi bằng API vì là hành động.
+- Tech-design §6 cho phép dựng Given bằng API khi đi được ở "hôm nay"; plan chọn **luôn dựng phase Đã lên lịch / Đang chạy / Kết thúc bằng `PhaseStateSeeder`** (Given là tiền đề, không phải hành vi) — tất định, không phụ thuộc BR-013/chồng ngày/tự chuyển, và không sinh dòng `AuditLogs` (scenario lịch sử "đúng một dòng" chỉ thấy dòng của `When`). Given `coach đã phát hành phase "…"` (BR-007) vẫn đi bằng API vì là hành động.
 - Phase nháp của Given luôn được tạo + soạn ở `SafeStart` (07/01/2030) rồi đặt ngày thật bằng DB (`PhaseStateSeeder.SetStartAsync`): F05a chặn tạo/lưu nháp chồng ngày phase Đã lên lịch/Đang chạy (`phase.overlaps`), mà BR-007 cần nháp "Phase 3" 01/12 chồng phase 2 đang chạy. Step sửa nội dung sau đó (BR-003/004/005) lưu ở ngày thật — các scenario đó không có phase đã phát hành.
 - `học viên "Hoàng Minh Đức" đã đăng nhập` (NFR-005) đăng nhập bằng một học viên MỚI (`AcceptanceContext.CreateStudentAsync`, app `client`) — học viên tạo qua API coach chưa có mật khẩu riêng; mọi học viên đều nhận 403 ở `/api/admin/*` nên kết quả không phụ thuộc là ai.
+- Given `coach đã kết thúc phase "…"` (BR-013 ví dụ "Kết thúc phase đang chạy rồi phát hành thì phase mới chạy") là tiền đề → Task 1 bind bằng `PhaseStateSeeder.EndedAsync(id, ngày bắt đầu, hôm nay)` (không gọi `POST …/end` của Task 4, không ghi lịch sử) để scenario xanh ngay ở Task 1.
+- BR-013 (OQ-05): `PublishPhaseHandler` kiểm "đang có phase chạy" SAU chồng ngày (so trên khoảng ngày phase sẽ có sau "Phát hành ngay" — `PhaseOverlap.Find(…, start)`) và TRƯỚC `Phase.Publish`, để trả 409 `phase.running_exists` có tên phase đang chạy; `Phase.Publish` ném `phase.publish_running_exists` cùng điều kiện chỉ để phòng thủ (map 409 qua `StateConflictCodes`). `StartDateOnPublish` là method Domain mới (tech-design chưa đặt tên) — một định nghĩa "ngày bắt đầu sau Phát hành ngay" cho handler và `Publish`.
 - `PhaseStateCodes` (Domain) là tên mới tech-design chưa đặt — gom mã lỗi trạng thái để Domain ném và `PhaseErrors.StateConflictCodes` liệt kê cùng một hằng.
 - `EnsureEditable` ở Task 1 chỉ là method + test; gắn vào 7 mutator là việc của Task 5 (owner BR-032/033) — tránh làm `PUT` phase Đang chạy ra 400 trước khi Task 5 map 409.
 - Tech-design §7 đề xuất `Debug.Assert(UserId != null)` trong `AuditLog.Record`: KHÔNG làm (Debug.Assert lỗi trong .NET kết thúc tiến trình test); quy ước "actor null = Hệ thống" khoá bằng test `RecordSystem` + chỉ `RecordSystem` truyền null.
@@ -467,6 +482,7 @@ Covers NFR: `NFR-f06a-phat-hanh-vong-doi-002` (khoá chương trình + `UX_Phase
 | PhaseLifecycleSteps | Given | `"^học viên " + Q + " có phase " + Q + " ở dạng nháp$"` | `HasDraftPhase` |
 | PhaseLifecycleSteps | Given | `"^học viên " + Q + " chưa có phase nào đang chạy$"` | `NoRunningYet` |
 | PhaseLifecycleSteps | Given | `"^học viên đó không có phase nào đang chạy$"` | `ThatStudentNoRunning` |
+| PhaseLifecycleSteps | Given | `"^coach đã kết thúc phase " + Q + "$"` | `AlreadyEnded` (BR-013 — PhaseStateSeeder) |
 | PhaseLifecycleSteps | Given + When | `"^thời điểm hiện tại là " + Q + " theo giờ Việt Nam$"` | `NowIs` (tua đồng hồ rồi GET danh sách phase của mọi học viên scenario) |
 | PhaseLifecycleSteps | Then | `"^phase " + Q + " được phát hành$"` | `Published` |
 | PhaseLifecycleSteps | Then | `"^phase " + Q + " đã lên lịch bắt đầu " + Q + "$"` và `"^phase " + Q + " vẫn đã lên lịch bắt đầu " + Q + "$"` | `ScheduledFrom` |
@@ -495,7 +511,7 @@ Covers NFR: `NFR-f06a-phat-hanh-vong-doi-002` (khoá chương trình + `UX_Phase
 | PhasePublishSteps | Then | `"^việc phát hành bị từ chối vì phase chưa có buổi tập$"` | `RejectedNoSessions` |
 | PhasePublishSteps | Then | `"^việc phát hành bị từ chối, nêu các buổi thiếu bài " + Q + " và " + Q + "$"` | `RejectedEmptySessions` |
 | PhasePublishSteps | Then | `"^việc phát hành bị từ chối, nêu buổi chưa xếp thứ " + Q + "$"` | `RejectedUnscheduled` |
-| PhasePublishSteps | Then | `"^việc phát hành bị từ chối vì phase đã qua ngày kết thúc dự kiến$"` | `RejectedEndedBeforeToday` |
+| PhasePublishSteps | Then | `"^việc phát hành bị từ chối vì phase " + Q + " đang chạy$"` | `RejectedRunningExists` |
 | PhasePublishSteps | Then | `"^việc phát hành bị từ chối vì chồng ngày phase " + Q + " từ " + Q + " đến " + Q + "$"` | `RejectedOverlap` |
 | PhaseHistorySteps | Then | `"^lịch sử của phase " + Q + " có đúng một dòng " + Q + " do coach " + Q + " lúc " + Q + ", bắt đầu " + Q + "$"` | `OneRowByCoachAt` |
 | PhaseHistorySteps | Then | `"^lịch sử của phase " + Q + " có đúng một dòng " + Q + " do Hệ thống$"` | `OneRowBySystem` |
@@ -506,7 +522,7 @@ Covers NFR: `NFR-f06a-phat-hanh-vong-doi-002` (khoá chương trình + `UX_Phase
 
 Dùng lại binding có sẵn (KHÔNG bind lại): `coach "…" đã đăng nhập` (StudentCreateSteps), `học viên đó đang tạm dừng coaching` (FoodInMenuSteps — dùng `PhaseApi.Student`), `học viên đó đã kết thúc coaching` (PhaseDraftSteps — dùng `PhaseApi.Student`), `coach xoá phase "…"` (PhaseDraftSteps). Mọi Given của Task 1 đặt `PhaseApi.CurrentStudent`/`CurrentPhase` (qua `PhaseApi.CreateOkAsync`) để các binding "học viên đó"/"phase đó" này chạy đúng.
 
-Câu dành cho task sau (Task 1 KHÔNG bind): Task 2 — `coach kiểm tra phase "…" trước khi phát hành`, `kết quả kiểm tra …`, `phase "…" đủ điều kiện phát hành`, `bài "…" chưa có video mẫu trong thư viện và có ở 3 buổi của phase đó`, `coach đã thêm video mẫu cho "…" trong thư viện`, `học viên "…" có phase nháp "…" bắt đầu "…", N tuần, khai báo N buổi mỗi tuần`, `phase đó mới xếp N buổi, buổi nào cũng có bài`, `thực đơn của phase đó chưa có món nào`, `phase đó không theo dõi chỉ số check-in nào`. Task 3 — `hệ thống không hoạt động từ "…" đến "…" theo giờ Việt Nam`, `cơ chế tự chuyển trạng thái chạy hai lần liên tiếp`. Task 4 — `coach kết thúc phase "…"` (+ các biến thể "và …", "mà không ghi lý do"), `phase "…" đã kết thúc`, `phase "…" đã kết thúc, ngày kết thúc "…"`, `phase "…" đang chạy, bắt đầu "…"`, `phase "…" đang chạy, tuần 1 từ "…" đến "…"`, `việc kết thúc bị từ chối …`. Task 5 — `coach thu hồi phase "…"`, `coach đã thu hồi phase "…"`, `phase "…" là nháp, bắt đầu "…", nội dung không đổi`, `việc thu hồi bị từ chối …`, `việc xoá bị từ chối …`, `phase "…" vẫn còn trong chương trình`, `phase "…" không còn trong chương trình`, `học viên "…" có phase "…" đã lên lịch bắt đầu "…" có bài "…" trong buổi "…"`, `coach lưu phase "…" với …`, `coach đổi ngày bắt đầu của phase "…" thành "…"`, `việc lưu bị từ chối …`, `buổi "…" của phase đó có bài "…"`, `phase "…" giữ nội dung cũ`, `phase "…" được lưu và vẫn đã lên lịch`, `phase "…" không đổi`, `phase "…" vẫn bắt đầu "…"`, `phase "…" giữ tên cũ`, `coach có học viên "…"`, `coach nhân bản phase "…" cho học viên "…" với ngày bắt đầu "…"`, `học viên "…" có thêm phase nháp "…"`, `phase "…" của học viên "…" vẫn đã kết thúc`, `lịch sử của phase "…" có thêm một dòng "sửa phase đã lên lịch" do coach "…" lúc "…"`.
+Câu dành cho task sau (Task 1 KHÔNG bind): Task 2 — `coach kiểm tra phase "…" trước khi phát hành`, `kết quả kiểm tra …`, `phase "…" đủ điều kiện phát hành`, `bài "…" chưa có video mẫu trong thư viện và có ở 3 buổi của phase đó`, `coach đã thêm video mẫu cho "…" trong thư viện`, `học viên "…" có phase nháp "…" bắt đầu "…", N tuần, khai báo N buổi mỗi tuần`, `phase đó mới xếp N buổi, buổi nào cũng có bài`, `thực đơn của phase đó chưa có món nào`, `phase đó không theo dõi chỉ số check-in nào`. Task 3 — `hệ thống không hoạt động từ "…" đến "…" theo giờ Việt Nam`, `cơ chế tự chuyển trạng thái chạy hai lần liên tiếp`. Task 4 — `coach kết thúc phase "…"` (+ các biến thể "và …", "mà không ghi lý do", "với lý do "…""), `phase "…" đã kết thúc`, `phase "…" đã kết thúc, ngày kết thúc "…"`, `phase "…" đang chạy, bắt đầu "…"`, `phase "…" đang chạy, tuần 1 từ "…" đến "…"`, `việc kết thúc bị từ chối …`, `dòng lịch sử "…" của phase "…" không có lý do` / `… có lý do "…"`, `coach được báo đã giữ ngày hẹn "…" vì chồng phase "…"`, `coach không nhận thông báo giữ ngày hẹn`. Task 5 — `coach thu hồi phase "…"`, `coach đã thu hồi phase "…"`, `phase "…" là nháp, bắt đầu "…", nội dung không đổi`, `việc thu hồi bị từ chối …`, `việc xoá bị từ chối …`, `phase "…" vẫn còn trong chương trình`, `phase "…" không còn trong chương trình`, `học viên "…" có phase "…" đã lên lịch bắt đầu "…" có bài "…" trong buổi "…"`, `coach lưu phase "…" với …`, `coach đổi ngày bắt đầu của phase "…" thành "…"`, `việc lưu bị từ chối …`, `buổi "…" của phase đó có bài "…"`, `phase "…" giữ nội dung cũ`, `phase "…" được lưu và vẫn đã lên lịch`, `phase "…" không đổi`, `phase "…" vẫn bắt đầu "…"`, `phase "…" giữ tên cũ`, `coach có học viên "…"`, `coach nhân bản phase "…" cho học viên "…" với ngày bắt đầu "…"`, `học viên "…" có thêm phase nháp "…"`, `phase "…" của học viên "…" vẫn đã kết thúc`, `lịch sử của phase "…" có thêm một dòng "sửa phase đã lên lịch" do coach "…" lúc "…"`.
 
 - [ ] **Step 1: Viết integration test schema v0.9.0 (đỏ)**
 
@@ -723,16 +739,13 @@ namespace Coaching.Domain.Tests.Plans;
 
 public sealed class PhasePublishBlockerTests
 {
-    /// <summary>Thứ Sáu 04/12/2026 — "hôm nay" của spec F06a.</summary>
-    private static readonly DateOnly Today = new(2026, 12, 4);
-
     private static readonly DateOnly Dec8 = new(2026, 12, 8);
 
     // @BR-f06a-phat-hanh-vong-doi-003: phase chưa có buổi nào → chặn no_sessions
     [Fact]
     public void BR003_Phase_without_sessions_is_blocked()
     {
-        var blockers = PhaseFixtures.Draft(Dec8).PublishBlockers(Today);
+        var blockers = PhaseFixtures.Draft(Dec8).PublishBlockers();
 
         var blocker = Assert.Single(blockers);
         Assert.Equal(PublishBlocker.NoSessions, blocker.Code);
@@ -746,7 +759,7 @@ public sealed class PhasePublishBlockerTests
     {
         var phase = PhaseFixtures.WithSessions(PhaseFixtures.Draft(new DateOnly(2026, 12, 9), weeks: 1), ("Full body", 6, 5));
 
-        Assert.Empty(phase.PublishBlockers(Today));
+        Assert.Empty(phase.PublishBlockers());
     }
 
     // @BR-f06a-phat-hanh-vong-doi-004: Pull (Thứ Ba) và Legs (Thứ Sáu) cùng thiếu bài → MỘT lỗi nêu cả hai buổi theo thứ tự buổi
@@ -756,7 +769,7 @@ public sealed class PhasePublishBlockerTests
         var phase = PhaseFixtures.WithSessions(PhaseFixtures.Draft(Dec8),
             ("Push", 0, 2), ("Pull", 1, 0), ("Upper", 3, 1), ("Legs", 4, 0), ("Lower", 5, 1));
 
-        var blocker = Assert.Single(phase.PublishBlockers(Today));
+        var blocker = Assert.Single(phase.PublishBlockers());
         Assert.Equal(PublishBlocker.SessionWithoutExercises, blocker.Code);
         Assert.Equal(new[] { "Pull", "Legs" }, blocker.Sessions);
         Assert.Equal("Buổi Pull, Legs chưa có bài.", blocker.Message);
@@ -768,40 +781,38 @@ public sealed class PhasePublishBlockerTests
     {
         var phase = PhaseFixtures.WithSessions(PhaseFixtures.Draft(Dec8), ("Push", 0, 1), ("Cardio", null, 2));
 
-        var blocker = Assert.Single(phase.PublishBlockers(Today));
+        var blocker = Assert.Single(phase.PublishBlockers());
         Assert.Equal(PublishBlocker.SessionUnscheduled, blocker.Code);
         Assert.Equal(new[] { "Cardio" }, blocker.Sessions);
         Assert.Equal("Buổi Cardio chưa xếp vào thứ nào.", blocker.Message);
     }
 
-    // @BR-f06a-phat-hanh-vong-doi-006 (OQ-04): kết thúc dự kiến 07/12 hoặc đúng hôm nay 04/12 → được; 28/10 (< hôm nay) → chặn
+    // @BR-f06a-phat-hanh-vong-doi-006 (OQ-04): ngày kết thúc dự kiến 07/12, đúng hôm nay 04/12 hay đã qua (28/10) đều KHÔNG chặn —
+    // phase đủ buổi và bài phát hành được, coach tự kết thúc sau
     [Theory]
-    [InlineData(2026, 11, 10, false)] // 10/11–07/12
-    [InlineData(2026, 11, 7, false)]  // 07/11–04/12 (đúng hôm nay)
-    [InlineData(2026, 10, 1, true)]   // 01/10–28/10
-    public void BR006_Phase_ending_before_today_is_blocked(int year, int month, int day, bool blocked)
+    [InlineData(2026, 11, 10)] // 10/11–07/12
+    [InlineData(2026, 11, 7)]  // 07/11–04/12 (đúng hôm nay)
+    [InlineData(2026, 10, 1)]  // 01/10–28/10 (đã qua toàn bộ)
+    public void BR006_Phase_ending_before_today_is_not_blocked(int year, int month, int day)
     {
         var phase = PhaseFixtures.Publishable(new DateOnly(year, month, day));
 
-        var blockers = phase.PublishBlockers(Today);
-
-        Assert.Equal(blocked, blockers.Any(b => b.Code == PublishBlocker.EndedBeforeToday));
-        if (blocked)
-            Assert.Equal("Phase đã qua ngày kết thúc dự kiến 28/10/2026.", Assert.Single(blockers).Message);
+        Assert.Empty(phase.PublishBlockers());
     }
 
-    // @ADR-f06a-phat-hanh-vong-doi-002: trả MỌI vi phạm cùng lúc, thứ tự cố định no_sessions → thiếu bài → chưa xếp thứ → quá hạn
+    // @ADR-f06a-phat-hanh-vong-doi-002: trả MỌI vi phạm cùng lúc, thứ tự cố định no_sessions → thiếu bài → chưa xếp thứ (phase đã qua
+    // ngày kết thúc dự kiến không thêm lỗi nào — BR-f06a-phat-hanh-vong-doi-006)
     [Fact]
     public void ADR002_All_violations_are_reported_together()
     {
         var phase = PhaseFixtures.WithSessions(PhaseFixtures.Draft(new DateOnly(2026, 10, 1)), ("Cardio", null, 0));
 
         Assert.Equal(
-            new[] { PublishBlocker.NoSessions, PublishBlocker.SessionUnscheduled, PublishBlocker.EndedBeforeToday },
-            phase.PublishBlockers(Today).Select(b => b.Code));
+            new[] { PublishBlocker.NoSessions, PublishBlocker.SessionUnscheduled },
+            phase.PublishBlockers().Select(b => b.Code));
     }
 
-    // @ADR-f06a-phat-hanh-vong-doi-002 @BR-f06a-phat-hanh-vong-doi-031: lưu phase Đã lên lịch chỉ xét 3 điều kiện về buổi (không xét quá hạn)
+    // @ADR-f06a-phat-hanh-vong-doi-002 @BR-f06a-phat-hanh-vong-doi-031: lưu phase Đã lên lịch xét đúng 3 điều kiện về buổi (không xét ngày)
     [Fact]
     public void ADR002_Scheduled_save_blockers_ignore_the_end_date()
     {
@@ -830,12 +841,13 @@ namespace Coaching.Domain.Plans;
 public sealed record PhaseTransition(PhaseStatus From, PhaseStatus To, DateOnly StartDate, DateOnly? EndedOn);
 
 /// <summary>
-/// @ADR-f06a-phat-hanh-vong-doi-001: mã lỗi vòng đời phase do Domain ném. Application liệt kê 4 mã "sai trạng thái" trong
+/// @ADR-f06a-phat-hanh-vong-doi-001: mã lỗi vòng đời phase do Domain ném. Application liệt kê 5 mã "sai trạng thái" trong
 /// PhaseErrors.StateConflictCodes để map 409; mã còn lại ra 400.
 /// </summary>
 public static class PhaseStateCodes
 {
     public const string PublishNotDraft = "phase.publish_not_draft";
+    public const string PublishRunningExists = "phase.publish_running_exists"; // @BR-f06a-phat-hanh-vong-doi-013 (OQ-05)
     public const string EndNotRunning = "phase.end_not_running";
     public const string UnscheduleNotScheduled = "phase.unschedule_not_scheduled";
     public const string NotEditable = "phase.not_editable";
@@ -846,8 +858,6 @@ public static class PhaseStateCodes
 
 `backend/src/Coaching.Domain/Plans/PublishBlocker.cs`:
 ```csharp
-using System.Globalization;
-
 namespace Coaching.Domain.Plans;
 
 /// <summary>
@@ -859,7 +869,6 @@ public sealed record PublishBlocker(string Code, string Message, IReadOnlyList<s
     public const string NoSessions = "no_sessions";
     public const string SessionWithoutExercises = "session_without_exercises";
     public const string SessionUnscheduled = "session_unscheduled";
-    public const string EndedBeforeToday = "ended_before_today";
 
     // @BR-f06a-phat-hanh-vong-doi-003
     internal static PublishBlocker NoScheduledSessions() =>
@@ -873,16 +882,14 @@ public sealed record PublishBlocker(string Code, string Message, IReadOnlyList<s
     internal static PublishBlocker Unscheduled(IReadOnlyList<string> sessions) =>
         new(SessionUnscheduled, $"Buổi {string.Join(", ", sessions)} chưa xếp vào thứ nào.", sessions);
 
-    // @BR-f06a-phat-hanh-vong-doi-006
-    internal static PublishBlocker EndedBefore(DateOnly endDate) =>
-        new(EndedBeforeToday,
-            $"Phase đã qua ngày kết thúc dự kiến {endDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}.", []);
+    // @BR-f06a-phat-hanh-vong-doi-006 (OQ-04): không có điều kiện chặn theo ngày kết thúc dự kiến — phase đã qua toàn bộ ngày dự kiến vẫn
+    // phát hành được (Đang chạy nếu chương trình không có phase chạy), coach tự kết thúc
 }
 
 /// <summary>@ADR-f06a-phat-hanh-vong-doi-002 @ADR-f06a-phat-hanh-vong-doi-008: cùng một định nghĩa "đủ buổi để phát hành" cho lưu phase Đã lên lịch.</summary>
 public static class PhaseBlockers
 {
-    // @BR-f06a-phat-hanh-vong-doi-031: không buổi nào xếp thứ / buổi đã xếp thứ thiếu bài / buổi chưa xếp thứ — không xét ngày kết thúc
+    // @BR-f06a-phat-hanh-vong-doi-031: không buổi nào xếp thứ / buổi đã xếp thứ thiếu bài / buổi chưa xếp thứ — không xét ngày
     public static IReadOnlyList<PublishBlocker> ForScheduledSave(Phase phase)
     {
         ArgumentNullException.ThrowIfNull(phase);
@@ -895,18 +902,12 @@ public static class PhaseBlockers
 ```csharp
     /// <summary>
     /// @ADR-f06a-phat-hanh-vong-doi-002: MỌI điều kiện chặn phát hành (không dừng ở lỗi đầu) theo thứ tự no_sessions → buổi thiếu bài →
-    /// buổi chưa xếp thứ → quá hạn. Dùng chung cho kiểm tra trước phát hành, phát hành và (3 mã đầu) lưu phase Đã lên lịch.
+    /// buổi chưa xếp thứ. Dùng chung cho kiểm tra trước phát hành, phát hành và lưu phase Đã lên lịch.
+    /// @BR-f06a-phat-hanh-vong-doi-006 (OQ-04): ngày kết thúc dự kiến trước hôm nay KHÔNG chặn — vì vậy không nhận "hôm nay".
     /// </summary>
-    public IReadOnlyList<PublishBlocker> PublishBlockers(DateOnly today)
-    {
-        var blockers = SessionBlockers().ToList();
-        // @BR-f06a-phat-hanh-vong-doi-006 (OQ-04): kết thúc dự kiến đúng hôm nay vẫn được — chỉ chặn khi đã qua toàn bộ
-        if (EndDate < today)
-            blockers.Add(PublishBlocker.EndedBefore(EndDate));
-        return blockers;
-    }
+    public IReadOnlyList<PublishBlocker> PublishBlockers() => SessionBlockers();
 
-    /// <summary>@ADR-f06a-phat-hanh-vong-doi-002: 3 điều kiện về buổi (PhaseBlockers.ForScheduledSave dùng riêng).</summary>
+    /// <summary>@ADR-f06a-phat-hanh-vong-doi-002: 3 điều kiện về buổi (PublishBlockers và PhaseBlockers.ForScheduledSave dùng chung).</summary>
     internal IReadOnlyList<PublishBlocker> SessionBlockers()
     {
         var sessions = Sessions; // theo Position
@@ -968,17 +969,49 @@ public sealed class PhaseLifecycleTests
         Assert.Equal(start, phase.StartDate);
     }
 
-    // @BR-f06a-phat-hanh-vong-doi-013 (OQ-05): bắt đầu từ hôm nay trở về trước nhưng chương trình còn phase chạy → Đã lên lịch và chờ
+    // @BR-f06a-phat-hanh-vong-doi-006 (OQ-04): phase 01/10–28/10 đã qua toàn bộ ngày dự kiến, chương trình chưa có phase chạy → không
+    // lỗi chặn, phát hành → Đang chạy (coach tự kết thúc sau)
     [Fact]
-    public void BR013_Past_start_while_another_phase_runs_is_scheduled()
+    public void BR006_Phase_ending_before_today_publishes_and_runs()
     {
-        var phase = PhaseFixtures.Publishable(new DateOnly(2026, 12, 1));
+        var phase = PhaseFixtures.Publishable(new DateOnly(2026, 10, 1));
+        Assert.True(phase.EndDate < Today);
+        Assert.Empty(phase.PublishBlockers());
+
+        var transition = phase.Publish(Today, programHasRunning: false, startToday: false);
+
+        Assert.Equal(PhaseStatus.Running, phase.Status);
+        Assert.Equal(new PhaseTransition(PhaseStatus.Draft, PhaseStatus.Running, new DateOnly(2026, 10, 1), null), transition);
+    }
+
+    // @BR-f06a-phat-hanh-vong-doi-013 (OQ-05): ngày bắt đầu (sau "Phát hành ngay") từ hôm nay trở về trước mà chương trình còn phase
+    // chạy → phase.publish_running_exists; phase vẫn Nháp, ngày bắt đầu không đổi
+    [Theory]
+    [InlineData(2026, 12, 1, false)]
+    [InlineData(2026, 12, 4, false)]
+    [InlineData(2026, 12, 8, true)]
+    public void BR013_Start_from_today_or_past_while_another_phase_runs_is_rejected(int year, int month, int day, bool startToday)
+    {
+        var start = new DateOnly(year, month, day);
+        var phase = PhaseFixtures.Publishable(start);
+
+        var error = ErrorOf(() => phase.Publish(Today, programHasRunning: true, startToday));
+
+        Assert.Equal(PhaseStateCodes.PublishRunningExists, error.Code);
+        Assert.Equal((PhaseStatus.Draft, start), (phase.Status, phase.StartDate));
+    }
+
+    // @BR-f06a-phat-hanh-vong-doi-013 @BR-f06a-phat-hanh-vong-doi-014: bắt đầu sau hôm nay → Đã lên lịch dù chương trình còn phase chạy
+    // (lên lịch phase kế tiếp trong lúc phase trước còn chạy)
+    [Fact]
+    public void BR013_Future_start_while_another_phase_runs_is_scheduled()
+    {
+        var phase = PhaseFixtures.Publishable(new DateOnly(2026, 12, 8));
 
         var transition = phase.Publish(Today, programHasRunning: true, startToday: false);
 
-        Assert.Equal(PhaseStatus.Scheduled, phase.Status);
-        Assert.Equal(PhaseStatus.Scheduled, transition.To);
-        Assert.Equal(new DateOnly(2026, 12, 1), phase.StartDate);
+        Assert.Equal((PhaseStatus.Scheduled, PhaseStatus.Scheduled), (phase.Status, transition.To));
+        Assert.Equal(new DateOnly(2026, 12, 8), phase.StartDate);
     }
 
     // @BR-f06a-phat-hanh-vong-doi-014: bắt đầu sau hôm nay → Đã lên lịch, kể cả khi chương trình không có phase chạy
@@ -993,22 +1026,22 @@ public sealed class PhaseLifecycleTests
         Assert.Equal(new DateOnly(2026, 12, 8), phase.StartDate);
     }
 
-    // @ADR-f06a-phat-hanh-vong-doi-001 (OQ-T4 / ADR-f06a-phat-hanh-vong-doi-013): "Phát hành ngay" với ngày bắt đầu tương lai → bắt
-    // đầu hôm nay; ngày bắt đầu không ở tương lai thì giữ nguyên
+    // @ADR-f06a-phat-hanh-vong-doi-001 (ADR-f06a-phat-hanh-vong-doi-013): "Phát hành ngay" với ngày bắt đầu tương lai → bắt đầu hôm nay;
+    // ngày bắt đầu không ở tương lai thì giữ nguyên. StartDateOnPublish cho cùng ngày đó mà không đổi gì. (Còn phase chạy → BR013 ở trên.)
     [Theory]
-    [InlineData(2026, 12, 8, false, 2026, 12, 4, PhaseStatus.Running)]
-    [InlineData(2026, 12, 8, true, 2026, 12, 4, PhaseStatus.Scheduled)]
-    [InlineData(2026, 11, 10, false, 2026, 11, 10, PhaseStatus.Running)]
-    public void ADR001_Start_today_moves_only_a_future_start(int y, int m, int d, bool hasRunning, int ey, int em, int ed,
-        PhaseStatus expected)
+    [InlineData(2026, 12, 8, 2026, 12, 4)]
+    [InlineData(2026, 11, 10, 2026, 11, 10)]
+    public void ADR001_Start_today_moves_only_a_future_start(int y, int m, int d, int ey, int em, int ed)
     {
         var phase = PhaseFixtures.Publishable(new DateOnly(y, m, d));
+        Assert.Equal(new DateOnly(ey, em, ed), phase.StartDateOnPublish(Today, startToday: true));
+        Assert.Equal(new DateOnly(y, m, d), phase.StartDate);
 
-        var transition = phase.Publish(Today, hasRunning, startToday: true);
+        var transition = phase.Publish(Today, programHasRunning: false, startToday: true);
 
         Assert.Equal(new DateOnly(ey, em, ed), phase.StartDate);
         Assert.Equal(new DateOnly(ey, em, ed), transition.StartDate);
-        Assert.Equal(expected, phase.Status);
+        Assert.Equal(PhaseStatus.Running, phase.Status);
     }
 
     // @BR-f06a-phat-hanh-vong-doi-001: chỉ phase Nháp phát hành được — phát hành lần hai → phase.publish_not_draft, giữ nguyên
@@ -1071,7 +1104,7 @@ public sealed class PhaseLifecycleTests
 ```
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseLifecycleTests"`
-Expected: FAIL — build error `CS1061: 'Phase' does not contain a definition for 'Publish'` (và `EndedOn`, `EnsureEditable`).
+Expected: FAIL — build error `CS1061: 'Phase' does not contain a definition for 'Publish'` (và `EndedOn`, `EnsureEditable`, `StartDateOnPublish`) / `CS0117: 'PhaseStateCodes' does not contain a definition for 'PublishRunningExists'`.
 
 - [ ] **Step 6: `Phase.EndedOn`, `Phase.Publish`, `Phase.EnsureEditable` (xanh)**
 
@@ -1101,21 +1134,34 @@ Expected: FAIL — build error `CS1061: 'Phase' does not contain a definition fo
             throw new DomainException(PhaseStateCodes.PublishNotDraft, "Chỉ phát hành được phase Nháp.");
 
         // @ADR-f06a-phat-hanh-vong-doi-002: phòng thủ — handler đã trả danh sách lỗi chặn trước khi gọi
-        if (PublishBlockers(today).Count > 0)
+        if (PublishBlockers().Count > 0)
             throw new DomainException(PhaseStateCodes.NotPublishable, "Phase chưa đủ điều kiện phát hành.");
 
-        var from = Status;
         // @ADR-f06a-phat-hanh-vong-doi-013: "Phát hành ngay" khi ngày bắt đầu ở tương lai → bắt đầu hôm nay (tuần 1 từ hôm nay)
-        if (startToday && StartDate > today)
-            StartDate = today;
+        var start = StartDateOnPublish(today, startToday);
 
-        // @BR-f06a-phat-hanh-vong-doi-012: tới ngày bắt đầu + chương trình không có phase chạy → Đang chạy ngay
-        // @BR-f06a-phat-hanh-vong-doi-013 (OQ-05): chương trình còn phase chạy → Đã lên lịch và chờ
-        // @BR-f06a-phat-hanh-vong-doi-014: bắt đầu sau hôm nay → Đã lên lịch
+        // @BR-f06a-phat-hanh-vong-doi-013 (OQ-05): bắt đầu từ hôm nay trở về trước mà chương trình còn phase Đang chạy → từ chối TRƯỚC khi
+        // đổi gì (handler kiểm trước để trả 409 phase.running_exists có tên phase đang chạy — đây là phòng thủ)
+        if (start <= today && programHasRunning)
+            throw new DomainException(PhaseStateCodes.PublishRunningExists,
+                "Chương trình đang có phase chạy. Kết thúc phase đó trước, hoặc đặt ngày bắt đầu sau hôm nay.");
+
+        var from = Status;
+        StartDate = start;
+        // @BR-f06a-phat-hanh-vong-doi-012: tới ngày bắt đầu (chương trình không có phase chạy) → Đang chạy ngay
+        // @BR-f06a-phat-hanh-vong-doi-006 (OQ-04): kể cả khi ngày kết thúc dự kiến đã qua — coach tự kết thúc
+        // @BR-f06a-phat-hanh-vong-doi-014: bắt đầu sau hôm nay → Đã lên lịch (kể cả khi còn phase chạy — BR-013)
         // NFR-f06a-phat-hanh-vong-doi-004: today là ngày giờ VN do handler lấy từ IClock
-        Status = StartDate <= today && !programHasRunning ? PhaseStatus.Running : PhaseStatus.Scheduled;
+        Status = start <= today ? PhaseStatus.Running : PhaseStatus.Scheduled;
         return new PhaseTransition(from, Status, StartDate, null);
     }
+
+    /// <summary>
+    /// @ADR-f06a-phat-hanh-vong-doi-013: ngày bắt đầu phase sẽ có nếu phát hành hôm nay — "Phát hành ngay" (<paramref name="startToday"/>)
+    /// với ngày bắt đầu ở tương lai thì là hôm nay, ngược lại giữ ngày đã soạn. Không đổi gì (handler dùng để kiểm chồng ngày và BR-013
+    /// trước khi gọi <see cref="Publish"/>).
+    /// </summary>
+    public DateOnly StartDateOnPublish(DateOnly today, bool startToday) => startToday && StartDate > today ? today : StartDate;
 
     /// <summary>
     /// @ADR-f06a-phat-hanh-vong-doi-001: phase Đang chạy (đến F06b — OQ-11) và phase Kết thúc không sửa được. Task 5 gọi ở đầu mọi mutator
@@ -1132,7 +1178,7 @@ Expected: FAIL — build error `CS1061: 'Phase' does not contain a definition fo
 ```
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
-Expected: PASS — `PhaseLifecycleTests` 11 kết quả Passed (Theory 2 + Theory 3 + 6 Fact), `PhasePublishBlockerTests` Passed, mọi test Domain cũ (`PhaseTests`, `PhaseCloneTests`, …) vẫn Passed.
+Expected: PASS — `PhaseLifecycleTests` 14 kết quả Passed (Theory `BR012` 2 + Theory `BR013_Start…` 3 + Theory `ADR001_Start_today…` 2 + 7 Fact), `PhasePublishBlockerTests` Passed, mọi test Domain cũ (`PhaseTests`, `PhaseCloneTests`, …) vẫn Passed.
 
 - [ ] **Step 7: Application test cho `PhaseLifecycle` và `PublishPhaseHandler` (đỏ)**
 
@@ -1264,6 +1310,7 @@ public sealed class PhaseLifecycleMappingTests
     // @ADR-f06a-phat-hanh-vong-doi-001: mỗi mã "sai trạng thái" của Domain → Error 409 giữ nguyên mã + câu chữ (Try và Check)
     [Theory]
     [InlineData(PhaseStateCodes.PublishNotDraft)]
+    [InlineData(PhaseStateCodes.PublishRunningExists)]
     [InlineData(PhaseStateCodes.EndNotRunning)]
     [InlineData(PhaseStateCodes.UnscheduleNotScheduled)]
     [InlineData(PhaseStateCodes.NotEditable)]
@@ -1297,16 +1344,21 @@ public sealed class PhaseLifecycleMappingTests
         Assert.Null(PhaseLifecycle.Check(() => { }));
     }
 
-    // @ADR-f06a-phat-hanh-vong-doi-001: đúng 4 mã map 409 — thêm mã trạng thái mới phải thêm vào đây (trade-off của ADR)
+    // @ADR-f06a-phat-hanh-vong-doi-001: đúng 5 mã map 409 — thêm mã trạng thái mới phải thêm vào đây (trade-off của ADR)
     [Fact]
-    public void ADR001_State_conflict_codes_are_exactly_the_four_state_codes()
+    public void ADR001_State_conflict_codes_are_exactly_the_five_state_codes()
     {
         Assert.Equal(
-            new[] { PhaseStateCodes.EndNotRunning, PhaseStateCodes.NotEditable, PhaseStateCodes.PublishNotDraft, PhaseStateCodes.UnscheduleNotScheduled },
+            new[]
+            {
+                PhaseStateCodes.EndNotRunning, PhaseStateCodes.NotEditable, PhaseStateCodes.PublishNotDraft,
+                PhaseStateCodes.PublishRunningExists, PhaseStateCodes.UnscheduleNotScheduled,
+            },
             PhaseErrors.StateConflictCodes.Order(StringComparer.Ordinal));
     }
 
-    // @ADR-f06a-phat-hanh-vong-doi-007: Details JSON {"from","to","startDate","endedOn"} đọc lại được
+    // @ADR-f06a-phat-hanh-vong-doi-007: Details JSON {"from","to","startDate","endedOn"} đọc lại được; @BR-f06a-phat-hanh-vong-doi-023:
+    // "reason" chỉ có khi truyền lý do (phase.ended), đọc lại nguyên văn
     [Fact]
     public void ADR007_Audit_details_round_trip()
     {
@@ -1319,6 +1371,8 @@ public sealed class PhaseLifecycleMappingTests
             PhaseAudit.ParseDetails(details));
         Assert.Null(PhaseAudit.ParseDetails(null));
         Assert.Null(PhaseAudit.ParseDetails("Active→Ended")); // dòng audit không phải JSON (coaching_status.changed) → null
+        Assert.Equal("Học viên chấn thương vai",
+            PhaseAudit.ParseDetails(PhaseAudit.Details(transition, "Học viên chấn thương vai"))!.Reason);
     }
 }
 ```
@@ -1423,19 +1477,42 @@ public sealed class PublishPhaseHandlerTests
         Assert.Equal(new PhaseAuditDetails("Draft", "Running", Today, null), PhaseAudit.ParseDetails(entry.Details));
     }
 
-    // @BR-f06a-phat-hanh-vong-doi-013 (OQ-05): bắt đầu 01/12 ≤ hôm nay nhưng chương trình còn phase 2 Đang chạy (03/11–30/11) → Đã lên lịch
-    [Fact]
-    public async Task BR013_Past_start_while_phase_2_runs_is_scheduled()
+    // @BR-f06a-phat-hanh-vong-doi-013 (OQ-05): phase 2 Đang chạy (03/11–30/11, quá hạn); phase 3 bắt đầu 01/12 ≤ hôm nay, hoặc 08/12 với
+    // "Phát hành ngay" (→ 04/12) → 409 phase.running_exists nêu phase 2; phase 3 vẫn Nháp, ngày giữ nguyên, không ghi gì
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(8, true)]
+    public async Task BR013_Start_from_today_while_phase_2_runs_is_rejected(int startDay, bool startToday)
     {
         var phase2 = InProgram(new DateOnly(2026, 11, 3), "Phase 2", target: false);
         phase2.Publish(new DateOnly(2026, 11, 3), programHasRunning: false, startToday: false); // Đang chạy, quá hạn 30/11
+        var phase3 = InProgram(new DateOnly(2026, 12, startDay));
+
+        var result = await PublishAsync(phase3, startToday);
+
+        Assert.Equal((ErrorKind.Conflict, "phase.running_exists",
+                "Phase Phase 2 đang chạy. Kết thúc phase đó trước, hoặc đặt ngày bắt đầu sau hôm nay."),
+            (result.Error!.Kind, result.Error.Code, result.Error.Message));
+        Assert.Equal((PhaseStatus.Draft, new DateOnly(2026, 12, startDay)), (phase3.Status, phase3.StartDate));
+        Assert.Equal(PhaseStatus.Running, phase2.Status);
+        AssertNothingSaved();
+    }
+
+    // @BR-f06a-phat-hanh-vong-doi-007 @BR-f06a-phat-hanh-vong-doi-013: phase 3 bắt đầu 01/12 chồng phase 2 Đang chạy 10/11–07/12 → báo
+    // chồng ngày (409 phase.overlaps) trước "đang có phase chạy"
+    [Fact]
+    public async Task BR007_Overlap_is_reported_before_the_running_phase()
+    {
+        var phase2 = InProgram(new DateOnly(2026, 11, 10), "Phase 2", target: false);
+        phase2.Publish(Today, false, false);
         var phase3 = InProgram(new DateOnly(2026, 12, 1));
 
         var result = await PublishAsync(phase3);
 
-        Assert.True(result.IsSuccess, result.Error?.Message);
-        Assert.Equal(("Scheduled", new DateOnly(2026, 12, 1)), (result.Value.Status, result.Value.StartDate));
-        Assert.Equal(PhaseStatus.Running, phase2.Status);
+        Assert.Equal((ErrorKind.Conflict, "phase.overlaps", "Trùng ngày với phase Phase 2 (10/11–07/12)."),
+            (result.Error!.Kind, result.Error.Code, result.Error.Message));
+        Assert.Equal(PhaseStatus.Draft, phase3.Status);
+        AssertNothingSaved();
     }
 
     // @BR-f06a-phat-hanh-vong-doi-014: bắt đầu 08/12 > hôm nay → Đã lên lịch, giữ ngày
@@ -1540,7 +1617,8 @@ public sealed class PublishPhaseHandlerTests
         AssertNothingSaved(); // transaction thật rollback (ExecuteInTransactionAsync) — trạng thái trong bộ nhớ không được lưu
     }
 
-    // @BR-f06a-phat-hanh-vong-doi-007: phase 3 bắt đầu 08/12 nối tiếp phase 2 Đang chạy 10/11–07/12 → được (Đã lên lịch)
+    // @BR-f06a-phat-hanh-vong-doi-007 @BR-f06a-phat-hanh-vong-doi-013: phase 3 bắt đầu 08/12 nối tiếp phase 2 Đang chạy 10/11–07/12 → được
+    // (Đã lên lịch)
     [Fact]
     public async Task BR007_Phase_right_after_the_running_one_is_published()
     {
@@ -1609,8 +1687,8 @@ Expected: FAIL — build error `CS0246: The type or namespace name 'PublishPhase
     public static readonly Error PublishNotDraft =
         new(PhaseStateCodes.PublishNotDraft, "Chỉ phát hành được phase Nháp.", ErrorKind.Conflict);
 
-    // @ADR-f06a-phat-hanh-vong-doi-002 @BR-f06a-phat-hanh-vong-doi-003 @BR-f06a-phat-hanh-vong-doi-004 @BR-f06a-phat-hanh-vong-doi-005
-    // @BR-f06a-phat-hanh-vong-doi-006: MỌI lỗi chặn trong extension "issues" = [{ code, text, sessions[] }]
+    // @ADR-f06a-phat-hanh-vong-doi-002 @BR-f06a-phat-hanh-vong-doi-003 @BR-f06a-phat-hanh-vong-doi-004 @BR-f06a-phat-hanh-vong-doi-005:
+    // MỌI lỗi chặn trong extension "issues" = [{ code, text, sessions[] }]
     public static Error NotPublishable(IReadOnlyList<PublishBlocker> blockers) =>
         new(PhaseStateCodes.NotPublishable, "Phase chưa đủ điều kiện phát hành.", ErrorKind.Validation,
             new Dictionary<string, object?>
@@ -1622,10 +1700,16 @@ Expected: FAIL — build error `CS0246: The type or namespace name 'PublishPhase
     public static readonly Error Conflict =
         new("phase.conflict", "Trạng thái phase của học viên vừa thay đổi ở nơi khác. Tải lại rồi thử lại.", ErrorKind.Conflict);
 
+    // @BR-f06a-phat-hanh-vong-doi-013 (OQ-05): phát hành với ngày bắt đầu từ hôm nay trở về trước khi chương trình còn phase Đang chạy
+    public static Error RunningExists(string runningPhaseName) =>
+        new("phase.running_exists",
+            $"Phase {runningPhaseName} đang chạy. Kết thúc phase đó trước, hoặc đặt ngày bắt đầu sau hôm nay.", ErrorKind.Conflict);
+
     // @ADR-f06a-phat-hanh-vong-doi-001: mã Domain "sai trạng thái" PhaseLifecycle map 409 — thêm mã mới thì thêm ở đây
     public static readonly IReadOnlySet<string> StateConflictCodes = new HashSet<string>(StringComparer.Ordinal)
     {
         PhaseStateCodes.PublishNotDraft,
+        PhaseStateCodes.PublishRunningExists, // @BR-f06a-phat-hanh-vong-doi-013 — phòng thủ (handler kiểm trước)
         PhaseStateCodes.EndNotRunning,
         PhaseStateCodes.UnscheduleNotScheduled,
         PhaseStateCodes.NotEditable,
@@ -1688,7 +1772,8 @@ namespace Coaching.Application.Plans;
 
 /// <summary>
 /// @ADR-f06a-phat-hanh-vong-doi-007 @BR-f06a-phat-hanh-vong-doi-034: lịch sử đổi trạng thái phase dùng AuditLogs sẵn có — EntityType "Phase",
-/// EntityId = Id phase, Details = JSON {"from","to","startDate","endedOn"} (ngày yyyy-MM-dd). Actor null = "Hệ thống".
+/// EntityId = Id phase, Details = JSON {"from","to","startDate","endedOn"} (ngày yyyy-MM-dd) + "reason" khi coach ghi lý do kết thúc
+/// (@BR-f06a-phat-hanh-vong-doi-023). Actor null = "Hệ thống".
 /// </summary>
 public static class PhaseAudit
 {
@@ -1702,16 +1787,20 @@ public static class PhaseAudit
 
     private const string DateFormat = "yyyy-MM-dd";
 
-    public static string Details(PhaseTransition transition)
+    /// <summary><paramref name="reason"/> != null → thêm khoá "reason" (chỉ phase.ended — BR-f06a-phat-hanh-vong-doi-023).</summary>
+    public static string Details(PhaseTransition transition, string? reason = null)
     {
         ArgumentNullException.ThrowIfNull(transition);
-        return JsonSerializer.Serialize(new Dictionary<string, string?>
+        var details = new Dictionary<string, string?>
         {
             ["from"] = transition.From.ToString(),
             ["to"] = transition.To.ToString(),
             ["startDate"] = transition.StartDate.ToString(DateFormat, CultureInfo.InvariantCulture),
             ["endedOn"] = transition.EndedOn?.ToString(DateFormat, CultureInfo.InvariantCulture),
-        });
+        };
+        if (reason is not null)
+            details["reason"] = reason;
+        return JsonSerializer.Serialize(details);
     }
 
     /// <summary>null khi không có / không phải JSON object (dòng audit cũ của thực thể khác).</summary>
@@ -1725,7 +1814,8 @@ public static class PhaseAudit
             var root = json.RootElement;
             return root.ValueKind != JsonValueKind.Object
                 ? null
-                : new PhaseAuditDetails(Text(root, "from"), Text(root, "to"), Date(root, "startDate"), Date(root, "endedOn"));
+                : new PhaseAuditDetails(Text(root, "from"), Text(root, "to"), Date(root, "startDate"), Date(root, "endedOn"),
+                    Text(root, "reason"));
         }
         catch (JsonException)
         {
@@ -1733,9 +1823,10 @@ public static class PhaseAudit
         }
     }
 
-    // @BR-f06a-phat-hanh-vong-doi-034: người thực hiện = coach đang đăng nhập (IAuditLog lấy từ ICurrentUser)
-    public static void Record(IAuditLog audit, string action, Phase phase, PhaseTransition transition) =>
-        audit.Record(action, EntityType, phase.Id.ToString(), Details(transition));
+    // @BR-f06a-phat-hanh-vong-doi-034: người thực hiện = coach đang đăng nhập (IAuditLog lấy từ ICurrentUser);
+    // @BR-f06a-phat-hanh-vong-doi-023: Task 4 truyền lý do kết thúc (đã trim, null = không ghi)
+    public static void Record(IAuditLog audit, string action, Phase phase, PhaseTransition transition, string? reason = null) =>
+        audit.Record(action, EntityType, phase.Id.ToString(), Details(transition, reason));
 
     // @BR-f06a-phat-hanh-vong-doi-034: tự chuyển ghi "Hệ thống"
     public static void RecordSystem(IAuditLog audit, string action, Phase phase, PhaseTransition transition) =>
@@ -1756,8 +1847,8 @@ public static class PhaseAudit
             : null;
 }
 
-/// <summary>Details của một dòng lịch sử phase; From/To là tên <see cref="PhaseStatus"/>.</summary>
-public sealed record PhaseAuditDetails(string? From, string? To, DateOnly? StartDate, DateOnly? EndedOn);
+/// <summary>Details của một dòng lịch sử phase; From/To là tên <see cref="PhaseStatus"/>; Reason chỉ có ở phase.ended khi coach ghi lý do.</summary>
+public sealed record PhaseAuditDetails(string? From, string? To, DateOnly? StartDate, DateOnly? EndedOn, string? Reason = null);
 ```
 
 `backend/src/Coaching.Application/Plans/PhaseOverlap.cs` — thêm method vào class `PhaseOverlap`, sau `FindAsync`:
@@ -1766,19 +1857,23 @@ public sealed record PhaseAuditDetails(string? From, string? To, DateOnly? Start
     /// <summary>
     /// @ADR-f06a-phat-hanh-vong-doi-003 @ADR-f06a-phat-hanh-vong-doi-010: như <see cref="FindAsync"/> nhưng so trên danh sách phase của chương
     /// trình đã nạp SAU khoá (thấy cả thay đổi chưa lưu): bỏ chính <paramref name="phase"/> và các Id trong <paramref name="exceptIds"/>; chỉ
-    /// phase Đã lên lịch / Đang chạy; theo ngày bắt đầu rồi Id.
+    /// phase Đã lên lịch / Đang chạy; theo ngày bắt đầu rồi Id. <paramref name="start"/> != null → so khoảng thử [start, start + 7×Weeks − 1]
+    /// thay cho khoảng hiện tại (publish kiểm chồng ngày TRƯỚC Phase.Publish khi xét BR-f06a-phat-hanh-vong-doi-013).
     /// </summary>
-    public static Error? Find(Phase phase, IReadOnlyList<Phase> programPhases, IReadOnlyCollection<Guid>? exceptIds = null)
+    public static Error? Find(Phase phase, IReadOnlyList<Phase> programPhases, IReadOnlyCollection<Guid>? exceptIds = null,
+        DateOnly? start = null)
     {
         ArgumentNullException.ThrowIfNull(phase);
         ArgumentNullException.ThrowIfNull(programPhases);
+        var from = start ?? phase.StartDate;
+        var to = start is null ? phase.EndDate : PhaseCalendar.EndDate(from, phase.Weeks);
         var clash = programPhases
             .Where(p => p.Id != phase.Id
                 && p.ProgramId == phase.ProgramId
                 && (exceptIds is null || !exceptIds.Contains(p.Id))
                 && (p.Status == PhaseStatus.Scheduled || p.Status == PhaseStatus.Running))
             .OrderBy(p => p.StartDate).ThenBy(p => p.Id)
-            .FirstOrDefault(p => phase.OverlapsWith(p.StartDate, p.EndDate));
+            .FirstOrDefault(p => p.OverlapsWith(from, to)); // chồng ngày đối xứng
         return clash is null ? null : PhaseErrors.Overlaps(clash.Name, clash.StartDate, clash.EndDate);
     }
 ```
@@ -1833,14 +1928,15 @@ public static class PublishCheckLevels
 }
 
 /// <summary>
-/// @ADR-f06a-phat-hanh-vong-doi-011: mã dòng kiểm tra ngoài 4 mã của PublishBlocker. block: publish_not_draft (BR-001), student_ended
-/// (BR-002), overlaps (BR-007); warn/ok do Task 2 dùng (BR-008…011).
+/// @ADR-f06a-phat-hanh-vong-doi-011: mã dòng kiểm tra ngoài 3 mã của PublishBlocker. block: publish_not_draft (BR-001), student_ended
+/// (BR-002), overlaps (BR-007), running_exists (BR-013, OQ-05); warn/ok do Task 2 dùng (BR-008…011).
 /// </summary>
 public static class PublishCheckCodes
 {
     public const string PublishNotDraft = "publish_not_draft";
     public const string StudentEnded = "student_ended";
     public const string Overlaps = "overlaps";
+    public const string RunningExists = "running_exists";
     public const string ExerciseWithoutVideo = "exercise_without_video";
     public const string SessionsMismatch = "sessions_mismatch";
     public const string MenuEmpty = "menu_empty";
@@ -1882,6 +1978,7 @@ public sealed record PublishCheckDto(
 /// <summary>
 /// @ADR-f06a-phat-hanh-vong-doi-007 @BR-f06a-phat-hanh-vong-doi-034: một dòng lịch sử phase (cũ → mới). <see cref="OccurredAt"/> theo giờ VN
 /// (+07:00); <see cref="ActorName"/> = tên hiển thị coach, hoặc "Hệ thống" khi <see cref="BySystem"/>. Không có email.
+/// @BR-f06a-phat-hanh-vong-doi-023: <see cref="Reason"/> = lý do kết thúc coach ghi (chỉ dòng phase.ended; null = không ghi).
 /// </summary>
 public sealed record PhaseHistoryItemDto(
     DateTimeOffset OccurredAt,
@@ -1891,7 +1988,8 @@ public sealed record PhaseHistoryItemDto(
     DateOnly? StartDate,
     DateOnly? EndedOn,
     bool BySystem,
-    string ActorName);
+    string ActorName,
+    string? Reason = null);
 ```
 
 `backend/src/Coaching.Application/Plans/IPhaseHistoryReader.cs`:
@@ -1976,15 +2074,24 @@ public sealed class PublishPhaseHandler(
         // NFR-f06a-phat-hanh-vong-doi-004: "hôm nay" theo giờ Việt Nam, không theo giờ máy chủ
         var today = clock.Today;
 
-        // @ADR-f06a-phat-hanh-vong-doi-002 @BR-f06a-phat-hanh-vong-doi-003 @BR-f06a-phat-hanh-vong-doi-004 @BR-f06a-phat-hanh-vong-doi-005
-        // @BR-f06a-phat-hanh-vong-doi-006: mọi lỗi chặn trong một lần trả, không đổi gì
-        var blockers = phase.PublishBlockers(today);
+        // @ADR-f06a-phat-hanh-vong-doi-002 @BR-f06a-phat-hanh-vong-doi-003 @BR-f06a-phat-hanh-vong-doi-004 @BR-f06a-phat-hanh-vong-doi-005:
+        // mọi lỗi chặn trong một lần trả, không đổi gì. @BR-f06a-phat-hanh-vong-doi-006 (OQ-04): ngày kết thúc dự kiến đã qua không chặn
+        var blockers = phase.PublishBlockers();
         if (blockers.Count > 0)
             return PhaseErrors.NotPublishable(blockers);
 
         // @BR-f06a-phat-hanh-vong-doi-012 @BR-f06a-phat-hanh-vong-doi-013 @BR-f06a-phat-hanh-vong-doi-014: trạng thái theo ngày bắt đầu và
         // việc chương trình đang có phase Đang chạy (đọc sau khoá)
-        var hasRunning = programPhases.Any(p => p.Id != phase.Id && p.Status == PhaseStatus.Running);
+        var running = programPhases.FirstOrDefault(p => p.Id != phase.Id && p.Status == PhaseStatus.Running);
+        var hasRunning = running is not null;
+
+        // @BR-f06a-phat-hanh-vong-doi-013 (OQ-05): ngày bắt đầu (sau "Phát hành ngay") từ hôm nay trở về trước mà chương trình còn phase
+        // Đang chạy → 409 phase.running_exists nêu tên phase đó, không đổi gì. Kiểm SAU chồng ngày (@BR-f06a-phat-hanh-vong-doi-007 báo
+        // trước, so trên khoảng ngày phase sẽ có) và TRƯỚC Phase.Publish (Domain ném phase.publish_running_exists cùng điều kiện — phòng thủ)
+        var start = phase.StartDateOnPublish(today, startToday);
+        if (running is not null && start <= today)
+            return PhaseOverlap.Find(phase, programPhases, start: start) ?? PhaseErrors.RunningExists(running.Name);
+
         var transition = PhaseLifecycle.Try(() => phase.Publish(today, hasRunning, startToday));
         if (!transition.IsSuccess)
             return transition.Error!;
@@ -2058,11 +2165,16 @@ public sealed class GetPublishCheckHandler(
         // @BR-f06a-phat-hanh-vong-doi-002
         if (student.CoachingStatus == CoachingStatus.Ended)
             items.Add(Block(PublishCheckCodes.StudentEnded, PhaseErrors.StudentEnded.Message));
-        // @BR-f06a-phat-hanh-vong-doi-003 @BR-f06a-phat-hanh-vong-doi-004 @BR-f06a-phat-hanh-vong-doi-005 @BR-f06a-phat-hanh-vong-doi-006
-        items.AddRange(phase.PublishBlockers(today).Select(b => Block(b.Code, b.Message, b.Sessions)));
+        // @BR-f06a-phat-hanh-vong-doi-003 @BR-f06a-phat-hanh-vong-doi-004 @BR-f06a-phat-hanh-vong-doi-005 (@BR-f06a-phat-hanh-vong-doi-006:
+        // ngày kết thúc dự kiến đã qua không chặn)
+        items.AddRange(phase.PublishBlockers().Select(b => Block(b.Code, b.Message, b.Sessions)));
         // @BR-f06a-phat-hanh-vong-doi-007
         if (PhaseOverlap.Find(phase, published) is { } overlap)
             items.Add(Block(PublishCheckCodes.Overlaps, overlap.Message));
+        // @BR-f06a-phat-hanh-vong-doi-013 (OQ-05): ngày bắt đầu từ hôm nay trở về trước mà chương trình còn phase Đang chạy — cùng câu chữ
+        // với 409 phase.running_exists của POST …/publish
+        if (running is not null && phase.StartDate <= today)
+            items.Add(Block(PublishCheckCodes.RunningExists, PhaseErrors.RunningExists(running.Name).Message));
 
         // Xem trước như học viên: ngày đầu tiên học viên mở app = max(ngày bắt đầu, hôm nay)
         var previewDate = phase.StartDate > today ? phase.StartDate : today;
@@ -2115,7 +2227,7 @@ public sealed class GetPhaseHistoryHandler(CurrentCoach currentCoach, IPhaseRepo
 ```
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj`
-Expected: PASS — `PhaseLifecycleMappingTests` 9 kết quả (Theory 4 dòng + Theory 2 dòng + 3 Fact) Passed, `PublishPhaseHandlerTests` 14 kết quả (12 Fact + Theory 2) Passed; `ClonePhaseHandlerTests`, `SearchPhasesHandlerTests` vẫn Passed. (`Coaching.Infrastructure` chưa build lại được ở bước này — `AuditLog`/`PhaseRepository` chưa cài method mới — nên KHÔNG chạy solution; Step 10 làm xanh.)
+Expected: PASS — `PhaseLifecycleMappingTests` 10 kết quả (Theory 5 dòng + Theory 2 dòng + 3 Fact) Passed, `PublishPhaseHandlerTests` 16 kết quả (12 Fact + Theory `BR013` 2 + Theory `ADR003` 2) Passed; `ClonePhaseHandlerTests`, `SearchPhasesHandlerTests` vẫn Passed. (`Coaching.Infrastructure` chưa build lại được ở bước này — `AuditLog`/`PhaseRepository` chưa cài method mới — nên KHÔNG chạy solution; Step 10 làm xanh.)
 
 - [ ] **Step 9: Integration test cho publish / publish-check / history / đồng thời (đỏ)**
 
@@ -2301,6 +2413,31 @@ public sealed class PhaseLifecycleApiTests(ApiFactory factory)
         await PhaseRequests.AssertProblemAsync(response, HttpStatusCode.Conflict, "phase.publish_not_draft");
         Assert.Equal("Chỉ phát hành được phase Nháp.", await PhaseRequests.TitleAsync(response));
         Assert.Equal(1, await PhaseLifecycleRequests.AuditRowsAsync(factory, published.Id));
+    }
+
+    // @BR-f06a-phat-hanh-vong-doi-006 (OQ-04): phase đã qua toàn bộ ngày dự kiến (T-7…T-1) vẫn phát hành được → Đang chạy;
+    // @BR-f06a-phat-hanh-vong-doi-013 (OQ-05): còn phase đó Đang chạy, nháp bắt đầu hôm nay → publish-check có dòng block running_exists,
+    // POST …/publish → 409 phase.running_exists nêu tên phase đang chạy; nháp vẫn Nháp, không có dòng lịch sử
+    [Fact]
+    public async Task BR013_Publishing_from_today_while_a_phase_runs_is_rejected()
+    {
+        var admin = await factory.AdminClientAsync();
+        var student = await StudentRequests.CreateAsync(admin);
+        var past = await PhaseLifecycleRequests.PublishOkAsync(admin,
+            await PhaseLifecycleRequests.PublishableDraftAsync(admin, student.Id, Today.AddDays(-7), name: "Phase 2"));
+        var draft = await PhaseLifecycleRequests.PublishableDraftAsync(admin, student.Id, Today, name: "Phase 3");
+
+        var check = await PhaseLifecycleRequests.CheckAsync(admin, draft.Id);
+        var response = await PhaseLifecycleRequests.PublishAsync(admin, draft);
+
+        const string title = "Phase Phase 2 đang chạy. Kết thúc phase đó trước, hoặc đặt ngày bắt đầu sau hôm nay.";
+        Assert.Equal(("Running", Today.AddDays(-7)), (past.Status, past.StartDate));
+        Assert.Equal((false, true, "Phase 2"), (check.CanPublish, check.ProgramHasRunning, check.RunningPhaseName));
+        Assert.Contains(check.Items, i => (i.Level, i.Code, i.Text) == ("block", "running_exists", title));
+        await PhaseRequests.AssertProblemAsync(response, HttpStatusCode.Conflict, "phase.running_exists");
+        Assert.Equal(title, await PhaseRequests.TitleAsync(response));
+        Assert.Equal("Draft", (await PhaseRequests.GetAsync(admin, draft.Id)).Status);
+        Assert.Equal(0, await PhaseLifecycleRequests.AuditRowsAsync(factory, draft.Id));
     }
 
     // @BR-f06a-phat-hanh-vong-doi-002: học viên đã kết thúc coaching → 409 phase.student_ended, phase vẫn Nháp
@@ -2501,7 +2638,7 @@ namespace Coaching.Infrastructure.Audit;
 
 /// <summary>
 /// @ADR-f06a-phat-hanh-vong-doi-007 @BR-f06a-phat-hanh-vong-doi-034: lịch sử phase = AuditLogs theo index (EntityType, EntityId), left join Coaches
-/// theo UserId để lấy tên hiển thị; actor null → "Hệ thống". Thời điểm trả theo giờ VN. Không trả email.
+/// theo UserId để lấy tên hiển thị; actor null → "Hệ thống". Thời điểm trả theo giờ VN. Không trả email. Lý do kết thúc đọc từ Details.reason.
 /// </summary>
 internal sealed class PhaseHistoryReader(AppDbContext db, IClock clock) : IPhaseHistoryReader
 {
@@ -2530,7 +2667,8 @@ internal sealed class PhaseHistoryReader(AppDbContext db, IClock clock) : IPhase
             var bySystem = row.ActorUserId is null;
             return new PhaseHistoryItemDto(clock.ToVietnamTime(row.OccurredAt), row.Action, details?.From, details?.To,
                 details?.StartDate, details?.EndedOn, bySystem,
-                bySystem ? PhaseAudit.SystemActorName : row.CoachName ?? string.Empty);
+                bySystem ? PhaseAudit.SystemActorName : row.CoachName ?? string.Empty,
+                details?.Reason); // @BR-f06a-phat-hanh-vong-doi-023: lý do kết thúc (chỉ phase.ended)
         }).ToList();
     }
 }
@@ -2581,8 +2719,8 @@ internal sealed class PhaseHistoryReader(AppDbContext db, IClock clock) : IPhase
         CancellationToken cancellationToken) =>
         (await handler.HandleAsync(id, cancellationToken)).ToActionResult(this);
 
-    // @ADR-f06a-phat-hanh-vong-doi-011 @BR-f06a-phat-hanh-vong-doi-001 @BR-f06a-phat-hanh-vong-doi-012 @BR-f06a-phat-hanh-vong-doi-014:
-    // phát hành → 200 PhaseDetailDto (version mới)
+    // @ADR-f06a-phat-hanh-vong-doi-011 @BR-f06a-phat-hanh-vong-doi-001 @BR-f06a-phat-hanh-vong-doi-012 @BR-f06a-phat-hanh-vong-doi-013
+    // @BR-f06a-phat-hanh-vong-doi-014: phát hành → 200 PhaseDetailDto (version mới); còn phase chạy mà bắt đầu ≤ hôm nay → 409 running_exists
     [HttpPost("{id:guid}/publish")]
     [ProducesResponseType<PhaseDetailDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Publish(Guid id, [FromBody] PublishPhaseCommand command, [FromServices] PublishPhaseHandler handler,
@@ -2599,7 +2737,7 @@ internal sealed class PhaseHistoryReader(AppDbContext db, IClock clock) : IPhase
 ```
 
 Run: `dotnet build backend/Coaching.slnx` rồi `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseLifecycle|FullyQualifiedName~PhaseSchemaTests|FullyQualifiedName~PhaseCrudTests|FullyQualifiedName~PhaseSaveTests|FullyQualifiedName~PhaseDeleteTests|FullyQualifiedName~PhaseOverlapApiTests|FullyQualifiedName~PhaseCloneApiTests|FullyQualifiedName~PhaseSearchApiTests"`
-Expected: build 0 error 0 warning; PASS — `PhaseLifecycleApiTests` 10 Passed, `PhaseLifecycleConcurrencyTests` 4 kết quả Passed (Theory 2 + 2 Fact), `PhaseSchemaTests` (kể cả 2 test v0.9.0) và các test phase F05 cũ vẫn Passed (`PhaseCrudTests` so `PhaseListItemDto` 6 tham số vẫn bằng vì `EndedOn` mặc định null).
+Expected: build 0 error 0 warning; PASS — `PhaseLifecycleApiTests` 11 Passed, `PhaseLifecycleConcurrencyTests` 4 kết quả Passed (Theory 2 + 2 Fact), `PhaseSchemaTests` (kể cả 2 test v0.9.0) và các test phase F05 cũ vẫn Passed (`PhaseCrudTests` so `PhaseListItemDto` 6 tham số vẫn bằng vì `EndedOn` mặc định null).
 
 - [ ] **Step 11: Acceptance support — `PhaseStateSeeder`, `PhaseLifecycleApi`; "hôm nay là …" = 00:00 giờ VN**
 
@@ -2802,9 +2940,12 @@ public sealed class PhaseLifecycleApi(AcceptanceContext ctx, StudentApi students
         return (await response.Content.ReadFromJsonAsync<PhaseDetailDto>())!;
     }
 
-    /// <summary>POST …/end { version, nextStart } — endpoint do Task 4 thêm; nextStart null = không chọn.</summary>
-    public Task<HttpResponseMessage> TryEndAsync(string phase, string? nextStart) =>
-        PostAsync(phase, "end", new Dictionary<string, object?> { ["nextStart"] = nextStart });
+    /// <summary>
+    /// POST …/end { version, nextStart, reason } — endpoint do Task 4 thêm; nextStart null = không chọn; reason null = không ghi lý do
+    /// (BR-f06a-phat-hanh-vong-doi-023).
+    /// </summary>
+    public Task<HttpResponseMessage> TryEndAsync(string phase, string? nextStart, string? reason = null) =>
+        PostAsync(phase, "end", new Dictionary<string, object?> { ["nextStart"] = nextStart, ["reason"] = reason });
 
     /// <summary>POST …/unschedule { version } — endpoint do Task 5 thêm.</summary>
     public Task<HttpResponseMessage> TryUnscheduleAsync(string phase) => PostAsync(phase, "unschedule");
@@ -2941,7 +3082,8 @@ public sealed class PhaseLifecycleSteps(AcceptanceContext ctx, PhaseLifecycleApi
         Assert.Equal(0, await seeder.RunningCountAsync(students.Ids[student]));
     }
 
-    // tiền đề BR-007/013/016/019…028/032: phase Đang chạy (kể cả đã quá ngày dự kiến — API không dựng được vì BR-006)
+    // tiền đề BR-007/013/016/019…028/032: phase Đang chạy (kể cả đã quá ngày dự kiến) — dựng bằng DB cho tất định, không phụ thuộc
+    // khoá/chồng ngày/BR-013
     [Given("^học viên " + Q + " có phase " + Q + " đang chạy từ " + Q + @", (\d+) tuần$")]
     public Task HasRunning(string student, string phase, string start, int weeks) =>
         lifecycle.SeedRunningAsync(student, phase, Date(start), weeks);
@@ -2956,7 +3098,17 @@ public sealed class PhaseLifecycleSteps(AcceptanceContext ctx, PhaseLifecycleApi
     public Task HasDraftPhase(string student, string phase) =>
         lifecycle.CreateDraftAsync(student, phase, PhaseLifecycleApi.DraftStart, 4);
 
-    // tiền đề BR-012/014/NFR-002
+    // @BR-f06a-phat-hanh-vong-doi-013 (OQ-05): tiền đề "coach đã kết thúc phase …" — đặt Kết thúc từ hôm nay (giữ ngày bắt đầu) bằng
+    // PhaseStateSeeder; không gọi POST …/end của Task 4, không ghi lịch sử
+    [Given("^coach đã kết thúc phase " + Q + "$")]
+    public async Task AlreadyEnded(string phase)
+    {
+        var current = await lifecycle.StateAsync(phase);
+        Assert.Equal("Running", current.Status);
+        await seeder.EndedAsync(current.Id, current.StartDate, lifecycle.Today);
+    }
+
+    // tiền đề BR-006/012/014/NFR-002
     [Given("^học viên " + Q + " chưa có phase nào đang chạy$")]
     public async Task NoRunningYet(string student)
     {
@@ -3183,9 +3335,14 @@ public sealed class PhasePublishSteps(AcceptanceContext ctx, PhaseLifecycleApi l
     public async Task RejectedUnscheduled(string session) =>
         Assert.Contains(session, (await AssertBlockedAsync(PublishBlocker.SessionUnscheduled)).Sessions);
 
-    // @BR-f06a-phat-hanh-vong-doi-006
-    [Then("^việc phát hành bị từ chối vì phase đã qua ngày kết thúc dự kiến$")]
-    public Task RejectedEndedBeforeToday() => AssertBlockedAsync(PublishBlocker.EndedBeforeToday);
+    // @BR-f06a-phat-hanh-vong-doi-013 (OQ-05): 409 phase.running_exists, câu chữ nêu tên phase đang chạy
+    [Then("^việc phát hành bị từ chối vì phase " + Q + " đang chạy$")]
+    public async Task RejectedRunningExists(string running)
+    {
+        await phases.AssertErrorAsync(HttpStatusCode.Conflict, "phase.running_exists");
+        Assert.Equal($"Phase {running} đang chạy. Kết thúc phase đó trước, hoặc đặt ngày bắt đầu sau hôm nay.",
+            await PhaseLifecycleApi.TitleAsync(ctx.LastResponse!));
+    }
 
     // @BR-f06a-phat-hanh-vong-doi-007: 409 phase.overlaps, câu chữ F05a nêu tên + khoảng ngày (dd/MM) của phase bị chồng
     [Then("^việc phát hành bị từ chối vì chồng ngày phase " + Q + " từ " + Q + " đến " + Q + "$")]
@@ -3293,7 +3450,7 @@ public sealed class PhaseHistorySteps(PhaseLifecycleApi lifecycle)
 
 Run (scenario Task 1 làm xanh + scenario chỉ cần step của Task 1):
 `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "(Category=BR-f06a-phat-hanh-vong-doi-001|Category=BR-f06a-phat-hanh-vong-doi-002|Category=BR-f06a-phat-hanh-vong-doi-003|Category=BR-f06a-phat-hanh-vong-doi-004|Category=BR-f06a-phat-hanh-vong-doi-005|Category=BR-f06a-phat-hanh-vong-doi-006|Category=BR-f06a-phat-hanh-vong-doi-007|Category=BR-f06a-phat-hanh-vong-doi-012|Category=BR-f06a-phat-hanh-vong-doi-013|Category=BR-f06a-phat-hanh-vong-doi-014|Category=BR-f06a-phat-hanh-vong-doi-016|Category=BR-f06a-phat-hanh-vong-doi-021|Category=BR-f06a-phat-hanh-vong-doi-022|Category=NFR-f06a-phat-hanh-vong-doi-002|Category=NFR-f06a-phat-hanh-vong-doi-005)&Category!=web&Category!=manual"`
-Expected: `Failed: 0`, `Passed: 22` — BR-001 ×2, 002 ×2, 003 ×2, 004 ×1, 005 ×1, 006 ×2, 007 ×3, 012 ×2, 013 ×1, 014 ×1, 016 ×1, 021 ×1, 022 ×1, NFR-002 ×1, NFR-005 ×1; không `Ambiguous step definitions`, không `Parameter count mismatch`.
+Expected: `Failed: 0`, `Passed: 23` — BR-001 ×2, 002 ×2, 003 ×2, 004 ×1, 005 ×1, 006 ×1, 007 ×3, 012 ×2, 013 ×3, 014 ×1, 016 ×1, 021 ×1, 022 ×1, NFR-002 ×1, NFR-005 ×1; không `Ambiguous step definitions`, không `Parameter count mismatch`.
 
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category=BR-f06a-phat-hanh-vong-doi-034"`
 Expected: `Passed: 2` ("Phát hành ghi một dòng lịch sử của coach", "Phát hành bị từ chối không ghi lịch sử"), `Failed: 2` — "Tự chạy ghi một dòng lịch sử của Hệ thống" fail ở `Assert.Single` (chưa có tự chuyển — Task 3), "Kết thúc kèm chạy phase kế tiếp…" thiếu step `coach kết thúc phase "…"` (Task 4). Không lỗi nào khác.
@@ -3887,7 +4044,7 @@ public sealed class GetPublishCheckHandler(
 ```
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj`
-Expected: PASS — `PublishReadinessTests` 8 kết quả (6 Fact + Theory 2 dòng) Passed, `PublishPhaseHandlerTests` 15 kết quả Passed (14 cũ + 1 mới); test khác vẫn Passed.
+Expected: PASS — `PublishReadinessTests` 8 kết quả (6 Fact + Theory 2 dòng) Passed, `PublishPhaseHandlerTests` 17 kết quả Passed (16 cũ + 1 mới); test khác vẫn Passed.
 
 - [ ] **Step 5: Integration test cảnh báo + điền video (đỏ → xanh)**
 
@@ -3949,7 +4106,7 @@ Thêm vào cuối class `PhaseLifecycleApiTests` (`backend/tests/Coaching.Api.In
 ```
 
 Run: `dotnet build backend/Coaching.slnx` rồi `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseLifecycle"`
-Expected: PASS — `PhaseLifecycleApiTests` 12 Passed (10 của Task 1 + 2 mới), `PhaseLifecycleConcurrencyTests` vẫn Passed. (Chạy hai test mới TRƯỚC Step 4 sẽ FAIL ở `Assert.Single(before.Items, …)` — "no matches".)
+Expected: PASS — `PhaseLifecycleApiTests` 13 Passed (11 của Task 1 + 2 mới), `PhaseLifecycleConcurrencyTests` vẫn Passed. (Chạy hai test mới TRƯỚC Step 4 sẽ FAIL ở `Assert.Single(before.Items, …)` — "no matches".)
 
 - [ ] **Step 6: Acceptance — cảnh báo trước khi phát hành (xanh)**
 
@@ -4083,7 +4240,7 @@ public sealed class PhaseReadinessSteps(PhaseLifecycleApi lifecycle, PhaseApi ph
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "(Category=BR-f06a-phat-hanh-vong-doi-008|Category=BR-f06a-phat-hanh-vong-doi-009|Category=BR-f06a-phat-hanh-vong-doi-010|Category=BR-f06a-phat-hanh-vong-doi-011)&Category!=web&Category!=manual"`
 Expected: `Failed: 0`, `Passed: 5` — BR-008 ×2, 009 ×1, 010 ×1, 011 ×1.
 
-Run (hồi quy Task 1): lệnh acceptance 22 scenario của Task 1 Step 12 → `Passed: 22`.
+Run (hồi quy Task 1): lệnh acceptance 23 scenario của Task 1 Step 12 → `Passed: 23`.
 
 - [ ] **Step 7: Verify + commit**
 
@@ -4129,8 +4286,10 @@ EOF
   // Domain (Task 1)
   public sealed record PhaseTransition(PhaseStatus From, PhaseStatus To, DateOnly StartDate, DateOnly? EndedOn); // Domain/Plans/PhaseTransition.cs
   public PhaseTransition Phase.Publish(DateOnly today, bool programHasRunning, bool startToday);
-  //   Draft → Running khi StartDate <= today && !programHasRunning; ngược lại → Scheduled. Chặn (DomainException phase.not_publishable)
-  //   khi PublishBlockers(today) khác rỗng — Domain test của task này dựng phase đủ điều kiện (1 buổi xếp thứ Hai có 1 bài, EndDate >= today).
+  //   Draft → Running khi StartDate <= today (và không còn phase chạy); StartDate > today → Scheduled (kể cả khi còn phase chạy).
+  //   StartDate <= today && programHasRunning → DomainException phase.publish_running_exists (BR-013, OQ-05). Chặn (DomainException
+  //   phase.not_publishable) khi PublishBlockers() khác rỗng — Domain test của task này dựng phase đủ điều kiện (1 buổi xếp thứ Hai có
+  //   1 bài) và dựng phase Đã lên lịch bằng Publish(today: start − 1 ngày, programHasRunning: false, …).
   // Domain/Plans/IPhaseRepository.cs (Task 1)
   Task LockProgramAsync(Guid programId, CancellationToken ct = default);                          // UPDLOCK,HOLDLOCK; ném nếu không có transaction
   Task<IReadOnlyList<Phase>> ListInProgramForUpdateAsync(Guid programId, CancellationToken ct = default); // tracked, chỉ dòng Phases, mọi trạng thái
@@ -4211,7 +4370,7 @@ EOF
   {
       public static readonly Guid ProgramId;
       public static Phase Draft(string name, DateOnly start, int weeks = 4);      // đủ điều kiện phát hành (1 buổi thứ Hai, 1 bài)
-      public static Phase Scheduled(string name, DateOnly start, int weeks = 4);  // Draft rồi Publish(today: start, programHasRunning: true, …)
+      public static Phase Scheduled(string name, DateOnly start, int weeks = 4);  // Draft rồi Publish(today: start − 1 ngày, programHasRunning: false, …)
       public static Phase Running(string name, DateOnly start, int weeks = 4);    // Draft rồi Publish(today: start, programHasRunning: false, …)
   }
   // Application.Tests/Plans/PhaseActivationTests.cs — internal, Task 4 dùng lại trong EndPhaseHandlerTests
@@ -4235,7 +4394,7 @@ EOF
 Covers NFR: `NFR-f06a-phat-hanh-vong-doi-001` (chạy nhiều lần vẫn một lần chuyển, một dòng lịch sử; ngừng qua nửa đêm vẫn chạy khi đọc lại) và phần "ngày theo giờ Việt Nam" của `NFR-f06a-phat-hanh-vong-doi-004` cho tự chuyển (scenario Outline 23:59 / 00:00).
 
 **Lệch / Giả định (ghi rõ cho reviewer):**
-- "Gọi sau publish" (brief) được đặt **trước** `phase.Publish(...)` trong cùng transaction/khoá: chương trình có phase Đã lên lịch quá hẹn mà chưa ai đọc/worker chưa chạy thì phải được chuyển trước, nếu không phase vừa phát hành (bắt đầu hôm nay) sẽ thành Đang chạy và giành chỗ của phase hẹn sớm hơn (sai BR-017). Gọi sau `Publish` không bao giờ đổi gì (phase vừa phát hành hoặc đã Running, hoặc có Running chặn, hoặc chưa tới hẹn). Integration test `BR017_Publish_first_runs_the_overdue_scheduled_phase` khoá thứ tự này.
+- "Gọi sau publish" (brief) được đặt **trước** `phase.Publish(...)` trong cùng transaction/khoá: chương trình có phase Đã lên lịch quá hẹn mà chưa ai đọc/worker chưa chạy thì phải được chuyển trước, nếu không phase vừa phát hành (bắt đầu hôm nay) sẽ thành Đang chạy và giành chỗ của phase hẹn sớm hơn (sai BR-017). Đúng thứ tự thì phase hẹn sớm hơn thành Đang chạy và lần phát hành bị từ chối 409 `phase.running_exists` nêu tên phase đó (BR-013, OQ-05) — rollback cả việc tự chuyển; lần đọc sau tự chuyển lại. Gọi sau `Publish` không bao giờ đổi gì (phase vừa phát hành hoặc đã Running, hoặc có Running chặn, hoặc chưa tới hẹn). Integration test `BR017_Publish_first_runs_the_overdue_scheduled_phase` khoá thứ tự này.
 - `ListPhasesHandler` chỉ gọi `RunAsync` khi **không** có phase Running trong danh sách và học viên không Ended — tránh khoá + truy vấn ở mỗi lần đọc khi phase kế tiếp đang chờ phase trước (BR-016) hay học viên đã nghỉ (BR-018). Kết quả giống tech-design (RunAsync cũng sẽ không đổi gì), chỉ rẻ hơn.
 - `Phase.Activate` kiểm `newStart ∈ {today, StartDate}` ngay từ task này (ADR-004, chữ ký tech-design); tag `@BR-f06a-phat-hanh-vong-doi-025` cho dòng kiểm đó do Task 4 gắn (Task 4 own BR-025).
 - Activation-on-read làm GET ghi DB → integration test F05 đang `SetStatusAsync(…, "Scheduled")` với ngày bắt đầu trong quá khứ sẽ thấy phase thành Running khi đọc lại. Reviewer đã rà: `PhaseOverlapApiTests`, `PhaseCloneApiTests`, `PhaseSearchApiTests` chỉ kiểm `phase.overlaps`/số phase/`Ended` (không đổi); riêng `PhaseDeleteTests.BR030_Only_draft_phases_can_be_deleted` đọc lại `Status` bằng GET chi tiết → Task 3 Step 11 đổi ngày bắt đầu sang 07/01/2030. Step 11 chạy lại cả thư mục `Plans` để chứng minh.
@@ -4306,11 +4465,14 @@ internal static class PhaseLifecycleFixtures
         return phase;
     }
 
-    /// <summary>Phát hành "vào ngày bắt đầu" khi chương trình đang có phase chạy → Đã lên lịch (BR-013) với ngày hẹn = start.</summary>
+    /// <summary>
+    /// Phát hành hôm trước ngày bắt đầu → Đã lên lịch (BR-014) với ngày hẹn = start. (Phát hành "vào ngày bắt đầu" khi còn phase chạy bị
+    /// từ chối — BR-013, OQ-05 — nên không dựng Đã lên lịch theo cách đó.)
+    /// </summary>
     public static Phase Scheduled(string name, DateOnly start, int weeks = 4)
     {
         var phase = Draft(name, start, weeks);
-        phase.Publish(start, programHasRunning: true, startToday: false);
+        phase.Publish(start.AddDays(-1), programHasRunning: false, startToday: false);
         Assert.Equal(PhaseStatus.Scheduled, phase.Status);
         return phase;
     }
@@ -4635,10 +4797,11 @@ internal static class LifecyclePhases
         return phase;
     }
 
+    /// <summary>Phát hành hôm trước ngày bắt đầu → Đã lên lịch (BR-014) với ngày hẹn = start (BR-013 cấm "vào ngày bắt đầu" khi còn phase chạy).</summary>
     public static Phase Scheduled(Program program, string name, DateOnly start, int weeks = 4)
     {
         var phase = Draft(program, name, start, weeks);
-        phase.Publish(start, programHasRunning: true, startToday: false);
+        phase.Publish(start.AddDays(-1), programHasRunning: false, startToday: false);
         return phase;
     }
 
@@ -5013,7 +5176,8 @@ public sealed class PhaseActivationApiTests(ApiFactory factory)
     }
 
     // @BR-f06a-phat-hanh-vong-doi-017 @ADR-f06a-phat-hanh-vong-doi-004: chưa ai mở màn từ lúc phase 3 tới hẹn, coach phát hành phase 4
-    // bắt đầu hôm nay → phase 3 (hẹn sớm hơn) chạy trước trong cùng lần phát hành, phase 4 thành Đã lên lịch (BR-013)
+    // bắt đầu hôm nay → phase 3 (hẹn sớm hơn) chạy trước trong cùng lần phát hành nên phase 4 bị từ chối 409 phase.running_exists nêu
+    // phase 3 (BR-013, OQ-05) — không phải phase 4 giành chỗ Đang chạy. Lần phát hành rollback; mở phase 3 → tự chuyển khi đọc
     [Fact]
     public async Task BR017_Publish_first_runs_the_overdue_scheduled_phase()
     {
@@ -5029,8 +5193,10 @@ public sealed class PhaseActivationApiTests(ApiFactory factory)
         var response = await admin.PostAsJsonAsync($"{PhaseRequests.PhaseUrl(phase4.Id)}/publish",
             new { version = phase4.Version, startToday = false });
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("Scheduled", (await response.Content.ReadFromJsonAsync<PhaseDetailDto>())!.Status);
+        await PhaseRequests.AssertProblemAsync(response, HttpStatusCode.Conflict, "phase.running_exists");
+        Assert.Equal("Phase Phase 3 đang chạy. Kết thúc phase đó trước, hoặc đặt ngày bắt đầu sau hôm nay.",
+            await PhaseRequests.TitleAsync(response));
+        Assert.Equal("Draft", (await PhaseRequests.GetAsync(admin, phase4.Id)).Status);
         Assert.Equal("Running", (await PhaseRequests.GetAsync(admin, phase3.Id)).Status);
         Assert.Equal(1, await ActivatedBySystemAsync(phase3.Id));
     }
@@ -5038,7 +5204,7 @@ public sealed class PhaseActivationApiTests(ApiFactory factory)
 ```
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseActivationApiTests"`
-Expected: FAIL — các test chờ "Running" nhận "Scheduled" (chưa có activation-on-read); `BR017_Publish_first…` nhận phase 4 "Running" (Task 1 chưa gọi `ActivateDue` trước `Publish`). `BR016`, case `Ended` của `BR018`, và phần "ngày mai vẫn chờ" đã xanh.
+Expected: FAIL — các test chờ "Running" nhận "Scheduled" (chưa có activation-on-read); `BR017_Publish_first…` nhận 200 phase 4 "Running" thay vì 409 `phase.running_exists` (Task 1 chưa gọi `ActivateDue` trước `Publish`). `BR016`, case `Ended` của `BR018`, và phần "ngày mai vẫn chờ" đã xanh.
 
 - [ ] **Step 7: Tính lại khi đọc (`ListPhases`, `GetPhase`) + chạy trước khi phát hành (xanh)**
 
@@ -5126,7 +5292,8 @@ public sealed class GetPhaseHandler(CurrentCoach currentCoach, IPhaseRepository 
 ```csharp
         // @ADR-f06a-phat-hanh-vong-doi-004 @BR-f06a-phat-hanh-vong-doi-017: phase Đã lên lịch quá hẹn (chưa ai đọc / worker chưa chạy)
         // chạy TRƯỚC khi tính hasRunning — nếu không, phase vừa phát hành với ngày bắt đầu hôm nay sẽ giành chỗ Đang chạy của phase hẹn
-        // sớm hơn. Lỗi ở bước sau → transaction rollback, việc chuyển trong bộ nhớ không được lưu.
+        // sớm hơn (đúng thứ tự: phase hẹn sớm hơn chạy, phát hành bị 409 phase.running_exists — BR-013). Lỗi ở bước sau → transaction
+        // rollback, việc chuyển trong bộ nhớ không được lưu.
         activation.ActivateDue(programPhases, today, student.CoachingStatus);
 
 ```
@@ -5550,12 +5717,12 @@ EOF
 )"
 ```
 
-### Task 4: Kết thúc phase + phase kế tiếp — `Phase.End`, `POST …/phases/{id}/end { version, nextStart }`
+### Task 4: Kết thúc phase + phase kế tiếp — `Phase.End`, `POST …/phases/{id}/end { version, nextStart, reason }`
 
 **Files:**
 - Modify: `backend/src/Coaching.Domain/Plans/Phase.cs` (+ `End`; gắn tag BR-025 cho dòng kiểm `newStart` của `Activate`).
-- Modify: `backend/src/Coaching.Application/Plans/PhaseErrors.cs` (+ `NextStartInvalid`, `NextOverlaps`), `backend/src/Coaching.Application/Plans/PhaseOverlap.cs` (+ `FirstClash` trên danh sách đã nạp, có `exceptIds`).
-- Create: `backend/src/Coaching.Application/Plans/Commands/EndPhase.cs` (`EndPhaseCommand` + `EndPhaseHandler`).
+- Modify: `backend/src/Coaching.Application/Plans/PhaseErrors.cs` (+ `NextStartInvalid`, `EndReasonTooLong`), `backend/src/Coaching.Application/Plans/PhaseOverlap.cs` (+ `FirstClash` trên danh sách đã nạp, có `exceptIds` + `start` thử).
+- Create: `backend/src/Coaching.Application/Plans/Commands/EndPhase.cs` (`EndPhaseCommand` + `EndPhaseNextDto` + `EndPhaseResultDto` + `EndPhaseHandler`).
 - Modify: `backend/src/Coaching.Application/DependencyInjection.cs` (`EndPhaseHandler`), `backend/src/Coaching.Api/Controllers/Admin/PhasesController.cs` (action `End`).
 - Test: `backend/tests/Coaching.Domain.Tests/Plans/PhaseEndTests.cs`; `backend/tests/Coaching.Application.Tests/Plans/EndPhaseHandlerTests.cs`; `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseEndApiTests.cs`; `backend/tests/Coaching.Acceptance/Steps/PhaseEndSteps.cs` (dùng `PhaseLifecycleApi.TryEndAsync` của Task 1).
 - Verify-only: `database/changelog/` không đổi (cột `EndedOn` + `CK_Phases_EndedOn` đã có từ Task 1 — v0.9.0).
@@ -5584,8 +5751,10 @@ EOF
   {
       public const string Ended = "phase.ended";
       public const string Activated = "phase.activated";
-      public static void Record(IAuditLog audit, string action, Phase phase, PhaseTransition transition); // actor = coach đang đăng nhập
+      public static void Record(IAuditLog audit, string action, Phase phase, PhaseTransition transition, string? reason = null);
+      //   actor = coach đang đăng nhập; reason != null → Details có "reason" (BR-023)
   }
+  // Application/Plans/PhaseDtos.cs (Task 1): PhaseHistoryItemDto(..., string? Reason = null) — PhaseHistoryReader đọc Details.reason
   // Application/Plans/PhaseErrors.cs (Task 1): public static readonly Error Conflict; // "phase.conflict" 409
   // Application/Plans/PhaseDtos.cs (Task 1, ADR-011): PhaseListItemDto và PhaseDetailDto có thêm thuộc tính `DateOnly? EndedOn`
   // Application/Abstractions/IAuditLog.cs (Task 1): void RecordSystem(string action, string entityType, string entityId, string? details = null);
@@ -5603,43 +5772,54 @@ EOF
 
   // Application/Plans/PhaseErrors.cs
   public static readonly Error NextStartInvalid;   // 400 "phase.next_start_invalid" "Ngày bắt đầu phase kế tiếp chỉ có thể là hôm nay hoặc ngày đã hẹn."
-  public static Error NextOverlaps(string next, string other, DateOnly from, DateOnly to);
-  //   409 "phase.next_overlaps" "Phase {next} bắt đầu hôm nay sẽ trùng ngày với phase {other} ({dd/MM}–{dd/MM})."
+  public static readonly Error EndReasonTooLong;   // 400 "phase.end_reason_too_long" "Lý do kết thúc tối đa 500 ký tự." (BR-023, OQ-07)
 
   // Application/Plans/PhaseOverlap.cs — @ADR-f06a-phat-hanh-vong-doi-010
-  public static Phase? FirstClash(Phase phase, IReadOnlyList<Phase> programPhases, IReadOnlyCollection<Guid> exceptIds);
-  //   phase Scheduled/Running đầu tiên (theo ngày bắt đầu) trong danh sách đã nạp chung ngày với `phase`, bỏ chính nó và exceptIds
+  public static Phase? FirstClash(Phase phase, IReadOnlyList<Phase> programPhases, IReadOnlyCollection<Guid> exceptIds,
+      DateOnly? start = null);
+  //   phase Scheduled/Running đầu tiên (theo ngày bắt đầu) trong danh sách đã nạp chung ngày với `phase` (hoặc với khoảng thử
+  //   [start, start + 7×Weeks − 1] khi start != null), bỏ chính nó và exceptIds
 
-  // Application/Plans/Commands/EndPhase.cs — @ADR-f06a-phat-hanh-vong-doi-010
-  public sealed record EndPhaseCommand(string? Version, string? NextStart = null); // NextStart: "today" | "scheduled" | null (= "today")
+  // Application/Plans/Commands/EndPhase.cs — @ADR-f06a-phat-hanh-vong-doi-010 @ADR-f06a-phat-hanh-vong-doi-011
+  public sealed record EndPhaseCommand(string? Version, string? NextStart = null, string? Reason = null);
+  //   NextStart: "today" | "scheduled" | null (= "today"); Reason: tuỳ chọn, trim, rỗng → null, ≤ 500 ký tự (BR-023, OQ-07)
+  public sealed record EndPhaseNextDto(Guid PhaseId, string PhaseName, DateOnly StartDate, bool KeptScheduledStart,
+      string? OverlapsPhaseName);                   // KeptScheduledStart: chọn/mặc định hôm nay nhưng chồng phase sau nữa → giữ ngày hẹn (BR-026)
+  public sealed record EndPhaseResultDto(PhaseDetailDto Phase, EndPhaseNextDto? Next);
   public sealed class EndPhaseHandler(CurrentCoach currentCoach, IStudentRepository students, IPhaseRepository phases,
       IUnitOfWork unitOfWork, IAuditLog audit, IClock clock)
   {
       public const string NextStartToday = "today";
       public const string NextStartScheduled = "scheduled";
-      public Task<Result<PhaseDetailDto>> HandleAsync(Guid id, EndPhaseCommand command, CancellationToken ct = default);
+      public const int ReasonMaxLength = 500;
+      public Task<Result<EndPhaseResultDto>> HandleAsync(Guid id, EndPhaseCommand command, CancellationToken ct = default);
   }
   // Thứ tự (một transaction — NFR-f06a-phat-hanh-vong-doi-003): coach → version (400 phase.version_required) → nextStart (400
-  //   phase.next_start_invalid, trước khi nạp/khoá) → [transaction] GetForUpdateAsync (404 phase.not_found) → học viên → LockProgramAsync
-  //   → ListInProgramForUpdateAsync → PhaseLifecycle.Try(End(today)) (409 phase.end_not_running) → học viên không Ended:
-  //   next = NextToActivate(danh sách đã nạp) → next.Activate(today, "scheduled" ? next.StartDate : today) → FirstClash(next, …, [phase.Id])
-  //   → 409 phase.next_overlaps (rollback, không phase nào đổi) → audit phase.ended (+ phase.activated, actor coach — OQ-T3) → SaveChanges
-  //   (ConcurrencyConflictException → 409 phase.version_conflict; UniqueConstraintException → 409 phase.conflict) → 200 PhaseDetailDto
-  //   của phase vừa kết thúc (version mới). Học viên Ended: vẫn kết thúc được, không kích hoạt phase kế tiếp (ADR-009, OQ-T1).
+  //   phase.next_start_invalid) → lý do (400 phase.end_reason_too_long) — cả hai trước khi nạp/khoá → [transaction] GetForUpdateAsync
+  //   (404 phase.not_found) → học viên → LockProgramAsync → ListInProgramForUpdateAsync → PhaseLifecycle.Try(End(today)) (409
+  //   phase.end_not_running) → học viên không Ended: next = NextToActivate(danh sách đã nạp) → start = "scheduled" ? next.StartDate :
+  //   (FirstClash(next, …, [phase.Id], start: today) is { } clash ? next.StartDate + ghi nhận clash.Name : today) (BR-026, OQ-08 — không
+  //   từ chối) → next.Activate(today, start) → audit phase.ended (Details.reason nếu có) (+ phase.activated, actor coach — OQ-T3)
+  //   → SaveChanges (ConcurrencyConflictException → 409 phase.version_conflict; UniqueConstraintException → 409 phase.conflict; cả hai
+  //   rollback mọi thay đổi) → 200 EndPhaseResultDto(phase vừa kết thúc (version mới), next | null). Học viên Ended: vẫn kết thúc được,
+  //   không kích hoạt phase kế tiếp (ADR-009, OQ-T1).
 
   // Api/Controllers/Admin/PhasesController.cs
   [HttpPost("{id:guid}/end")]
   public Task<IActionResult> End(Guid id, [FromBody] EndPhaseCommand command, [FromServices] EndPhaseHandler handler,
-      CancellationToken cancellationToken);   // 200 PhaseDetailDto
+      CancellationToken cancellationToken);   // 200 EndPhaseResultDto
   ```
-  Test helpers: không tạo mới ở acceptance — dùng `PhaseLifecycleApi.TryEndAsync(string phase, string? nextStart)` (Task 1).
+  Test helpers: không tạo mới ở acceptance — dùng `PhaseLifecycleApi.TryEndAsync(string phase, string? nextStart, string? reason = null)` (Task 1) và `PhaseLifecycleApi.HistoryAsync` (Task 1, `PhaseHistoryItemDto.Reason`).
 
 **Owns:** `@BR-f06a-phat-hanh-vong-doi-019`, `@BR-f06a-phat-hanh-vong-doi-020`, `@BR-f06a-phat-hanh-vong-doi-021`, `@BR-f06a-phat-hanh-vong-doi-022`, `@BR-f06a-phat-hanh-vong-doi-023`, `@BR-f06a-phat-hanh-vong-doi-024`, `@BR-f06a-phat-hanh-vong-doi-025`, `@BR-f06a-phat-hanh-vong-doi-026`, `@BR-f06a-phat-hanh-vong-doi-027` | `@ADR-f06a-phat-hanh-vong-doi-010`
-Covers NFR: `NFR-f06a-phat-hanh-vong-doi-003` (kết thúc + kích hoạt phase kế tiếp trong một transaction; bị từ chối thì không phase nào đổi, không dòng lịch sử nào), `NFR-f06a-phat-hanh-vong-doi-006` (đường `end`: 1 nạp phase + 1 khoá + 1 nạp phase cùng chương trình + 1 SaveChanges — đo p95 ở Manual của tech-design). Phần NFR-005 cho `end` (403 học viên, 404 coach khác) kiểm ở integration của task này.
+Covers NFR: `NFR-f06a-phat-hanh-vong-doi-003` (kết thúc + kích hoạt phase kế tiếp trong một transaction; hỏng ở bước lưu — `phase.version_conflict`/`phase.conflict` — thì không phase nào đổi, không dòng lịch sử nào), `NFR-f06a-phat-hanh-vong-doi-006` (đường `end`: 1 nạp phase + 1 khoá + 1 nạp phase cùng chương trình + 1 SaveChanges — đo p95 ở Manual của tech-design). Phần NFR-005 cho `end` (403 học viên, 404 coach khác) kiểm ở integration của task này.
 
 **Lệch / Giả định (ghi rõ cho reviewer):**
 - `Phase.EndedOn` (property + map EF) và `endedOn` trong DTO thuộc Task 1 (ADR-011/012 — cột + CK đã có ở v0.9.0). Task này chỉ **gán** `EndedOn` trong `End`. Step 0 dừng lại nếu Task 1 chưa có property.
-- Lỗi được ghi audit **sau** khi kiểm chồng ngày (không ghi rồi mới phát hiện lỗi) — trong DB rollback đã bỏ dòng audit, nhưng thứ tự này giữ đúng cả với fake unit of work của Application test (BR-034 ví dụ "không đổi gì thì không có dòng").
+- Audit ghi **sau** mọi kiểm tra (nextStart, lý do, trạng thái, chọn ngày bắt đầu phase kế tiếp) — trong DB rollback đã bỏ dòng audit, nhưng thứ tự này giữ đúng cả với fake unit of work của Application test (BR-034 ví dụ "không đổi gì thì không có dòng").
+- BR-026 (OQ-08): bắt đầu hôm nay mà khoảng ngày mới chồng phase Đã lên lịch khác → KHÔNG từ chối (lệnh `end` không có mã lỗi chồng ngày nào): phase kế tiếp chạy theo ngày đã hẹn, `next.keptScheduledStart = true` + `overlapsPhaseName`. Coach chọn "scheduled" thì `keptScheduledStart = false` (coach tự chọn, không phải hệ thống giữ). `EndPhaseResultDto`/`EndPhaseNextDto` đặt trong `EndPhase.cs` (cùng command — tech-design không chốt file).
+- BR-023 (OQ-07): lý do tuỳ chọn — trim, rỗng/khoảng trắng → null (không ghi khoá `reason`), > 500 ký tự sau trim → 400 `phase.end_reason_too_long`, kiểm trước khi khoá. Lý do nằm trong `Details` của dòng `phase.ended` (không thêm cột), đọc lại qua `PhaseHistoryItemDto.Reason` của Task 1.
+- NFR-003: tech-design §6 kiểm nguyên tử bằng `phase.conflict` (index Running); integration ở đây dùng **`phase.version_conflict`** (version cũ) vì dựng được tất định qua API và cũng hỏng ở `SaveChanges` SAU khi phase kế tiếp đã chạy trong bộ nhớ — cùng đường rollback; `phase.conflict` được kiểm ở Application test (`ADR010_Version_and_write_conflicts`).
 - Học viên coaching Ended: kết thúc vẫn được, không kích hoạt phase kế tiếp (ADR-009 / OQ-T1 — tech-design). Không kiểm `phase.student_ended` cho `end`.
 - `nextStart` lạ (vd. `"2026-12-09"` từ step "chọn ngày "09/12/2026" cho phase kế tiếp") bị từ chối 400 **trước** khi nạp/khoá, kể cả khi chương trình không có phase kế tiếp nào — khớp tech-design ("kiểm trước mọi thứ").
 - `phase.end_not_running` đi qua `PhaseLifecycle.Try` → 409 (Task 1 đã liệt kê mã này trong `StateConflictCodes`; Step 0 kiểm).
@@ -5658,6 +5838,8 @@ Ghi chú bind step (regex neo `^…$`; reviewer đã chạy script so khớp m�
 | `coach phát hành phase "…"` / `việc phát hành bị từ chối vì phase không còn là nháp` (022) | Task 1 |
 | `học viên "…" có phase "…" ở dạng nháp` (019 Outline) | Task 1 `PhaseLifecycleSteps.HasDraftPhase` (KHÔNG bind lại) |
 | `coach kết thúc phase "…"` / `… mà không ghi lý do` (019, 020, 023, 024, 027; Task 5/F10 dùng lại cho lịch sử BR-034) | **mới** `End` / `EndWithoutReason` |
+| `coach kết thúc phase "…" với lý do "…"` (023) | **mới** `EndWithReason` |
+| `coach đã kết thúc phase "…"` (013 — tiền đề) | Task 1 `PhaseLifecycleSteps.AlreadyEnded` (KHÔNG bind lại) |
 | `coach kết thúc phase "…" và (không chọn ngày cho phase kế tiếp\|giữ ngày đã hẹn cho phase kế tiếp\|chọn bắt đầu phase kế tiếp hôm nay)` (025, 026) | **mới** `EndWithChoice` |
 | `coach kết thúc phase "…" và chọn ngày "dd/MM/yyyy" cho phase kế tiếp` (025) | **mới** `EndWithDate` |
 | `phase "…" đã kết thúc` (019, 023, 024, 026, 027) | **mới** `IsEnded` |
@@ -5667,7 +5849,10 @@ Ghi chú bind step (regex neo `^…$`; reviewer đã chạy script so khớp m�
 | `phase "…" đang chạy, tuần 1 từ "dd/MM/yyyy" đến "dd/MM/yyyy"` (025) | **mới** `RunningFirstWeek` |
 | `việc kết thúc bị từ chối vì phase không đang chạy` (019) | **mới** `RejectedNotRunning` |
 | `việc kết thúc bị từ chối vì ngày bắt đầu phase kế tiếp không hợp lệ` (025) | **mới** `RejectedNextStart` |
-| `việc kết thúc bị từ chối vì phase "…" sẽ chồng ngày phase "…"` (026) | **mới** `RejectedNextOverlaps` |
+| `dòng lịch sử "…" của phase "…" không có lý do` (023) | **mới** `HistoryWithoutReason` |
+| `dòng lịch sử "…" của phase "…" có lý do "…"` (023) | **mới** `HistoryWithReason` |
+| `coach được báo đã giữ ngày hẹn "dd/MM/yyyy" vì chồng phase "…"` (026) | **mới** `KeptScheduledDate` |
+| `coach không nhận thông báo giữ ngày hẹn` (026) | **mới** `NoKeptNotice` |
 
 - [ ] **Step 0: Kiểm các chữ ký Task 1 / Task 3 mà task này dùng**
 
@@ -5680,9 +5865,9 @@ grep -n "public static Result<PhaseTransition> Try" backend/src/Coaching.Applica
 grep -n "Ended = \"phase.ended\"\|Activated = \"phase.activated\"" backend/src/Coaching.Application/Plans/PhaseAudit.cs
 grep -n "\"phase.conflict\"" backend/src/Coaching.Application/Plans/PhaseErrors.cs
 grep -n "public PhaseTransition Activate(DateOnly today, DateOnly newStart)" backend/src/Coaching.Domain/Plans/Phase.cs
-grep -rn 'Q + " đã kết thúc\$"\|đã kết thúc, ngày kết thúc\|coach kết thúc phase\|đang chạy, bắt đầu\|đang chạy, tuần 1\|việc kết thúc bị từ chối' backend/tests/Coaching.Acceptance/Steps/
+grep -rn 'Q + " đã kết thúc\$"\|đã kết thúc, ngày kết thúc\|coach kết thúc phase\|đang chạy, bắt đầu\|đang chạy, tuần 1\|việc kết thúc bị từ chối\|dòng lịch sử\|giữ ngày hẹn' backend/tests/Coaching.Acceptance/Steps/
 ```
-Expected: 7 lệnh đầu mỗi lệnh in ≥ 1 dòng (lệnh 2 in dòng của cả hai file); lệnh cuối **không** in gì (chưa ai bind các câu Task này sở hữu). Lệch → dừng, báo lệch hợp đồng.
+Expected: 7 lệnh đầu mỗi lệnh in ≥ 1 dòng (lệnh 2 in dòng của cả hai file); lệnh cuối **không** in gì (chưa ai bind các câu Task này sở hữu — `coach đã kết thúc phase` của Task 1 không khớp mẫu). Thêm: `grep -n "string? Reason" backend/src/Coaching.Application/Plans/PhaseDtos.cs backend/src/Coaching.Application/Plans/PhaseAudit.cs` in ≥ 2 dòng (Task 1). Lệch → dừng, báo lệch hợp đồng.
 
 - [ ] **Step 1: Viết Domain test cho `Phase.End` và "Kết thúc là trạng thái cuối" (đỏ)**
 
@@ -5859,9 +6044,10 @@ public sealed class EndPhaseHandlerTests
         return phase;
     }
 
-    private Task<Result<PhaseDetailDto>> EndAsync(Phase phase, DateOnly today, string? nextStart = null, string? version = AnyVersion) =>
+    private Task<Result<EndPhaseResultDto>> EndAsync(Phase phase, DateOnly today, string? nextStart = null, string? version = AnyVersion,
+        string? reason = null) =>
         new EndPhaseHandler(_coach, _students, _phases, _unitOfWork, _audit, new FakeClock(today))
-            .HandleAsync(phase.Id, new EndPhaseCommand(version, nextStart));
+            .HandleAsync(phase.Id, new EndPhaseCommand(version, nextStart, reason));
 
     private void AssertNothingSaved()
     {
@@ -5870,7 +6056,7 @@ public sealed class EndPhaseHandlerTests
     }
 
     // @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-020 @BR-f06a-phat-hanh-vong-doi-023: kết thúc phase đang chạy (không lý do)
-    // → Kết thúc từ hôm nay; một dòng "phase.ended" do coach; khoá chương trình; trả chi tiết phase vừa kết thúc
+    // → Kết thúc từ hôm nay; một dòng "phase.ended" do coach, không có lý do; khoá chương trình; trả phase vừa kết thúc, không phase kế tiếp
     [Fact]
     public async Task BR019_Ending_a_running_phase()
     {
@@ -5879,11 +6065,45 @@ public sealed class EndPhaseHandlerTests
         var result = await EndAsync(phase2, D(12, 9));
 
         Assert.True(result.IsSuccess, result.Error?.Code);
-        Assert.Equal(("Ended", phase2.Id), (result.Value.Status, result.Value.Id));
+        Assert.Equal(("Ended", phase2.Id), (result.Value.Phase.Status, result.Value.Phase.Id));
+        Assert.Null(result.Value.Next);
         Assert.Equal((PhaseStatus.Ended, D(12, 9)), (phase2.Status, phase2.EndedOn));
         var entry = Assert.Single(_audit.Entries);
         Assert.Equal(("phase.ended", phase2.Id.ToString(), false), (entry.Action, entry.EntityId, entry.System));
+        Assert.Null(PhaseAudit.ParseDetails(entry.Details)!.Reason);
         Assert.Equal((1, 1), (_unitOfWork.SaveCount, _phases.LockCalls));
+    }
+
+    // @BR-f06a-phat-hanh-vong-doi-023 (OQ-07): lý do tuỳ chọn — trim rồi lưu vào Details.reason của dòng phase.ended; rỗng / khoảng trắng /
+    // không gửi → không có lý do
+    [Theory]
+    [InlineData("  Học viên chấn thương vai  ", "Học viên chấn thương vai")]
+    [InlineData("   ", null)]
+    [InlineData(null, null)]
+    public async Task BR023_Reason_is_optional_and_saved_with_the_ended_row(string? reason, string? saved)
+    {
+        var phase2 = Add(LifecyclePhases.Running(_program, "Phase 2", D(11, 10)));
+
+        var result = await EndAsync(phase2, D(12, 9), reason: reason);
+
+        Assert.True(result.IsSuccess, result.Error?.Code);
+        var entry = Assert.Single(_audit.Entries);
+        Assert.Equal(("phase.ended", saved), (entry.Action, PhaseAudit.ParseDetails(entry.Details)!.Reason));
+    }
+
+    // @BR-f06a-phat-hanh-vong-doi-023 (OQ-07): lý do > 500 ký tự (sau trim) → 400 phase.end_reason_too_long TRƯỚC khi khoá/đổi gì
+    [Fact]
+    public async Task BR023_Reason_over_500_characters_is_rejected()
+    {
+        var phase2 = Add(LifecyclePhases.Running(_program, "Phase 2", D(11, 10)));
+
+        var result = await EndAsync(phase2, D(12, 9), reason: new string('a', 501));
+
+        Assert.Equal(("phase.end_reason_too_long", "Lý do kết thúc tối đa 500 ký tự.", ErrorKind.Validation),
+            (result.Error!.Code, result.Error.Message, result.Error.Kind));
+        Assert.Equal(PhaseStatus.Running, phase2.Status);
+        Assert.Equal(0, _phases.LockCalls);
+        AssertNothingSaved();
     }
 
     // @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-022 @ADR-f06a-phat-hanh-vong-doi-001: Nháp / Đã lên lịch / Đã kết thúc →
@@ -5922,6 +6142,7 @@ public sealed class EndPhaseHandlerTests
         Assert.True(result.IsSuccess, result.Error?.Code);
         Assert.Equal(PhaseStatus.Ended, phase2.Status);
         Assert.Equal((PhaseStatus.Running, D(12, 10)), (phase3.Status, phase3.StartDate));
+        Assert.Equal(new EndPhaseNextDto(phase3.Id, "Phase 3", D(12, 10), false, null), result.Value.Next);
         Assert.Equal(
             new[] { ("phase.ended", phase2.Id.ToString(), false), ("phase.activated", phase3.Id.ToString(), false) },
             _audit.Entries.Select(e => (e.Action, e.EntityId, e.System)));
@@ -5957,24 +6178,44 @@ public sealed class EndPhaseHandlerTests
         AssertNothingSaved();
     }
 
-    // @BR-f06a-phat-hanh-vong-doi-026 NFR-f06a-phat-hanh-vong-doi-003: phase 3 bắt đầu hôm nay (04/12–31/12) chồng phase 4 (29/12) → 409
-    // phase.next_overlaps, không lưu, không lịch sử (DB rollback cả việc kết thúc phase 2)
+    // @BR-f06a-phat-hanh-vong-doi-026 (OQ-08) @ADR-f06a-phat-hanh-vong-doi-010: phase 3 bắt đầu hôm nay (04/12–31/12) sẽ chồng phase 4 (29/12)
+    // → KHÔNG từ chối: phase 3 chạy theo ngày đã hẹn 01/12, kết quả báo giữ ngày hẹn vì chồng phase 4; phase 4 giữ Đã lên lịch; hai dòng lịch
+    // sử do coach. Phase vừa kết thúc (03/11–30/11) và chính phase 3 không bị tính là chồng ngày
     [Fact]
-    public async Task BR026_Starting_next_today_into_another_scheduled_phase_is_rejected()
+    public async Task BR026_Starting_next_today_into_another_scheduled_phase_keeps_the_booked_start()
     {
         var phase2 = Add(LifecyclePhases.Running(_program, "Phase 2", D(11, 3)));
-        Add(LifecyclePhases.Scheduled(_program, "Phase 3", D(12, 1)));
-        Add(LifecyclePhases.Scheduled(_program, "Phase 4", D(12, 29)));
+        var phase3 = Add(LifecyclePhases.Scheduled(_program, "Phase 3", D(12, 1)));
+        var phase4 = Add(LifecyclePhases.Scheduled(_program, "Phase 4", D(12, 29)));
 
         var result = await EndAsync(phase2, D(12, 4), "today");
 
-        Assert.Equal(("phase.next_overlaps", ErrorKind.Conflict), (result.Error!.Code, result.Error.Kind));
-        Assert.Equal("Phase Phase 3 bắt đầu hôm nay sẽ trùng ngày với phase Phase 4 (29/12–25/01).", result.Error.Message);
-        AssertNothingSaved();
+        Assert.True(result.IsSuccess, result.Error?.Code);
+        Assert.Equal((PhaseStatus.Ended, PhaseStatus.Running, PhaseStatus.Scheduled), (phase2.Status, phase3.Status, phase4.Status));
+        Assert.Equal(D(12, 1), phase3.StartDate);
+        Assert.Equal(new EndPhaseNextDto(phase3.Id, "Phase 3", D(12, 1), true, "Phase 4"), result.Value.Next);
+        Assert.Equal(new[] { "phase.ended", "phase.activated" }, _audit.Entries.Select(e => e.Action));
+        Assert.Equal(1, _unitOfWork.SaveCount);
     }
 
-    // @BR-f06a-phat-hanh-vong-doi-026 @ADR-f06a-phat-hanh-vong-doi-010: giữ ngày đã hẹn thì không chồng → kết thúc được; phase vừa kết thúc
-    // (khoảng dự kiến cũ 03/11–30/11) không bị tính là chồng ngày
+    // @BR-f06a-phat-hanh-vong-doi-026 (OQ-08): khoảng ngày bắt đầu hôm nay (04/12–31/12) không chồng phase 4 (05/01/2027) → bắt đầu hôm nay,
+    // không báo giữ ngày hẹn
+    [Fact]
+    public async Task BR026_Starting_next_today_without_a_clash_starts_today()
+    {
+        var phase2 = Add(LifecyclePhases.Running(_program, "Phase 2", D(11, 3)));
+        var phase3 = Add(LifecyclePhases.Scheduled(_program, "Phase 3", D(12, 1)));
+        Add(LifecyclePhases.Scheduled(_program, "Phase 4", new DateOnly(2027, 1, 5)));
+
+        var result = await EndAsync(phase2, D(12, 4), "today");
+
+        Assert.True(result.IsSuccess, result.Error?.Code);
+        Assert.Equal((PhaseStatus.Running, D(12, 4)), (phase3.Status, phase3.StartDate));
+        Assert.Equal(new EndPhaseNextDto(phase3.Id, "Phase 3", D(12, 4), false, null), result.Value.Next);
+    }
+
+    // @BR-f06a-phat-hanh-vong-doi-025 @BR-f06a-phat-hanh-vong-doi-026 @ADR-f06a-phat-hanh-vong-doi-010: coach chọn giữ ngày đã hẹn → chạy từ
+    // ngày hẹn, không phải "hệ thống giữ ngày hẹn" (keptScheduledStart = false); phase vừa kết thúc không bị tính là chồng ngày
     [Fact]
     public async Task BR026_Keeping_the_scheduled_date_ends_fine()
     {
@@ -5982,10 +6223,12 @@ public sealed class EndPhaseHandlerTests
         var phase3 = Add(LifecyclePhases.Scheduled(_program, "Phase 3", D(12, 1)));
         var phase4 = Add(LifecyclePhases.Scheduled(_program, "Phase 4", D(12, 29)));
 
-        Assert.True((await EndAsync(phase2, D(12, 4), "scheduled")).IsSuccess);
+        var result = await EndAsync(phase2, D(12, 4), "scheduled");
 
+        Assert.True(result.IsSuccess, result.Error?.Code);
         Assert.Equal((PhaseStatus.Ended, PhaseStatus.Running, PhaseStatus.Scheduled), (phase2.Status, phase3.Status, phase4.Status));
         Assert.Equal(D(12, 1), phase3.StartDate);
+        Assert.Equal(new EndPhaseNextDto(phase3.Id, "Phase 3", D(12, 1), false, null), result.Value.Next);
     }
 
     // @BR-f06a-phat-hanh-vong-doi-027: phase hẹn sau hôm nay giữ Đã lên lịch và ngày hẹn; chỉ một dòng lịch sử (kết thúc)
@@ -6055,20 +6298,18 @@ bằng:
     public static readonly Error NextStartInvalid =
         new("phase.next_start_invalid", "Ngày bắt đầu phase kế tiếp chỉ có thể là hôm nay hoặc ngày đã hẹn.");
 
-    // @BR-f06a-phat-hanh-vong-doi-026: "Phase {next} bắt đầu hôm nay sẽ trùng ngày với phase {khác} ({dd/MM}–{dd/MM})."
-    public static Error NextOverlaps(string next, string other, DateOnly from, DateOnly to) =>
-        new("phase.next_overlaps",
-            $"Phase {next} bắt đầu hôm nay sẽ trùng ngày với phase {other} ({from.ToString("dd/MM", CultureInfo.InvariantCulture)}–{to.ToString("dd/MM", CultureInfo.InvariantCulture)}).",
-            ErrorKind.Conflict);
+    // @BR-f06a-phat-hanh-vong-doi-023 (OQ-07): lý do kết thúc tuỳ chọn, tối đa 500 ký tự sau trim
+    public static readonly Error EndReasonTooLong =
+        new("phase.end_reason_too_long", "Lý do kết thúc tối đa 500 ký tự.");
 ```
 
 `backend/src/Coaching.Application/Plans/PhaseOverlap.cs` — file đã có `FindAsync` (F05a) và `Find(Phase, IReadOnlyList<Phase>, IReadOnlyCollection<Guid>?)` (Task 1; cả hai cùng kết thúc bằng dòng `return clash is null ? null : PhaseErrors.Overlaps(…)` nên KHÔNG dùng dòng đó làm anchor). Làm hai việc:
 1) Chèn `FirstClash` ngay TRƯỚC dấu `}` đóng class (sau method `Find` của Task 1).
-2) Cho `Find` của Task 1 dùng lại `FirstClash` (một định nghĩa "chồng ngày trên danh sách đã nạp" — `Find` trả `Error` phase.overlaps cho publish, `FirstClash` trả `Phase` để `end` dựng `phase.next_overlaps` có tên): thay thân `Find` (từ `ArgumentNullException.ThrowIfNull(phase);` tới hết `return clash is null ? null : PhaseErrors.Overlaps(clash.Name, clash.StartDate, clash.EndDate);` bên trong `Find`) bằng
+2) Cho `Find` của Task 1 dùng lại `FirstClash` (một định nghĩa "chồng ngày trên danh sách đã nạp" — `Find` trả `Error` phase.overlaps cho publish, `FirstClash` trả `Phase` để `end` biết tên phase bị chồng cho `overlapsPhaseName`): thay thân `Find` (từ `ArgumentNullException.ThrowIfNull(phase);` tới hết `return clash is null ? null : PhaseErrors.Overlaps(clash.Name, clash.StartDate, clash.EndDate);` bên trong `Find`) bằng
 ```csharp
         ArgumentNullException.ThrowIfNull(phase);
         ArgumentNullException.ThrowIfNull(programPhases);
-        var clash = FirstClash(phase, programPhases.Where(p => p.ProgramId == phase.ProgramId).ToList(), exceptIds ?? []);
+        var clash = FirstClash(phase, programPhases.Where(p => p.ProgramId == phase.ProgramId).ToList(), exceptIds ?? [], start);
         return clash is null ? null : PhaseErrors.Overlaps(clash.Name, clash.StartDate, clash.EndDate);
 ```
 Chạy lại `PublishPhaseHandlerTests` (Task 1) sau khi sửa — phải vẫn xanh.
@@ -6078,16 +6319,22 @@ Method mới:
 
     /// <summary>
     /// @ADR-f06a-phat-hanh-vong-doi-010 @BR-f06a-phat-hanh-vong-doi-026: như <see cref="FindAsync"/> nhưng so trên
-    /// <paramref name="programPhases"/> đã nạp sau khoá (thấy thay đổi chưa lưu — phase vừa kết thúc không còn Running, phase kế tiếp đã dời
-    /// ngày). Bỏ chính <paramref name="phase"/> và <paramref name="exceptIds"/>. Trả phase Đã lên lịch / Đang chạy đầu tiên (theo ngày
-    /// bắt đầu) chung ngày, hoặc null.
+    /// <paramref name="programPhases"/> đã nạp sau khoá (thấy thay đổi chưa lưu — phase vừa kết thúc không còn Running). Bỏ chính
+    /// <paramref name="phase"/> và <paramref name="exceptIds"/>. <paramref name="start"/> != null → so khoảng thử
+    /// [start, start + 7×Weeks − 1] (end: phase kế tiếp nếu bắt đầu hôm nay) thay cho khoảng hiện tại. Trả phase Đã lên lịch / Đang chạy đầu
+    /// tiên (theo ngày bắt đầu) chung ngày, hoặc null.
     /// </summary>
-    public static Phase? FirstClash(Phase phase, IReadOnlyList<Phase> programPhases, IReadOnlyCollection<Guid> exceptIds) =>
-        programPhases
+    public static Phase? FirstClash(Phase phase, IReadOnlyList<Phase> programPhases, IReadOnlyCollection<Guid> exceptIds,
+        DateOnly? start = null)
+    {
+        var from = start ?? phase.StartDate;
+        var to = start is null ? phase.EndDate : PhaseCalendar.EndDate(from, phase.Weeks);
+        return programPhases
             .Where(p => p.Id != phase.Id && !exceptIds.Contains(p.Id)
                 && p.Status is PhaseStatus.Scheduled or PhaseStatus.Running)
             .OrderBy(p => p.StartDate).ThenBy(p => p.Id)
-            .FirstOrDefault(p => phase.OverlapsWith(p.StartDate, p.EndDate));
+            .FirstOrDefault(p => p.OverlapsWith(from, to)); // chồng ngày đối xứng
+    }
 ```
 
 `backend/src/Coaching.Application/Plans/Commands/EndPhase.cs` (tạo mới):
@@ -6102,15 +6349,26 @@ using Coaching.Domain.Students;
 namespace Coaching.Application.Plans.Commands;
 
 /// <summary>
-/// @BR-f06a-phat-hanh-vong-doi-023: không có trường lý do. <see cref="NextStart"/>: "today" | "scheduled" | null (= "today") — ngày bắt đầu
-/// của phase kế tiếp nếu nó chạy trong cùng lần kết thúc (BR-f06a-phat-hanh-vong-doi-025).
+/// @ADR-f06a-phat-hanh-vong-doi-011: thân POST …/end. <see cref="NextStart"/>: "today" | "scheduled" | null (= "today") — ngày bắt đầu của
+/// phase kế tiếp nếu nó chạy trong cùng lần kết thúc (BR-f06a-phat-hanh-vong-doi-025). <see cref="Reason"/>: lý do kết thúc tuỳ chọn, tối đa
+/// 500 ký tự sau trim (@BR-f06a-phat-hanh-vong-doi-023, OQ-07).
 /// </summary>
-public sealed record EndPhaseCommand(string? Version, string? NextStart = null);
+public sealed record EndPhaseCommand(string? Version, string? NextStart = null, string? Reason = null);
+
+/// <summary>
+/// @ADR-f06a-phat-hanh-vong-doi-010 @BR-f06a-phat-hanh-vong-doi-026: phase kế tiếp vừa chạy trong cùng lần kết thúc.
+/// <see cref="KeptScheduledStart"/> = coach chọn/mặc định hôm nay nhưng khoảng ngày mới sẽ chồng <see cref="OverlapsPhaseName"/> → hệ thống
+/// giữ ngày đã hẹn (OQ-08).
+/// </summary>
+public sealed record EndPhaseNextDto(Guid PhaseId, string PhaseName, DateOnly StartDate, bool KeptScheduledStart, string? OverlapsPhaseName);
+
+/// <summary>@ADR-f06a-phat-hanh-vong-doi-011: 200 của POST …/end — phase vừa kết thúc (version mới) + phase kế tiếp (null = không có).</summary>
+public sealed record EndPhaseResultDto(PhaseDetailDto Phase, EndPhaseNextDto? Next);
 
 /// <summary>
 /// @ADR-f06a-phat-hanh-vong-doi-010 NFR-f06a-phat-hanh-vong-doi-003: kết thúc phase Đang chạy và (nếu có) cho phase kế tiếp đến hạn chạy —
-/// MỘT transaction dưới khoá chương trình (ADR-f06a-phat-hanh-vong-doi-003): bị từ chối ở bất kỳ bước nào thì không phase nào đổi, không
-/// dòng lịch sử nào.
+/// MỘT transaction dưới khoá chương trình (ADR-f06a-phat-hanh-vong-doi-003): bị từ chối / hỏng ở bất kỳ bước nào (kể cả lúc lưu) thì không
+/// phase nào đổi, không dòng lịch sử nào.
 /// </summary>
 public sealed class EndPhaseHandler(
     CurrentCoach currentCoach,
@@ -6122,9 +6380,11 @@ public sealed class EndPhaseHandler(
 {
     public const string NextStartToday = "today";
     public const string NextStartScheduled = "scheduled";
+    public const int ReasonMaxLength = 500;
 
-    public async Task<Result<PhaseDetailDto>> HandleAsync(Guid id, EndPhaseCommand command, CancellationToken ct = default)
+    public async Task<Result<EndPhaseResultDto>> HandleAsync(Guid id, EndPhaseCommand command, CancellationToken ct = default)
     {
+        ArgumentNullException.ThrowIfNull(command);
         if (await currentCoach.GetAsync(ct) is not { } coach)
             return StudentErrors.CoachNotFound;
 
@@ -6136,10 +6396,15 @@ public sealed class EndPhaseHandler(
             return PhaseErrors.NextStartInvalid;
         var keepScheduledDate = command.NextStart == NextStartScheduled;
 
+        // @BR-f06a-phat-hanh-vong-doi-023 (OQ-07): lý do tuỳ chọn — trim, rỗng → null; > 500 ký tự → 400, kiểm trước khi khoá/đổi gì
+        var reason = string.IsNullOrWhiteSpace(command.Reason) ? null : command.Reason.Trim();
+        if (reason is { Length: > ReasonMaxLength })
+            return PhaseErrors.EndReasonTooLong;
+
         try
         {
             // mọi bước nạp nằm TRONG delegate: execution strategy có thể chạy lại sau ChangeTracker.Clear()
-            return await unitOfWork.ExecuteInTransactionAsync<PhaseDetailDto>(async token =>
+            return await unitOfWork.ExecuteInTransactionAsync<EndPhaseResultDto>(async token =>
             {
                 // NFR-f06a-phat-hanh-vong-doi-005: phase của coach khác coi như không tồn tại
                 if (await phases.GetForUpdateAsync(id, coach.Id, version, token) is not { } phase)
@@ -6159,26 +6424,27 @@ public sealed class EndPhaseHandler(
                 // @BR-f06a-phat-hanh-vong-doi-024 @BR-f06a-phat-hanh-vong-doi-027: phase vừa End không còn Running trong bộ nhớ → quy tắc tự chuyển
                 // chọn phase Đã lên lịch đã tới/quá hẹn, sớm nhất; phase hẹn sau hôm nay không bị đụng. Học viên Ended: không kích hoạt
                 // (ADR-f06a-phat-hanh-vong-doi-009 / OQ-T1)
-                (Phase Phase, PhaseTransition Transition)? started = null;
+                (Phase Phase, PhaseTransition Transition, string? OverlapsName)? started = null;
                 if (student.CoachingStatus != CoachingStatus.Ended && PhaseSchedule.NextToActivate(programPhases, today) is { } next)
                 {
-                    // @BR-f06a-phat-hanh-vong-doi-025: coach không chọn → hôm nay; "scheduled" → giữ ngày đã hẹn
-                    var transition = next.Activate(today, keepScheduledDate ? next.StartDate : today);
-
-                    // @BR-f06a-phat-hanh-vong-doi-026: khoảng ngày mới không được chồng phase Đã lên lịch khác; bỏ phase vừa kết thúc
-                    // (khoảng dự kiến cũ) — ADR-f06a-phat-hanh-vong-doi-010
-                    if (PhaseOverlap.FirstClash(next, programPhases, [phase.Id]) is { } clash)
-                        return PhaseErrors.NextOverlaps(next.Name, clash.Name, clash.StartDate, clash.EndDate);
-                    started = (next, transition);
+                    // @BR-f06a-phat-hanh-vong-doi-025: "scheduled" → giữ ngày đã hẹn; không chọn / "today" → thử bắt đầu hôm nay.
+                    // @BR-f06a-phat-hanh-vong-doi-026 (OQ-08): khoảng ngày bắt đầu hôm nay chồng phase Đã lên lịch khác (bỏ phase vừa kết thúc và
+                    // chính next) → KHÔNG từ chối: bắt đầu theo ngày đã hẹn và báo coach tên phase bị chồng — ADR-f06a-phat-hanh-vong-doi-010
+                    var clash = keepScheduledDate ? null : PhaseOverlap.FirstClash(next, programPhases, [phase.Id], start: today);
+                    var start = keepScheduledDate || clash is not null ? next.StartDate : today;
+                    started = (next, next.Activate(today, start), clash?.Name);
                 }
 
-                // @ADR-f06a-phat-hanh-vong-doi-007: ghi lịch sử SAU mọi kiểm tra; phase kế tiếp ghi do coach (coach đã chọn ngày — OQ-T3)
-                PhaseAudit.Record(audit, PhaseAudit.Ended, phase, ended.Value);
-                if (started is { } s)
-                    PhaseAudit.Record(audit, PhaseAudit.Activated, s.Phase, s.Transition);
+                // @ADR-f06a-phat-hanh-vong-doi-007: ghi lịch sử SAU mọi kiểm tra; phase kế tiếp ghi do coach (coach đã chọn ngày — OQ-T3);
+                // @BR-f06a-phat-hanh-vong-doi-023: lý do (nếu có) nằm ở Details của dòng phase.ended
+                PhaseAudit.Record(audit, PhaseAudit.Ended, phase, ended.Value, reason);
+                if (started is { } activated)
+                    PhaseAudit.Record(audit, PhaseAudit.Activated, activated.Phase, activated.Transition);
 
                 await unitOfWork.SaveChangesAsync(token);
-                return PhaseDetailDto.From(phase);
+                return new EndPhaseResultDto(PhaseDetailDto.From(phase), started is { } s
+                    ? new EndPhaseNextDto(s.Phase.Id, s.Phase.Name, s.Phase.StartDate, s.OverlapsName is not null, s.OverlapsName)
+                    : null);
             }, ct);
         }
         catch (ConcurrencyConflictException)
@@ -6199,7 +6465,7 @@ public sealed class EndPhaseHandler(
 ```
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~EndPhaseHandlerTests"`
-Expected: PASS (13 test case: 8 Fact — `BR019_Ending…`, `BR024…`, `BR025_Other…`, `BR026_Starting…`, `BR026_Keeping…`, `BR027…`, `ADR010_Ended…`, `ADR010_Version…`; Theory `BR019_Only…` × 3, `BR025_Coach…` × 2).
+Expected: PASS (18 test case: 10 Fact — `BR019_Ending…`, `BR023_Reason_over…`, `BR024…`, `BR025_Other…`, `BR026_Starting…keeps_the_booked_start`, `BR026_Starting…without_a_clash…`, `BR026_Keeping…`, `BR027…`, `ADR010_Ended…`, `ADR010_Version…`; Theory `BR019_Only…` × 3, `BR025_Coach…` × 2, `BR023_Reason_is_optional…` × 3).
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj`
 Expected: PASS toàn bộ.
@@ -6214,6 +6480,7 @@ using Coaching.Api.IntegrationTests.Exercises;
 using Coaching.Api.IntegrationTests.Students;
 using Coaching.Application.Abstractions;
 using Coaching.Application.Plans;
+using Coaching.Application.Plans.Commands;
 using Coaching.Infrastructure.Persistence;
 using Coaching.Infrastructure.Plans;
 using Microsoft.EntityFrameworkCore;
@@ -6229,8 +6496,16 @@ public sealed class PhaseEndApiTests(ApiFactory factory)
 
     private static string EndUrl(Guid id) => $"{PhaseRequests.PhaseUrl(id)}/end";
 
-    private static async Task<HttpResponseMessage> EndAsync(HttpClient client, PhaseDetailDto current, string? nextStart = null) =>
-        await client.PostAsJsonAsync(EndUrl(current.Id), new { version = current.Version, nextStart });
+    private static async Task<HttpResponseMessage> EndAsync(HttpClient client, PhaseDetailDto current, string? nextStart = null,
+        string? reason = null) =>
+        await client.PostAsJsonAsync(EndUrl(current.Id), new { version = current.Version, nextStart, reason });
+
+    /// <summary>200 EndPhaseResultDto (phase vừa kết thúc + phase kế tiếp).</summary>
+    private static async Task<EndPhaseResultDto> ResultAsync(HttpResponseMessage response)
+    {
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<EndPhaseResultDto>())!;
+    }
 
     private Task<PhaseDetailDto> DraftAsync(HttpClient admin, Guid studentId, string name, DateOnly start, int weeks = 4) =>
         PhaseRequests.CreateAsync(admin, studentId, PhaseRequests.Command(name, start, weeks));
@@ -6251,8 +6526,8 @@ public sealed class PhaseEndApiTests(ApiFactory factory)
         return (phase.Status.ToString(), phase.EndedOn);
     }
 
-    // @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-020 @BR-f06a-phat-hanh-vong-doi-023: kết thúc (không lý do) → 200 chi tiết
-    // phase Kết thúc, ngày kết thúc thực tế = hôm nay (giờ VN), version mới; một dòng lịch sử do coach
+    // @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-020 @BR-f06a-phat-hanh-vong-doi-023: kết thúc (không lý do) → 200
+    // EndPhaseResultDto: phase Kết thúc, ngày kết thúc thực tế = hôm nay (giờ VN), version mới, không phase kế tiếp; một dòng lịch sử do coach
     [Fact]
     public async Task BR019_Coach_ends_a_running_phase()
     {
@@ -6262,10 +6537,10 @@ public sealed class PhaseEndApiTests(ApiFactory factory)
         await PhaseRequests.SetStatusAsync(factory, phase2.Id, "Running");
         var current = await PhaseRequests.GetAsync(admin, phase2.Id);
 
-        var response = await EndAsync(admin, current);
+        var result = await ResultAsync(await EndAsync(admin, current));
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var ended = (await response.Content.ReadFromJsonAsync<PhaseDetailDto>())!;
+        var ended = result.Phase;
+        Assert.Null(result.Next);
         Assert.Equal(("Ended", (DateOnly?)Today), (ended.Status, ended.EndedOn));
         Assert.NotEqual(current.Version, ended.Version);
         Assert.Equal(("Ended", (DateOnly?)Today), await InDbAsync(phase2.Id));
@@ -6275,10 +6550,44 @@ public sealed class PhaseEndApiTests(ApiFactory factory)
         await PhaseRequests.AssertProblemAsync(await EndAsync(admin, ended), HttpStatusCode.Conflict, "phase.end_not_running");
     }
 
-    // @BR-f06a-phat-hanh-vong-doi-026 NFR-f06a-phat-hanh-vong-doi-003: phase kế tiếp bắt đầu hôm nay sẽ chồng phase hẹn sau nữa → 409, không
-    // phase nào đổi, không dòng lịch sử nào; giữ ngày hẹn → kết thúc được, phase kế tiếp chạy, hai dòng lịch sử do coach (BR-024)
+    // NFR-f06a-phat-hanh-vong-doi-003 @ADR-f06a-phat-hanh-vong-doi-010: lần kết thúc hỏng ở bước lưu (version cũ → 409 phase.version_conflict)
+    // SAU khi phase kế tiếp quá hẹn đã chạy trong bộ nhớ → rollback cả hai: phase 2 vẫn chạy, phase 3 vẫn đã lên lịch, không dòng lịch sử
+    // nào; kết thúc lại bằng version mới → phase 3 chạy từ hôm nay, hai dòng lịch sử do coach (BR-024)
     [Fact]
-    public async Task NFR003_Rejected_end_changes_nothing_then_keeping_the_date_works()
+    public async Task NFR003_Failed_end_changes_nothing_then_ending_again_works()
+    {
+        var admin = await factory.AdminClientAsync();
+        var student = await StudentRequests.CreateAsync(admin);
+        var phase2 = await DraftAsync(admin, student.Id, "Phase 2", Today.AddDays(-31)); // hết dự kiến T-4
+        var phase3 = await DraftAsync(admin, student.Id, "Phase 3", Today.AddDays(-3));  // quá hẹn, T-3…T+24
+        await PhaseRequests.SetStatusAsync(factory, phase2.Id, "Running");
+        await PhaseRequests.SetStatusAsync(factory, phase3.Id, "Scheduled");
+        var stale = await PhaseRequests.GetAsync(admin, phase2.Id);
+        await PhaseRequests.SetStatusAsync(factory, phase2.Id, "Running"); // UPDATE → rowversion tăng
+
+        var rejected = await EndAsync(admin, stale, "today");
+
+        await PhaseRequests.AssertProblemAsync(rejected, HttpStatusCode.Conflict, "phase.version_conflict");
+        Assert.Equal(("Running", (DateOnly?)null), await InDbAsync(phase2.Id));
+        Assert.Equal(("Scheduled", (DateOnly?)null), await InDbAsync(phase3.Id));
+        Assert.Equal(0, await AnyAuditAsync(phase2.Id));
+        Assert.Equal(0, await AnyAuditAsync(phase3.Id));
+
+        var result = await ResultAsync(await EndAsync(admin, await PhaseRequests.GetAsync(admin, phase2.Id), "today"));
+
+        Assert.Equal("Ended", result.Phase.Status);
+        Assert.Equal(new EndPhaseNextDto(phase3.Id, "Phase 3", Today, false, null), result.Next);
+        var next = await PhaseRequests.GetAsync(admin, phase3.Id);
+        Assert.Equal(("Running", Today), (next.Status, next.StartDate));
+        Assert.Equal(1, await AuditAsync(phase2.Id, "phase.ended"));
+        Assert.Equal(1, await AuditAsync(phase3.Id, "phase.activated"));
+    }
+
+    // @BR-f06a-phat-hanh-vong-doi-026 (OQ-08) @BR-f06a-phat-hanh-vong-doi-024 @BR-f06a-phat-hanh-vong-doi-027: phase 3 quá hẹn (T-3…T+24) bắt
+    // đầu hôm nay sẽ chồng phase 4 (hẹn T+25) → không từ chối: phase 3 chạy theo ngày đã hẹn, kết quả báo keptScheduledStart + tên phase 4;
+    // phase 4 giữ Đã lên lịch; hai dòng lịch sử do coach
+    [Fact]
+    public async Task BR026_Next_phase_keeps_its_booked_start_when_today_would_overlap()
     {
         var admin = await factory.AdminClientAsync();
         var student = await StudentRequests.CreateAsync(admin);
@@ -6288,25 +6597,38 @@ public sealed class PhaseEndApiTests(ApiFactory factory)
         await PhaseRequests.SetStatusAsync(factory, phase2.Id, "Running");
         await PhaseRequests.SetStatusAsync(factory, phase3.Id, "Scheduled");
         await PhaseRequests.SetStatusAsync(factory, phase4.Id, "Scheduled");
-        var current = await PhaseRequests.GetAsync(admin, phase2.Id);
 
-        var rejected = await EndAsync(admin, current, "today");
+        var result = await ResultAsync(await EndAsync(admin, await PhaseRequests.GetAsync(admin, phase2.Id), "today"));
 
-        await PhaseRequests.AssertProblemAsync(rejected, HttpStatusCode.Conflict, "phase.next_overlaps");
-        Assert.StartsWith("Phase Phase 3 bắt đầu hôm nay sẽ trùng ngày với phase Phase 4 (", await PhaseRequests.TitleAsync(rejected));
-        Assert.Equal(("Running", (DateOnly?)null), await InDbAsync(phase2.Id));
-        Assert.Equal(("Scheduled", (DateOnly?)null), await InDbAsync(phase3.Id));
-        Assert.Equal(0, await AnyAuditAsync(phase2.Id));
-        Assert.Equal(0, await AnyAuditAsync(phase3.Id));
-
-        var ok = await EndAsync(admin, current, "scheduled");
-
-        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal(new EndPhaseNextDto(phase3.Id, "Phase 3", Today.AddDays(-3), true, "Phase 4"), result.Next);
         var next = await PhaseRequests.GetAsync(admin, phase3.Id);
         Assert.Equal(("Running", Today.AddDays(-3)), (next.Status, next.StartDate));
-        Assert.Equal("Scheduled", (await PhaseRequests.GetAsync(admin, phase4.Id)).Status); // @BR-f06a-phat-hanh-vong-doi-027
+        Assert.Equal("Scheduled", (await PhaseRequests.GetAsync(admin, phase4.Id)).Status);
         Assert.Equal(1, await AuditAsync(phase2.Id, "phase.ended"));
         Assert.Equal(1, await AuditAsync(phase3.Id, "phase.activated"));
+    }
+
+    // @BR-f06a-phat-hanh-vong-doi-023 (OQ-07): lý do tuỳ chọn — > 500 ký tự → 400 phase.end_reason_too_long, phase vẫn chạy; lý do (đã trim)
+    // nằm ở dòng lịch sử "Đang chạy → Kết thúc"
+    [Fact]
+    public async Task BR023_Optional_reason_is_limited_and_kept_in_history()
+    {
+        var admin = await factory.AdminClientAsync();
+        var student = await StudentRequests.CreateAsync(admin);
+        var phase2 = await DraftAsync(admin, student.Id, "Phase 2", Today.AddDays(-10));
+        await PhaseRequests.SetStatusAsync(factory, phase2.Id, "Running");
+        var current = await PhaseRequests.GetAsync(admin, phase2.Id);
+
+        var tooLong = await EndAsync(admin, current, reason: new string('a', 501));
+
+        await PhaseRequests.AssertProblemAsync(tooLong, HttpStatusCode.BadRequest, "phase.end_reason_too_long");
+        Assert.Equal("Lý do kết thúc tối đa 500 ký tự.", await PhaseRequests.TitleAsync(tooLong));
+        Assert.Equal(("Running", (DateOnly?)null), await InDbAsync(phase2.Id));
+
+        await ResultAsync(await EndAsync(admin, current, reason: "  Học viên chấn thương vai  "));
+
+        var row = Assert.Single(await PhaseLifecycleRequests.HistoryAsync(admin, phase2.Id), r => r.Action == PhaseAudit.Ended);
+        Assert.Equal(("Running", "Ended", "Học viên chấn thương vai"), (row.From, row.To, row.Reason));
     }
 
     // @BR-f06a-phat-hanh-vong-doi-025: nextStart khác "today" / "scheduled" → 400, phase vẫn chạy
@@ -6440,10 +6762,11 @@ Expected: FAIL — mọi `POST …/end` trả 404/405 (chưa có action), trừ 
 ```
 đoạn:
 ```csharp
-    // @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-024 @ADR-f06a-phat-hanh-vong-doi-010: kết thúc phase đang chạy (+ phase
-    // kế tiếp đến hạn chạy trong cùng transaction); 200 chi tiết phase vừa kết thúc (version mới)
+    // @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-023 @BR-f06a-phat-hanh-vong-doi-024 @BR-f06a-phat-hanh-vong-doi-026
+    // @ADR-f06a-phat-hanh-vong-doi-010: kết thúc phase đang chạy (+ phase kế tiếp đến hạn chạy trong cùng transaction); 200 EndPhaseResultDto
+    // (phase vừa kết thúc — version mới — và phase kế tiếp, có cờ giữ ngày hẹn)
     [HttpPost("{id:guid}/end")]
-    [ProducesResponseType<PhaseDetailDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<EndPhaseResultDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> End(Guid id, [FromBody] EndPhaseCommand command, [FromServices] EndPhaseHandler handler,
         CancellationToken cancellationToken) =>
         (await handler.HandleAsync(id, command, cancellationToken)).ToActionResult(this);
@@ -6451,21 +6774,22 @@ Expected: FAIL — mọi `POST …/end` trả 404/405 (chưa có action), trừ 
 ```
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseEndApiTests"`
-Expected: PASS (8 test — gồm `NFR002_End_in_parallel_with_activation_runs_the_next_phase_once`).
+Expected: PASS (10 test — gồm `NFR003_Failed_end_changes_nothing_then_ending_again_works`, `BR026_Next_phase_keeps_its_booked_start_when_today_would_overlap`, `BR023_Optional_reason_is_limited_and_kept_in_history`, `NFR002_End_in_parallel_with_activation_runs_the_next_phase_once`).
 
 - [ ] **Step 7: Step bindings acceptance cho BR-019…027 (đỏ → xanh)**
 
 Trước khi viết, chạy để thấy step chưa bind:
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f06a-phat-hanh-vong-doi-019|Category=BR-f06a-phat-hanh-vong-doi-020|Category=BR-f06a-phat-hanh-vong-doi-021|Category=BR-f06a-phat-hanh-vong-doi-022|Category=BR-f06a-phat-hanh-vong-doi-023|Category=BR-f06a-phat-hanh-vong-doi-024|Category=BR-f06a-phat-hanh-vong-doi-025|Category=BR-f06a-phat-hanh-vong-doi-026|Category=BR-f06a-phat-hanh-vong-doi-027)&Category!=web&Category!=manual"`
-Expected: FAIL — các câu "coach kết thúc phase …", "phase … đã kết thúc…", "phase … đang chạy, bắt đầu/tuần 1 …", "việc kết thúc bị từ chối …" báo "No matching step definition" (`… ở dạng nháp`, `… vẫn đã kết thúc` là step của Task 1). BR-021 đã xanh (chỉ dùng step Task 1).
+Expected: FAIL — các câu "coach kết thúc phase …" (+ "với lý do …"), "phase … đã kết thúc…", "phase … đang chạy, bắt đầu/tuần 1 …", "việc kết thúc bị từ chối …", "dòng lịch sử … lý do …", "coach được báo đã giữ ngày hẹn …", "coach không nhận thông báo giữ ngày hẹn" báo "No matching step definition" (`… ở dạng nháp`, `… vẫn đã kết thúc` là step của Task 1). BR-021 đã xanh (chỉ dùng step Task 1).
 
-Lệnh kết thúc trong acceptance dùng `PhaseLifecycleApi.TryEndAsync(phase, nextStart)` của Task 1 (GET bản mới nhất lấy version → POST `…/end` `{ version, nextStart }`, ghi `ctx.LastResponse`) — KHÔNG tạo `PhaseEndApi` riêng.
+Lệnh kết thúc trong acceptance dùng `PhaseLifecycleApi.TryEndAsync(phase, nextStart, reason)` của Task 1 (GET bản mới nhất lấy version → POST `…/end` `{ version, nextStart, reason }`, ghi `ctx.LastResponse`) — KHÔNG tạo `PhaseEndApi` riêng. Then "coach được báo …" đọc `ctx.LastResponse` (`EndPhaseResultDto`) — các Then đọc phase (GET qua `PhaseApi`) không ghi đè `LastResponse`.
 
 `backend/tests/Coaching.Acceptance/Steps/PhaseEndSteps.cs` (tạo mới):
 ```csharp
 using System.Net;
-using System.Text.Json;
+using System.Net.Http.Json;
 using Coaching.Acceptance.Support;
+using Coaching.Application.Plans;
 using Coaching.Application.Plans.Commands;
 using Reqnroll;
 
@@ -6473,8 +6797,9 @@ namespace Coaching.Acceptance.Steps;
 
 /// <summary>
 /// F06a Task 4 — kết thúc phase và phase kế tiếp (BR-f06a-phat-hanh-vong-doi-019…027). Given trạng thái phase, "hôm nay là …",
-/// "thời điểm hiện tại là …", "phase … đang chạy / vẫn đang chạy / vẫn đã lên lịch (bắt đầu …) / vẫn là nháp" và bước phát hành là step dùng
-/// chung của Task 1. Then đọc chi tiết phase (GET — Status, EndedOn, StartDate, WeekRanges).
+/// "thời điểm hiện tại là …", "phase … đang chạy / vẫn đang chạy / vẫn đã lên lịch (bắt đầu …) / vẫn là nháp", "coach đã kết thúc phase …"
+/// và bước phát hành là step dùng chung của Task 1. Then đọc chi tiết phase (GET — Status, EndedOn, StartDate, WeekRanges), lịch sử
+/// (GET …/history — Reason) hoặc kết quả lệnh kết thúc (ctx.LastResponse — EndPhaseResultDto).
 /// </summary>
 [Binding]
 public sealed class PhaseEndSteps(AcceptanceContext ctx, StudentApi students, PhaseApi phases, PhaseLifecycleApi end)
@@ -6482,15 +6807,43 @@ public sealed class PhaseEndSteps(AcceptanceContext ctx, StudentApi students, Ph
     private const string Q = @"""([^""]*)""";
     private const string Date = @"""(\d\d/\d\d/\d{4})""";
 
+    private static readonly IReadOnlyDictionary<string, string> Statuses = new Dictionary<string, string>
+    {
+        ["Nháp"] = "Draft",
+        ["Đã lên lịch"] = "Scheduled",
+        ["Đang chạy"] = "Running",
+        ["Kết thúc"] = "Ended",
+    };
+
+    /// <summary>Dòng lịch sử duy nhất của phase có (from, to) theo câu "Đang chạy → Kết thúc".</summary>
+    private async Task<PhaseHistoryItemDto> HistoryRowAsync(string phaseName, string transition)
+    {
+        var parts = transition.Split(" → ");
+        Assert.Equal(2, parts.Length);
+        var (from, to) = (Statuses[parts[0]], Statuses[parts[1]]);
+        return Assert.Single(await end.HistoryAsync(phaseName), r => r.From == from && r.To == to);
+    }
+
+    /// <summary>200 của lệnh kết thúc vừa gửi (When) — EndPhaseResultDto.</summary>
+    private async Task<EndPhaseResultDto> EndResultAsync()
+    {
+        Assert.True(ctx.LastResponse!.StatusCode == HttpStatusCode.OK, await ctx.LastResponse.Content.ReadAsStringAsync());
+        return (await ctx.LastResponse.Content.ReadFromJsonAsync<EndPhaseResultDto>())!;
+    }
+
     // Given `học viên "…" có phase "…" ở dạng nháp` là step của Task 1 (PhaseLifecycleSteps.HasDraftPhase) — KHÔNG bind lại (ambiguous).
 
     // @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-024: coach không chọn ngày cho phase kế tiếp (nextStart null = hôm nay)
     [When(@"^coach kết thúc phase " + Q + "$")]
     public Task End(string phaseName) => end.TryEndAsync(phaseName, null);
 
-    // @BR-f06a-phat-hanh-vong-doi-023: thân lệnh không có trường lý do — giống hệt End
+    // @BR-f06a-phat-hanh-vong-doi-023 (OQ-07): lý do tuỳ chọn — không gửi lý do (reason null)
     [When(@"^coach kết thúc phase " + Q + " mà không ghi lý do$")]
     public Task EndWithoutReason(string phaseName) => end.TryEndAsync(phaseName, null);
+
+    // @BR-f06a-phat-hanh-vong-doi-023 (OQ-07): gửi kèm lý do
+    [When(@"^coach kết thúc phase " + Q + " với lý do " + Q + "$")]
+    public Task EndWithReason(string phaseName, string reason) => end.TryEndAsync(phaseName, null, reason);
 
     // @BR-f06a-phat-hanh-vong-doi-025 @BR-f06a-phat-hanh-vong-doi-026
     [When(@"^coach kết thúc phase " + Q
@@ -6551,20 +6904,39 @@ public sealed class PhaseEndSteps(AcceptanceContext ctx, StudentApi students, Ph
     [Then(@"^việc kết thúc bị từ chối vì ngày bắt đầu phase kế tiếp không hợp lệ$")]
     public Task RejectedNextStart() => phases.AssertErrorAsync(HttpStatusCode.BadRequest, "phase.next_start_invalid");
 
-    // @BR-f06a-phat-hanh-vong-doi-026: "Phase {kế tiếp} bắt đầu hôm nay sẽ trùng ngày với phase {khác} ({dd/MM}–{dd/MM})."
-    [Then(@"^việc kết thúc bị từ chối vì phase " + Q + " sẽ chồng ngày phase " + Q + "$")]
-    public async Task RejectedNextOverlaps(string next, string other)
+    // @BR-f06a-phat-hanh-vong-doi-023 (OQ-07): dòng "Đang chạy → Kết thúc" không có lý do
+    [Then(@"^dòng lịch sử " + Q + " của phase " + Q + " không có lý do$")]
+    public async Task HistoryWithoutReason(string transition, string phaseName) =>
+        Assert.Null((await HistoryRowAsync(phaseName, transition)).Reason);
+
+    // @BR-f06a-phat-hanh-vong-doi-023 (OQ-07): lý do coach ghi được lưu cùng dòng kết thúc
+    [Then(@"^dòng lịch sử " + Q + " của phase " + Q + " có lý do " + Q + "$")]
+    public async Task HistoryWithReason(string transition, string phaseName, string reason) =>
+        Assert.Equal(reason, (await HistoryRowAsync(phaseName, transition)).Reason);
+
+    // @BR-f06a-phat-hanh-vong-doi-026 (OQ-08): bắt đầu hôm nay sẽ chồng phase hẹn sau nữa → phase kế tiếp chạy theo ngày đã hẹn, kết quả
+    // báo keptScheduledStart + tên phase bị chồng
+    [Then(@"^coach được báo đã giữ ngày hẹn " + Date + " vì chồng phase " + Q + "$")]
+    public async Task KeptScheduledDate(string date, string other)
     {
-        await phases.AssertErrorAsync(HttpStatusCode.Conflict, "phase.next_overlaps");
-        using var json = JsonDocument.Parse(await ctx.LastResponse!.Content.ReadAsStringAsync());
-        Assert.StartsWith($"Phase {next} bắt đầu hôm nay sẽ trùng ngày với phase {other} (",
-            json.RootElement.GetProperty("title").GetString(), StringComparison.Ordinal);
+        var next = (await EndResultAsync()).Next;
+        Assert.NotNull(next);
+        Assert.Equal((true, StepText.ParseDate(date), other), (next.KeptScheduledStart, next.StartDate, next.OverlapsPhaseName));
+    }
+
+    // @BR-f06a-phat-hanh-vong-doi-026 (OQ-08): không chồng → không có thông báo giữ ngày hẹn
+    [Then(@"^coach không nhận thông báo giữ ngày hẹn$")]
+    public async Task NoKeptNotice()
+    {
+        var next = (await EndResultAsync()).Next;
+        Assert.False(next?.KeptScheduledStart ?? false);
+        Assert.Null(next?.OverlapsPhaseName);
     }
 }
 ```
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f06a-phat-hanh-vong-doi-019|Category=BR-f06a-phat-hanh-vong-doi-020|Category=BR-f06a-phat-hanh-vong-doi-021|Category=BR-f06a-phat-hanh-vong-doi-022|Category=BR-f06a-phat-hanh-vong-doi-023|Category=BR-f06a-phat-hanh-vong-doi-024|Category=BR-f06a-phat-hanh-vong-doi-025|Category=BR-f06a-phat-hanh-vong-doi-026|Category=BR-f06a-phat-hanh-vong-doi-027)&Category!=web&Category!=manual"`
-Expected: PASS — 17 scenario (019: 1 + Outline 3; 020: Outline 2; 021: 1; 022: 1; 023: 1; 024: 2; 025: Outline 2 + 1; 026: 2; 027: 1).
+Expected: PASS — 18 scenario (019: 1 + Outline 3; 020: Outline 2; 021: 1; 022: 1; 023: 2; 024: 2; 025: Outline 2 + 1; 026: 2; 027: 1).
 
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f06a-phat-hanh-vong-doi-015|Category=BR-f06a-phat-hanh-vong-doi-016|Category=BR-f06a-phat-hanh-vong-doi-017|Category=BR-f06a-phat-hanh-vong-doi-018|Category=NFR-f06a-phat-hanh-vong-doi-001)&Category!=web&Category!=manual"`
 Expected: PASS (9 scenario của Task 3 — không ambiguous với step mới).
@@ -6596,8 +6968,9 @@ git add backend/src/Coaching.Domain/Plans/Phase.cs backend/src/Coaching.Applicat
 git commit -m "$(cat <<'EOF'
 feat(plans): F06a T4 kết thúc phase và chạy phase kế tiếp
 
-Phase.End (EndedOn theo giờ VN); POST /api/admin/phases/{id}/end {version, nextStart}: một transaction dưới khoá chương trình,
-phase kế tiếp đến hạn chạy từ hôm nay hoặc ngày đã hẹn, từ chối phase.next_overlaps khi chồng phase hẹn sau nữa; lịch sử 2 dòng.
+Phase.End (EndedOn theo giờ VN); POST /api/admin/phases/{id}/end {version, nextStart, reason} → EndPhaseResultDto: một transaction
+dưới khoá chương trình, lý do tuỳ chọn lưu cùng dòng lịch sử kết thúc, phase kế tiếp đến hạn chạy từ hôm nay hoặc ngày đã hẹn — bắt
+đầu hôm nay mà chồng phase hẹn sau nữa thì giữ ngày hẹn và báo coach; lịch sử 2 dòng.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_012osAYV4cu5BPWJGSLMxJLQ
@@ -6623,18 +6996,18 @@ EOF
   ```csharp
   // Task 1 — Domain/Plans/PhaseTransition.cs (ADR-001)
   public sealed record PhaseTransition(PhaseStatus From, PhaseStatus To, DateOnly StartDate, DateOnly? EndedOn);
-  // Task 1 — Domain/Plans/PublishBlocker.cs (ADR-002); Code ∈ "no_sessions" | "session_without_exercises" | "session_unscheduled" | "ended_before_today"
+  // Task 1 — Domain/Plans/PublishBlocker.cs (ADR-002); Code ∈ "no_sessions" | "session_without_exercises" | "session_unscheduled"
   public sealed record PublishBlocker(string Code, string Message, IReadOnlyList<string> Sessions);
   // Task 1 — Domain/Plans/Phase.cs
   public PhaseTransition Publish(DateOnly today, bool programHasRunning, bool startToday);
-  public IReadOnlyList<PublishBlocker> PublishBlockers(DateOnly today);   // trả MỌI vi phạm
+  public IReadOnlyList<PublishBlocker> PublishBlockers();                 // trả MỌI vi phạm (không xét ngày — BR-006, OQ-04)
   public void EnsureEditable();   // Running → DomainException("phase.not_editable", "Phase đang chạy chỉ xem được, chưa sửa được.")
                                   // Ended   → DomainException("phase.not_editable", "Phase đã kết thúc, không sửa được.")
   public DateOnly? EndedOn { get; }
   // Task 4 — Domain/Plans/Phase.cs
   public PhaseTransition End(DateOnly today);
   // Task 1 — Application/Plans/PhaseErrors.cs
-  public static readonly IReadOnlySet<string> StateConflictCodes; // chứa PhaseStateCodes.{PublishNotDraft, EndNotRunning, UnscheduleNotScheduled, NotEditable}
+  public static readonly IReadOnlySet<string> StateConflictCodes; // chứa PhaseStateCodes.{PublishNotDraft, PublishRunningExists, EndNotRunning, UnscheduleNotScheduled, NotEditable}
   public static Error NotPublishable(IReadOnlyList<PublishBlocker> blockers); // 400 "phase.not_publishable" + Extensions["issues"] = [{ code, text, sessions }]
   public static readonly Error Conflict;  // 409 "phase.conflict" (vi phạm UX_Phases_ProgramId_Running)
   // Task 1 — Application/Plans/PhaseLifecycle.cs
@@ -6645,7 +7018,7 @@ EOF
   }
   // Task 1 — Domain/Plans/PhaseTransition.cs: PhaseStateCodes.UnscheduleNotScheduled = "phase.unschedule_not_scheduled",
   //          PhaseStateCodes.NotEditable = "phase.not_editable" (Unschedule ném bằng hằng này)
-  // Task 1 — Domain/Plans/PublishBlocker.cs (@BR-f06a-phat-hanh-vong-doi-031): 3 mã về buổi, không xét ended_before_today
+  // Task 1 — Domain/Plans/PublishBlocker.cs (@BR-f06a-phat-hanh-vong-doi-031): 3 mã về buổi (cùng danh sách với PublishBlockers())
   public static class PhaseBlockers { public static IReadOnlyList<PublishBlocker> ForScheduledSave(Phase phase); }
   // Task 1 — Application/Plans/PhaseAudit.cs (ADR-007): Details JSON {"from","to","startDate","endedOn"}
   public static class PhaseAudit
@@ -6660,7 +7033,7 @@ EOF
   Task<IReadOnlyList<Phase>> ListInProgramForUpdateAsync(Guid programId, CancellationToken ct = default); // tracked
   // Task 3 — Application/Plans/PhaseActivation.cs (ADR-004), đăng ký Scoped
   public sealed class PhaseActivation { public Phase? ActivateDue(IReadOnlyList<Phase> programPhases, DateOnly today, CoachingStatus coachingStatus); }
-  // Task 1 — API: GET /api/admin/phases/{id}/history → PhaseHistoryItemDto[] { occurredAt, action, from, to, startDate, endedOn, bySystem, actorName }
+  // Task 1 — API: GET /api/admin/phases/{id}/history → PhaseHistoryItemDto[] { occurredAt, action, from, to, startDate, endedOn, bySystem, actorName, reason }
   //          POST /api/admin/phases/{id}/publish { version, startToday } → 200 PhaseDetailDto
   ```
   Acceptance (Task 1 sở hữu binding — Task 5 KHÔNG bind lại): `Background` "hôm nay là "dd/MM/yyyy" theo giờ Việt Nam"; Given `học viên "…" có phase nháp "…" bắt đầu "…", N tuần, đủ buổi và bài` (seed có buổi **"Push"** và **"Legs"**, mỗi buổi ≥ 1 bài, đã xếp thứ — Task 5 dựa vào hai tên buổi này), `học viên "…" có phase "…" đã lên lịch bắt đầu "…"`, `học viên "…" có phase "…" đang chạy từ "…", N tuần`, `học viên "…" có phase "…" đã kết thúc ngày "…"`, `thời điểm hiện tại là "dd/MM/yyyy HH:mm" theo giờ Việt Nam`; Then `phase "…" vẫn đã lên lịch bắt đầu "…"`, `phase "…" vẫn đang chạy`, `lịch sử của phase "…" không có dòng nào`. Các Given này ghi Id phase vào `PhaseApi.Ids` theo tên và đặt `PhaseApi.CurrentStudent`/`CurrentPhase`. F05a/F05c sẵn có: `PhaseDraftSteps.Delete` ("coach xoá phase "…""), `PhaseApi`, `PhaseCloneApi.TryCloneAsync/CloneOfAsync`, `PlanExerciseApi` (static `Drafts/Keep/NewRow/Ordered`), `StudentApi.EnsureAsync`, `StepText.ParseDate/VietnamDate`.
@@ -6805,7 +7178,7 @@ public sealed class PhaseEditLockTests
         return phase;
     }
 
-    /// <summary>Đang chạy từ 10/11/2026 (4 tuần → dự kiến hết 07/12 ≥ hôm nay nên phát hành được).</summary>
+    /// <summary>Đang chạy từ 10/11/2026 (phát hành 04/12, chương trình không có phase chạy — BR-012).</summary>
     private static Phase Running()
     {
         var phase = Ready(new DateOnly(2026, 11, 10));
@@ -7014,7 +7387,7 @@ Expected: PASS toàn bộ Domain.Tests (8 test mới của `PhaseEditLockTests`;
 
 - [ ] **Step 3: Kiểm hợp đồng Task 1 dùng ở task này (không viết code mới)**
 
-`PhaseBlockers.ForScheduledSave(Phase)` (Domain, `PublishBlocker.cs` — 3 mã về buổi, KHÔNG xét `ended_before_today`, @BR-f06a-phat-hanh-vong-doi-031) và `PhaseLifecycle.Check(Action) : Error?` (Application) đã có từ Task 1 kèm test (`PhasePublishBlockerTests`, `PhaseLifecycleMappingTests`). Task 5 **KHÔNG** tạo `Application/Plans/PhaseBlockers.cs` (trùng tên type `PhaseBlockers` giữa `Coaching.Domain.Plans` và `Coaching.Application.Plans` → CS0104 ambiguous ở mọi file `using` cả hai) và **KHÔNG** thêm overload `PhaseLifecycle.Try(Action)` (dùng `Check`).
+`PhaseBlockers.ForScheduledSave(Phase)` (Domain, `PublishBlocker.cs` — 3 mã về buổi, không xét ngày, @BR-f06a-phat-hanh-vong-doi-031) và `PhaseLifecycle.Check(Action) : Error?` (Application) đã có từ Task 1 kèm test (`PhasePublishBlockerTests`, `PhaseLifecycleMappingTests`). Task 5 **KHÔNG** tạo `Application/Plans/PhaseBlockers.cs` (trùng tên type `PhaseBlockers` giữa `Coaching.Domain.Plans` và `Coaching.Application.Plans` → CS0104 ambiguous ở mọi file `using` cả hai) và **KHÔNG** thêm overload `PhaseLifecycle.Try(Action)` (dùng `Check`).
 
 Run (Git Bash, từ root repo):
 ```bash
@@ -8026,7 +8399,7 @@ EOF
 - Test: `frontend/projects/admin/src/app/plans/{plan.models.spec.ts, plans.api.spec.ts, phase-publish.component.spec.ts (mới), phase-editor.component.spec.ts}`.
 
 **Interfaces:**
-- Consumes (Task 1–2, ADR-011 — hợp đồng API): `GET /api/admin/phases/{id}/publish-check` → `PublishCheckDto` `{ phaseId, phaseName, status, version, today, startDate, endDate, weeks, sessionsPerWeek, programHasRunning, runningPhaseName, canPublish, items: [{ level: "ok"|"warn"|"block", code, text, sessions, exerciseId }], preview: { date, session: { name, exerciseCount, durationMinutes } | null, goal } }`; `POST /api/admin/phases/{id}/publish { version, startToday }` → `200 PhaseDetailDto` (`status` = `Scheduled`|`Running`); lỗi `phase.not_publishable` (400, `issues: [{ code, text, sessions }]`), `phase.version_conflict` (409), `phase.overlaps` / `phase.student_ended` / `phase.publish_not_draft` / `phase.conflict` (409) — `title` tiếng Việt. Sẵn có: `problemCode`, `problemTitle` (`../exercises/exercises.api`), `formatDateOnly` (`../students/format`), `StudentsApi.get`, `formatDayMonth`, `PHASE_STATUS_LABEL`, `unsavedChangesGuard` (đã gắn ở route màn Soạn).
+- Consumes (Task 1–2, ADR-011 — hợp đồng API): `GET /api/admin/phases/{id}/publish-check` → `PublishCheckDto` `{ phaseId, phaseName, status, version, today, startDate, endDate, weeks, sessionsPerWeek, programHasRunning, runningPhaseName, canPublish, items: [{ level: "ok"|"warn"|"block", code, text, sessions, exerciseId }], preview: { date, session: { name, exerciseCount, durationMinutes } | null, goal } }`; `POST /api/admin/phases/{id}/publish { version, startToday }` → `200 PhaseDetailDto` (`status` = `Scheduled`|`Running`); lỗi `phase.not_publishable` (400, `issues: [{ code, text, sessions }]`), `phase.version_conflict` (409), `phase.overlaps` / `phase.running_exists` (BR-013, OQ-05) / `phase.student_ended` / `phase.publish_not_draft` / `phase.conflict` (409) — `title` tiếng Việt; `publish-check` có dòng `block` `running_exists` khi ngày bắt đầu ≤ hôm nay và `programHasRunning`. Sẵn có: `problemCode`, `problemTitle` (`../exercises/exercises.api`), `formatDateOnly` (`../students/format`), `StudentsApi.get`, `formatDayMonth`, `PHASE_STATUS_LABEL`, `unsavedChangesGuard` (đã gắn ở route màn Soạn).
 - Produces:
   ```ts
   // plan.models.ts — @ADR-f06a-phat-hanh-vong-doi-011
@@ -8057,6 +8430,7 @@ EOF
 **Lệch / Giả định:**
 - "Giữ ở dạng nháp" + "Lưu nháp" không gọi API (phase đã lưu ở màn Soạn) — chỉ hiện "Đã lưu nháp {tên}." như prototype.
 - `startToday` gửi `true` khi chọn "Phát hành ngay" (cả khi ngày bắt đầu ≤ hôm nay — Domain bỏ qua vì `StartDate <= today`).
+- OQ-T4 (PO chốt 04/12): `programHasRunning` → ẩn "Phát hành ngay" ở MỌI ngày bắt đầu (server cũng từ chối `phase.running_exists` — BR-013). Ngày bắt đầu sau hôm nay → chỉ "Đặt ngày bắt đầu" (mặc định) + "Giữ ở dạng nháp"; ngày bắt đầu ≤ hôm nay → chỉ "Giữ ở dạng nháp" (mặc định), dòng `block` `running_exists` tắt nút phát hành như mọi lỗi chặn. Bỏ câu prototype "Học viên thấy … ngay khi … kết thúc hoặc được kết thúc sớm." (không còn đúng vì OQ-05). Tech-design §3 UI dòng `startDate <= today` vẫn liệt kê "Phát hành ngay" khi còn phase chạy (nút tắt) — plan theo quyết định OQ-T4 "ẩn khi còn phase chạy, mọi ngày bắt đầu".
 - Phần *(suy ra)* theo tech-design: chấm đỏ `var(--alert)` cho dòng `block`; tiêu đề xem trước "{tên} bắt đầu {dd/MM}" khi ngày xem trước khác hôm nay; thẻ "Ngày nghỉ" khi `preview.session == null`; sau phát hành ẩn "Khi nào phát hành" + nút chính, nút phụ thành "Về giáo án"; mở màn khi phase không còn Nháp → chỉ thông báo + "Về giáo án". Bỏ thẻ "Thay đổi so với phase 2" và khối "Phiên bản giáo án" (F06b).
 - Không có scenario `@web` (tech-design §6) — kiểm bằng component spec + so trực quan thủ công.
 
@@ -8297,11 +8671,32 @@ describe('PhasePublishComponent', () => {
     expect(button('Lên lịch phát hành')?.disabled).toBe(false);
   });
 
-  // @ADR-f06a-phat-hanh-vong-doi-013: còn phase đang chạy → câu "Phát hành ngay" của prototype
-  it('uses the prototype sentence when another phase is still running', async () => {
-    const { modes } = await setup(check({ programHasRunning: true, runningPhaseName: 'Phase 2' }));
+  // @ADR-f06a-phat-hanh-vong-doi-013 (OQ-T4, BR-f06a-phat-hanh-vong-doi-013): còn phase đang chạy → ẩn "Phát hành ngay"; ngày bắt đầu sau
+  // hôm nay → "Đặt ngày bắt đầu" (mặc định) + "Giữ ở dạng nháp"
+  it('hides publish-now while another phase is running', async () => {
+    const { modes, button } = await setup(check({ programHasRunning: true, runningPhaseName: 'Phase 2' }));
 
-    expect(modes()[0].description).toBe('Học viên thấy Phase 3 ngay khi Phase 2 kết thúc hoặc được kết thúc sớm.');
+    expect(modes()).toEqual([
+      { title: 'Đặt ngày bắt đầu 08/12/2026', description: 'Trạng thái Đã lên lịch. Tự chạy lúc 00:00 giờ Việt Nam ngày 08/12.', checked: true },
+      { title: 'Giữ ở dạng nháp', description: 'Chưa phát hành, học viên chưa thấy.', checked: false },
+    ]);
+    expect(button('Lên lịch phát hành')?.disabled).toBe(false);
+  });
+
+  // @ADR-f06a-phat-hanh-vong-doi-013 (OQ-T4, BR-f06a-phat-hanh-vong-doi-013): ngày bắt đầu ≤ hôm nay mà còn phase đang chạy → chỉ "Giữ ở
+  // dạng nháp"; dòng chặn running_exists của server hiện trong "Kiểm tra trước khi phát hành"
+  it('only keeps the draft when the start date has come while another phase is running', async () => {
+    const running = 'Phase Phase 2 đang chạy. Kết thúc phase đó trước, hoặc đặt ngày bắt đầu sau hôm nay.';
+    const { el, modes, button } = await setup(check({
+      startDate: '2026-12-01', programHasRunning: true, runningPhaseName: 'Phase 2', canPublish: false,
+      items: [{ level: 'block', code: 'running_exists', text: running, sessions: [], exerciseId: null }],
+      preview: { date: '2026-12-04', session: null, goal: null },
+    }));
+
+    expect(modes()).toEqual([{ title: 'Giữ ở dạng nháp', description: 'Chưa phát hành, học viên chưa thấy.', checked: true }]);
+    expect(el.querySelector('section[aria-labelledby="h-kt"]')?.textContent).toContain(running);
+    expect(button('Lưu nháp')?.disabled).toBe(false);
+    expect(button('Phát hành ngay')).toBeUndefined();
   });
 
   // @ADR-f06a-phat-hanh-vong-doi-013 (BR-f06a-phat-hanh-vong-doi-012): ngày bắt đầu ≤ hôm nay → chỉ "Phát hành ngay" (mặc định) + "Giữ nháp"
@@ -8519,11 +8914,9 @@ export class PhasePublishComponent implements OnInit {
     const now: ModeOption = {
       key: 'ngay',
       title: 'Phát hành ngay',
-      description: c.programHasRunning && c.runningPhaseName
-        ? `Học viên thấy ${c.phaseName} ngay khi ${c.runningPhaseName} kết thúc hoặc được kết thúc sớm.`
-        : this.future()
-          ? `Học viên thấy ${c.phaseName} từ hôm nay; ngày bắt đầu đổi thành ${formatDateOnly(c.today)}.`
-          : `Học viên thấy ${c.phaseName} từ hôm nay.`,
+      description: this.future()
+        ? `Học viên thấy ${c.phaseName} từ hôm nay; ngày bắt đầu đổi thành ${formatDateOnly(c.today)}.`
+        : `Học viên thấy ${c.phaseName} từ hôm nay.`,
     };
     const scheduled: ModeOption = {
       key: 'hen',
@@ -8531,7 +8924,9 @@ export class PhasePublishComponent implements OnInit {
       description: `Trạng thái Đã lên lịch. Tự chạy lúc 00:00 giờ Việt Nam ngày ${formatDayMonth(c.startDate)}.`,
     };
     const draft: ModeOption = { key: 'nhap', title: 'Giữ ở dạng nháp', description: 'Chưa phát hành, học viên chưa thấy.' };
-    return this.future() ? [now, scheduled, draft] : [now, draft];
+    // @BR-f06a-phat-hanh-vong-doi-013 (OQ-T4): chương trình còn phase Đang chạy → ẩn "Phát hành ngay" ở mọi ngày bắt đầu
+    const options = this.future() ? [now, scheduled, draft] : [now, draft];
+    return c.programHasRunning ? options.filter((m) => m.key !== 'ngay') : options;
   });
 
   protected readonly cta = computed(() => CTA[this.mode()]);
@@ -8603,8 +8998,9 @@ export class PhasePublishComponent implements OnInit {
     try {
       this.check.set(await firstValueFrom(this.plans.publishCheck(this.phaseId())));
       this.loadFailed.set(false);
-      // Mặc định như prototype: hẹn ngày khi ngày bắt đầu sau hôm nay, ngược lại phát hành ngay
-      if (!this.modes().some((m) => m.key === this.mode())) this.mode.set(this.future() ? 'hen' : 'ngay');
+      // Mặc định như prototype: hẹn ngày khi ngày bắt đầu sau hôm nay, ngược lại phát hành ngay — hoặc lựa chọn đầu tiên còn lại khi
+      // "Phát hành ngay" bị ẩn (OQ-T4 → "Giữ ở dạng nháp")
+      if (!this.modes().some((m) => m.key === this.mode())) this.mode.set(this.future() ? 'hen' : (this.modes()[0]?.key ?? 'nhap'));
     } catch {
       this.loadFailed.set(true);
     }
@@ -8779,7 +9175,7 @@ legend { margin: 0; font-family: var(--font-head); font-weight: 700; font-size: 
 ```
 
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-publish.component.spec.ts"`
-Expected: PASS (14 test).
+Expected: PASS (15 test).
 
 - [ ] **Step 5: Route + nút "Xem trước và phát hành" trên màn Soạn (test đỏ trước)**
 
@@ -8866,7 +9262,7 @@ EOF
 ### Task 7: [UI] Màn Soạn theo trạng thái (Đã lên lịch sửa được + "Thu hồi về nháp", Đang chạy/Kết thúc chỉ đọc) + "Kết thúc phase" trên màn Giáo án
 
 **Files:**
-- Modify: `frontend/projects/admin/src/app/plans/plan.models.ts` (`endedOn`, `EndPhaseBody`, `UnschedulePhaseBody`, `vietnamTodayIso`, `phaseStatusNotice`).
+- Modify: `frontend/projects/admin/src/app/plans/plan.models.ts` (`endedOn`, `EndPhaseBody`, `EndPhaseNext`, `EndPhaseResult`, `UnschedulePhaseBody`, `vietnamTodayIso`, `phaseStatusNotice`).
 - Modify: `frontend/projects/admin/src/app/plans/plans.api.ts` (`unschedulePhase`, `endPhase`).
 - Modify: `frontend/projects/admin/src/app/plans/phase-editor.component.{ts,html,scss}`.
 - Create: `frontend/projects/admin/src/app/plans/phase-end-panel.component.ts` (*suy ra* — panel kết thúc inline).
@@ -8874,12 +9270,14 @@ EOF
 - Test: `frontend/projects/admin/src/app/plans/{plan.models.spec.ts, plans.api.spec.ts, phase-editor.component.spec.ts, phase-end-panel.component.spec.ts (mới), phase-list.component.spec.ts}`.
 
 **Interfaces:**
-- Consumes: Task 4 `POST /api/admin/phases/{id}/end { version, nextStart: "today" | "scheduled" | null }` → `200 PhaseDetailDto` của phase vừa kết thúc; lỗi `phase.next_overlaps` (409, "Phase {tên} bắt đầu hôm nay sẽ trùng ngày với phase {tên khác} ({dd/MM}–{dd/MM})."), `phase.end_not_running`, `phase.version_conflict`, `phase.next_start_invalid`. Task 5 `POST /api/admin/phases/{id}/unschedule { version }` → `200 PhaseDetailDto` (`status = Draft`); `PUT` phase Đã lên lịch → 400 `phase.not_publishable` + `issues[{ code, text, sessions }]`; Đang chạy/Kết thúc → 409 `phase.not_editable`. Task 1/4: `PhaseListItemDto`/`PhaseDetailDto` có `endedOn` (`"yyyy-MM-dd"` | null). Task 6: nút "Xem trước và phát hành" trong `.head-actions` của `phase-editor.component.html`, `.primary` trong `phase-editor.component.scss`. Sẵn có: `formatDateOnly` (`../students/format`), `problemCode`/`problemTitle`, `PlansApi.getPhase`, `StatusBadgeComponent`.
+- Consumes: Task 4 `POST /api/admin/phases/{id}/end { version, nextStart: "today" | "scheduled" | null, reason: string | null }` → `200 EndPhaseResultDto { phase: PhaseDetailDto (phase vừa kết thúc), next: { phaseId, phaseName, startDate, keptScheduledStart, overlapsPhaseName } | null }` (BR-026, OQ-08: bắt đầu hôm nay mà chồng phase sau nữa → server giữ ngày hẹn, `keptScheduledStart = true`); lỗi `phase.end_reason_too_long` (400, "Lý do kết thúc tối đa 500 ký tự."), `phase.end_not_running`, `phase.version_conflict`, `phase.next_start_invalid`, `phase.conflict`. Task 5 `POST /api/admin/phases/{id}/unschedule { version }` → `200 PhaseDetailDto` (`status = Draft`); `PUT` phase Đã lên lịch → 400 `phase.not_publishable` + `issues[{ code, text, sessions }]`; Đang chạy/Kết thúc → 409 `phase.not_editable`. Task 1/4: `PhaseListItemDto`/`PhaseDetailDto` có `endedOn` (`"yyyy-MM-dd"` | null). Task 6: nút "Xem trước và phát hành" trong `.head-actions` của `phase-editor.component.html`, `.primary` trong `phase-editor.component.scss`. Sẵn có: `formatDateOnly` (`../students/format`), `problemCode`/`problemTitle`, `PlansApi.getPhase`, `StatusBadgeComponent`.
 - Produces:
   ```ts
   // plan.models.ts
   // PhaseListItem, PhaseDetail: + endedOn?: string | null   (tuỳ chọn để fixture cũ của spec vẫn hợp lệ)
-  export interface EndPhaseBody { version: string; nextStart: 'today' | 'scheduled' | null; }
+  export interface EndPhaseBody { version: string; nextStart: 'today' | 'scheduled' | null; reason: string | null; }
+  export interface EndPhaseNext { phaseId: string; phaseName: string; startDate: string; keptScheduledStart: boolean; overlapsPhaseName: string | null; }
+  export interface EndPhaseResult { phase: PhaseDetail; next: EndPhaseNext | null; }
   export interface UnschedulePhaseBody { version: string; }
   export function vietnamTodayIso(now?: number): string;   // NFR-f06a-phat-hanh-vong-doi-004: "yyyy-MM-dd" theo UTC+7
   export function phaseStatusNotice(p: { status: PhaseStatus; startDate: string; endedOn?: string | null }): string | null;
@@ -8888,13 +9286,13 @@ EOF
   //   Ended     → "Phase đã kết thúc ngày {dd/MM/yyyy}. Chỉ xem được."      Draft → null
   // plans.api.ts
   unschedulePhase(id: string, body: UnschedulePhaseBody): Observable<PhaseDetail>; // POST /api/admin/phases/{id}/unschedule
-  endPhase(id: string, body: EndPhaseBody): Observable<PhaseDetail>;               // POST /api/admin/phases/{id}/end
+  endPhase(id: string, body: EndPhaseBody): Observable<EndPhaseResult>;            // POST /api/admin/phases/{id}/end
   // phase-end-panel.component.ts
   @Component({ selector: 'app-phase-end-panel' }) export class PhaseEndPanelComponent {
     readonly phase = input.required<PhaseListItem>();      // phase Đang chạy
     readonly next = input<PhaseListItem | null>(null);     // phase Đã lên lịch tới hẹn sớm nhất (null khi học viên Ended)
     readonly today = input.required<string>();             // vietnamTodayIso() lúc mở panel
-    readonly ended = output<PhaseDetail>();
+    readonly ended = output<EndPhaseResult>();
     readonly cancelled = output<void>();
   }
   ```
@@ -8905,6 +9303,7 @@ Task 7 không có dòng Owns (không own id mới; ADR-f06a-phat-hanh-vong-doi-0
 - Tech-design gọi hằng `PHASE_LOCK_NOTICE`; plan dùng hàm `phaseStatusNotice` vì câu "kết thúc ngày {dd/MM/yyyy}" và "bắt đầu {dd/MM/yyyy}" phụ thuộc dữ liệu phase.
 - `PhaseListItem` không có `version` → panel kết thúc `GET /api/admin/phases/{id}` lúc mở để lấy version (nút "Kết thúc phase" tắt tới khi có version); 409 `phase.version_conflict` hiện câu báo, coach bấm Huỷ rồi mở lại.
 - "Thu hồi về nháp" dùng `window.confirm` (như "Xoá phase"); thành công áp bản server trả (Nháp) — thay đổi chưa lưu trên màn bị bỏ (câu xác nhận đã nói rõ hệ quả với học viên; bản đang soạn của coach thì nạp lại như "Tải lại").
+- Panel có ô "Lý do kết thúc (không bắt buộc)" (BR-023, OQ-07 — `textarea` `maxlength=500`, 3 dòng, style input của màn Soạn); gửi `reason` đã trim, rỗng → `null`. Panel không còn xử lý riêng lỗi chồng ngày phase sau nữa (OQ-08 — server giữ ngày hẹn và trả `next.keptScheduledStart`); màn Giáo án hiện câu báo giữ ngày hẹn theo tech-design §3 UI.
 - Học viên Ended: "Kết thúc phase" vẫn hiện cho dòng Đang chạy (ADR-009), panel không nêu phase kế tiếp; nút "Lưu nháp" của phase Nháp/Đã lên lịch vẫn hiện nhưng tắt như F05a. Phase Đang chạy/Kết thúc: ẩn nút lưu.
 - Không có scenario `@web`; kiểm tay ở 390px/1280px (Step 9).
 
@@ -8941,8 +9340,9 @@ describe('F06a phase status helpers', () => {
     api.unschedulePhase('p1', { version: 'v1' }).subscribe();
     expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p1/unschedule' }).request.body).toEqual({ version: 'v1' });
 
-    api.endPhase('p2', { version: 'v2', nextStart: 'scheduled' }).subscribe();
-    expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' }).request.body).toEqual({ version: 'v2', nextStart: 'scheduled' });
+    api.endPhase('p2', { version: 'v2', nextStart: 'scheduled', reason: 'Học viên chấn thương vai' }).subscribe();
+    expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' }).request.body)
+      .toEqual({ version: 'v2', nextStart: 'scheduled', reason: 'Học viên chấn thương vai' });
     http.verify();
   });
 ```
@@ -8966,10 +9366,29 @@ export interface UnschedulePhaseBody {
   version: string;
 }
 
-/** @ADR-f06a-phat-hanh-vong-doi-010 @BR-f06a-phat-hanh-vong-doi-025: null = hôm nay (server mặc định). */
+/** @ADR-f06a-phat-hanh-vong-doi-010 @BR-f06a-phat-hanh-vong-doi-025: nextStart null = hôm nay (server mặc định). */
 export interface EndPhaseBody {
   version: string;
   nextStart: 'today' | 'scheduled' | null;
+  /** @BR-f06a-phat-hanh-vong-doi-023 (OQ-07): lý do tuỳ chọn, đã trim; null = không ghi. */
+  reason: string | null;
+}
+
+/** @ADR-f06a-phat-hanh-vong-doi-010 @BR-f06a-phat-hanh-vong-doi-026: phase kế tiếp chạy trong cùng lần kết thúc. */
+export interface EndPhaseNext {
+  phaseId: string;
+  phaseName: string;
+  startDate: string;
+  /** true = chọn/mặc định hôm nay nhưng sẽ chồng phase sau nữa → server giữ ngày hẹn (OQ-08). */
+  keptScheduledStart: boolean;
+  overlapsPhaseName: string | null;
+}
+
+/** @ADR-f06a-phat-hanh-vong-doi-011: 200 của POST /api/admin/phases/{id}/end. */
+export interface EndPhaseResult {
+  /** Phase vừa kết thúc (version mới). */
+  phase: PhaseDetail;
+  next: EndPhaseNext | null;
 }
 
 /** NFR-f06a-phat-hanh-vong-doi-004: "hôm nay" theo giờ Việt Nam (UTC+7 cố định), không theo múi giờ của máy. */
@@ -8995,16 +9414,16 @@ export function phaseStatusNotice(p: { status: PhaseStatus; startDate: string; e
 }
 ```
 
-`frontend/projects/admin/src/app/plans/plans.api.ts` — thêm `EndPhaseBody, UnschedulePhaseBody` vào import, thêm sau `publishPhase` (Task 6):
+`frontend/projects/admin/src/app/plans/plans.api.ts` — thêm `EndPhaseBody, EndPhaseResult, UnschedulePhaseBody` vào import, thêm sau `publishPhase` (Task 6):
 ```ts
   /** @BR-f06a-phat-hanh-vong-doi-028: 200 = phase đã về Nháp (version mới). */
   unschedulePhase(id: string, body: UnschedulePhaseBody): Observable<PhaseDetail> {
     return this.http.post<PhaseDetail>(this.url(`/phases/${id}/unschedule`), body);
   }
 
-  /** @BR-f06a-phat-hanh-vong-doi-019 @ADR-f06a-phat-hanh-vong-doi-010: 200 = phase vừa kết thúc. */
-  endPhase(id: string, body: EndPhaseBody): Observable<PhaseDetail> {
-    return this.http.post<PhaseDetail>(this.url(`/phases/${id}/end`), body);
+  /** @BR-f06a-phat-hanh-vong-doi-019 @ADR-f06a-phat-hanh-vong-doi-010: 200 = phase vừa kết thúc + phase kế tiếp (nếu có). */
+  endPhase(id: string, body: EndPhaseBody): Observable<EndPhaseResult> {
+    return this.http.post<EndPhaseResult>(this.url(`/phases/${id}/end`), body);
   }
 ```
 
@@ -9233,10 +9652,11 @@ import { TestBed } from '@angular/core/testing';
 import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
 import { describe, expect, it } from 'vitest';
 import { PhaseEndPanelComponent } from './phase-end-panel.component';
-import { PhaseDetail, PhaseListItem } from './plan.models';
+import { EndPhaseResult, PhaseDetail, PhaseListItem } from './plan.models';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const running: PhaseListItem = { id: 'p2', name: 'Phase 2', startDate: '2026-11-10', endDate: '2026-12-07', weeks: 4, status: 'Running' };
+const result = (next: EndPhaseResult['next'] = null): EndPhaseResult => ({ phase: { id: 'p2', status: 'Ended' } as PhaseDetail, next });
 const next = (startDate: string): PhaseListItem =>
   ({ id: 'p3', name: 'Phase 3', startDate, endDate: '2027-01-24', weeks: 8, status: 'Scheduled' });
 
@@ -9254,7 +9674,7 @@ describe('PhaseEndPanelComponent', () => {
     fixture.componentRef.setInput('phase', running);
     fixture.componentRef.setInput('next', nextPhase);
     fixture.componentRef.setInput('today', today);
-    const ended: PhaseDetail[] = [];
+    const ended: EndPhaseResult[] = [];
     let cancelled = 0;
     fixture.componentInstance.ended.subscribe((p) => ended.push(p));
     fixture.componentInstance.cancelled.subscribe(() => cancelled++);
@@ -9277,9 +9697,9 @@ describe('PhaseEndPanelComponent', () => {
     return { http, el, render, button, lines, options, ended, cancelled: () => cancelled };
   }
 
-  // @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-020 @BR-f06a-phat-hanh-vong-doi-023: không phase kế tiếp → chỉ xác
-  // nhận, không lý do, nextStart null
-  it('ends a running phase without asking for a reason', async () => {
+  // @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-020 @BR-f06a-phat-hanh-vong-doi-023: không phase kế tiếp → xác nhận +
+  // ô lý do tuỳ chọn (để trống → reason null), nextStart null
+  it('ends a running phase with the optional reason left empty', async () => {
     const { el, http, render, button, lines, ended } = await setup();
 
     const heading = el.querySelector('section h3')!;
@@ -9287,15 +9707,31 @@ describe('PhaseEndPanelComponent', () => {
     expect(el.querySelector('section')?.getAttribute('aria-labelledby')).toBe(heading.id);
     expect(lines()).toEqual(['Ngày kết thúc thực tế là hôm nay 10/12. Phase đã kết thúc không mở lại được.']);
     expect(el.querySelector('fieldset')).toBeNull();
-    expect(el.querySelector('textarea, input[type="text"]')).toBeNull();
+    expect(el.querySelector('label.field .label')?.textContent?.trim()).toBe('Lý do kết thúc (không bắt buộc)');
+    const area = el.querySelector('label.field textarea') as HTMLTextAreaElement;
+    expect([area.getAttribute('maxlength'), area.getAttribute('rows'), area.value]).toEqual(['500', '3', '']);
 
     button('Kết thúc phase')!.click();
     const req = http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' });
-    expect(req.request.body).toEqual({ version: 'v1', nextStart: null });
-    req.flush({ id: 'p2', status: 'Ended' });
+    expect(req.request.body).toEqual({ version: 'v1', nextStart: null, reason: null });
+    req.flush(result());
     await render();
 
-    expect(ended).toEqual([{ id: 'p2', status: 'Ended' }]);
+    expect(ended).toEqual([result()]);
+  });
+
+  // @BR-f06a-phat-hanh-vong-doi-023 (OQ-07): lý do coach ghi được gửi (đã trim)
+  it('sends the trimmed reason', async () => {
+    const { el, http, render, button } = await setup();
+
+    const area = el.querySelector('label.field textarea') as HTMLTextAreaElement;
+    area.value = '  Học viên chấn thương vai  ';
+    area.dispatchEvent(new Event('input'));
+    await render();
+    button('Kết thúc phase')!.click();
+
+    expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' }).request.body)
+      .toEqual({ version: 'v1', nextStart: null, reason: 'Học viên chấn thương vai' });
   });
 
   // @BR-f06a-phat-hanh-vong-doi-024 @BR-f06a-phat-hanh-vong-doi-025: phase kế tiếp quá hẹn → chọn hôm nay (mặc định) hoặc giữ ngày hẹn
@@ -9315,7 +9751,8 @@ describe('PhaseEndPanelComponent', () => {
     await render();
     button('Kết thúc phase')!.click();
 
-    expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' }).request.body).toEqual({ version: 'v1', nextStart: 'scheduled' });
+    expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' }).request.body)
+      .toEqual({ version: 'v1', nextStart: 'scheduled', reason: null });
   });
 
   it('sends today by default for an overdue next phase', async () => {
@@ -9323,7 +9760,8 @@ describe('PhaseEndPanelComponent', () => {
 
     button('Kết thúc phase')!.click();
 
-    expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' }).request.body).toEqual({ version: 'v1', nextStart: 'today' });
+    expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' }).request.body)
+      .toEqual({ version: 'v1', nextStart: 'today', reason: null });
   });
 
   // @BR-f06a-phat-hanh-vong-doi-024: hẹn đúng hôm nay → nêu phase kế tiếp, không có lựa chọn
@@ -9334,22 +9772,22 @@ describe('PhaseEndPanelComponent', () => {
     expect(el.querySelector('fieldset')).toBeNull();
     button('Kết thúc phase')!.click();
 
-    expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' }).request.body).toEqual({ version: 'v1', nextStart: null });
+    expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' }).request.body)
+      .toEqual({ version: 'v1', nextStart: null, reason: null });
   });
 
-  // @BR-f06a-phat-hanh-vong-doi-026: server từ chối vì chồng ngày → câu báo trong panel, không phát sự kiện
-  it('shows the overlap error inside the panel', async () => {
+  // @ADR-f06a-phat-hanh-vong-doi-010: server từ chối (vd. phase vừa được kết thúc ở nơi khác) → câu báo trong panel, không phát sự kiện
+  it('shows a server error inside the panel', async () => {
     const { el, http, render, button, ended } = await setup(next('2026-12-08'));
 
     button('Kết thúc phase')!.click();
     http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' }).flush(
-      { code: 'phase.next_overlaps', title: 'Phase Phase 3 bắt đầu hôm nay sẽ trùng ngày với phase Phase 4 (05/01–01/02).' },
+      { code: 'phase.end_not_running', title: 'Chỉ kết thúc được phase đang chạy.' },
       { status: 409, statusText: 'Conflict' },
     );
     await render();
 
-    expect(el.querySelector('section [role="alert"]')?.textContent?.trim())
-      .toBe('Phase Phase 3 bắt đầu hôm nay sẽ trùng ngày với phase Phase 4 (05/01–01/02).');
+    expect(el.querySelector('section [role="alert"]')?.textContent?.trim()).toBe('Chỉ kết thúc được phase đang chạy.');
     expect(ended).toEqual([]);
     expect(button('Kết thúc phase')?.disabled).toBe(false);
   });
@@ -9374,7 +9812,7 @@ Expected: FAIL — `Cannot find module './phase-end-panel.component'`.
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { problemTitle } from '../exercises/exercises.api';
-import { PhaseDetail, PhaseListItem, formatDayMonth } from './plan.models';
+import { EndPhaseResult, PhaseListItem, formatDayMonth } from './plan.models';
 import { PlansApi } from './plans.api';
 
 type NextStart = 'today' | 'scheduled';
@@ -9398,7 +9836,7 @@ function daysBetween(from: string, to: string): number {
   template: `
     <section class="card" [attr.aria-labelledby]="headingId()">
       <h3 [id]="headingId()">Kết thúc {{ phase().name }}?</h3>
-      <!-- @BR-f06a-phat-hanh-vong-doi-020 @BR-f06a-phat-hanh-vong-doi-022 @BR-f06a-phat-hanh-vong-doi-023: không hỏi lý do -->
+      <!-- @BR-f06a-phat-hanh-vong-doi-020 @BR-f06a-phat-hanh-vong-doi-022 -->
       <p class="lead">Ngày kết thúc thực tế là hôm nay {{ day(today()) }}. Phase đã kết thúc không mở lại được.</p>
       @if (next(); as n) {
         <!-- @BR-f06a-phat-hanh-vong-doi-024 -->
@@ -9416,6 +9854,11 @@ function daysBetween(from: string, to: string): number {
           </fieldset>
         }
       }
+      <!-- @BR-f06a-phat-hanh-vong-doi-023 (OQ-07): lý do tuỳ chọn, tối đa 500 ký tự -->
+      <label class="field">
+        <span class="label">Lý do kết thúc (không bắt buộc)</span>
+        <textarea rows="3" maxlength="500" [value]="reason()" [disabled]="busy()" (input)="onReason($event)"></textarea>
+      </label>
       @if (error(); as e) {
         <p class="msg" role="alert">{{ e }}</p>
       }
@@ -9439,6 +9882,12 @@ function daysBetween(from: string, to: string): number {
     .mode input { width: 18px; height: 18px; accent-color: var(--primary); margin: 2px 0 0; }
     .m-title { display: block; font-weight: 600; }
     .m-desc { display: block; font-size: 13px; color: var(--ink2); }
+    /* Ô lý do — kiểu input của màn Soạn (tech-design §3 UI) */
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field .label { font-size: 13px; font-weight: 600; color: var(--ink2); }
+    .field textarea { border: 1px solid var(--field); border-radius: 10px; padding: 11px 12px; font: inherit; font-size: 14px;
+      color: var(--ink); background: var(--surface); resize: vertical; min-width: 0; }
+    .field textarea::placeholder { color: var(--faint); }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .primary { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: var(--primary);
       color: var(--onPrimary); font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
@@ -9457,14 +9906,16 @@ export class PhaseEndPanelComponent implements OnInit {
   readonly next = input<PhaseListItem | null>(null);
   /** Hôm nay theo giờ Việt Nam ("yyyy-MM-dd") lúc mở panel. */
   readonly today = input.required<string>();
-  /** Kết thúc xong — phase vừa kết thúc (server). */
-  readonly ended = output<PhaseDetail>();
+  /** Kết thúc xong — phase vừa kết thúc + phase kế tiếp (server). */
+  readonly ended = output<EndPhaseResult>();
   readonly cancelled = output<void>();
 
   private readonly api = inject(PlansApi);
 
   protected readonly version = signal<string | null>(null);
   protected readonly nextStart = signal<NextStart>('today');
+  /** @BR-f06a-phat-hanh-vong-doi-023: lý do coach gõ (chưa trim). */
+  protected readonly reason = signal('');
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -9500,12 +9951,17 @@ export class PhaseEndPanelComponent implements OnInit {
       this.ended.emit(await firstValueFrom(this.api.endPhase(this.phase().id, {
         version,
         nextStart: this.hasChoice() ? this.nextStart() : null,
+        reason: this.reason().trim() || null, // @BR-f06a-phat-hanh-vong-doi-023: rỗng → không ghi lý do
       })));
     } catch (error) {
       this.error.set(problemTitle(error, 'Không kết thúc được phase. Vui lòng thử lại.'));
     } finally {
       this.busy.set(false);
     }
+  }
+
+  protected onReason(event: Event): void {
+    this.reason.set((event.target as HTMLTextAreaElement).value);
   }
 
   /** Dòng danh sách không có version — đọc phase lúc mở panel. */
@@ -9520,7 +9976,7 @@ export class PhaseEndPanelComponent implements OnInit {
 ```
 
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-end-panel.component.spec.ts"`
-Expected: PASS (6 test).
+Expected: PASS (7 test).
 
 - [ ] **Step 7: Spec màn Giáo án — ngày kết thúc thực tế, "Kết thúc phase" (đỏ)**
 
@@ -9572,14 +10028,39 @@ Expected: PASS (6 test).
 
       (panel.querySelector('button.primary') as HTMLButtonElement).click();
       const req = http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' });
-      expect(req.request.body).toEqual({ version: 'v1', nextStart: 'today' });
-      req.flush({ id: 'p2', status: 'Ended' });
+      expect(req.request.body).toEqual({ version: 'v1', nextStart: 'today', reason: null });
+      req.flush({
+        phase: { id: 'p2', status: 'Ended' },
+        next: { phaseId: 'p3', phaseName: 'Phase 3', startDate: '2026-12-10', keptScheduledStart: false, overlapsPhaseName: null },
+      });
       await render();
       http.expectOne(LIST).flush([{ ...running, status: 'Ended', endedOn: '2026-12-10' }, { ...overdue, status: 'Running', startDate: '2026-12-10' }]);
       await render();
 
       expect(el.querySelector('app-phase-end-panel')).toBeNull();
       expect(el.querySelector('.msg.ok')?.textContent?.trim()).toBe('Đã kết thúc Phase 2. Phase 3 đang chạy.');
+    });
+
+    // @BR-f06a-phat-hanh-vong-doi-026 (OQ-08): server giữ ngày hẹn vì bắt đầu hôm nay sẽ trùng phase sau nữa → câu báo nêu ngày hẹn và
+    // phase bị trùng
+    it('tells the coach when the booked start was kept', async () => {
+      const { el, http, render, button } = await setup([running, overdue]);
+
+      button('Kết thúc phase')!.click();
+      await render();
+      http.expectOne({ method: 'GET', url: '/api/admin/phases/p2' }).flush({ id: 'p2', version: 'v1' });
+      await render();
+      (el.querySelector('app-phase-end-panel button.primary') as HTMLButtonElement).click();
+      http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' }).flush({
+        phase: { id: 'p2', status: 'Ended' },
+        next: { phaseId: 'p3', phaseName: 'Phase 3', startDate: '2026-12-08', keptScheduledStart: true, overlapsPhaseName: 'Phase 4' },
+      });
+      await render();
+      http.expectOne(LIST).flush([{ ...running, status: 'Ended', endedOn: '2026-12-10' }, { ...overdue, status: 'Running' }]);
+      await render();
+
+      expect(el.querySelector('.msg.ok')?.textContent?.trim())
+        .toBe('Đã kết thúc Phase 2. Phase 3 đang chạy từ ngày hẹn 08/12 vì bắt đầu hôm nay sẽ trùng ngày với Phase 4.');
     });
 
     it('closes the panel on Huỷ', async () => {
@@ -9613,12 +10094,12 @@ Expected: PASS (6 test).
 (Thêm `beforeEach` vào import từ `vitest` ở đầu file: `import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';`.)
 
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-list.component.spec.ts"`
-Expected: FAIL — 5 test mới (meta chưa có "kết thúc", không có `button.end`/panel); test cũ PASS.
+Expected: FAIL — 6 test mới (meta chưa có "kết thúc", không có `button.end`/panel); test cũ PASS.
 
 - [ ] **Step 8: Màn Giáo án — ngày kết thúc thực tế + panel kết thúc**
 
 `frontend/projects/admin/src/app/plans/phase-list.component.ts`:
-- import: thêm `PhaseEndPanelComponent` (`./phase-end-panel.component`); thêm `formatDayMonth, vietnamTodayIso` vào import từ `./plan.models`; `imports: [RouterLink, StatusBadgeComponent, PhaseCloneComponent, PhaseEndPanelComponent]`.
+- import: thêm `PhaseEndPanelComponent` (`./phase-end-panel.component`); thêm `EndPhaseResult, formatDayMonth, vietnamTodayIso` vào import từ `./plan.models`; `imports: [RouterLink, StatusBadgeComponent, PhaseCloneComponent, PhaseEndPanelComponent]`.
 - trong template, thay dòng
 ```html
                 <span class="meta num">{{ range(p) }} · {{ p.weeks }} tuần</span>
@@ -9643,7 +10124,7 @@ Expected: FAIL — 5 test mới (meta chưa có "kết thúc", không có `butto
                 <button type="button" class="secondary end" [disabled]="busy()" (click)="openEnd(p)">Kết thúc phase</button>
               }
               @if (ending() === p.id) {
-                <app-phase-end-panel [phase]="p" [next]="nextDue()" [today]="today()" (ended)="onEnded(p)" (cancelled)="ending.set(null)" />
+                <app-phase-end-panel [phase]="p" [next]="nextDue()" [today]="today()" (ended)="onEnded(p, $event)" (cancelled)="ending.set(null)" />
               }
 ```
 - trong `styles`, thêm sau dòng `.secondary { … }`:
@@ -9684,12 +10165,18 @@ Expected: FAIL — 5 test mới (meta chưa có "kết thúc", không có `butto
     this.ending.set(p.id);
   }
 
-  // @BR-f06a-phat-hanh-vong-doi-024: nạp lại để thấy phase kế tiếp đã chạy (nếu có)
-  protected async onEnded(p: PhaseListItem): Promise<void> {
+  // @BR-f06a-phat-hanh-vong-doi-024 @BR-f06a-phat-hanh-vong-doi-026: nạp lại để thấy phase kế tiếp đã chạy (nếu có); báo theo `next` của
+  // server — khi server giữ ngày hẹn (OQ-08) thì nêu ngày hẹn và phase bị trùng (câu tech-design §3 UI)
+  protected async onEnded(p: PhaseListItem, result: EndPhaseResult): Promise<void> {
     this.ending.set(null);
     await this.load();
-    const running = this.phases()?.find((x) => x.status === 'Running');
-    this.notice.set({ ok: true, text: `Đã kết thúc ${p.name}.${running ? ` ${running.name} đang chạy.` : ''}` });
+    const n = result.next;
+    const next = !n
+      ? ''
+      : n.keptScheduledStart
+        ? ` ${n.phaseName} đang chạy từ ngày hẹn ${formatDayMonth(n.startDate)} vì bắt đầu hôm nay sẽ trùng ngày với ${n.overlapsPhaseName}.`
+        : ` ${n.phaseName} đang chạy.`;
+    this.notice.set({ ok: true, text: `Đã kết thúc ${p.name}.${next}` });
   }
 ```
 - `li.phase` đã `flex-wrap: wrap` nên panel (`:host { flex: 1 1 100% }`) xuống dòng riêng, full width ở mọi độ rộng.
@@ -9702,7 +10189,8 @@ Expected: PASS toàn bộ spec admin/shared/client; build admin không lỗi.
 Compose local (như Task 6 Step 6). Dựng: phase A Đang chạy (phát hành phase bắt đầu hôm nay), phase B Đã lên lịch (bắt đầu sau 7 ngày), phase C Nháp. So với token đang dùng ở `phase-editor`/`phase-list` (không có prototype cho các trạng thái này — *suy ra*), ở **1280px** và **390px**:
 - Màn Soạn B: câu "Phase đã lên lịch, bắt đầu …" (`.msg`), nút "Lưu thay đổi" + "Thu hồi về nháp" (44px, viền `--field`); xoá hết bài của một buổi rồi lưu → câu báo + danh sách buổi; "Thu hồi về nháp" → hộp xác nhận → badge "Nháp", nút "Xem trước và phát hành" hiện lại.
 - Màn Soạn A: câu "Phase đang chạy chỉ xem được…", mọi ô tắt, không nút lưu, không "Thêm buổi".
-- Màn Giáo án: dòng A có "Kết thúc phase" (40px); bấm → panel ngay dưới dòng, full width ở 390px, radio xếp dọc, nút xuống dòng; khi B đã tới hẹn (đặt ngày B ≤ hôm nay trong DB hoặc chờ qua ngày) panel có hai lựa chọn; "Kết thúc phase" → thông báo xanh "Đã kết thúc A. B đang chạy.", dòng A ghi "· kết thúc dd/MM".
+- Màn Giáo án: dòng A có "Kết thúc phase" (40px); bấm → panel ngay dưới dòng, full width ở 390px, radio xếp dọc, ô "Lý do kết thúc (không bắt buộc)" (viền `--field`, bo 10px, 3 dòng, không gõ quá 500 ký tự), nút xuống dòng; khi B đã tới hẹn (đặt ngày B ≤ hôm nay trong DB hoặc chờ qua ngày) panel có hai lựa chọn; "Kết thúc phase" (ghi lý do) → thông báo xanh "Đã kết thúc A. B đang chạy.", dòng A ghi "· kết thúc dd/MM"; `GET …/history` của A có `reason`. Thêm phase C' Đã lên lịch chồng khoảng [hôm nay, …] của B → kết thúc với "Bắt đầu hôm nay" → câu "… đang chạy từ ngày hẹn dd/MM vì bắt đầu hôm nay sẽ trùng ngày với C'.".
+- Màn "Xem trước và phát hành" của một nháp khi còn phase Đang chạy: không có lựa chọn "Phát hành ngay" (OQ-T4); nháp bắt đầu ≤ hôm nay → dòng chặn "Phase … đang chạy. Kết thúc phase đó trước, hoặc đặt ngày bắt đầu sau hôm nay."
 - Không cuộn ngang ở 390px.
 Ghi kết quả (ảnh 2 độ rộng) vào mô tả PR.
 

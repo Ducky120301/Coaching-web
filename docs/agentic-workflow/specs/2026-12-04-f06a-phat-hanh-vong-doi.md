@@ -10,15 +10,15 @@ Sau F05, coach soạn được một phase đầy đủ (lịch tuần, buổi, 
 
 F06 được tách 2 phần: **F06a** (spec này) — kiểm tra trước khi phát hành, phát hành ngay hoặc lên lịch, tự chuyển Đã lên lịch → Đang chạy, kết thúc phase, chọn ngày bắt đầu cho phase kế tiếp đã quá hẹn, thu hồi lịch, khoá sửa phase đã chạy, lịch sử đổi trạng thái; **F06b** — phiên bản giáo án cho phase đang chạy (quy tắc 40, 41 của PRD F06), danh sách phiên bản. Trong khoảng giữa F06a và F06b, phase Đang chạy chỉ đọc.
 
-Mỗi chương trình có tối đa một phase Đang chạy. Prototype mô tả "Phát hành ngay" là học viên thấy phase mới khi phase trước kết thúc; quy tắc 36 của PRD nói ngày bắt đầu từ hôm nay trở về trước thì Đang chạy ngay. Hai điều này khớp nhau khi phase mới chỉ Đang chạy ngay nếu chương trình không còn phase nào Đang chạy, ngược lại phase mới chờ ở Đã lên lịch (OQ-05). Trạng thái Tạm dừng thuộc F10; các quy tắc dưới đây viết cho các trạng thái hiện có (Nháp, Đã lên lịch, Đang chạy, Kết thúc).
+Mỗi chương trình có tối đa một phase Đang chạy. Prototype mô tả "Phát hành ngay" là học viên thấy phase mới khi phase trước kết thúc; quy tắc 36 của PRD nói ngày bắt đầu từ hôm nay trở về trước thì Đang chạy ngay. PO chốt (OQ-05): phát hành với ngày bắt đầu từ hôm nay trở về trước chỉ được khi chương trình không còn phase nào Đang chạy; còn phase Đang chạy thì coach kết thúc phase đó trước, hoặc lên lịch phase mới với ngày bắt đầu sau hôm nay. Trạng thái Tạm dừng thuộc F10; các quy tắc dưới đây viết cho các trạng thái hiện có (Nháp, Đã lên lịch, Đang chạy, Kết thúc).
 
-Spec được viết khi PO vắng (2026-12-04, chạy qua đêm): mọi điểm chưa chốt ghi ở §6 (OQ-01 → OQ-11) kèm đề xuất; quy tắc tạm viết theo đề xuất. "Hôm nay" trong ví dụ là 04/12/2026, mọi ngày theo giờ Việt Nam.
+Spec được viết khi PO vắng (2026-12-04, chạy qua đêm); PO chốt OQ-01 → OQ-11 ngày 04/12 (§6), quy tắc đã cập nhật theo kết quả chốt. "Hôm nay" trong ví dụ là 04/12/2026, mọi ngày theo giờ Việt Nam.
 
 ## 2. User Stories
 | ID | User Story | Related BRs |
 |----|------------|-------------|
 | US-01 | Là coach, tôi muốn hệ thống kiểm tra phase trước khi phát hành, để không giao cho học viên một giáo án thiếu buổi hay thiếu bài, và biết các điểm nên bổ sung. | BR-f06a-phat-hanh-vong-doi-001, BR-f06a-phat-hanh-vong-doi-002, BR-f06a-phat-hanh-vong-doi-003, BR-f06a-phat-hanh-vong-doi-004, BR-f06a-phat-hanh-vong-doi-005, BR-f06a-phat-hanh-vong-doi-006, BR-f06a-phat-hanh-vong-doi-007, BR-f06a-phat-hanh-vong-doi-008, BR-f06a-phat-hanh-vong-doi-009, BR-f06a-phat-hanh-vong-doi-010, BR-f06a-phat-hanh-vong-doi-011 |
-| US-02 | Là coach, tôi muốn phát hành ngay hoặc lên lịch một phase, kể cả khi phase hiện tại của học viên còn đang chạy, để học viên chuyển phase liền mạch. | BR-f06a-phat-hanh-vong-doi-012, BR-f06a-phat-hanh-vong-doi-013, BR-f06a-phat-hanh-vong-doi-014 |
+| US-02 | Là coach, tôi muốn phát hành ngay hoặc lên lịch một phase, và lên lịch được phase kế tiếp khi phase hiện tại của học viên còn đang chạy, để học viên chuyển phase liền mạch. | BR-f06a-phat-hanh-vong-doi-012, BR-f06a-phat-hanh-vong-doi-013, BR-f06a-phat-hanh-vong-doi-014 |
 | US-03 | Là coach, tôi muốn phase đã lên lịch tự bắt đầu đúng ngày theo giờ Việt Nam, nhưng không chạy chồng lên phase đang chạy. | BR-f06a-phat-hanh-vong-doi-015, BR-f06a-phat-hanh-vong-doi-016, BR-f06a-phat-hanh-vong-doi-017, BR-f06a-phat-hanh-vong-doi-018 |
 | US-04 | Là coach, tôi muốn tự quyết định khi nào kết thúc một phase, kể cả trước hoặc sau ngày kết thúc dự kiến. | BR-f06a-phat-hanh-vong-doi-019, BR-f06a-phat-hanh-vong-doi-020, BR-f06a-phat-hanh-vong-doi-021, BR-f06a-phat-hanh-vong-doi-022, BR-f06a-phat-hanh-vong-doi-023 |
 | US-05 | Là coach, khi kết thúc phase mà phase kế tiếp đã quá ngày hẹn, tôi muốn chọn phase kế tiếp bắt đầu hôm nay hay giữ ngày đã hẹn. | BR-f06a-phat-hanh-vong-doi-024, BR-f06a-phat-hanh-vong-doi-025, BR-f06a-phat-hanh-vong-doi-026, BR-f06a-phat-hanh-vong-doi-027 |
@@ -47,10 +47,10 @@ Mọi quy tắc dưới đây là Thêm mới (living doc mới). Quy tắc so�
 - `BR-f06a-phat-hanh-vong-doi-005` — Phase được phát hành không được có buổi chưa xếp vào thứ nào (OQ-01).
   - ✅ Mọi buổi đều đã xếp thứ → phát hành được
   - ❌ Buổi Cardio đã soạn bài nhưng chưa xếp thứ → từ chối, nêu buổi Cardio
-- `BR-f06a-phat-hanh-vong-doi-006` — Phase có ngày kết thúc dự kiến trước hôm nay không phát hành được (OQ-04).
+- `BR-f06a-phat-hanh-vong-doi-006` — Phase có ngày kết thúc dự kiến trước hôm nay vẫn phát hành được; coach tự kết thúc phase đó (OQ-04).
   - ✅ Bắt đầu 10/11, 4 tuần (kết thúc dự kiến 07/12) → phát hành được
-  - ✅ Bắt đầu 07/11, 4 tuần (kết thúc dự kiến 04/12, đúng hôm nay) → phát hành được
-  - ❌ Bắt đầu 01/10, 4 tuần (kết thúc dự kiến 28/10) → từ chối
+  - ✅ Bắt đầu 01/10, 4 tuần (kết thúc dự kiến 28/10), chương trình không có phase Đang chạy → phát hành được, Đang chạy
+  - ❌ Hệ thống tự kết thúc phase vừa phát hành vì đã qua ngày kết thúc dự kiến → sai
 - `BR-f06a-phat-hanh-vong-doi-007` — Khoảng ngày của phase được phát hành không được chồng lên khoảng ngày của phase Đã lên lịch hoặc Đang chạy trong cùng chương trình.
   - ✅ Phase 2 Đang chạy 10/11–07/12, phát hành phase 3 bắt đầu 08/12 → phát hành được
   - ❌ Phase 3 Nháp 01/12–28/12 trong khi phase 2 Đang chạy 10/11–07/12 → từ chối, nêu phase 2 và khoảng ngày của nó
@@ -73,9 +73,10 @@ Mọi quy tắc dưới đây là Thêm mới (living doc mới). Quy tắc so�
 - `BR-f06a-phat-hanh-vong-doi-012` — Phase được phát hành với ngày bắt đầu từ hôm nay trở về trước, khi chương trình không có phase Đang chạy, chuyển ngay sang Đang chạy.
   - ✅ Phát hành hôm nay, bắt đầu hôm nay, chương trình chưa có phase chạy → Đang chạy, đang ở tuần 1
   - ✅ Học viên cũ, bắt đầu 10/11, phát hành 04/12 → Đang chạy, đang ở tuần 4 (01/12–07/12)
-- `BR-f06a-phat-hanh-vong-doi-013` — Phase được phát hành với ngày bắt đầu từ hôm nay trở về trước, khi chương trình đang có phase Đang chạy, chuyển sang Đã lên lịch và chờ (OQ-05).
-  - ✅ Phase 2 hết hạn 30/11 nhưng vẫn Đang chạy, phát hành phase 3 bắt đầu 01/12 → phase 3 Đã lên lịch, phase 2 vẫn Đang chạy
-  - ❌ Phase 3 chuyển Đang chạy trong khi phase 2 vẫn Đang chạy → sai (chương trình có hai phase Đang chạy)
+- `BR-f06a-phat-hanh-vong-doi-013` — Phase có ngày bắt đầu từ hôm nay trở về trước không phát hành được khi chương trình đang có phase Đang chạy (OQ-05).
+  - ❌ Phase 2 hết hạn 30/11 nhưng vẫn Đang chạy, phát hành phase 3 bắt đầu 01/12 → từ chối, nêu phase 2 đang chạy; phase 3 vẫn Nháp, phase 2 vẫn Đang chạy
+  - ✅ Cùng trường hợp trên, coach kết thúc phase 2 rồi phát hành phase 3 → phase 3 Đang chạy
+  - ✅ Phase 2 vẫn Đang chạy, coach phát hành phase 3 bắt đầu 08/12 → phase 3 Đã lên lịch
 - `BR-f06a-phat-hanh-vong-doi-014` — Phase được phát hành với ngày bắt đầu sau hôm nay chuyển sang Đã lên lịch.
   - ✅ Phát hành 04/12, bắt đầu 08/12 → Đã lên lịch
   - ❌ Phase chuyển Đang chạy ngay khi phát hành dù bắt đầu 08/12 → sai
@@ -107,8 +108,9 @@ Mọi quy tắc dưới đây là Thêm mới (living doc mới). Quy tắc so�
   - ❌ Hệ thống tự kết thúc phase ngày 08/12 → sai
 - `BR-f06a-phat-hanh-vong-doi-022` — Phase đã Kết thúc không chuyển lại sang trạng thái nào khác.
   - ❌ Mở lại phase đã Kết thúc thành Đang chạy → từ chối
-- `BR-f06a-phat-hanh-vong-doi-023` — Kết thúc phase không đòi lý do (OQ-07).
-  - ✅ Coach kết thúc phase 2 không ghi lý do → Kết thúc
+- `BR-f06a-phat-hanh-vong-doi-023` — Lý do kết thúc phase là tuỳ chọn; lý do coach ghi (nếu có) được lưu cùng dòng lịch sử kết thúc (OQ-07).
+  - ✅ Coach kết thúc phase 2 không ghi lý do → Kết thúc, dòng lịch sử không có lý do
+  - ✅ Coach kết thúc phase 2 với lý do "Học viên chấn thương vai" → Kết thúc, dòng lịch sử kết thúc có lý do đó
 ### Phase kế tiếp khi kết thúc
 - `BR-f06a-phat-hanh-vong-doi-024` — Khi phase Đang chạy kết thúc mà chương trình có phase Đã lên lịch đã tới hoặc quá ngày hẹn, phase Đã lên lịch có ngày hẹn sớm nhất chuyển sang Đang chạy ngay trong cùng lần kết thúc.
   - ✅ Phase 3 hẹn 08/12, coach kết thúc phase 2 ngày 10/12 → phase 2 Kết thúc và phase 3 Đang chạy cùng lúc
@@ -118,10 +120,10 @@ Mọi quy tắc dưới đây là Thêm mới (living doc mới). Quy tắc so�
   - ✅ Coach chọn giữ 08/12 → phase 3 bắt đầu 08/12, tuần 1 là 08/12–14/12
   - ❌ Coach chọn 09/12 → từ chối, không phase nào đổi trạng thái
   - ❌ Phase 3 lấy ngày 08/12 khi coach không chọn → sai
-- `BR-f06a-phat-hanh-vong-doi-026` — Phase kế tiếp không được bắt đầu hôm nay nếu khoảng ngày mới chồng lên phase Đã lên lịch khác trong chương trình (OQ-08).
-  - ✅ Phase 3 hẹn 01/12–28/12, phase 4 hẹn 05/01, kết thúc phase 2 ngày 04/12 chọn hôm nay → phase 3 04/12–31/12, được
-  - ❌ Phase 3 hẹn 01/12–28/12, phase 4 hẹn 29/12, kết thúc phase 2 ngày 04/12 chọn hôm nay (phase 3 thành 04/12–31/12, chồng phase 4) → từ chối, không phase nào đổi trạng thái
-  - ✅ Cùng trường hợp trên, coach chọn giữ 01/12 → phase 2 Kết thúc, phase 3 Đang chạy từ 01/12
+- `BR-f06a-phat-hanh-vong-doi-026` — Khi phase kế tiếp được bắt đầu hôm nay (coach chọn hoặc mặc định) mà khoảng ngày mới chồng lên phase Đã lên lịch khác trong chương trình, phase kế tiếp bắt đầu theo ngày đã hẹn và coach được báo là đã giữ ngày hẹn (OQ-08).
+  - ✅ Phase 3 hẹn 01/12–28/12, phase 4 hẹn 05/01, kết thúc phase 2 ngày 04/12 chọn hôm nay → không chồng, phase 3 04/12–31/12, không có thông báo giữ ngày
+  - ✅ Phase 3 hẹn 01/12–28/12, phase 4 hẹn 29/12, kết thúc phase 2 ngày 04/12 chọn hôm nay (04/12–31/12 sẽ chồng phase 4) → phase 2 Kết thúc, phase 3 Đang chạy từ 01/12, coach được báo đã giữ ngày hẹn 01/12 vì chồng phase 4
+  - ❌ Phase 3 chạy 04/12–31/12 chồng lên phase 4 → sai
 - `BR-f06a-phat-hanh-vong-doi-027` — Khi phase Đang chạy kết thúc, phase Đã lên lịch có ngày hẹn sau hôm nay giữ Đã lên lịch và ngày hẹn.
   - ✅ Phase 3 hẹn 15/12, kết thúc phase 2 ngày 10/12 → phase 3 vẫn Đã lên lịch, bắt đầu 15/12
 ### Thu hồi, xoá và sửa
@@ -172,17 +174,17 @@ Mọi quy tắc dưới đây là Thêm mới (living doc mới). Quy tắc so�
 ## 6. Open Questions
 | # | Question | Type | Blocking? | Owner | Resolution |
 |---|----------|------|-----------|-------|------------|
-| OQ-01 | Buổi đã soạn nhưng chưa xếp vào thứ nào (F05a cho phép ở Nháp) có chặn phát hành không (BR-f06a-phat-hanh-vong-doi-005)? Lựa chọn: (a) chặn; (b) chỉ cảnh báo, học viên không thấy buổi đó; (c) bỏ qua. Đề xuất (a): buổi không có ngày thì học viên không bao giờ tập, gần như chắc là sót. | Business | ✅ | PO | (open — tạm theo đề xuất) |
-| OQ-02 | Cảnh báo thiếu video (BR-f06a-phat-hanh-vong-doi-008) xét theo đâu? Lựa chọn: (a) theo thư viện hiện tại (bài còn trong thư viện), và khi phát hành thì bản chụp của bài thiếu video lấy video mới từ thư viện; (b) theo bản chụp trong phase (thêm video ở thư viện không làm hết cảnh báo); (c) theo cả hai. Đề xuất (a): coach thêm video trong thư viện là hết cảnh báo, học viên nhận video. | Business | ✅ | PO | (open — tạm theo đề xuất) |
-| OQ-03 | Thực đơn trống có chặn phát hành không (BR-f06a-phat-hanh-vong-doi-010)? Lựa chọn: (a) chỉ cảnh báo; (b) chặn. Đề xuất (a): có học viên chỉ giao lịch tập; F05b OQ-10 đã để quyết định này cho F06. | Business | ✅ | PO | (open — tạm theo đề xuất) |
-| OQ-04 | Phase có ngày kết thúc dự kiến trước hôm nay (đã qua toàn bộ) có phát hành được không (BR-f06a-phat-hanh-vong-doi-006)? Lựa chọn: (a) từ chối; (b) cho phát hành thành Đang chạy, coach tự kết thúc; (c) phát hành thẳng sang Kết thúc. Đề xuất (a): không còn buổi nào để tập, gần như chắc là nhập nhầm ngày. | Business | ✅ | PO | (open — tạm theo đề xuất) |
-| OQ-05 | Phát hành với ngày bắt đầu từ hôm nay trở về trước khi chương trình còn phase Đang chạy (BR-f06a-phat-hanh-vong-doi-013)? Lựa chọn: (a) phase mới Đã lên lịch và chờ, chạy khi phase trước kết thúc (khớp câu chữ prototype "thấy khi phase 2 kết thúc"); (b) từ chối; (c) tự kết thúc phase trước. Đề xuất (a); (c) trái quy tắc phase không tự kết thúc. Đây là cách hiểu quy tắc 36 của PRD trong trường hợp này. | Business | ✅ | PO | (open — tạm theo đề xuất) |
-| OQ-06 | Trạng thái coaching ảnh hưởng thế nào (BR-f06a-phat-hanh-vong-doi-002, BR-f06a-phat-hanh-vong-doi-018)? Đề xuất: đã kết thúc coaching → không phát hành, phase Đã lên lịch không tự chạy; tạm dừng coaching → phát hành và tự chạy bình thường (tạm dừng phase là việc của F10). Lựa chọn khác: tạm dừng coaching cũng không tự chạy. | Business | ✅ | PO | (open — tạm theo đề xuất) |
-| OQ-07 | Kết thúc phase có đòi lý do không (BR-f06a-phat-hanh-vong-doi-023)? Lựa chọn: (a) không, chỉ xác nhận; (b) lý do tuỳ chọn; (c) bắt buộc lý do khi kết thúc sớm. Đề xuất (a): tổng kết phase có kết luận bắt buộc ở F10. | Business | ✅ | PO | (open — tạm theo đề xuất) |
-| OQ-08 | Chọn "bắt đầu hôm nay" cho phase kế tiếp mà chồng phase Đã lên lịch sau nữa (BR-f06a-phat-hanh-vong-doi-026)? Lựa chọn: (a) từ chối lựa chọn đó, coach giữ ngày hẹn hoặc dời phase sau nữa trước; (b) đề xuất lùi phase sau nữa (kiểu quy tắc 83 của F10); (c) cho chồng. Đề xuất (a): hiếm gặp, đơn giản. | Business | ✅ | PO | (open — tạm theo đề xuất) |
-| OQ-09 | Có thu hồi phase Đã lên lịch về Nháp không (BR-f06a-phat-hanh-vong-doi-028)? Đề xuất: có, kèm lịch sử — phát hành nhầm ngày là trường hợp thường gặp. Lựa chọn khác: không hỗ trợ. | Business | ✅ | PO | (open — tạm theo đề xuất) |
-| OQ-10 | Sửa phase Đã lên lịch thế nào (BR-f06a-phat-hanh-vong-doi-030)? Lựa chọn: (a) sửa trực tiếp như nháp, vẫn phải đủ buổi để phát hành và không chồng ngày, có lịch sử; (b) phải thu hồi về Nháp rồi phát hành lại; (c) phải tạo phiên bản. Đề xuất (a): học viên chưa thấy nội dung, chưa ai tập. | Business | ✅ | PO | (open — tạm theo đề xuất) |
-| OQ-11 | Trước khi có F06b, phase Đang chạy sửa được gì (BR-f06a-phat-hanh-vong-doi-032)? Lựa chọn: (a) không sửa được gì (chỉ đọc), kể cả tên và mục tiêu; (b) cho sửa tên/mục tiêu/ghi chú lịch trực tiếp, nội dung tập chờ F06b. Đề xuất (a); F06b quyết định phần nào đi qua phiên bản. | Business | ✅ | PO | (open — tạm theo đề xuất) |
+| OQ-01 | Buổi đã soạn nhưng chưa xếp vào thứ nào (F05a cho phép ở Nháp) có chặn phát hành không (BR-f06a-phat-hanh-vong-doi-005)? Lựa chọn: (a) chặn; (b) chỉ cảnh báo, học viên không thấy buổi đó; (c) bỏ qua. Đề xuất (a): buổi không có ngày thì học viên không bao giờ tập, gần như chắc là sót. | Business | ✅ | PO | PO chốt 04/12: (a) chặn. |
+| OQ-02 | Cảnh báo thiếu video (BR-f06a-phat-hanh-vong-doi-008) xét theo đâu? Lựa chọn: (a) theo thư viện hiện tại (bài còn trong thư viện), và khi phát hành thì bản chụp của bài thiếu video lấy video mới từ thư viện; (b) theo bản chụp trong phase (thêm video ở thư viện không làm hết cảnh báo); (c) theo cả hai. Đề xuất (a): coach thêm video trong thư viện là hết cảnh báo, học viên nhận video. | Business | ✅ | PO | PO chốt 04/12: (a) theo thư viện, khi phát hành lấy video mới từ thư viện. |
+| OQ-03 | Thực đơn trống có chặn phát hành không (BR-f06a-phat-hanh-vong-doi-010)? Lựa chọn: (a) chỉ cảnh báo; (b) chặn. Đề xuất (a): có học viên chỉ giao lịch tập; F05b OQ-10 đã để quyết định này cho F06. | Business | ✅ | PO | PO chốt 04/12: (a) chỉ cảnh báo. |
+| OQ-04 | Phase có ngày kết thúc dự kiến trước hôm nay (đã qua toàn bộ) có phát hành được không (BR-f06a-phat-hanh-vong-doi-006)? Lựa chọn: (a) từ chối; (b) cho phát hành thành Đang chạy, coach tự kết thúc; (c) phát hành thẳng sang Kết thúc. Đề xuất (a): không còn buổi nào để tập, gần như chắc là nhập nhầm ngày. | Business | ✅ | PO | PO chốt 04/12: (b) cho phát hành, coach tự kết thúc. |
+| OQ-05 | Phát hành với ngày bắt đầu từ hôm nay trở về trước khi chương trình còn phase Đang chạy (BR-f06a-phat-hanh-vong-doi-013)? Lựa chọn: (a) phase mới Đã lên lịch và chờ, chạy khi phase trước kết thúc (khớp câu chữ prototype "thấy khi phase 2 kết thúc"); (b) từ chối; (c) tự kết thúc phase trước. Đề xuất (a); (c) trái quy tắc phase không tự kết thúc. Đây là cách hiểu quy tắc 36 của PRD trong trường hợp này. | Business | ✅ | PO | PO chốt 04/12: (b) từ chối; coach kết thúc phase đang chạy trước hoặc lên lịch ngày sau hôm nay. |
+| OQ-06 | Trạng thái coaching ảnh hưởng thế nào (BR-f06a-phat-hanh-vong-doi-002, BR-f06a-phat-hanh-vong-doi-018)? Đề xuất: đã kết thúc coaching → không phát hành, phase Đã lên lịch không tự chạy; tạm dừng coaching → phát hành và tự chạy bình thường (tạm dừng phase là việc của F10). Lựa chọn khác: tạm dừng coaching cũng không tự chạy. | Business | ✅ | PO | PO chốt 04/12: theo đề xuất (kết thúc coaching chặn; tạm dừng bình thường). |
+| OQ-07 | Kết thúc phase có đòi lý do không (BR-f06a-phat-hanh-vong-doi-023)? Lựa chọn: (a) không, chỉ xác nhận; (b) lý do tuỳ chọn; (c) bắt buộc lý do khi kết thúc sớm. Đề xuất (a): tổng kết phase có kết luận bắt buộc ở F10. | Business | ✅ | PO | PO chốt 04/12: (b) lý do tuỳ chọn, lưu vào lịch sử kết thúc. |
+| OQ-08 | Chọn "bắt đầu hôm nay" cho phase kế tiếp mà chồng phase Đã lên lịch sau nữa (BR-f06a-phat-hanh-vong-doi-026)? Lựa chọn: (a) từ chối lựa chọn đó, coach giữ ngày hẹn hoặc dời phase sau nữa trước; (b) đề xuất lùi phase sau nữa (kiểu quy tắc 83 của F10); (c) cho chồng. Đề xuất (a): hiếm gặp, đơn giản. | Business | ✅ | PO | PO chốt 04/12: không từ chối — tự giữ ngày đã hẹn và báo coach. |
+| OQ-09 | Có thu hồi phase Đã lên lịch về Nháp không (BR-f06a-phat-hanh-vong-doi-028)? Đề xuất: có, kèm lịch sử — phát hành nhầm ngày là trường hợp thường gặp. Lựa chọn khác: không hỗ trợ. | Business | ✅ | PO | PO chốt 04/12: có. |
+| OQ-10 | Sửa phase Đã lên lịch thế nào (BR-f06a-phat-hanh-vong-doi-030)? Lựa chọn: (a) sửa trực tiếp như nháp, vẫn phải đủ buổi để phát hành và không chồng ngày, có lịch sử; (b) phải thu hồi về Nháp rồi phát hành lại; (c) phải tạo phiên bản. Đề xuất (a): học viên chưa thấy nội dung, chưa ai tập. | Business | ✅ | PO | PO chốt 04/12: (a) sửa trực tiếp. |
+| OQ-11 | Trước khi có F06b, phase Đang chạy sửa được gì (BR-f06a-phat-hanh-vong-doi-032)? Lựa chọn: (a) không sửa được gì (chỉ đọc), kể cả tên và mục tiêu; (b) cho sửa tên/mục tiêu/ghi chú lịch trực tiếp, nội dung tập chờ F06b. Đề xuất (a); F06b quyết định phần nào đi qua phiên bản. | Business | ✅ | PO | PO chốt 04/12: (a) chỉ đọc; chưa có dữ liệu thật nên không cần chuyển đổi dữ liệu cũ. |
 
 ## 7. Dependencies
 | Dependency | Type | Status |
