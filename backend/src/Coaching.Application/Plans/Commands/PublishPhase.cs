@@ -2,6 +2,7 @@ using Coaching.Application.Abstractions;
 using Coaching.Application.Coaches;
 using Coaching.Application.Common;
 using Coaching.Application.Students;
+using Coaching.Domain.Exercises;
 using Coaching.Domain.Plans;
 using Coaching.Domain.Students;
 
@@ -21,6 +22,7 @@ public sealed class PublishPhaseHandler(
     CurrentCoach currentCoach,
     IStudentRepository students,
     IPhaseRepository phases,
+    IExerciseRepository exercises,
     IAuditLog audit,
     IClock clock,
     IUnitOfWork unitOfWork)
@@ -69,6 +71,11 @@ public sealed class PublishPhaseHandler(
         var blockers = phase.PublishBlockers();
         if (blockers.Count > 0)
             return PhaseErrors.NotPublishable(blockers);
+
+        // @ADR-f06a-phat-hanh-vong-doi-006 @BR-f06a-phat-hanh-vong-doi-008: bản chụp bài thiếu video nhận video hiện tại của thư viện (một truy
+        // vấn thư viện), ở Nháp, trước Publish — học viên nhận video coach vừa thêm
+        var readiness = await PublishReadiness.LoadAsync(exercises, coachId, phase, ct);
+        phase.FillMissingVideos(readiness.LibraryVideo);
 
         // @BR-f06a-phat-hanh-vong-doi-012 @BR-f06a-phat-hanh-vong-doi-013 @BR-f06a-phat-hanh-vong-doi-014: trạng thái theo ngày bắt đầu và
         // việc chương trình đang có phase Đang chạy (đọc sau khoá)

@@ -3,6 +3,7 @@ using Coaching.Application.Coaches;
 using Coaching.Application.Common;
 using Coaching.Domain.Coaches;
 using Coaching.Domain.Common;
+using Coaching.Domain.Exercises;
 using Coaching.Domain.Plans;
 using Coaching.Domain.Students;
 
@@ -188,6 +189,30 @@ internal sealed class FakeClock(DateOnly today) : IClock
     public DateOnly Today => today;
 
     public DateTimeOffset ToVietnamTime(DateTimeOffset instant) => instant.ToOffset(TimeSpan.FromHours(7));
+}
+
+/// <summary>@ADR-f06a-phat-hanh-vong-doi-006: thư viện bài giả — chỉ ListByIdsAsync (kể cả bài ẩn, lọc coach) như ExerciseRepository.</summary>
+internal sealed class FakeExerciseRepository : IExerciseRepository
+{
+    public List<Exercise> Exercises { get; } = [];
+
+    public Task<IReadOnlyList<Exercise>> ListByIdsAsync(Guid coachId, IReadOnlyCollection<Guid> ids, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Exercise>>(Exercises.Where(e => e.CoachId == coachId && ids.Contains(e.Id)).ToList());
+
+    public Task<Exercise?> GetAsync(Guid id, Guid coachId, CancellationToken ct = default) => throw new NotImplementedException();
+
+    public Task<Exercise?> GetForUpdateAsync(Guid id, Guid coachId, byte[] expectedVersion, CancellationToken ct = default) =>
+        throw new NotImplementedException();
+
+    public Task<Exercise?> FindByKeyAsync(Guid coachId, string nameKey, Guid equipmentId, CancellationToken ct = default) =>
+        throw new NotImplementedException();
+
+    public Task<IReadOnlyList<ExerciseListRow>> ListAsync(Guid coachId, ExerciseFilter filter, CancellationToken ct = default) =>
+        throw new NotImplementedException();
+
+    public void Add(Exercise e) => throw new NotImplementedException();
+
+    public void Remove(Exercise e) => throw new NotImplementedException();
 }
 
 internal static class PlanFakes

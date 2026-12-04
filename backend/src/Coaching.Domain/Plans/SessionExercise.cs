@@ -65,6 +65,16 @@ public sealed class SessionExercise : Entity<Guid>
         Note = source.Note,
     };
 
+    /// <summary>
+    /// @ADR-f06a-phat-hanh-vong-doi-006 @BR-f06a-phat-hanh-vong-doi-008: lần DUY NHẤT bản chụp lấy lại dữ liệu từ thư viện — chỉ trường
+    /// VideoUrl, chỉ khi bản chụp chưa có video (khi phát hành). Tên, nhóm cơ, dụng cụ giữ nguyên.
+    /// </summary>
+    internal void FillVideo(string url)
+    {
+        if (Snapshot.VideoUrl is null)
+            Snapshot = Snapshot with { VideoUrl = url };
+    }
+
     // @BR-f05a-phase-buoi-tap-028: không bắt buộc, ≤ 500 ký tự sau trim
     private static string? CleanNote(string? note)
     {

@@ -485,6 +485,24 @@ public sealed class Phase : AggregateRoot<Guid>
             throw new DomainException(PhaseStateCodes.NotEditable, "Phase đã kết thúc, không sửa được.");
     }
 
+    /// <summary>
+    /// @ADR-f06a-phat-hanh-vong-doi-006 @BR-f06a-phat-hanh-vong-doi-008 (OQ-02): khi phát hành, dòng bài có bản chụp chưa có video nhận
+    /// video hiện tại của bài trong thư viện (<paramref name="libraryVideo"/>: null/rỗng = bài không còn hoặc thư viện chưa có video).
+    /// Chỉ ở Nháp, trước <see cref="Publish"/>.
+    /// </summary>
+    public void FillMissingVideos(Func<Guid, string?> libraryVideo)
+    {
+        ArgumentNullException.ThrowIfNull(libraryVideo);
+        if (Status != PhaseStatus.Draft)
+            throw new DomainException(PhaseStateCodes.PublishNotDraft, "Chỉ phát hành được phase Nháp.");
+
+        foreach (var row in _sessions.SelectMany(s => s.Exercises))
+        {
+            if (row.Snapshot.VideoUrl is null && libraryVideo(row.ExerciseId) is { Length: > 0 } url)
+                row.FillVideo(url);
+        }
+    }
+
     /// <summary>@BR-f05a-phase-buoi-tap-013: lịch tuần mẫu áp y hệt mọi tuần — ngày trong phase có buổi xếp vào thứ của ngày đó.</summary>
     public PhaseSession? SessionOn(DateOnly date) =>
         date < StartDate || date > EndDate

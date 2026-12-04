@@ -2,6 +2,7 @@ using Coaching.Application.Abstractions;
 using Coaching.Application.Coaches;
 using Coaching.Application.Common;
 using Coaching.Application.Students;
+using Coaching.Domain.Exercises;
 using Coaching.Domain.Plans;
 using Coaching.Domain.Students;
 
@@ -15,6 +16,7 @@ public sealed class GetPublishCheckHandler(
     CurrentCoach currentCoach,
     IStudentRepository students,
     IPhaseRepository phases,
+    IExerciseRepository exercises,
     IClock clock)
 {
     public async Task<Result<PublishCheckDto>> HandleAsync(Guid id, CancellationToken ct = default)
@@ -49,6 +51,10 @@ public sealed class GetPublishCheckHandler(
         // với 409 phase.running_exists của POST …/publish
         if (running is not null && phase.StartDate <= today)
             items.Add(Block(PublishCheckCodes.RunningExists, PhaseErrors.RunningExists(running.Name).Message));
+
+        // @BR-f06a-phat-hanh-vong-doi-008 @BR-f06a-phat-hanh-vong-doi-009 @BR-f06a-phat-hanh-vong-doi-010 @BR-f06a-phat-hanh-vong-doi-011
+        // @ADR-f06a-phat-hanh-vong-doi-006: mục đạt + cảnh báo — không ảnh hưởng CanPublish
+        items.AddRange((await PublishReadiness.LoadAsync(exercises, coach.Id, phase, ct)).Items);
 
         // Xem trước như học viên: ngày đầu tiên học viên mở app = max(ngày bắt đầu, hôm nay)
         var previewDate = phase.StartDate > today ? phase.StartDate : today;

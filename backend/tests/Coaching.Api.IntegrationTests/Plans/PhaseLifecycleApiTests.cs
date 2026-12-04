@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using Coaching.Api.IntegrationTests.Exercises;
 using Coaching.Api.IntegrationTests.Students;
 using Coaching.Application.Plans;
+using Coaching.Domain.Plans;
 
 namespace Coaching.Api.IntegrationTests.Plans;
 
@@ -226,5 +227,58 @@ public sealed class PhaseLifecycleApiTests(ApiFactory factory)
         await PhaseRequests.AssertProblemAsync(await other.GetAsync(PhaseLifecycleRequests.HistoryUrl(draft.Id)),
             HttpStatusCode.NotFound, "phase.not_found");
         Assert.Equal("Draft", (await PhaseRequests.GetAsync(admin, draft.Id)).Status);
+    }
+
+    // @BR-f06a-phat-hanh-vong-doi-008 @ADR-f06a-phat-hanh-vong-doi-006: bài thiếu video ở 2 buổi → MỘT cảnh báo (vẫn canPublish); coach thêm video
+    // trong thư viện → hết cảnh báo; phát hành → bản chụp ở cả 2 buổi nhận video thư viện
+    [Fact]
+    public async Task BR008_Video_warning_clears_after_library_update_and_publish_fills_snapshots()
+    {
+        var admin = await factory.AdminClientAsync();
+        var student = await StudentRequests.CreateAsync(admin);
+        var landmine = await ExerciseRequests.CreateAsync(admin, ExerciseRequests.UniqueName("Landmine press"));
+        var draft = await PhaseRequests.CreateAsync(admin, student.Id,
+            PhaseRequests.Command("Phase 3", Today.AddDays(7), weeks: 4, sessionsPerWeek: 2));
+        draft = await SessionExerciseRequests.SaveOkAsync(admin, draft,
+        [
+            new SessionDraft(null, "Push", null, null, null, null, 0, [SessionExerciseRequests.Row(landmine.Id)]),
+            new SessionDraft(null, "Pull", null, null, null, null, 3, [SessionExerciseRequests.Row(landmine.Id)]),
+        ]);
+
+        var before = await PhaseLifecycleRequests.CheckAsync(admin, draft.Id);
+        var warning = Assert.Single(before.Items, i => i.Code == "exercise_without_video");
+        Assert.Equal(("warn", $"{landmine.Name} chưa có video mẫu.", (Guid?)landmine.Id), (warning.Level, warning.Text, warning.ExerciseId));
+        Assert.True(before.CanPublish);
+
+        const string video = "https://www.youtube.com/watch?v=landmine01";
+        var updated = await ExerciseRequests.UpdateAsync(admin, landmine, c => c with { VideoUrl = video });
+        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+        Assert.DoesNotContain((await PhaseLifecycleRequests.CheckAsync(admin, draft.Id)).Items, i => i.Code == "exercise_without_video");
+
+        var published = await PhaseLifecycleRequests.PublishOkAsync(admin, await PhaseRequests.GetAsync(admin, draft.Id));
+        Assert.All(published.Sessions.SelectMany(s => s.Exercises), row => Assert.Equal(video, row.VideoUrl));
+    }
+
+    // @BR-f06a-phat-hanh-vong-doi-009 @BR-f06a-phat-hanh-vong-doi-010 @BR-f06a-phat-hanh-vong-doi-011: xếp 1/2 buổi, thực đơn trống, không chỉ
+    // số check-in → ba cảnh báo, vẫn canPublish và phát hành được
+    [Fact]
+    public async Task BR009_Warnings_do_not_block_publishing()
+    {
+        var admin = await factory.AdminClientAsync();
+        var student = await StudentRequests.CreateAsync(admin);
+        var exercise = await ExerciseRequests.CreateAsync(admin, ExerciseRequests.UniqueName("Goblet squat"));
+        var draft = await PhaseRequests.CreateAsync(admin, student.Id,
+            PhaseRequests.Command("Phase 3", Today.AddDays(7), weeks: 4, sessionsPerWeek: 2));
+        draft = await SessionExerciseRequests.SaveOkAsync(admin, draft,
+            [new SessionDraft(null, "Full body", null, null, null, null, 0, [SessionExerciseRequests.Row(exercise.Id)])]);
+        draft = await PhaseRequests.SaveOkAsync(admin, draft, c => c with { CheckInMetrics = [] });
+
+        var check = await PhaseLifecycleRequests.CheckAsync(admin, draft.Id);
+
+        Assert.True(check.CanPublish);
+        Assert.Contains(check.Items, i => (i.Level, i.Code, i.Text) == ("warn", "sessions_mismatch", "Lịch mới xếp 1/2 buổi mỗi tuần"));
+        Assert.Contains(check.Items, i => (i.Level, i.Code) == ("warn", "menu_empty"));
+        Assert.Contains(check.Items, i => (i.Level, i.Code) == ("warn", "checkin_none"));
+        Assert.Equal("Scheduled", (await PhaseLifecycleRequests.PublishOkAsync(admin, draft)).Status);
     }
 }

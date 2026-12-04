@@ -2,6 +2,7 @@ using Coaching.Application.Coaches;
 using Coaching.Application.Common;
 using Coaching.Application.Plans;
 using Coaching.Application.Plans.Commands;
+using Coaching.Domain.Exercises;
 using Coaching.Domain.Plans;
 using Coaching.Domain.Students;
 
@@ -18,6 +19,7 @@ public sealed class PublishPhaseHandlerTests
     private readonly FakePhaseRepository _phases = new();
     private readonly FakeStudentRepository _students = new();
     private readonly FakeAuditLog _audit = new();
+    private readonly FakeExerciseRepository _exercises = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly Guid _programId = Guid.NewGuid();
     private readonly Student _student;
@@ -30,7 +32,7 @@ public sealed class PublishPhaseHandlerTests
 
     // Task 2 thêm IExerciseRepository, Task 3 thêm PhaseActivation — sửa đúng factory này
     private PublishPhaseHandler Handler() =>
-        new(_coach.Coach, _students, _phases, _audit, new FakeClock(Today), _unitOfWork);
+        new(_coach.Coach, _students, _phases, _exercises, _audit, new FakeClock(Today), _unitOfWork);
 
     /// <summary>Phase của chương trình (có trong ListInProgramForUpdateAsync); <paramref name="target"/> = phase được nạp để phát hành.</summary>
     private Phase InProgram(DateOnly start, string name = "Phase 3", bool target = true, int weeks = 4)
@@ -264,5 +266,26 @@ public sealed class PublishPhaseHandlerTests
         var result = await PublishAsync(phase);
 
         Assert.Equal((ErrorKind.Conflict, code), (result.Error!.Kind, result.Error.Code));
+    }
+
+    // @ADR-f06a-phat-hanh-vong-doi-006 @BR-f06a-phat-hanh-vong-doi-008: phát hành điền video thư viện vào bản chụp thiếu video rồi mới lưu
+    [Fact]
+    public async Task ADR006_Publish_fills_missing_snapshot_videos_from_the_library()
+    {
+        var landmine = Exercise.Create(_coach.CoachId, "Landmine press", Guid.NewGuid(), Guid.NewGuid());
+        landmine.SetVideo("https://www.youtube.com/watch?v=landmine");
+        _exercises.Exercises.Add(landmine);
+        var phase = Phase.CreateDraft(_programId, _coach.CoachId, _student.Id,
+            new PhaseInfo("Phase 3", new DateOnly(2026, 12, 8), 4, 1, null, null));
+        phase.ReplaceSessions(
+            [new SessionDraft(null, "Push", null, null, null, null, 0, [new SessionExerciseDraft(null, landmine.Id, null, null, null, null, null, null)])],
+            _ => new ExerciseSnapshot("Landmine press", "Vai", "Barbell", null), _ => PlanDose.Default);
+        _phases.InProgram.Add(phase);
+        _phases.Phases.Add(phase);
+
+        var result = await PublishAsync(phase);
+
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        Assert.Equal("https://www.youtube.com/watch?v=landmine", Assert.Single(Assert.Single(result.Value.Sessions).Exercises).VideoUrl);
     }
 }
