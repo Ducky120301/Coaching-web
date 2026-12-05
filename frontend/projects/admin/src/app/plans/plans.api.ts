@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { AuthService } from '@coaching/shared';
 import { Observable } from 'rxjs';
 import {
-  ClonePhaseBody, CreatePhaseBody, PhaseDetail, PhaseExerciseDefaults, PhaseListItem, PhaseSearchItem, PublishBody, PublishCheck, SavePhaseBody,
+  ClonePhaseBody, CreatePhaseBody, EndPhaseBody, EndPhaseResult, PhaseDetail, PhaseExerciseDefaults, PhaseListItem, PhaseSearchItem, PublishBody, PublishCheck, SavePhaseBody, UnschedulePhaseBody,
 } from './plan.models';
 
 /** F05a — PhasesController (AdminOnly, NFR-f05a-phase-buoi-tap-002). */
@@ -55,6 +55,16 @@ export class PlansApi {
   /** @ADR-f06a-phat-hanh-vong-doi-011: 200 = phase sau phát hành (Scheduled hoặc Running, version mới). */
   publishPhase(id: string, body: PublishBody): Observable<PhaseDetail> {
     return this.http.post<PhaseDetail>(this.url(`/phases/${id}/publish`), body);
+  }
+
+  /** @BR-f06a-phat-hanh-vong-doi-028: 200 = phase đã về Nháp (version mới). */
+  unschedulePhase(id: string, body: UnschedulePhaseBody): Observable<PhaseDetail> {
+    return this.http.post<PhaseDetail>(this.url(`/phases/${id}/unschedule`), body);
+  }
+
+  /** @BR-f06a-phat-hanh-vong-doi-019 @ADR-f06a-phat-hanh-vong-doi-010: 200 = phase vừa kết thúc + phase kế tiếp (nếu có). */
+  endPhase(id: string, body: EndPhaseBody): Observable<EndPhaseResult> {
+    return this.http.post<EndPhaseResult>(this.url(`/phases/${id}/end`), body);
   }
 
   exerciseDefaults(exerciseId: string): Observable<PhaseExerciseDefaults> {

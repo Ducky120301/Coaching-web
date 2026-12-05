@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CoachingStatus } from '../students/student.models';
 import { PhaseListComponent } from './phase-list.component';
 import { PhaseListItem } from './plan.models';
@@ -235,5 +235,113 @@ describe('PhaseListComponent', () => {
     await render();
     expect(el.querySelector('form')).toBeNull();
     expect(el.querySelector('app-phase-clone')).not.toBeNull();
+  });
+  // @ADR-f06a-phat-hanh-vong-doi-013: kết thúc phase từ màn Giáo án (*suy ra*)
+  describe('kết thúc phase', () => {
+    const running: PhaseListItem = { id: 'p2', name: 'Phase 2', startDate: '2026-11-10', endDate: '2026-12-07', weeks: 4, status: 'Running' };
+    const overdue: PhaseListItem = { id: 'p3', name: 'Phase 3', startDate: '2026-12-08', endDate: '2027-01-04', weeks: 4, status: 'Scheduled' };
+    const ended: PhaseListItem = {
+      id: 'p1', name: 'Phase 1', startDate: '2026-10-13', endDate: '2026-11-09', weeks: 4, status: 'Ended', endedOn: '2026-11-05',
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(Date.UTC(2026, 11, 10, 2, 0))); // 10/12/2026 09:00 giờ Việt Nam
+    });
+    afterEach(() => vi.useRealTimers());
+
+    // @BR-f06a-phat-hanh-vong-doi-020: dòng phase Kết thúc ghi ngày kết thúc thực tế
+    it('shows the actual end date of an ended phase', async () => {
+      const { el } = await setup([ended, running]);
+
+      expect(el.querySelectorAll('li.phase .meta')[0].textContent?.trim()).toBe('13/10–09/11 · 4 tuần · kết thúc 05/11');
+    });
+
+    // @BR-f06a-phat-hanh-vong-doi-019: chỉ dòng Đang chạy có "Kết thúc phase"
+    it('offers Kết thúc phase only on the running phase', async () => {
+      const { el } = await setup([ended, running, overdue, draft]);
+
+      const rows = [...el.querySelectorAll('li.phase')];
+      expect(rows.map((r) => !!r.querySelector('button.end'))).toEqual([false, true, false, false]);
+      expect(rows[1].querySelector('button.end')?.textContent?.trim()).toBe('Kết thúc phase');
+    });
+
+    // @BR-f06a-phat-hanh-vong-doi-024 @BR-f06a-phat-hanh-vong-doi-025: panel nêu phase kế tiếp quá hẹn; xong → nạp lại + thông báo
+    it('ends the running phase from the inline panel and reports the next running phase', async () => {
+      const { el, http, render, button } = await setup([running, overdue]);
+
+      button('Kết thúc phase')!.click();
+      await render();
+      http.expectOne({ method: 'GET', url: '/api/admin/phases/p2' }).flush({ id: 'p2', version: 'v1' });
+      await render();
+      const panel = el.querySelector('li.phase app-phase-end-panel')!;
+      expect(panel.querySelector('h3')?.textContent?.trim()).toBe('Kết thúc Phase 2?');
+      expect([...panel.querySelectorAll('p.lead')].map((p) => p.textContent?.trim())[1]).toBe('Phase kế tiếp Phase 3 đã tới ngày hẹn 08/12.');
+      expect([...panel.querySelectorAll('.m-title')].map((t) => t.textContent?.trim())).toEqual(['Bắt đầu hôm nay 10/12', 'Giữ ngày đã hẹn 08/12']);
+      expect(el.querySelector('li.phase button.end')).toBeNull();
+
+      (panel.querySelector('button.primary') as HTMLButtonElement).click();
+      const req = http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' });
+      expect(req.request.body).toEqual({ version: 'v1', nextStart: 'today', reason: null });
+      req.flush({
+        phase: { id: 'p2', status: 'Ended' },
+        next: { phaseId: 'p3', phaseName: 'Phase 3', startDate: '2026-12-10', keptScheduledStart: false, overlapsPhaseName: null },
+      });
+      await render();
+      http.expectOne(LIST).flush([{ ...running, status: 'Ended', endedOn: '2026-12-10' }, { ...overdue, status: 'Running', startDate: '2026-12-10' }]);
+      await render();
+
+      expect(el.querySelector('app-phase-end-panel')).toBeNull();
+      expect(el.querySelector('.msg.ok')?.textContent?.trim()).toBe('Đã kết thúc Phase 2. Phase 3 đang chạy.');
+    });
+
+    // @BR-f06a-phat-hanh-vong-doi-026 (OQ-08): server giữ ngày hẹn vì bắt đầu hôm nay sẽ trùng phase sau nữa → câu báo nêu ngày hẹn và
+    // phase bị trùng
+    it('tells the coach when the booked start was kept', async () => {
+      const { el, http, render, button } = await setup([running, overdue]);
+
+      button('Kết thúc phase')!.click();
+      await render();
+      http.expectOne({ method: 'GET', url: '/api/admin/phases/p2' }).flush({ id: 'p2', version: 'v1' });
+      await render();
+      (el.querySelector('app-phase-end-panel button.primary') as HTMLButtonElement).click();
+      http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' }).flush({
+        phase: { id: 'p2', status: 'Ended' },
+        next: { phaseId: 'p3', phaseName: 'Phase 3', startDate: '2026-12-08', keptScheduledStart: true, overlapsPhaseName: 'Phase 4' },
+      });
+      await render();
+      http.expectOne(LIST).flush([{ ...running, status: 'Ended', endedOn: '2026-12-10' }, { ...overdue, status: 'Running' }]);
+      await render();
+
+      expect(el.querySelector('.msg.ok')?.textContent?.trim())
+        .toBe('Đã kết thúc Phase 2. Phase 3 đang chạy từ ngày hẹn 08/12 vì bắt đầu hôm nay sẽ trùng ngày với Phase 4.');
+    });
+
+    it('closes the panel on Huỷ', async () => {
+      const { el, http, render, button } = await setup([running]);
+
+      button('Kết thúc phase')!.click();
+      await render();
+      http.expectOne({ method: 'GET', url: '/api/admin/phases/p2' }).flush({ id: 'p2', version: 'v1' });
+      await render();
+      button('Huỷ')!.click();
+      await render();
+
+      expect(el.querySelector('app-phase-end-panel')).toBeNull();
+      expect(el.querySelector('li.phase button.end')).not.toBeNull();
+    });
+
+    // @ADR-f06a-phat-hanh-vong-doi-009: học viên đã kết thúc coaching vẫn kết thúc được phase đang chạy, nhưng không nêu phase kế tiếp
+    it('still lets an ended student\'s running phase be ended, without a next phase', async () => {
+      const { el, http, render, button } = await setup([running, overdue], 'Ended');
+
+      button('Kết thúc phase')!.click();
+      await render();
+      http.expectOne({ method: 'GET', url: '/api/admin/phases/p2' }).flush({ id: 'p2', version: 'v1' });
+      await render();
+
+      expect(el.querySelectorAll('app-phase-end-panel p.lead').length).toBe(1);
+      expect(el.querySelector('app-phase-end-panel fieldset')).toBeNull();
+    });
   });
 });

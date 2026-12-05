@@ -1,5 +1,6 @@
 import { BadgeTone } from '@coaching/shared';
 import { FoodGroup, FoodUnit } from '../foods/food.models';
+import { formatDateOnly } from '../students/format';
 
 /** F05a — khớp PhaseDtos (tech-design API Contracts). Ngày là DateOnly "yyyy-MM-dd"; reps/rir/rpe là mã dấu "-" ("8-10"), FE hiển thị "–". */
 export type PhaseStatus = 'Draft' | 'Scheduled' | 'Running' | 'Ended';
@@ -12,6 +13,8 @@ export interface PhaseListItem {
   endDate: string;
   weeks: number;
   status: PhaseStatus;
+  /** @BR-f06a-phat-hanh-vong-doi-020: ngày kết thúc thực tế (giờ Việt Nam) — chỉ có khi Kết thúc. */
+  endedOn?: string | null;
 }
 
 /**
@@ -203,6 +206,8 @@ export interface PhaseDetail {
   goal: string | null;
   scheduleNote: string | null;
   status: PhaseStatus;
+  /** @BR-f06a-phat-hanh-vong-doi-020: ngày kết thúc thực tế (giờ Việt Nam) — chỉ có khi Kết thúc. */
+  endedOn?: string | null;
   weekRanges: WeekRange[];
   sessions: PhaseSession[];
   version: string;
@@ -442,4 +447,56 @@ export function toSaveBody(d: PhaseDetail): SavePhaseBody {
     name: d.name, startDate: d.startDate, weeks: d.weeks, sessionsPerWeek: d.sessionsPerWeek, goal: d.goal, scheduleNote: d.scheduleNote,
     version: d.version, sessions: d.sessions.map(toSessionBody),
   };
+}
+
+/** @ADR-f06a-phat-hanh-vong-doi-011: POST /api/admin/phases/{id}/unschedule. */
+export interface UnschedulePhaseBody {
+  version: string;
+}
+
+/** @ADR-f06a-phat-hanh-vong-doi-010 @BR-f06a-phat-hanh-vong-doi-025: nextStart null = hôm nay (server mặc định). */
+export interface EndPhaseBody {
+  version: string;
+  nextStart: 'today' | 'scheduled' | null;
+  /** @BR-f06a-phat-hanh-vong-doi-023 (OQ-07): lý do tuỳ chọn, đã trim; null = không ghi. */
+  reason: string | null;
+}
+
+/** @ADR-f06a-phat-hanh-vong-doi-010 @BR-f06a-phat-hanh-vong-doi-026: phase kế tiếp chạy trong cùng lần kết thúc. */
+export interface EndPhaseNext {
+  phaseId: string;
+  phaseName: string;
+  startDate: string;
+  /** true = chọn/mặc định hôm nay nhưng sẽ chồng phase sau nữa → server giữ ngày hẹn (OQ-08). */
+  keptScheduledStart: boolean;
+  overlapsPhaseName: string | null;
+}
+
+/** @ADR-f06a-phat-hanh-vong-doi-011: 200 của POST /api/admin/phases/{id}/end. */
+export interface EndPhaseResult {
+  /** Phase vừa kết thúc (version mới). */
+  phase: PhaseDetail;
+  next: EndPhaseNext | null;
+}
+
+/** NFR-f06a-phat-hanh-vong-doi-004: "hôm nay" theo giờ Việt Nam (UTC+7 cố định), không theo múi giờ của máy. */
+export function vietnamTodayIso(now: number = Date.now()): string {
+  return new Date(now + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/**
+ * @ADR-f06a-phat-hanh-vong-doi-013 @BR-f06a-phat-hanh-vong-doi-030 @BR-f06a-phat-hanh-vong-doi-032 @BR-f06a-phat-hanh-vong-doi-033:
+ * câu trạng thái trên màn Soạn (*suy ra*); Nháp → null.
+ */
+export function phaseStatusNotice(p: { status: PhaseStatus; startDate: string; endedOn?: string | null }): string | null {
+  switch (p.status) {
+    case 'Scheduled':
+      return `Phase đã lên lịch, bắt đầu ${formatDateOnly(p.startDate)}. Thay đổi được lưu ngay, phase vẫn đã lên lịch.`;
+    case 'Running':
+      return 'Phase đang chạy chỉ xem được. Sửa giáo án đang chạy sẽ có ở bản cập nhật sau.';
+    case 'Ended':
+      return p.endedOn ? `Phase đã kết thúc ngày ${formatDateOnly(p.endedOn)}. Chỉ xem được.` : 'Phase đã kết thúc. Chỉ xem được.';
+    default:
+      return null;
+  }
 }

@@ -749,4 +749,82 @@ describe('PhaseEditorComponent', () => {
       expect(publishLink(ended.el)).toBeUndefined();
     });
   });
+  // @ADR-f06a-phat-hanh-vong-doi-013: màn Soạn theo trạng thái phase (*suy ra*)
+  describe('theo trạng thái phase', () => {
+    const notice = (el: HTMLElement) => el.querySelector('p.msg[role="status"]')?.textContent?.trim();
+
+    // @BR-f06a-phat-hanh-vong-doi-030: phase Đã lên lịch sửa được như nháp, nút đổi chữ "Lưu thay đổi"
+    it('lets a scheduled phase be edited and saved as a change', async () => {
+      const s = await setup(phase({ status: 'Scheduled', startDate: '2026-12-08' }));
+
+      expect(notice(s.el)).toBe('Phase đã lên lịch, bắt đầu 08/12/2026. Thay đổi được lưu ngay, phase vẫn đã lên lịch.');
+      expect(s.button('Lưu nháp')).toBeUndefined();
+      expect(s.button('Lưu thay đổi')?.disabled).toBe(false);
+      expect(s.button('Thu hồi về nháp')?.disabled).toBe(false);
+      expect(s.field('Tên buổi').matches(':disabled')).toBe(false);
+    });
+
+    // @BR-f06a-phat-hanh-vong-doi-031: lưu bị từ chối → câu báo + mọi buổi vi phạm
+    it('lists every session issue when saving a scheduled phase is rejected', async () => {
+      const s = await setup(phase({ status: 'Scheduled', startDate: '2026-12-08' }));
+
+      s.button('Lưu thay đổi')!.click();
+      s.http.expectOne({ method: 'PUT', url: PHASE }).flush(
+        { code: 'phase.not_publishable', title: 'Phase chưa đủ điều kiện phát hành.', issues: [
+          { code: 'session_without_exercises', text: 'Buổi Pull A chưa có bài.', sessions: ['Pull A'] },
+          { code: 'session_unscheduled', text: 'Buổi Legs chưa xếp vào thứ nào.', sessions: ['Legs'] },
+        ] },
+        { status: 400, statusText: 'Bad Request' },
+      );
+      await s.render();
+
+      expect(s.el.querySelector('p.msg[role="alert"]')?.textContent?.trim()).toBe('Phase chưa đủ điều kiện phát hành.');
+      expect([...s.el.querySelectorAll('ul.issues li')].map((li) => li.textContent?.trim()))
+        .toEqual(['Buổi Pull A chưa có bài.', 'Buổi Legs chưa xếp vào thứ nào.']);
+    });
+
+    // @BR-f06a-phat-hanh-vong-doi-028: thu hồi sau khi xác nhận → màn về Nháp
+    it('unschedules after confirmation and shows the draft again', async () => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const s = await setup(phase({ status: 'Scheduled', startDate: '2026-12-08' }));
+
+      s.button('Thu hồi về nháp')!.click();
+      expect(confirm).toHaveBeenCalledWith('Thu hồi PPL + Upper về nháp? Học viên sẽ không nhận phase này cho tới khi phát hành lại.');
+      const req = s.http.expectOne({ method: 'POST', url: `${PHASE}/unschedule` });
+      expect(req.request.body).toEqual({ version: 'AAAAAAAAB9E=' });
+      req.flush(phase({ status: 'Draft', startDate: '2026-12-08', version: 'AAAAAAAAB+A=' }));
+      await s.render();
+
+      expect(s.el.querySelector('.draft-badge')?.textContent?.trim()).toBe('Nháp');
+      expect(notice(s.el)).toBeUndefined();
+      expect(s.button('Lưu nháp')).toBeDefined();
+      expect(s.button('Thu hồi về nháp')).toBeUndefined();
+    });
+
+    it('keeps the phase scheduled when the coach cancels the confirmation', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(false);
+      const s = await setup(phase({ status: 'Scheduled', startDate: '2026-12-08' }));
+
+      s.button('Thu hồi về nháp')!.click();
+
+      s.http.expectNone(`${PHASE}/unschedule`);
+      expect(s.button('Thu hồi về nháp')).toBeDefined();
+    });
+
+    // @BR-f06a-phat-hanh-vong-doi-032 @BR-f06a-phat-hanh-vong-doi-033: Đang chạy / Kết thúc chỉ xem — mọi vùng sửa tắt, không nút lưu
+    it.each([
+      ['Running', null, 'Phase đang chạy chỉ xem được. Sửa giáo án đang chạy sẽ có ở bản cập nhật sau.'],
+      ['Ended', '2026-12-01', 'Phase đã kết thúc ngày 01/12/2026. Chỉ xem được.'],
+    ] as const)('is read-only for a %s phase', async (status, endedOn, text) => {
+      const s = await setup(phase({ status, endedOn }));
+
+      expect(notice(s.el)).toBe(text);
+      expect(s.button('Lưu nháp')).toBeUndefined();
+      expect(s.button('Lưu thay đổi')).toBeUndefined();
+      expect(s.button('Thu hồi về nháp')).toBeUndefined();
+      expect(s.field('Tên buổi').matches(':disabled')).toBe(true);
+      expect(s.button('Xoá buổi')).toBeUndefined();
+      expect(s.q('a.add-session')).toBeNull();
+    });
+  });
 });

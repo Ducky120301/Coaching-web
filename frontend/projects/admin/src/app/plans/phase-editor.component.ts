@@ -13,7 +13,7 @@ import { MenuEditorComponent } from './menu-editor.component';
 import { dayTotals } from './nutrition-math';
 import {
   CheckInMetricCode, DEFAULT_DOSE, MealModel, MenuModel, PHASE_STATUS_LABEL, PhaseDetail, REPS_OPTIONS, REST_OPTIONS, RIR_OPTIONS, RPE_OPTIONS, SESSIONS_PER_WEEK_OPTIONS, SESSION_TYPES,
-  SETS_OPTIONS, STUDENT_ENDED_NOTICE, SavePhaseBody, SupplementModel, TargetsModel, WEEKDAY_LABELS, WEEK_OPTIONS, defaultMuscles, formatDayMonth, phaseEndDate,
+  SETS_OPTIONS, STUDENT_ENDED_NOTICE, SavePhaseBody, SupplementModel, TargetsModel, WEEKDAY_LABELS, WEEK_OPTIONS, defaultMuscles, formatDayMonth, phaseEndDate, phaseStatusNotice,
 } from './plan.models';
 import { PlansApi } from './plans.api';
 import { SupplementsEditorComponent } from './supplements-editor.component';
@@ -86,6 +86,12 @@ function toMeals(meals: MealModel[]): MealModel[] {
 }
 
 const LOCAL = 'local-';
+
+/** @BR-f06a-phat-hanh-vong-doi-031: `issues[].text` của phase.not_publishable (extensions làm phẳng ra cấp gốc ProblemDetails). */
+function problemIssues(error: unknown): string[] {
+  if (problemCode(error) !== 'phase.not_publishable' || !(error instanceof HttpErrorResponse) || !Array.isArray(error.error?.issues)) return [];
+  return (error.error.issues as { text?: unknown }[]).map((i) => i.text).filter((t): t is string => typeof t === 'string');
+}
 
 /**
  * Lineage thật (Id bữa/món gốc của server) của một lineage trong bản nháp: id tạm `local-N` của bản chép cục bộ → lineage server
@@ -235,8 +241,22 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     const d = this.draft();
     return d !== null && serialize(d) !== this.baseline();
   });
+  // @BR-f06a-phat-hanh-vong-doi-032 @BR-f06a-phat-hanh-vong-doi-033: phase Đang chạy / Kết thúc chỉ xem (server 409 phase.not_editable)
+  protected readonly locked = computed(() => {
+    const status = this.phase()?.status;
+    return status === 'Running' || status === 'Ended';
+  });
   // @BR-f05a-phase-buoi-tap-031: server vẫn chặn (409 phase.student_ended); màn chỉ tắt Lưu nháp
-  protected readonly readOnly = computed(() => this.student()?.coachingStatus === 'Ended');
+  protected readonly readOnly = computed(() => this.student()?.coachingStatus === 'Ended' || this.locked());
+  // @ADR-f06a-phat-hanh-vong-doi-013: câu trạng thái theo bản đã lưu (không theo ngày đang soạn)
+  protected readonly statusNotice = computed(() => {
+    const p = this.phase();
+    return p ? phaseStatusNotice(p) : null;
+  });
+  // @BR-f06a-phat-hanh-vong-doi-030: phase Đã lên lịch lưu "thay đổi", không phải "nháp"
+  protected readonly saveLabel = computed(() => (this.phase()?.status === 'Scheduled' ? 'Lưu thay đổi' : 'Lưu nháp'));
+  /** @BR-f06a-phat-hanh-vong-doi-031: các buổi vi phạm của lần lưu gần nhất. */
+  protected readonly issues = signal<string[]>([]);
   protected readonly libraryIds = computed(() => new Set(this.library().flatMap((g) => g.items.map((i) => i.id))));
 
   protected readonly lead = computed(() => {
@@ -501,6 +521,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     if (!d || !p || this.busy() || this.pendingDefaults() > 0) return;
     this.error.set(null);
     this.conflict.set(null);
+    this.issues.set([]);
     const blank = d.sessions.findIndex((s) => s.exercises.some((e) => !e.exerciseId));
     if (blank >= 0) {
       this.tab.set('lich');
@@ -528,6 +549,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
       if (problemCode(error) === 'phase.version_conflict') this.conflict.set(problemTitle(error, VERSION_CONFLICT));
       else {
         this.error.set(problemTitle(error, 'Không lưu được. Vui lòng thử lại.'));
+        this.issues.set(problemIssues(error)); // @BR-f06a-phat-hanh-vong-doi-031
         // @BR-f05b-thuc-don-chi-tieu-036 … 042: lỗi target.* đặt cạnh ô theo extensions.field (ASP.NET làm phẳng ra cấp gốc)
         const field = error instanceof HttpErrorResponse ? error.error?.field : undefined;
         if (problemCode(error)?.startsWith('target.') && typeof field === 'string') {
@@ -535,6 +557,25 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
           this.tab.set('ci');
         }
       }
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  // @BR-f06a-phat-hanh-vong-doi-028 @ADR-f06a-phat-hanh-vong-doi-013: thu hồi phase Đã lên lịch về Nháp (hỏi trước), áp bản server trả
+  protected async unschedule(): Promise<void> {
+    const p = this.phase();
+    if (!p || p.status !== 'Scheduled' || this.busy()) return;
+    if (!window.confirm(`Thu hồi ${p.name} về nháp? Học viên sẽ không nhận phase này cho tới khi phát hành lại.`)) return;
+    this.error.set(null);
+    this.conflict.set(null);
+    this.issues.set([]);
+    this.busy.set(true);
+    try {
+      this.apply(await firstValueFrom(this.plans.unschedulePhase(p.id, { version: p.version })));
+    } catch (error) {
+      if (problemCode(error) === 'phase.version_conflict') this.conflict.set(problemTitle(error, VERSION_CONFLICT));
+      else this.error.set(problemTitle(error, 'Không thu hồi được phase. Vui lòng thử lại.'));
     } finally {
       this.busy.set(false);
     }
@@ -549,6 +590,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     this.baseline.set(serialize(d));
     this.conflict.set(null);
     this.error.set(null);
+    this.issues.set([]);
     // Ô đọc lại từ DTO. targetsValid giữ theo targets-editor: ô chữ đang lỗi vẫn còn sau "Tải lại" (409) nên vẫn chặn lưu.
     this.targetErrors.set({});
   }

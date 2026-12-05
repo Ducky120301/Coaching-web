@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_CHECKIN_METRICS, EMPTY_MENU, EMPTY_TARGETS, PhaseDetail, SESSION_TYPES, WEEKDAY_LABELS, addDays, defaultMuscles, formatDateRange, formatDayMonth, phaseEndDate, toSaveBody, todayIso, weekdayName,
+  DEFAULT_CHECKIN_METRICS, EMPTY_MENU, EMPTY_TARGETS, PhaseDetail, SESSION_TYPES, WEEKDAY_LABELS, addDays, defaultMuscles, formatDateRange, formatDayMonth, phaseEndDate, phaseStatusNotice, toSaveBody, todayIso, vietnamTodayIso, weekdayName,
 } from './plan.models';
 import { SUPPLEMENT_GROUPS } from './plan.models';
 
@@ -92,5 +92,24 @@ describe('weekdayName', () => {
     expect(weekdayName('2026-12-04')).toBe('Thứ Sáu');
     expect(weekdayName('2026-12-06')).toBe('Chủ nhật');
     expect(weekdayName('2026-12-07')).toBe('Thứ Hai');
+  });
+});
+
+describe('F06a phase status helpers', () => {
+  // NFR-f06a-phat-hanh-vong-doi-004: "hôm nay" theo giờ Việt Nam — 17:00 UTC ngày 03/12 đã là 00:00 ngày 04/12 ở Việt Nam
+  it('gives today in Vietnam time whatever the machine timezone', () => {
+    expect(vietnamTodayIso(Date.UTC(2026, 11, 3, 16, 59))).toBe('2026-12-03');
+    expect(vietnamTodayIso(Date.UTC(2026, 11, 3, 17, 0))).toBe('2026-12-04');
+  });
+
+  // @ADR-f06a-phat-hanh-vong-doi-013 (BR-f06a-phat-hanh-vong-doi-030 … 033): câu trạng thái trên màn Soạn
+  it('explains what can be edited in each status', () => {
+    expect(phaseStatusNotice({ status: 'Draft', startDate: '2026-12-08' })).toBeNull();
+    expect(phaseStatusNotice({ status: 'Scheduled', startDate: '2026-12-08' }))
+      .toBe('Phase đã lên lịch, bắt đầu 08/12/2026. Thay đổi được lưu ngay, phase vẫn đã lên lịch.');
+    expect(phaseStatusNotice({ status: 'Running', startDate: '2026-11-10' }))
+      .toBe('Phase đang chạy chỉ xem được. Sửa giáo án đang chạy sẽ có ở bản cập nhật sau.');
+    expect(phaseStatusNotice({ status: 'Ended', startDate: '2026-11-10', endedOn: '2026-12-01' }))
+      .toBe('Phase đã kết thúc ngày 01/12/2026. Chỉ xem được.');
   });
 });

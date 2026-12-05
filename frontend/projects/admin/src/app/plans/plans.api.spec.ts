@@ -92,4 +92,17 @@ describe('PlansApi', () => {
     expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p1/publish' }).request.body).toEqual({ version: 'v1', startToday: true });
     http.verify();
   });
+
+  // @ADR-f06a-phat-hanh-vong-doi-011: thu hồi + kết thúc
+  it('unschedules and ends a phase', () => {
+    const { api, http } = setup();
+
+    api.unschedulePhase('p1', { version: 'v1' }).subscribe();
+    expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p1/unschedule' }).request.body).toEqual({ version: 'v1' });
+
+    api.endPhase('p2', { version: 'v2', nextStart: 'scheduled', reason: 'Học viên chấn thương vai' }).subscribe();
+    expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' }).request.body)
+      .toEqual({ version: 'v2', nextStart: 'scheduled', reason: 'Học viên chấn thương vai' });
+    http.verify();
+  });
 });

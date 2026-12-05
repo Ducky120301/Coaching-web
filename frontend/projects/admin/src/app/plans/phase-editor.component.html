@@ -15,7 +15,14 @@
     </div>
     <div class="head-actions">
       <span class="draft-badge">{{ statusLabel[phase()!.status] }}</span>
-      <button type="button" class="secondary" [disabled]="busy() || readOnly() || pendingDefaults() > 0" (click)="save()">Lưu nháp</button>
+      <!-- @BR-f06a-phat-hanh-vong-doi-032 @BR-f06a-phat-hanh-vong-doi-033: phase Đang chạy / Kết thúc không có nút lưu -->
+      @if (!locked()) {
+        <button type="button" class="secondary" [disabled]="busy() || readOnly() || pendingDefaults() > 0" (click)="save()">{{ saveLabel() }}</button>
+      }
+      <!-- @BR-f06a-phat-hanh-vong-doi-028 -->
+      @if (phase()!.status === 'Scheduled' && !readOnly()) {
+        <button type="button" class="secondary" [disabled]="busy()" (click)="unschedule()">Thu hồi về nháp</button>
+      }
       <!-- @ADR-f06a-phat-hanh-vong-doi-013: chỉ phase Nháp; rời màn qua unsavedChangesGuard nếu còn thay đổi -->
       @if (phase()!.status === 'Draft' && !readOnly()) {
         <a class="primary" [routerLink]="['/hoc-vien', id(), 'giao-an', phase()!.id, 'phat-hanh']">Xem trước và phát hành</a>
@@ -23,14 +30,24 @@
     </div>
   </header>
 
-  @if (readOnly()) {
+  @if (student()?.coachingStatus === 'Ended') {
     <p class="msg" role="status">{{ endedNotice }}</p>
+  }
+  @if (statusNotice(); as n) {
+    <p class="msg" role="status">{{ n }}</p>
   }
   @if (conflict(); as c) {
     <p class="msg" role="alert">{{ c }} <button type="button" class="reload" (click)="load()">Tải lại</button></p>
   }
   @if (error(); as e) {
     <p class="msg" role="alert">{{ e }}</p>
+    @if (issues().length) {
+      <ul class="issues">
+        @for (t of issues(); track $index) {
+          <li>{{ t }}</li>
+        }
+      </ul>
+    }
   }
 
   <div role="tablist" aria-label="Phần giáo án" class="tabs">
