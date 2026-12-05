@@ -12,13 +12,14 @@ import { LibraryGroup, groupLibrary } from './exercise-options';
 import { MenuEditorComponent } from './menu-editor.component';
 import { dayTotals } from './nutrition-math';
 import {
-  CheckInMetricCode, DEFAULT_DOSE, MealModel, MenuModel, PHASE_STATUS_LABEL, PhaseDetail, REPS_OPTIONS, REST_OPTIONS, RIR_OPTIONS, RPE_OPTIONS, SESSIONS_PER_WEEK_OPTIONS, SESSION_TYPES,
-  SETS_OPTIONS, STUDENT_ENDED_NOTICE, SavePhaseBody, SupplementModel, TargetsModel, WEEKDAY_LABELS, WEEK_OPTIONS, defaultMuscles, formatDayMonth, phaseEndDate, phaseStatusNotice,
+  CheckInMetricCode, DEFAULT_DOSE, MealModel, MenuModel, PHASE_STATUS_LABEL, PendingVersionMeta, PhaseDetail, PhaseVersionBody, REPS_OPTIONS, REST_OPTIONS, RIR_OPTIONS, RPE_OPTIONS, SESSIONS_PER_WEEK_OPTIONS, SESSION_TYPES,
+  SETS_OPTIONS, STUDENT_ENDED_NOTICE, SavePhaseBody, SupplementModel, TargetsModel, WEEKDAY_LABELS, WEEK_OPTIONS, defaultMuscles, effectiveDateRange, formatDayMonth, phaseEndDate, phaseStatusNotice,
+  versionSavedNotice, vietnamTodayIso,
 } from './plan.models';
 import { PlansApi } from './plans.api';
 import { SupplementsEditorComponent } from './supplements-editor.component';
 import { TargetsEditorComponent, TargetsField } from './targets-editor.component';
-import { HasUnsavedChanges } from './unsaved-changes.guard';
+import { HasUnsavedChanges, UNSAVED_CHANGES_PROMPT } from './unsaved-changes.guard';
 
 export const VERSION_CONFLICT = 'Phase vừa được lưu ở nơi khác. Tải lại để xem bản mới nhất.';
 
@@ -222,6 +223,16 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
   protected readonly conflict = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
   private readonly savedAt = signal<Date | null>(null);
+  /** @ADR-f06b-phien-ban-giao-an-007: phase Đang chạy — 'view' (bản đang áp dụng, chỉ xem) hoặc 'version' (soạn phiên bản). */
+  protected readonly mode = signal<'view' | 'version'>('view');
+  /** Bản chờ đang sửa; null = tạo phiên bản mới. */
+  protected readonly editing = signal<PendingVersionMeta | null>(null);
+  protected readonly effectiveDate = signal('');
+  protected readonly reason = signal('');
+  /** Câu báo thành công (`.msg.ok`). */
+  protected readonly notice = signal<string | null>(null);
+  /** NFR-f06b-phien-ban-giao-an-001: hôm nay theo giờ Việt Nam — lấy lại mỗi lần mở chế độ phiên bản. */
+  protected readonly today = signal(vietnamTodayIso());
 
   protected readonly weekOptions = WEEK_OPTIONS;
   protected readonly sessionsPerWeekOptions = SESSIONS_PER_WEEK_OPTIONS;
@@ -241,10 +252,30 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     const d = this.draft();
     return d !== null && serialize(d) !== this.baseline();
   });
-  // @BR-f06a-phat-hanh-vong-doi-032 @BR-f06a-phat-hanh-vong-doi-033: phase Đang chạy / Kết thúc chỉ xem (server 409 phase.not_editable)
+  // @BR-f06a-phat-hanh-vong-doi-033: Kết thúc chỉ xem; @ADR-f06b-phien-ban-giao-an-007: Đang chạy chỉ xem trừ khi đang soạn phiên bản
+  // (lưu trực tiếp vẫn 409 phase.not_editable — @BR-f06a-phat-hanh-vong-doi-032)
   protected readonly locked = computed(() => {
     const status = this.phase()?.status;
-    return status === 'Running' || status === 'Ended';
+    return status === 'Ended' || (status === 'Running' && this.mode() !== 'version');
+  });
+  /** Lưu trực tiếp (Lưu nháp / Lưu thay đổi) chỉ cho Nháp và Đã lên lịch — phase Đang chạy lưu bằng phiên bản. */
+  protected readonly canSaveDirect = computed(() => {
+    const status = this.phase()?.status;
+    return status === 'Draft' || status === 'Scheduled';
+  });
+  /** @BR-f06b-phien-ban-giao-an-003: phiên bản không đổi ngày bắt đầu và số tuần. */
+  protected readonly datesLocked = computed(() => this.phase()?.status === 'Running');
+  /** @ADR-f06b-phien-ban-giao-an-007 @BR-f06b-phien-ban-giao-an-005: nút phiên bản ở chế độ xem; học viên đã kết thúc coaching → không có. */
+  protected readonly versionActions = computed(() =>
+    this.phase()?.status === 'Running' && this.mode() === 'view' && this.student()?.coachingStatus !== 'Ended');
+  protected readonly pendingNotice = computed(() => {
+    const v = this.phase()?.pendingVersion;
+    return v && this.mode() === 'view' ? `Bản ${v.number} chờ hiệu lực từ ${formatDayMonth(v.effectiveDate)}.` : null;
+  });
+  /** @BR-f06b-phien-ban-giao-an-008 @BR-f06b-phien-ban-giao-an-009 @BR-f06b-phien-ban-giao-an-010 */
+  protected readonly dateRange = computed(() => {
+    const p = this.phase();
+    return p ? effectiveDateRange(this.today(), p.endDate) : null;
   });
   // @BR-f05a-phase-buoi-tap-031: server vẫn chặn (409 phase.student_ended); màn chỉ tắt Lưu nháp
   protected readonly readOnly = computed(() => this.student()?.coachingStatus === 'Ended' || this.locked());
@@ -519,47 +550,153 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     const d = this.draft();
     const p = this.phase();
     if (!d || !p || this.busy() || this.pendingDefaults() > 0) return;
-    this.error.set(null);
-    this.conflict.set(null);
-    this.issues.set([]);
-    const blank = d.sessions.findIndex((s) => s.exercises.some((e) => !e.exerciseId));
-    if (blank >= 0) {
-      this.tab.set('lich');
-      this.selected.set(blank);
-      this.error.set(`Chọn bài tập cho mọi dòng của Buổi ${blank + 1} trước khi lưu.`);
-      return;
-    }
-    // @BR-f05b-thuc-don-chi-tieu-022: món vừa đổi mà chưa nhập lượng thì chưa lưu
-    if (d.meals.some((m) => m.items.some((i) => i.quantity === null))) {
-      this.tab.set('dd');
-      this.error.set('Nhập lượng cho mọi món trong thực đơn trước khi lưu.');
-      return;
-    }
-    if (!this.targetsValid()) {
-      this.tab.set('ci');
-      this.error.set('Sửa chỉ tiêu chưa hợp lệ trước khi lưu.');
-      return;
-    }
-    this.targetErrors.set({});
+    this.clearMessages();
+    if (!this.checkDraft(d)) return;
     this.busy.set(true);
     try {
       this.apply(await firstValueFrom(this.plans.savePhase(p.id, toBody(d, p.version, this.original()))));
       this.savedAt.set(new Date());
     } catch (error) {
-      if (problemCode(error) === 'phase.version_conflict') this.conflict.set(problemTitle(error, VERSION_CONFLICT));
-      else {
-        this.error.set(problemTitle(error, 'Không lưu được. Vui lòng thử lại.'));
-        this.issues.set(problemIssues(error)); // @BR-f06a-phat-hanh-vong-doi-031
-        // @BR-f05b-thuc-don-chi-tieu-036 … 042: lỗi target.* đặt cạnh ô theo extensions.field (ASP.NET làm phẳng ra cấp gốc)
-        const field = error instanceof HttpErrorResponse ? error.error?.field : undefined;
-        if (problemCode(error)?.startsWith('target.') && typeof field === 'string') {
-          this.targetErrors.set({ [field as TargetsField]: problemTitle(error, '') });
-          this.tab.set('ci');
-        }
-      }
+      this.report(error, 'Không lưu được. Vui lòng thử lại.');
     } finally {
       this.busy.set(false);
     }
+  }
+
+  // @ADR-f06b-phien-ban-giao-an-007 @BR-f06b-phien-ban-giao-an-001: soạn phiên bản từ bản đang áp dụng (nội dung đang hiện)
+  protected startVersion(): void {
+    const p = this.phase();
+    if (!p || this.busy()) return;
+    this.clearMessages();
+    this.today.set(vietnamTodayIso());
+    this.editing.set(null);
+    this.effectiveDate.set(effectiveDateRange(this.today(), p.endDate).initial);
+    this.reason.set('');
+    this.mode.set('version');
+  }
+
+  // @BR-f06b-phien-ban-giao-an-013: sửa bản chờ — nạp nội dung của chính bản chờ
+  protected async editPending(): Promise<void> {
+    const p = this.phase();
+    const pending = p?.pendingVersion;
+    if (!p || !pending || this.busy()) return;
+    this.clearMessages();
+    this.busy.set(true);
+    try {
+      const detail = await firstValueFrom(this.plans.getVersion(p.id, pending.id));
+      this.loadDraft(detail.phase);
+      this.today.set(vietnamTodayIso());
+      this.editing.set(pending);
+      this.effectiveDate.set(pending.effectiveDate);
+      this.reason.set(pending.reason);
+      this.mode.set('version');
+    } catch (error) {
+      this.report(error, 'Không tải được bản chờ. Vui lòng thử lại.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  // @BR-f06b-phien-ban-giao-an-014: huỷ bản chờ (hỏi trước)
+  protected async cancelPending(): Promise<void> {
+    const p = this.phase();
+    const pending = p?.pendingVersion;
+    if (!p || !pending || this.busy()) return;
+    if (!window.confirm(`Huỷ Bản ${pending.number}? Phiên bản này sẽ không được áp dụng.`)) return;
+    this.clearMessages();
+    this.busy.set(true);
+    try {
+      this.apply(await firstValueFrom(this.plans.cancelVersion(p.id, pending.id, { version: p.version })));
+      this.notice.set(`Đã huỷ Bản ${pending.number}.`);
+    } catch (error) {
+      this.report(error, 'Không huỷ được bản chờ. Vui lòng thử lại.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  // @ADR-f06b-phien-ban-giao-an-007: "Lưu phiên bản" — tạo mới hoặc sửa bản chờ; server kiểm mọi quy tắc (BR-001 … 013, 026), câu báo nguyên văn
+  protected async saveVersion(): Promise<void> {
+    const d = this.draft();
+    const p = this.phase();
+    if (!d || !p || this.busy() || this.pendingDefaults() > 0) return;
+    this.clearMessages();
+    if (!this.checkDraft(d)) return;
+    // @BR-f06b-phien-ban-giao-an-006: server kiểm lại
+    if (!this.reason().trim()) {
+      this.error.set('Nhập lý do của phiên bản.');
+      return;
+    }
+    const editing = this.editing();
+    const body: PhaseVersionBody = {
+      version: p.version, effectiveDate: this.effectiveDate(), reason: this.reason().trim(), content: toBody(d, p.version, this.original()),
+    };
+    this.busy.set(true);
+    try {
+      const saved = await firstValueFrom(editing ? this.plans.updateVersion(p.id, editing.id, body) : this.plans.createVersion(p.id, body));
+      const today = this.today();
+      this.apply(saved);
+      const number = body.effectiveDate === today ? saved.currentVersion?.number : saved.pendingVersion?.number;
+      if (number !== undefined) this.notice.set(versionSavedNotice(number, body.effectiveDate, today));
+    } catch (error) {
+      this.report(error, 'Không lưu được phiên bản. Vui lòng thử lại.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  // "Huỷ" ở khung phiên bản: còn thay đổi thì hỏi cùng câu của unsavedChangesGuard, rồi về bản đang áp dụng
+  protected cancelVersionMode(): void {
+    if (this.dirty() && !window.confirm(UNSAVED_CHANGES_PROMPT)) return;
+    const p = this.phase();
+    if (p) this.apply(p);
+  }
+
+  /** Kiểm trên web trước khi gửi — dùng chung Lưu nháp và Lưu phiên bản. */
+  private checkDraft(d: DraftPhase): boolean {
+    const blank = d.sessions.findIndex((s) => s.exercises.some((e) => !e.exerciseId));
+    if (blank >= 0) {
+      this.tab.set('lich');
+      this.selected.set(blank);
+      this.error.set(`Chọn bài tập cho mọi dòng của Buổi ${blank + 1} trước khi lưu.`);
+      return false;
+    }
+    // @BR-f05b-thuc-don-chi-tieu-022: món vừa đổi mà chưa nhập lượng thì chưa lưu
+    if (d.meals.some((m) => m.items.some((i) => i.quantity === null))) {
+      this.tab.set('dd');
+      this.error.set('Nhập lượng cho mọi món trong thực đơn trước khi lưu.');
+      return false;
+    }
+    if (!this.targetsValid()) {
+      this.tab.set('ci');
+      this.error.set('Sửa chỉ tiêu chưa hợp lệ trước khi lưu.');
+      return false;
+    }
+    this.targetErrors.set({});
+    return true;
+  }
+
+  /** Lỗi server: 409 phase.version_conflict → câu xung đột + "Tải lại"; còn lại → câu báo (+ buổi vi phạm, + lỗi chỉ tiêu cạnh ô). */
+  private report(error: unknown, fallback: string): void {
+    if (problemCode(error) === 'phase.version_conflict') {
+      this.conflict.set(problemTitle(error, VERSION_CONFLICT));
+      return;
+    }
+    this.error.set(problemTitle(error, fallback));
+    this.issues.set(problemIssues(error)); // @BR-f06a-phat-hanh-vong-doi-031
+    // @BR-f05b-thuc-don-chi-tieu-036 … 042: lỗi target.* đặt cạnh ô theo extensions.field (ASP.NET làm phẳng ra cấp gốc)
+    const field = error instanceof HttpErrorResponse ? error.error?.field : undefined;
+    if (problemCode(error)?.startsWith('target.') && typeof field === 'string') {
+      this.targetErrors.set({ [field as TargetsField]: problemTitle(error, '') });
+      this.tab.set('ci');
+    }
+  }
+
+  private clearMessages(): void {
+    this.error.set(null);
+    this.conflict.set(null);
+    this.issues.set([]);
+    this.notice.set(null);
   }
 
   // @BR-f06a-phat-hanh-vong-doi-028 @ADR-f06a-phat-hanh-vong-doi-013: thu hồi phase Đã lên lịch về Nháp (hỏi trước), áp bản server trả
@@ -582,17 +719,26 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
   }
 
   private apply(p: PhaseDetail): void {
-    const d = toDraft(p);
     this.phase.set(p);
-    // Bản gốc của server, giờ ăn chuẩn hoá "HH:mm" như thực đơn đang soạn để so "giống hệt" (BR-027)
-    this.original.set(p.originalMenu && { ...p.originalMenu, meals: toMeals(p.originalMenu.meals) });
-    this.draft.set(d);
-    this.baseline.set(serialize(d));
+    this.loadDraft(p);
+    // @ADR-f06b-phien-ban-giao-an-007: mỗi lần nạp bản server → chế độ xem
+    this.mode.set('view');
+    this.editing.set(null);
+    this.notice.set(null);
     this.conflict.set(null);
     this.error.set(null);
     this.issues.set([]);
     // Ô đọc lại từ DTO. targetsValid giữ theo targets-editor: ô chữ đang lỗi vẫn còn sau "Tải lại" (409) nên vẫn chặn lưu.
     this.targetErrors.set({});
+  }
+
+  /** Bản đang soạn + bản gốc từ một PhaseDetail (phase thật, hoặc nội dung bản chờ khi sửa phiên bản — phase() giữ nguyên). */
+  private loadDraft(p: PhaseDetail): void {
+    const d = toDraft(p);
+    // Bản gốc của server, giờ ăn chuẩn hoá "HH:mm" như thực đơn đang soạn để so "giống hệt" (BR-027)
+    this.original.set(p.originalMenu && { ...p.originalMenu, meals: toMeals(p.originalMenu.meals) });
+    this.draft.set(d);
+    this.baseline.set(serialize(d));
   }
 
   private edit(fn: (d: DraftPhase) => void): void {

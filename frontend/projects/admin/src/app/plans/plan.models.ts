@@ -220,6 +220,10 @@ export interface PhaseDetail {
   /** @ADR-f05b-thuc-don-chi-tieu-009 @ADR-f05b-thuc-don-chi-tieu-010 */
   targets: TargetsModel;
   checkInMetrics: CheckInMetricModel[];
+  /** @ADR-f06b-phien-ban-giao-an-007: bản đang áp dụng (null = phase chưa có phiên bản). */
+  currentVersion?: PhaseVersionMeta | null;
+  /** @BR-f06b-phien-ban-giao-an-012: bản chờ hiệu lực (tối đa một). */
+  pendingVersion?: PendingVersionMeta | null;
 }
 
 /** Thông tin phase gửi lên (POST và phần đầu của PUT). `startDate` null → server báo phase.start_required. */
@@ -490,15 +494,80 @@ export function vietnamTodayIso(now: number = Date.now()): string {
  * @ADR-f06a-phat-hanh-vong-doi-013 @BR-f06a-phat-hanh-vong-doi-030 @BR-f06a-phat-hanh-vong-doi-032 @BR-f06a-phat-hanh-vong-doi-033:
  * câu trạng thái trên màn Soạn (*suy ra*); Nháp → null.
  */
-export function phaseStatusNotice(p: { status: PhaseStatus; startDate: string; endedOn?: string | null }): string | null {
+export function phaseStatusNotice(p: { status: PhaseStatus; startDate: string; endedOn?: string | null; currentVersion?: PhaseVersionMeta | null }): string | null {
   switch (p.status) {
     case 'Scheduled':
       return `Phase đã lên lịch, bắt đầu ${formatDateOnly(p.startDate)}. Thay đổi được lưu ngay, phase vẫn đã lên lịch.`;
     case 'Running':
-      return 'Phase đang chạy chỉ xem được. Sửa giáo án đang chạy sẽ có ở bản cập nhật sau.';
+      // @ADR-f06b-phien-ban-giao-an-007: chỉnh phase đang chạy bằng phiên bản (F06a: chỉ xem)
+      return p.currentVersion
+        ? `Phase đang chạy, đang áp dụng Bản ${p.currentVersion.number} từ ${formatDayMonth(p.currentVersion.effectiveDate)}. Chỉnh giáo án bằng phiên bản mới có ngày hiệu lực.`
+        : 'Phase đang chạy. Chỉnh giáo án bằng phiên bản mới có ngày hiệu lực.';
     case 'Ended':
       return p.endedOn ? `Phase đã kết thúc ngày ${formatDateOnly(p.endedOn)}. Chỉ xem được.` : 'Phase đã kết thúc. Chỉ xem được.';
     default:
       return null;
   }
+}
+
+/** @ADR-f06b-phien-ban-giao-an-007: bản đang áp dụng của phase Đang chạy / Kết thúc. */
+export interface PhaseVersionMeta {
+  number: number;
+  effectiveDate: string;
+}
+
+/** @BR-f06b-phien-ban-giao-an-012 @BR-f06b-phien-ban-giao-an-013: bản chờ — web sửa / huỷ. */
+export interface PendingVersionMeta extends PhaseVersionMeta {
+  id: string;
+  reason: string;
+}
+
+export type PhaseVersionStatus = 'pending' | 'applied' | 'superseded' | 'cancelled' | 'notApplied';
+
+/** GET /api/admin/phases/{id}/versions — một dòng (mới → cũ); `createdAt` ISO có offset +07:00. */
+export interface PhaseVersionItem {
+  id: string;
+  number: number;
+  effectiveDate: string;
+  reason: string;
+  changes: string[];
+  status: PhaseVersionStatus;
+  createdBy: string;
+  createdAt: string;
+}
+
+/** GET …/versions/{versionId}: meta + nội dung bản chụp (cùng dạng PhaseDetail — editor nạp bản chờ). */
+export interface PhaseVersionDetail {
+  version: PhaseVersionItem;
+  phase: PhaseDetail;
+}
+
+/** POST …/versions và PUT …/versions/{versionId}: `content` = thân lưu như Lưu nháp. */
+export interface PhaseVersionBody {
+  version: string;
+  effectiveDate: string;
+  reason: string;
+  content: SavePhaseBody;
+}
+
+/** POST …/versions/{versionId}/cancel. */
+export interface CancelVersionBody {
+  version: string;
+}
+
+/**
+ * @BR-f06b-phien-ban-giao-an-008 @BR-f06b-phien-ban-giao-an-009 @BR-f06b-phien-ban-giao-an-010 @ADR-f06b-phien-ban-giao-an-007: ô "Ngày hiệu lực"
+ * — min hôm nay, max ngày kết thúc dự kiến, mặc định ngày mai (ngày mai vượt max → hôm nay); phase đã quá ngày kết thúc dự kiến → min = max = hôm nay.
+ */
+export function effectiveDateRange(today: string, endDate: string): { min: string; max: string; initial: string } {
+  if (today > endDate) return { min: today, max: today, initial: today };
+  const tomorrow = addDays(today, 1);
+  return { min: today, max: endDate, initial: tomorrow > endDate ? today : tomorrow };
+}
+
+/** @ADR-f06b-phien-ban-giao-an-007: câu `.msg.ok` sau "Lưu phiên bản" (tech-design §3 UI). */
+export function versionSavedNotice(number: number, effectiveDate: string, today: string): string {
+  return effectiveDate === today
+    ? `Đã lưu Bản ${number}, đang áp dụng từ hôm nay.`
+    : `Đã lưu Bản ${number}, hiệu lực từ ${formatDayMonth(effectiveDate)}.`;
 }

@@ -105,4 +105,23 @@ describe('PlansApi', () => {
       .toEqual({ version: 'v2', nextStart: 'scheduled', reason: 'Học viên chấn thương vai' });
     http.verify();
   });
+
+  // @ADR-f06b-phien-ban-giao-an-007: phiên bản — đọc bản chờ, tạo, sửa, huỷ
+  it('reads, creates, edits and cancels a version', () => {
+    const { api, http } = setup();
+    const content = { name: 'Phase 2', startDate: '2026-11-10', weeks: 4, sessionsPerWeek: 4, goal: null, scheduleNote: null, sessions: [], version: 'v1' };
+    const body = { version: 'v1', effectiveDate: '2026-11-24', reason: 'vai trái mỏi', content };
+
+    api.getVersion('p1', 'v2').subscribe();
+    http.expectOne({ method: 'GET', url: '/api/admin/phases/p1/versions/v2' });
+
+    api.createVersion('p1', body).subscribe();
+    expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p1/versions' }).request.body).toEqual(body);
+
+    api.updateVersion('p1', 'v2', body).subscribe();
+    expect(http.expectOne({ method: 'PUT', url: '/api/admin/phases/p1/versions/v2' }).request.body).toEqual(body);
+
+    api.cancelVersion('p1', 'v2', { version: 'v1' }).subscribe();
+    expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p1/versions/v2/cancel' }).request.body).toEqual({ version: 'v1' });
+  });
 });

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { AuthService } from '@coaching/shared';
 import { Observable } from 'rxjs';
 import {
-  ClonePhaseBody, CreatePhaseBody, EndPhaseBody, EndPhaseResult, PhaseDetail, PhaseExerciseDefaults, PhaseListItem, PhaseSearchItem, PublishBody, PublishCheck, SavePhaseBody, UnschedulePhaseBody,
+  CancelVersionBody, ClonePhaseBody, CreatePhaseBody, EndPhaseBody, EndPhaseResult, PhaseDetail, PhaseExerciseDefaults, PhaseListItem, PhaseSearchItem, PhaseVersionBody, PhaseVersionDetail, PublishBody, PublishCheck, SavePhaseBody, UnschedulePhaseBody,
 } from './plan.models';
 
 /** F05a — PhasesController (AdminOnly, NFR-f05a-phase-buoi-tap-002). */
@@ -65,6 +65,26 @@ export class PlansApi {
   /** @BR-f06a-phat-hanh-vong-doi-019 @ADR-f06a-phat-hanh-vong-doi-010: 200 = phase vừa kết thúc + phase kế tiếp (nếu có). */
   endPhase(id: string, body: EndPhaseBody): Observable<EndPhaseResult> {
     return this.http.post<EndPhaseResult>(this.url(`/phases/${id}/end`), body);
+  }
+
+  /** @ADR-f06b-phien-ban-giao-an-007: bản chờ + nội dung bản chụp (editor nạp để sửa). */
+  getVersion(id: string, versionId: string): Observable<PhaseVersionDetail> {
+    return this.http.get<PhaseVersionDetail>(this.url(`/phases/${id}/versions/${versionId}`));
+  }
+
+  /** @BR-f06b-phien-ban-giao-an-001: 201 = phase sau khi tạo (bản chờ mới, hoặc bản đang áp dụng mới khi hiệu lực hôm nay). */
+  createVersion(id: string, body: PhaseVersionBody): Observable<PhaseDetail> {
+    return this.http.post<PhaseDetail>(this.url(`/phases/${id}/versions`), body);
+  }
+
+  /** @BR-f06b-phien-ban-giao-an-013: 200 = phase sau khi sửa bản chờ. */
+  updateVersion(id: string, versionId: string, body: PhaseVersionBody): Observable<PhaseDetail> {
+    return this.http.put<PhaseDetail>(this.url(`/phases/${id}/versions/${versionId}`), body);
+  }
+
+  /** @BR-f06b-phien-ban-giao-an-014: 200 = phase sau khi huỷ bản chờ. */
+  cancelVersion(id: string, versionId: string, body: CancelVersionBody): Observable<PhaseDetail> {
+    return this.http.post<PhaseDetail>(this.url(`/phases/${id}/versions/${versionId}/cancel`), body);
   }
 
   exerciseDefaults(exerciseId: string): Observable<PhaseExerciseDefaults> {

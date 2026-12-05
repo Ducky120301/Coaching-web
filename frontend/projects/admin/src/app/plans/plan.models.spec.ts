@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_CHECKIN_METRICS, EMPTY_MENU, EMPTY_TARGETS, PhaseDetail, SESSION_TYPES, WEEKDAY_LABELS, addDays, defaultMuscles, formatDateRange, formatDayMonth, phaseEndDate, phaseStatusNotice, toSaveBody, todayIso, vietnamTodayIso, weekdayName,
+  DEFAULT_CHECKIN_METRICS, EMPTY_MENU, EMPTY_TARGETS, PhaseDetail, SESSION_TYPES, WEEKDAY_LABELS, addDays, defaultMuscles, effectiveDateRange, formatDateRange, formatDayMonth, phaseEndDate, phaseStatusNotice, toSaveBody, todayIso, versionSavedNotice, vietnamTodayIso, weekdayName,
 } from './plan.models';
 import { SUPPLEMENT_GROUPS } from './plan.models';
 
@@ -108,8 +108,27 @@ describe('F06a phase status helpers', () => {
     expect(phaseStatusNotice({ status: 'Scheduled', startDate: '2026-12-08' }))
       .toBe('Phase đã lên lịch, bắt đầu 08/12/2026. Thay đổi được lưu ngay, phase vẫn đã lên lịch.');
     expect(phaseStatusNotice({ status: 'Running', startDate: '2026-11-10' }))
-      .toBe('Phase đang chạy chỉ xem được. Sửa giáo án đang chạy sẽ có ở bản cập nhật sau.');
+      .toBe('Phase đang chạy. Chỉnh giáo án bằng phiên bản mới có ngày hiệu lực.');
+    // @ADR-f06b-phien-ban-giao-an-007
+    expect(phaseStatusNotice({ status: 'Running', startDate: '2026-11-10', currentVersion: { number: 2, effectiveDate: '2026-11-24' } }))
+      .toBe('Phase đang chạy, đang áp dụng Bản 2 từ 24/11. Chỉnh giáo án bằng phiên bản mới có ngày hiệu lực.');
     expect(phaseStatusNotice({ status: 'Ended', startDate: '2026-11-10', endedOn: '2026-12-01' }))
       .toBe('Phase đã kết thúc ngày 01/12/2026. Chỉ xem được.');
+  });
+});
+
+describe('F06b phiên bản giáo án', () => {
+  // @BR-f06b-phien-ban-giao-an-008 @BR-f06b-phien-ban-giao-an-009 @BR-f06b-phien-ban-giao-an-010: [hôm nay, kết thúc dự kiến], mặc định ngày mai
+  // (ngày mai vượt → hôm nay); phase đã quá ngày kết thúc dự kiến → chỉ hôm nay
+  it('bounds the effective date between today and the planned end', () => {
+    expect(effectiveDateRange('2026-11-23', '2026-12-07')).toEqual({ min: '2026-11-23', max: '2026-12-07', initial: '2026-11-24' });
+    expect(effectiveDateRange('2026-12-07', '2026-12-07')).toEqual({ min: '2026-12-07', max: '2026-12-07', initial: '2026-12-07' });
+    expect(effectiveDateRange('2026-12-09', '2026-12-07')).toEqual({ min: '2026-12-09', max: '2026-12-09', initial: '2026-12-09' });
+  });
+
+  // @ADR-f06b-phien-ban-giao-an-007: câu thành công sau "Lưu phiên bản"
+  it('words the saved line by effective date', () => {
+    expect(versionSavedNotice(2, '2026-11-24', '2026-11-23')).toBe('Đã lưu Bản 2, hiệu lực từ 24/11.');
+    expect(versionSavedNotice(2, '2026-11-23', '2026-11-23')).toBe('Đã lưu Bản 2, đang áp dụng từ hôm nay.');
   });
 });

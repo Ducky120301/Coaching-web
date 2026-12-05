@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Categories, ExerciseListItem } from '../exercises/exercise.models';
 import { FoodListItem } from '../foods/food.models';
 import { CoachingStatus } from '../students/student.models';
@@ -834,7 +834,7 @@ describe('PhaseEditorComponent', () => {
 
     // @BR-f06a-phat-hanh-vong-doi-032 @BR-f06a-phat-hanh-vong-doi-033: Đang chạy / Kết thúc chỉ xem — mọi vùng sửa tắt, không nút lưu
     it.each([
-      ['Running', null, 'Phase đang chạy chỉ xem được. Sửa giáo án đang chạy sẽ có ở bản cập nhật sau.'],
+      ['Running', null, 'Phase đang chạy. Chỉnh giáo án bằng phiên bản mới có ngày hiệu lực.'],
       ['Ended', '2026-12-01', 'Phase đã kết thúc ngày 01/12/2026. Chỉ xem được.'],
     ] as const)('is read-only for a %s phase', async (status, endedOn, text) => {
       const s = await setup(phase({ status, endedOn }));
@@ -846,6 +846,199 @@ describe('PhaseEditorComponent', () => {
       expect(s.field('Tên buổi').matches(':disabled')).toBe(true);
       expect(s.button('Xoá buổi')).toBeUndefined();
       expect(s.q('a.add-session')).toBeNull();
+    });
+  });
+
+  describe('phiên bản giáo án (F06b)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-11-23T03:00:00Z')); // 10:00 ngày 23/11 giờ Việt Nam
+    });
+    afterEach(() => vi.useRealTimers());
+
+    const running = (overrides: Partial<PhaseDetail> = {}) => phase({
+      status: 'Running', startDate: '2026-11-10', endDate: '2026-12-07', currentVersion: { number: 1, effectiveDate: '2026-11-10' },
+      pendingVersion: null, ...overrides,
+    });
+    const pending = { id: 'v2', number: 2, effectiveDate: '2026-11-28', reason: 'vai trái mỏi' };
+    const notices = (el: HTMLElement) => [...el.querySelectorAll('p.msg[role="status"]')].map((p) => p.textContent?.trim());
+    const dateInput = (el: HTMLElement) => el.querySelector('.version-box input[type="date"]') as HTMLInputElement;
+    const reasonInput = (el: HTMLElement) => el.querySelector('.version-box textarea') as HTMLTextAreaElement;
+
+    async function versionMode(initial = running()) {
+      const s = await setup(initial);
+      s.button('Tạo phiên bản mới')!.click();
+      s.fixture.detectChanges();
+      return s;
+    }
+
+    // @ADR-f06b-phien-ban-giao-an-007: chế độ xem — câu trạng thái nêu bản đang áp dụng, nút "Tạo phiên bản mới", vùng sửa tắt, không "Lưu nháp"
+    it('shows the version in effect and offers a new version', async () => {
+      const s = await setup(running());
+
+      expect(notices(s.el)).toContain('Phase đang chạy, đang áp dụng Bản 1 từ 10/11. Chỉnh giáo án bằng phiên bản mới có ngày hiệu lực.');
+      expect(s.button('Tạo phiên bản mới')?.classList.contains('primary')).toBe(true);
+      expect(s.button('Lưu nháp')).toBeUndefined();
+      expect(s.field('Tên buổi').matches(':disabled')).toBe(true);
+      expect(s.q('.version-box')).toBeNull();
+    });
+
+    // @ADR-f06b-phien-ban-giao-an-007 @BR-f06b-phien-ban-giao-an-003 @BR-f06b-phien-ban-giao-an-008 @BR-f06b-phien-ban-giao-an-009: chế độ soạn —
+    // mở sửa mọi tab trừ ngày bắt đầu / số tuần; ngày hiệu lực mặc định ngày mai trong [hôm nay, kết thúc dự kiến]
+    it('opens version mode with tomorrow as the default effective date', async () => {
+      const s = await versionMode();
+
+      const date = dateInput(s.el);
+      expect([date.value, date.min, date.max]).toEqual(['2026-11-24', '2026-11-23', '2026-12-07']);
+      expect(s.q('.version-box h2').textContent?.trim()).toBe('Phiên bản mới');
+      expect(reasonInput(s.el).maxLength).toBe(500);
+      expect(s.field('Tên buổi').matches(':disabled')).toBe(false);
+      expect(s.field('Số tuần của phase').matches(':disabled')).toBe(true);
+      expect(s.button('Tạo phiên bản mới')).toBeUndefined();
+      expect(s.q('a.add-session')).toBeNull();
+      s.tab('Phần giáo án', 'Tổng quan phase').click();
+      s.fixture.detectChanges();
+      expect([s.q<HTMLInputElement>('#bd').disabled, s.q<HTMLSelectElement>('#tl').disabled, s.q<HTMLInputElement>('#tp').disabled])
+        .toEqual([true, true, false]);
+    });
+
+    // @BR-f06b-phien-ban-giao-an-010: phase đã quá ngày kết thúc dự kiến → chỉ chọn được hôm nay
+    it('only offers today for an overdue running phase', async () => {
+      vi.setSystemTime(new Date('2026-12-09T03:00:00Z'));
+      const s = await versionMode();
+
+      const date = dateInput(s.el);
+      expect([date.value, date.min, date.max]).toEqual(['2026-12-09', '2026-12-09', '2026-12-09']);
+    });
+
+    // @BR-f06b-phien-ban-giao-an-001: "Lưu phiên bản" → POST …/versions { version, effectiveDate, reason (đã trim), content }; về chế độ xem với
+    // câu "Đã lưu Bản n, hiệu lực từ dd/MM." và nút sửa / huỷ bản chờ
+    it('saves a new pending version and returns to view mode', async () => {
+      const s = await versionMode();
+      s.choose(s.cell(0, 'Sets'), '4');
+      s.type(reasonInput(s.el), ' vai trái mỏi ');
+
+      s.button('Lưu phiên bản')!.click();
+      const req = s.http.expectOne({ method: 'POST', url: `${PHASE}/versions` });
+      expect(req.request.body).toMatchObject({ version: 'AAAAAAAAB9E=', effectiveDate: '2026-11-24', reason: 'vai trái mỏi' });
+      expect(req.request.body.content.sessions[0].exercises[0].sets).toBe(4);
+      req.flush(running({ pendingVersion: { ...pending, effectiveDate: '2026-11-24' } }));
+      await s.render();
+
+      expect(s.q('.msg.ok').textContent?.trim()).toBe('Đã lưu Bản 2, hiệu lực từ 24/11.');
+      expect(s.q('.version-box')).toBeNull();
+      expect(notices(s.el)).toContain('Bản 2 chờ hiệu lực từ 24/11.');
+      expect([s.button('Sửa bản chờ')?.className, s.button('Huỷ bản chờ')?.className]).toEqual(['primary', 'secondary']);
+    });
+
+    // @BR-f06b-phien-ban-giao-an-008: hiệu lực hôm nay → "Đã lưu Bản n, đang áp dụng từ hôm nay."
+    it('says the version applies from today when the effective date is today', async () => {
+      const s = await versionMode();
+      s.choose(s.cell(0, 'Sets'), '4');
+      s.type(dateInput(s.el), '2026-11-23');
+      s.type(reasonInput(s.el), 'vai trái mỏi');
+
+      s.button('Lưu phiên bản')!.click();
+      s.http.expectOne({ method: 'POST', url: `${PHASE}/versions` })
+        .flush(running({ currentVersion: { number: 2, effectiveDate: '2026-11-23' } }));
+      await s.render();
+
+      expect(s.q('.msg.ok').textContent?.trim()).toBe('Đã lưu Bản 2, đang áp dụng từ hôm nay.');
+    });
+
+    // @BR-f06b-phien-ban-giao-an-006: chưa ghi lý do → báo ngay, không gửi
+    it('asks for a reason before sending', async () => {
+      const s = await versionMode();
+
+      s.button('Lưu phiên bản')!.click();
+      s.fixture.detectChanges();
+
+      s.http.expectNone(`${PHASE}/versions`);
+      expect(s.q('[role="alert"] .msg').textContent?.trim()).toBe('Nhập lý do của phiên bản.');
+    });
+
+    // @ADR-f06b-phien-ban-giao-an-007: lỗi server hiện nguyên văn trong role=alert, vẫn ở chế độ soạn
+    it('shows the server message of a rejected version', async () => {
+      const s = await versionMode();
+      s.type(reasonInput(s.el), 'ghi mốc');
+
+      s.button('Lưu phiên bản')!.click();
+      s.http.expectOne({ method: 'POST', url: `${PHASE}/versions` }).flush(
+        { code: 'phase.version_no_change', title: 'Phiên bản không có thay đổi nào so với phiên bản trước.' },
+        { status: 400, statusText: 'Bad Request' });
+      await s.render();
+
+      expect(s.q('[role="alert"] .msg').textContent?.trim()).toBe('Phiên bản không có thay đổi nào so với phiên bản trước.');
+      expect(s.q('.version-box')).not.toBeNull();
+    });
+
+    // @BR-f06b-phien-ban-giao-an-013: sửa bản chờ — nạp nội dung của chính bản chờ, ngày + lý do của nó; lưu bằng PUT …/versions/{id}
+    it('edits the pending version from its own content', async () => {
+      const s = await setup(running({ pendingVersion: pending }));
+      expect(notices(s.el)).toContain('Bản 2 chờ hiệu lực từ 28/11.');
+
+      s.button('Sửa bản chờ')!.click();
+      s.http.expectOne({ method: 'GET', url: `${PHASE}/versions/v2` }).flush({
+        version: { id: 'v2', number: 2, effectiveDate: '2026-11-28', reason: 'vai trái mỏi', changes: ['Barbell Bench Press: 3 → 4 set'],
+          status: 'pending', createdBy: 'Coach Duobexiuuu', createdAt: '2026-11-23T10:40:00+07:00' },
+        phase: running({ sessions: [{ ...phase().sessions[0], exercises: [{ ...bench, sets: 4 }, arnold] }, ...phase().sessions.slice(1)] }),
+      });
+      await s.render();
+
+      expect(s.q('.version-box h2').textContent?.trim()).toBe('Sửa Bản 2');
+      expect([dateInput(s.el).value, reasonInput(s.el).value, s.rowValues(0)[1]]).toEqual(['2026-11-28', 'vai trái mỏi', '4']);
+      s.choose(s.cell(0, 'Sets'), '5');
+      s.button('Lưu phiên bản')!.click();
+      const req = s.http.expectOne({ method: 'PUT', url: `${PHASE}/versions/v2` });
+      expect(req.request.body).toMatchObject({ effectiveDate: '2026-11-28', reason: 'vai trái mỏi' });
+      expect(req.request.body.content.sessions[0].exercises[0].sets).toBe(5);
+      req.flush(running({ pendingVersion: pending }));
+      await s.render();
+
+      expect(s.q('.msg.ok').textContent?.trim()).toBe('Đã lưu Bản 2, hiệu lực từ 28/11.');
+    });
+
+    // @BR-f06b-phien-ban-giao-an-014: huỷ bản chờ sau khi xác nhận → POST …/versions/{id}/cancel { version }
+    it('cancels the pending version after confirming', async () => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const s = await setup(running({ pendingVersion: pending }));
+
+      s.button('Huỷ bản chờ')!.click();
+
+      expect(confirm).toHaveBeenCalledWith('Huỷ Bản 2? Phiên bản này sẽ không được áp dụng.');
+      const req = s.http.expectOne({ method: 'POST', url: `${PHASE}/versions/v2/cancel` });
+      expect(req.request.body).toEqual({ version: 'AAAAAAAAB9E=' });
+      req.flush(running());
+      await s.render();
+      expect(s.q('.msg.ok').textContent?.trim()).toBe('Đã huỷ Bản 2.');
+      expect(s.button('Tạo phiên bản mới')).toBeDefined();
+    });
+
+    // @ADR-f06b-phien-ban-giao-an-007: "Huỷ" khi còn thay đổi → hỏi như rời màn (unsavedChangesGuard); không đồng ý → ở lại; đồng ý → về bản đang áp dụng
+    it('asks before leaving version mode with unsaved changes', async () => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      const s = await versionMode();
+      s.choose(s.cell(0, 'Sets'), '4');
+
+      s.button('Huỷ')!.click();
+      s.fixture.detectChanges();
+      expect(confirm).toHaveBeenCalledWith('Có thay đổi chưa lưu. Rời trang và bỏ các thay đổi này?');
+      expect(s.q('.version-box')).not.toBeNull();
+
+      confirm.mockReturnValue(true);
+      s.button('Huỷ')!.click();
+      s.fixture.detectChanges();
+      expect(s.q('.version-box')).toBeNull();
+      expect(s.rowValues(0)[1]).toBe('3');
+    });
+
+    // @BR-f06b-phien-ban-giao-an-005: học viên đã kết thúc coaching → không có nút phiên bản
+    it('offers no version actions once the coaching has ended', async () => {
+      const s = await setup(running({ pendingVersion: pending }), 'Ended');
+
+      expect(s.button('Tạo phiên bản mới')).toBeUndefined();
+      expect(s.button('Sửa bản chờ')).toBeUndefined();
+      expect(s.button('Huỷ bản chờ')).toBeUndefined();
     });
   });
 });

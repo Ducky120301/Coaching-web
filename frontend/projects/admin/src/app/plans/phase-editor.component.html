@@ -16,8 +16,17 @@
     <div class="head-actions">
       <span class="draft-badge">{{ statusLabel[phase()!.status] }}</span>
       <!-- @BR-f06a-phat-hanh-vong-doi-032 @BR-f06a-phat-hanh-vong-doi-033: phase Đang chạy / Kết thúc không có nút lưu -->
-      @if (!locked()) {
+      @if (canSaveDirect()) {
         <button type="button" class="secondary" [disabled]="busy() || readOnly() || pendingDefaults() > 0" (click)="save()">{{ saveLabel() }}</button>
+      }
+      <!-- @ADR-f06b-phien-ban-giao-an-007: phase Đang chạy (chế độ xem) chỉnh bằng phiên bản -->
+      @if (versionActions()) {
+        @if (phase()!.pendingVersion) {
+          <button type="button" class="primary" [disabled]="busy()" (click)="editPending()">Sửa bản chờ</button>
+          <button type="button" class="secondary" [disabled]="busy()" (click)="cancelPending()">Huỷ bản chờ</button>
+        } @else {
+          <button type="button" class="primary" [disabled]="busy()" (click)="startVersion()">Tạo phiên bản mới</button>
+        }
       }
       <!-- @BR-f06a-phat-hanh-vong-doi-028 -->
       @if (phase()!.status === 'Scheduled' && !readOnly()) {
@@ -36,6 +45,12 @@
   @if (statusNotice(); as n) {
     <p class="msg" role="status">{{ n }}</p>
   }
+  @if (pendingNotice(); as n) {
+    <p class="msg" role="status">{{ n }}</p>
+  }
+  @if (notice(); as n) {
+    <p class="msg ok" role="status">{{ n }}</p>
+  }
   @if (conflict(); as c) {
     <p class="msg" role="alert">{{ c }} <button type="button" class="reload" (click)="load()">Tải lại</button></p>
   }
@@ -50,6 +65,25 @@
         </ul>
       }
     </div>
+  }
+
+  <!-- @ADR-f06b-phien-ban-giao-an-007: khung "Lưu phiên bản" trên đầu nội dung (tech-design §3 UI) -->
+  @if (mode() === 'version' && dateRange(); as r) {
+    <section class="version-box" aria-labelledby="h-pv">
+      <h2 id="h-pv" class="vb-title">{{ editing() ? 'Sửa Bản ' + editing()!.number : 'Phiên bản mới' }}</h2>
+      <div class="vb-grid">
+        <label class="lbl">Ngày hiệu lực
+          <input class="ctl" type="date" [min]="r.min" [max]="r.max" [value]="effectiveDate()" (input)="effectiveDate.set($any($event.target).value)">
+        </label>
+        <label class="lbl">Lý do
+          <textarea class="big area" rows="3" maxlength="500" [value]="reason()" (input)="reason.set($any($event.target).value)"></textarea>
+        </label>
+      </div>
+      <div class="vb-actions">
+        <button type="button" class="primary" [disabled]="busy() || pendingDefaults() > 0" (click)="saveVersion()">Lưu phiên bản</button>
+        <button type="button" class="secondary" [disabled]="busy()" (click)="cancelVersionMode()">Huỷ</button>
+      </div>
+    </section>
   }
 
   <div role="tablist" aria-label="Phần giáo án" class="tabs">
@@ -67,11 +101,11 @@
       </div>
       <div class="field">
         <label for="bd">Ngày bắt đầu</label>
-        <input id="bd" class="big" type="date" [value]="d.startDate" (input)="setInfo('startDate', $any($event.target).value)">
+        <input id="bd" class="big" type="date" [disabled]="datesLocked()" [value]="d.startDate" (input)="setInfo('startDate', $any($event.target).value)">
       </div>
       <div class="field">
         <label for="tl">Thời lượng</label>
-        <select id="tl" class="big" (change)="setNumber('weeks', $any($event.target).value)">
+        <select id="tl" class="big" [disabled]="datesLocked()" (change)="setNumber('weeks', $any($event.target).value)">
           @for (w of weekOptions; track w) {
             <option [value]="w" [selected]="w === d.weeks">{{ w }} tuần</option>
           }
@@ -91,7 +125,7 @@
         <fieldset class="edit-area" [disabled]="busy() || readOnly()">
         <div class="grid-setup">
           <label class="lbl">Số tuần của phase
-            <select class="ctl" (change)="setNumber('weeks', $any($event.target).value)">
+            <select class="ctl" [disabled]="datesLocked()" (change)="setNumber('weeks', $any($event.target).value)">
               @for (w of weekOptions; track w) {
                 <option [value]="w" [selected]="w === d.weeks">{{ w }} tuần</option>
               }
@@ -244,7 +278,7 @@
           }
           <div class="add-row">
             <button type="button" class="add" (click)="addExercise()">+ Thêm bài</button>
-            @if (!readOnly()) {
+            @if (!readOnly() && canSaveDirect()) {
               <a class="add-session" [routerLink]="['/hoc-vien', id(), 'giao-an', phaseId(), 'them-buoi']">+ Thêm buổi</a>
             }
             <span class="hint">Chọn RIR thì RPE tự nhảy theo (RIR + RPE = 10), và ngược lại.</span>
@@ -254,7 +288,7 @@
       } @else {
         <section class="card">
           <p class="empty">Phase chưa có buổi tập.</p>
-          @if (!readOnly()) {
+          @if (!readOnly() && canSaveDirect()) {
             <div class="add-row"><a class="add-session" [routerLink]="['/hoc-vien', id(), 'giao-an', phaseId(), 'them-buoi']">+ Thêm buổi</a></div>
           }
         </section>

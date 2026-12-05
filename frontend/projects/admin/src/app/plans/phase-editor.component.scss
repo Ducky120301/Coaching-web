@@ -91,3 +91,13 @@ td { padding: 8px; border-bottom: 1px solid var(--rowLine); vertical-align: midd
 
 // Dinh dưỡng (prototype isDD) — card thực đơn rồi card thực phẩm bổ sung
 .nutrition { display: flex; flex-direction: column; gap: 18px; }
+
+.primary:disabled { opacity: .6; cursor: default; }
+.msg.ok { background: var(--okBg); color: var(--okInk); }
+
+// @ADR-f06b-phien-ban-giao-an-007: khung "Lưu phiên bản" — card nguyên văn tech-design §3 UI; ô theo .ctl / .big.area của màn Soạn
+.version-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex;
+  flex-direction: column; gap: 10px; }
+.vb-title { margin: 0; font-family: inherit; font-size: 15px; font-weight: 600; } // (suy ra) — như tiêu đề panel F06a
+.vb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.vb-actions { display: flex; flex-wrap: wrap; gap: 8px; }
