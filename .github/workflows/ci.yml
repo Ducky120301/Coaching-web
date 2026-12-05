@@ -137,9 +137,15 @@ jobs:
     concurrency:
       group: db-migrate-staging
       cancel-in-progress: false
+    # Đặt variable STAGING_DB_MIGRATE=false trong environment staging khi API staging dùng DB không do CI
+    # quản lý (vd. SQL Server ở máy dev qua Cloudflare Tunnel) → bỏ qua migrate, job vẫn xanh để deploy chạy.
     steps:
-      - uses: actions/checkout@v4
+      - if: vars.STAGING_DB_MIGRATE == 'false'
+        run: echo "::notice::STAGING_DB_MIGRATE=false — bỏ qua Liquibase staging (DB do người vận hành tự cập nhật)"
+      - if: vars.STAGING_DB_MIGRATE != 'false'
+        uses: actions/checkout@v4
       - name: Check secrets
+        if: vars.STAGING_DB_MIGRATE != 'false'
         env:
           DB_JDBC_URL: ${{ secrets.DB_JDBC_URL }}
           DB_USERNAME: ${{ secrets.DB_USERNAME }}
@@ -149,6 +155,7 @@ jobs:
             test -n "${!v}" || { echo "::error::Missing secret $v in environment staging"; exit 1; }
           done
       - name: liquibase validate, update-sql, update, history
+        if: vars.STAGING_DB_MIGRATE != 'false'
         env:
           LIQUIBASE_COMMAND_URL: ${{ secrets.DB_JDBC_URL }}
           LIQUIBASE_COMMAND_USERNAME: ${{ secrets.DB_USERNAME }}
