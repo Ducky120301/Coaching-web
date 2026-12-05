@@ -25,7 +25,8 @@ public sealed class PublishPhaseHandler(
     IExerciseRepository exercises,
     IAuditLog audit,
     IClock clock,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    PhaseActivation activation)
 {
     public async Task<Result<PhaseDetailDto>> HandleAsync(Guid id, PublishPhaseCommand command, CancellationToken ct = default)
     {
@@ -76,6 +77,12 @@ public sealed class PublishPhaseHandler(
         // vấn thư viện), ở Nháp, trước Publish — học viên nhận video coach vừa thêm
         var readiness = await PublishReadiness.LoadAsync(exercises, coachId, phase, ct);
         phase.FillMissingVideos(readiness.LibraryVideo);
+
+        // @ADR-f06a-phat-hanh-vong-doi-004 @BR-f06a-phat-hanh-vong-doi-017: phase Đã lên lịch quá hẹn (chưa ai đọc / worker chưa chạy)
+        // chạy TRƯỚC khi tính hasRunning — nếu không, phase vừa phát hành với ngày bắt đầu hôm nay sẽ giành chỗ Đang chạy của phase hẹn
+        // sớm hơn (đúng thứ tự: phase hẹn sớm hơn chạy, phát hành bị 409 phase.running_exists — BR-013). Lỗi ở bước sau → transaction
+        // rollback, việc chuyển trong bộ nhớ không được lưu.
+        activation.ActivateDue(programPhases, today, student.CoachingStatus);
 
         // @BR-f06a-phat-hanh-vong-doi-012 @BR-f06a-phat-hanh-vong-doi-013 @BR-f06a-phat-hanh-vong-doi-014: trạng thái theo ngày bắt đầu và
         // việc chương trình đang có phase Đang chạy (đọc sau khoá)

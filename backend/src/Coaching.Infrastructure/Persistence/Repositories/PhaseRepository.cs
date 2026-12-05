@@ -115,6 +115,14 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
         await db.Set<MealItem>().AnyAsync(i => i.FoodId == foodId, ct)
         || await db.Set<OriginalMealItem>().AnyAsync(i => i.FoodId == foodId, ct);
 
+    // @ADR-f06a-phat-hanh-vong-doi-005: một SELECT DISTINCT theo IX_Phases_Status_StartDate (INCLUDE ProgramId), không lọc coach
+    public async Task<IReadOnlyList<Guid>> ListProgramsWithDueScheduledAsync(DateOnly today, CancellationToken ct = default) =>
+        await db.Phases.AsNoTracking()
+            .Where(p => p.Status == PhaseStatus.Scheduled && p.StartDate <= today)
+            .Select(p => p.ProgramId)
+            .Distinct()
+            .ToListAsync(ct);
+
     public void Add(Phase p) => db.Phases.Add(p);
 
     // buổi tập xoá theo (cascade trong model + FK DB)

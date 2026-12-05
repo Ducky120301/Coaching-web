@@ -32,7 +32,8 @@ public sealed class PublishPhaseHandlerTests
 
     // Task 2 thêm IExerciseRepository, Task 3 thêm PhaseActivation — sửa đúng factory này
     private PublishPhaseHandler Handler() =>
-        new(_coach.Coach, _students, _phases, _exercises, _audit, new FakeClock(Today), _unitOfWork);
+        new(_coach.Coach, _students, _phases, _exercises, _audit, new FakeClock(Today), _unitOfWork,
+            new PhaseActivation(new FakeClock(Today), _unitOfWork, new FakeProgramRepository(), _students, _phases, _audit));
 
     /// <summary>Phase của chương trình (có trong ListInProgramForUpdateAsync); <paramref name="target"/> = phase được nạp để phát hành.</summary>
     private Phase InProgram(DateOnly start, string name = "Phase 3", bool target = true, int weeks = 4)

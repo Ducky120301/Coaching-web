@@ -503,6 +503,28 @@ public sealed class Phase : AggregateRoot<Guid>
         }
     }
 
+    /// <summary>
+    /// @BR-f06a-phat-hanh-vong-doi-015 @ADR-f06a-phat-hanh-vong-doi-001 @ADR-f06a-phat-hanh-vong-doi-004: Đã lên lịch → Đang chạy khi đã
+    /// tới ngày hẹn. <paramref name="newStart"/> = ngày bắt đầu thật: ngày hẹn (tự chuyển) hoặc hôm nay (kết thúc phase trước, Task 4).
+    /// Bất biến liên phase (không phase nào khác đang chạy, phase sớm nhất trước — BR-016, 017) do <see cref="PhaseSchedule"/> và handler
+    /// giữ dưới khoá chương trình. Kiểm hết rồi mới ghi — lỗi thì phase giữ nguyên.
+    /// </summary>
+    public PhaseTransition Activate(DateOnly today, DateOnly newStart)
+    {
+        if (Status != PhaseStatus.Scheduled)
+            throw new DomainException("phase.activate_not_scheduled", "Chỉ phase đã lên lịch mới chuyển sang đang chạy.");
+        if (StartDate > today)
+            throw new DomainException("phase.activate_not_due", "Phase chưa tới ngày bắt đầu.");
+        // @ADR-f06a-phat-hanh-vong-doi-004: ngày bắt đầu thật chỉ là hôm nay hoặc ngày đã hẹn
+        if (newStart != today && newStart != StartDate)
+            throw new DomainException(PhaseStateCodes.NextStartInvalid,
+                "Ngày bắt đầu phase kế tiếp chỉ có thể là hôm nay hoặc ngày đã hẹn.");
+
+        StartDate = newStart;
+        Status = PhaseStatus.Running;
+        return new PhaseTransition(PhaseStatus.Scheduled, PhaseStatus.Running, StartDate, null);
+    }
+
     /// <summary>@BR-f05a-phase-buoi-tap-013: lịch tuần mẫu áp y hệt mọi tuần — ngày trong phase có buổi xếp vào thứ của ngày đó.</summary>
     public PhaseSession? SessionOn(DateOnly date) =>
         date < StartDate || date > EndDate

@@ -213,7 +213,6 @@ Feature: Phát hành phase và vòng đời phase
   @BR-f06a-phat-hanh-vong-doi-015
   Rule: Phase Đã lên lịch chuyển sang Đang chạy khi ngày hiện tại theo giờ Việt Nam đã tới ngày bắt đầu và chương trình không có phase Đang chạy
 
-    @ignore @chua-lam-f06a
     Scenario Outline: Phase đã lên lịch chạy từ 00:00 giờ Việt Nam của ngày bắt đầu
       Given học viên "Hoàng Minh Đức" có phase "Phase 3" đã lên lịch bắt đầu "08/12/2026" và không có phase nào đang chạy
       When thời điểm hiện tại là "<thoi_diem>" theo giờ Việt Nam
@@ -224,7 +223,6 @@ Feature: Phát hành phase và vòng đời phase
         | 07/12/2026 23:59 | vẫn đã lên lịch   |
         | 08/12/2026 00:00 | đang chạy         |
 
-    @ignore @chua-lam-f06a
     Scenario: Hệ thống ngừng qua nửa đêm vẫn chạy phase khi hoạt động lại
       Given học viên "Hoàng Minh Đức" có phase "Phase 3" đã lên lịch bắt đầu "08/12/2026" và không có phase nào đang chạy
       And hệ thống không hoạt động từ "07/12/2026 22:00" đến "08/12/2026 07:00" theo giờ Việt Nam
@@ -250,7 +248,6 @@ Feature: Phát hành phase và vòng đời phase
   @BR-f06a-phat-hanh-vong-doi-017
   Rule: Khi chương trình có nhiều phase Đã lên lịch cùng đã tới ngày bắt đầu, chỉ phase có ngày bắt đầu sớm nhất chuyển sang Đang chạy
 
-    @ignore @chua-lam-f06a
     Scenario: Chỉ phase hẹn sớm nhất được chạy
       Given học viên "Hoàng Minh Đức" có phase "Phase 3" đã lên lịch bắt đầu "25/11/2026", 1 tuần
       And học viên đó có phase "Phase 4" đã lên lịch bắt đầu "02/12/2026"
@@ -262,7 +259,6 @@ Feature: Phát hành phase và vòng đời phase
   @BR-f06a-phat-hanh-vong-doi-018
   Rule: Phase Đã lên lịch của học viên đã kết thúc coaching không tự chuyển sang Đang chạy
 
-    @ignore @chua-lam-f06a
     Scenario Outline: Trạng thái coaching quyết định phase có tự chạy hay không
       Given học viên "Hoàng Minh Đức" có phase "Phase 3" đã lên lịch bắt đầu "08/12/2026" và không có phase nào đang chạy
       And học viên đó <trang_thai_coaching>
@@ -582,7 +578,6 @@ Feature: Phát hành phase và vòng đời phase
   @NFR-f06a-phat-hanh-vong-doi-001
   Rule: Tự chuyển Đã lên lịch sang Đang chạy cho cùng kết quả dù cơ chế chuyển chạy nhiều lần
 
-    @ignore @chua-lam-f06a
     Scenario: Cơ chế chuyển chạy hai lần vẫn chỉ một lần chuyển
       Given học viên "Hoàng Minh Đức" có phase "Phase 3" đã lên lịch bắt đầu "08/12/2026" và không có phase nào đang chạy
       And thời điểm hiện tại là "08/12/2026 00:00" theo giờ Việt Nam

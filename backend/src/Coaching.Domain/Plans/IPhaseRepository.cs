@@ -53,6 +53,12 @@ public interface IPhaseRepository
     /// </summary>
     Task<bool> UsesFoodAsync(Guid foodId, CancellationToken ct = default);
 
+    /// <summary>
+    /// @ADR-f06a-phat-hanh-vong-doi-005: chương trình có phase Đã lên lịch với ngày bắt đầu &lt;= <paramref name="today"/> (theo
+    /// IX_Phases_Status_StartDate). KHÔNG lọc coach — chỉ worker tự chuyển (Hệ thống) được gọi, không lộ ra endpoint.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListProgramsWithDueScheduledAsync(DateOnly today, CancellationToken ct = default);
+
     void Add(Phase p);
 
     void Remove(Phase p);

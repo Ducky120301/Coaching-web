@@ -46,6 +46,9 @@ public sealed class AcceptanceContext : IDisposable
         ["Seed:ExerciseLibrary"] = "false",
         // @ADR-f04-thu-vien-thuc-pham-006: scenario BDD bắt đầu với thư viện thực phẩm trống
         ["Seed:FoodLibrary"] = "false",
+        // @ADR-f06a-phat-hanh-vong-doi-005: worker tự chuyển không chạy nền lẫn với step (step "cơ chế tự chuyển … chạy hai lần" gọi
+        // RunOnceAsync; "thời điểm hiện tại là …" đi đường tính lại khi đọc)
+        ["PhaseActivation:Enabled"] = "false",
     };
 
     public string ConnectionString { get; } = SqlServerHooks.NewDatabaseConnectionString();

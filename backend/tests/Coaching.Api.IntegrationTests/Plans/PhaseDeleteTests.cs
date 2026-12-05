@@ -36,7 +36,8 @@ public sealed class PhaseDeleteTests(ApiFactory factory)
     {
         var admin = await factory.AdminClientAsync();
         var student = await StudentRequests.CreateAsync(admin);
-        var phase = await PhaseRequests.CreateAsync(admin, student.Id);
+        // @ADR-f06a-phat-hanh-vong-doi-005: ngày bắt đầu ở tương lai xa — GET chi tiết không tự chuyển phase Đã lên lịch (F06a)
+        var phase = await PhaseRequests.CreateAsync(admin, student.Id, PhaseRequests.Command(start: new DateOnly(2030, 1, 7)));
         await PhaseRequests.SetStatusAsync(factory, phase.Id, status);
 
         await PhaseRequests.AssertProblemAsync(await admin.DeleteAsync(PhaseRequests.PhaseUrl(phase.Id)),

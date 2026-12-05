@@ -59,6 +59,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Seed:ExerciseLibrary", "false");
         // @ADR-f04-thu-vien-thuc-pham-006: host test bắt đầu với thư viện thực phẩm trống (test nạp 95 thực phẩm tự bật lại)
         builder.UseSetting("Seed:FoodLibrary", "false");
+        // @ADR-f06a-phat-hanh-vong-doi-005: worker tự chuyển không chạy nền trong test (test gọi RunOnceAsync / dựng worker riêng)
+        builder.UseSetting("PhaseActivation:Enabled", "false");
     }
 
     public async Task<AuthTokens> LoginAsync(string email, string password, ClientApp? app = null)

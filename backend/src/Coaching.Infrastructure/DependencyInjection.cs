@@ -15,6 +15,7 @@ using Coaching.Infrastructure.Emailing;
 using Coaching.Infrastructure.Identity;
 using Coaching.Infrastructure.Import;
 using Coaching.Infrastructure.Persistence;
+using Coaching.Infrastructure.Plans;
 using Coaching.Infrastructure.Seeding;
 using Coaching.Infrastructure.Time;
 using Microsoft.AspNetCore.Identity;
@@ -115,6 +116,11 @@ public static class DependencyInjection
         services.AddSingleton<QueuedEmailSender>();
         services.AddSingleton<IEmailQueue>(sp => sp.GetRequiredService<QueuedEmailSender>());
         services.AddHostedService<EmailQueueWorker>();
+
+        // @ADR-f06a-phat-hanh-vong-doi-005: worker tự chuyển phase — singleton để test lấy được bản đang chạy và gọi RunOnceAsync
+        services.Configure<PhaseActivationOptions>(configuration.GetSection(PhaseActivationOptions.SectionName));
+        services.AddSingleton<PhaseActivationWorker>();
+        services.AddHostedService(sp => sp.GetRequiredService<PhaseActivationWorker>());
 
         // @ADR-f01-p1-tai-khoan-hoc-vien-008: thiếu App:ClientBaseUrl API vẫn chạy, chỉ lần gửi trả 503
         services.Configure<AppOptions>(configuration.GetSection(AppOptions.SectionName));

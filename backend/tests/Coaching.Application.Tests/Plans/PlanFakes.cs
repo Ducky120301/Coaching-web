@@ -40,6 +40,9 @@ internal sealed class FakePhaseRepository : IPhaseRepository
     public Task<IReadOnlyList<Phase>> ListPublishedInProgramAsync(Guid programId, Guid exceptPhaseId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Phase>>(Published.Where(p => p.ProgramId == programId && p.Id != exceptPhaseId).ToList());
 
+    public Task<IReadOnlyList<Guid>> ListProgramsWithDueScheduledAsync(DateOnly today, CancellationToken ct = default) =>
+        throw new NotImplementedException();
+
     public void Add(Phase p) => Added.Add(p);
 
     // @ADR-f05c-nhan-ban-phase-004: như PhaseRepository — chỉ phase của coach, không sắp (handler sắp)
@@ -116,6 +119,9 @@ internal sealed class FakeProgramRepository : IProgramRepository
 
     public Task<Program?> FindByStudentAsync(Guid studentId, Guid coachId, CancellationToken ct = default) =>
         Task.FromResult(Programs.SingleOrDefault(p => p.StudentId == studentId && p.CoachId == coachId));
+
+    public Task<Program?> GetAsync(Guid programId, CancellationToken ct = default) =>
+        Task.FromResult(Programs.SingleOrDefault(p => p.Id == programId));
 
     public void Add(Program p) => Programs.Add(p);
 }
