@@ -68,6 +68,12 @@ public sealed record TargetsCommand(TargetCommand? Steps, TargetCommand? Sleep, 
         command is null ? null : ActivityTarget.Create(type, command.Kind, command.From, command.To);
 }
 
+/// <summary>
+/// @ADR-f05a-phase-buoi-tap-003 @ADR-f06a-phat-hanh-vong-doi-008: lưu phase theo trạng thái — Nháp như F05 (không khoá, không lịch sử);
+/// Đã lên lịch: khoá chương trình, kết quả phải còn đủ buổi để phát hành (@BR-f06a-phat-hanh-vong-doi-031) và không chồng ngày, ghi lịch
+/// sử (@BR-f06a-phat-hanh-vong-doi-035), tính lại tự chạy (@BR-f06a-phat-hanh-vong-doi-015); Đang chạy / Kết thúc: 409 phase.not_editable
+/// (@BR-f06a-phat-hanh-vong-doi-032, @BR-f06a-phat-hanh-vong-doi-033).
+/// </summary>
 public sealed class SavePhaseHandler(
     CurrentCoach currentCoach,
     IStudentRepository students,
@@ -75,7 +81,10 @@ public sealed class SavePhaseHandler(
     IExerciseRepository exercises,
     IExerciseCategoryRepository categories,
     IFoodRepository foods,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    IClock clock,
+    IAuditLog audit,
+    PhaseActivation activation)
 {
     public async Task<Result<PhaseDetailDto>> HandleAsync(Guid id, SavePhaseCommand command, CancellationToken ct = default)
     {
@@ -87,16 +96,33 @@ public sealed class SavePhaseHandler(
         if (StudentVersion.Parse(command.Version) is not { } version)
             return PhaseErrors.VersionRequired;
 
+        // @ADR-f06a-phat-hanh-vong-doi-003: trạng thái chỉ biết sau khi nạp → mọi lần lưu chạy trong transaction, nạp trong delegate
+        return await unitOfWork.ExecuteInTransactionAsync(innerCt => SaveAsync(id, coach.Id, version, command, innerCt), ct);
+    }
+
+    private async Task<Result<PhaseDetailDto>> SaveAsync(Guid id, Guid coachId, byte[] version, SavePhaseCommand command,
+        CancellationToken ct)
+    {
         // NFR-f05a-phase-buoi-tap-002: phase của coach khác coi như không tồn tại
-        if (await phases.GetForUpdateAsync(id, coach.Id, version, ct) is not { } phase)
+        if (await phases.GetForUpdateAsync(id, coachId, version, ct) is not { } phase)
             return PhaseErrors.NotFound;
 
-        // @BR-f05a-phase-buoi-tap-031 @ADR-f05a-phase-buoi-tap-007 @BR-f05b-thuc-don-chi-tieu-048: học viên đã kết thúc coaching → không
-        // sửa phase nào (kiểm TRƯỚC mọi phần mới); Tạm dừng vẫn soạn được
-        if (await students.GetAsync(phase.StudentId, coach.Id, ct) is not { } student)
+        // @BR-f06a-phat-hanh-vong-doi-032 @BR-f06a-phat-hanh-vong-doi-033 @ADR-f06a-phat-hanh-vong-doi-001: Đang chạy / Kết thúc → 409
+        // phase.not_editable trước mọi kiểm khác (bảng lỗi tech-design: not_editable trên student_ended)
+        if (PhaseLifecycle.Check(phase.EnsureEditable) is { } locked)
+            return locked;
+
+        // @BR-f05a-phase-buoi-tap-031 @ADR-f05a-phase-buoi-tap-007 @BR-f05b-thuc-don-chi-tieu-048 @ADR-f06a-phat-hanh-vong-doi-009: học
+        // viên đã kết thúc coaching → không sửa phase nào (kiểm TRƯỚC mọi phần mới); Tạm dừng vẫn soạn được
+        if (await students.GetAsync(phase.StudentId, coachId, ct) is not { } student)
             return StudentErrors.NotFound;
         if (student.CoachingStatus == CoachingStatus.Ended)
             return PhaseErrors.StudentEnded;
+
+        // @BR-f06a-phat-hanh-vong-doi-030 @ADR-f06a-phat-hanh-vong-doi-008: phase Đã lên lịch sửa được như nháp, dưới khoá chương trình
+        var scheduled = phase.Status == PhaseStatus.Scheduled;
+        if (scheduled)
+            await phases.LockProgramAsync(phase.ProgramId, ct);
 
         // @ADR-f05b-thuc-don-chi-tieu-002: Meals null → giữ nguyên thực đơn; thân hỏng → 400 trước khi đổi gì
         IReadOnlyList<MealDraft>? menu = null;
@@ -121,7 +147,7 @@ public sealed class SavePhaseHandler(
 
             // @BR-f05a-phase-buoi-tap-020 @BR-f05a-phase-buoi-tap-032 @BR-f05a-phase-buoi-tap-034 @ADR-f05a-phase-buoi-tap-005:
             // server chụp bản + áp liều mặc định, không tin client; một truy vấn bài + một truy vấn danh mục (NFR-f05a-phase-buoi-tap-001)
-            var library = await PlanExerciseLibrary.LoadAsync(exercises, categories, coach.Id,
+            var library = await PlanExerciseLibrary.LoadAsync(exercises, categories, coachId,
                 PlanExerciseLibrary.ExerciseIdsOf(command.Sessions), ct);
             phase.ReplaceSessions(command.Sessions, library.SnapshotFor, library.DefaultDoseFor);
         }
@@ -130,7 +156,7 @@ public sealed class SavePhaseHandler(
         // server chụp bản thực phẩm, không tin client; một truy vấn thực phẩm (NFR-f05b-thuc-don-chi-tieu-001)
         if (menu is not null)
         {
-            var foodLibrary = await PlanFoodLibrary.LoadAsync(foods, coach.Id, PlanFoodLibrary.FoodIdsOf(menu), ct);
+            var foodLibrary = await PlanFoodLibrary.LoadAsync(foods, coachId, PlanFoodLibrary.FoodIdsOf(menu), ct);
             phase.ReplaceMenu(menu, foodLibrary.SnapshotFor);
         }
 
@@ -155,9 +181,26 @@ public sealed class SavePhaseHandler(
         if (command.CheckInMetrics is { } metrics)
             phase.SetCheckInMetrics(CheckInMetrics.Parse(metrics));
 
-        // @BR-f05a-phase-buoi-tap-008 @BR-f05a-phase-buoi-tap-009
+        // @BR-f06a-phat-hanh-vong-doi-031 @ADR-f06a-phat-hanh-vong-doi-002: kết quả phải còn đủ buổi để phát hành — 400
+        // phase.not_publishable nêu mọi buổi vi phạm; chưa SaveChanges nên phase giữ nội dung cũ
+        if (scheduled && PhaseBlockers.ForScheduledSave(phase) is { Count: > 0 } blockers)
+            return PhaseErrors.NotPublishable(blockers);
+
+        // @BR-f05a-phase-buoi-tap-008 @BR-f05a-phase-buoi-tap-009 @BR-f06a-phat-hanh-vong-doi-007: không chồng phase Đã lên lịch / Đang
+        // chạy khác của chương trình (với phase Đã lên lịch: đọc sau khoá)
         if (await PhaseOverlap.FindAsync(phases, phase, ct) is { } overlap)
             return overlap;
+
+        if (scheduled)
+        {
+            // @BR-f06a-phat-hanh-vong-doi-035 @ADR-f06a-phat-hanh-vong-doi-007: một dòng "sửa phase đã lên lịch" của coach
+            PhaseAudit.RecordScheduledEdit(audit, phase);
+
+            // @ADR-f06a-phat-hanh-vong-doi-004 @ADR-f06a-phat-hanh-vong-doi-005 @BR-f06a-phat-hanh-vong-doi-015: đổi ngày bắt đầu về hôm
+            // nay khi chương trình không có phase chạy → Đang chạy ngay trong lần lưu này (cùng khoá, cùng transaction)
+            var programPhases = await phases.ListInProgramForUpdateAsync(phase.ProgramId, ct);
+            activation.ActivateDue(programPhases, clock.Today, student.CoachingStatus);
+        }
 
         try
         {
@@ -166,6 +209,10 @@ public sealed class SavePhaseHandler(
         catch (ConcurrencyConflictException)
         {
             return PhaseErrors.VersionConflict; // @BR-f05a-phase-buoi-tap-029
+        }
+        catch (UniqueConstraintException)
+        {
+            return PhaseErrors.Conflict; // NFR-f06a-phat-hanh-vong-doi-002: UX_Phases_ProgramId_Running
         }
         catch (ReferenceConstraintException e)
         {

@@ -68,6 +68,7 @@ public static class DependencyInjection
         services.AddScoped<SearchPhasesHandler>(); // @ADR-f05c-nhan-ban-phase-004 @BR-f05c-nhan-ban-phase-001
         services.AddScoped<SavePhaseHandler>(); // @ADR-f05a-phase-buoi-tap-003 @BR-f05a-phase-buoi-tap-029
         services.AddScoped<DeletePhaseHandler>(); // @BR-f05a-phase-buoi-tap-030
+        services.AddScoped<UnschedulePhaseHandler>(); // @BR-f06a-phat-hanh-vong-doi-028
         services.AddScoped<EndPhaseHandler>(); // @ADR-f06a-phat-hanh-vong-doi-010
         services.AddScoped<PublishPhaseHandler>(); // @ADR-f06a-phat-hanh-vong-doi-011
         services.AddScoped<GetPublishCheckHandler>(); // @ADR-f06a-phat-hanh-vong-doi-002 @ADR-f06a-phat-hanh-vong-doi-011

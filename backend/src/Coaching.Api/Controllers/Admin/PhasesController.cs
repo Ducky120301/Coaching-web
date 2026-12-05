@@ -96,6 +96,13 @@ public sealed class PhasesController : AdminControllerBase
         CancellationToken cancellationToken) =>
         (await handler.HandleAsync(id, command, cancellationToken)).ToActionResult(this);
 
+    // @BR-f06a-phat-hanh-vong-doi-028 @ADR-f06a-phat-hanh-vong-doi-011: thu hồi phase Đã lên lịch về Nháp (AdminOnly — NFR-f06a-phat-hanh-vong-doi-005)
+    [HttpPost("{id:guid}/unschedule")]
+    [ProducesResponseType<PhaseDetailDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Unschedule(Guid id, [FromBody] UnschedulePhaseCommand command,
+        [FromServices] UnschedulePhaseHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, command, cancellationToken)).ToActionResult(this);
+
     // @BR-f05a-phase-buoi-tap-030
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

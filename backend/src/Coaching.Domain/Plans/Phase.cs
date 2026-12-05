@@ -104,6 +104,7 @@ public sealed class Phase : AggregateRoot<Guid>
     /// <summary>@ADR-f05a-phase-buoi-tap-001: kiểm hết rồi mới ghi — lỗi thì phase giữ nguyên.</summary>
     public void UpdateInfo(PhaseInfo info)
     {
+        EnsureEditable(); // @BR-f06a-phat-hanh-vong-doi-032 @BR-f06a-phat-hanh-vong-doi-033
         ArgumentNullException.ThrowIfNull(info);
 
         // @BR-f05a-phase-buoi-tap-003
@@ -194,6 +195,7 @@ public sealed class Phase : AggregateRoot<Guid>
     public void ReplaceSessions(IReadOnlyList<SessionDraft> sessions, Func<Guid, ExerciseSnapshot?> snapshotFor,
         Func<Guid, PlanDose> defaultDoseFor)
     {
+        EnsureEditable(); // @BR-f06a-phat-hanh-vong-doi-032 @BR-f06a-phat-hanh-vong-doi-033
         ArgumentNullException.ThrowIfNull(sessions);
         ArgumentNullException.ThrowIfNull(snapshotFor);
         ArgumentNullException.ThrowIfNull(defaultDoseFor);
@@ -272,6 +274,7 @@ public sealed class Phase : AggregateRoot<Guid>
     /// </summary>
     public void ReplaceMenu(IReadOnlyList<MealDraft> meals, Func<Guid, FoodSnapshot?> snapshotFor)
     {
+        EnsureEditable(); // @BR-f06a-phat-hanh-vong-doi-032 @BR-f06a-phat-hanh-vong-doi-033
         ArgumentNullException.ThrowIfNull(meals);
         ArgumentNullException.ThrowIfNull(snapshotFor);
 
@@ -317,6 +320,7 @@ public sealed class Phase : AggregateRoot<Guid>
     /// </summary>
     public void PinOriginalMenu()
     {
+        EnsureEditable(); // @BR-f06a-phat-hanh-vong-doi-032 @BR-f06a-phat-hanh-vong-doi-033
         var meals = Meals;
         var copies = meals.Select(OriginalMeal.CopyOf).ToList();
         _originalMeals.Clear();
@@ -335,6 +339,7 @@ public sealed class Phase : AggregateRoot<Guid>
     /// </summary>
     public void ReplaceSupplements(IReadOnlyList<SupplementDraft> drafts)
     {
+        EnsureEditable(); // @BR-f06a-phat-hanh-vong-doi-032 @BR-f06a-phat-hanh-vong-doi-033
         ArgumentNullException.ThrowIfNull(drafts);
         var next = drafts.Select((draft, index) => PhaseSupplement.Create(draft, index + 1)).ToList();
         _supplements.Clear();
@@ -388,6 +393,7 @@ public sealed class Phase : AggregateRoot<Guid>
     /// </summary>
     public void SetTargets(ActivityTargets targets)
     {
+        EnsureEditable(); // @BR-f06a-phat-hanh-vong-doi-032 @BR-f06a-phat-hanh-vong-doi-033
         ArgumentNullException.ThrowIfNull(targets);
         targets.Check();
         Targets = targets;
@@ -396,6 +402,7 @@ public sealed class Phase : AggregateRoot<Guid>
     /// <summary>@ADR-f05b-thuc-don-chi-tieu-010 @BR-f05b-thuc-don-chi-tieu-043: tập con (có thể rỗng) của 5 chỉ số; cờ lạ → lỗi, giữ cũ.</summary>
     public void SetCheckInMetrics(CheckInMetric metrics)
     {
+        EnsureEditable(); // @BR-f06a-phat-hanh-vong-doi-032 @BR-f06a-phat-hanh-vong-doi-033
         if ((metrics & ~global::Coaching.Domain.Plans.CheckInMetrics.All) != 0)
             throw global::Coaching.Domain.Plans.CheckInMetrics.Invalid();
         CheckInMetrics = metrics;
@@ -483,6 +490,18 @@ public sealed class Phase : AggregateRoot<Guid>
             throw new DomainException(PhaseStateCodes.NotEditable, "Phase đang chạy chỉ xem được, chưa sửa được.");
         if (Status == PhaseStatus.Ended)
             throw new DomainException(PhaseStateCodes.NotEditable, "Phase đã kết thúc, không sửa được.");
+    }
+
+    /// <summary>
+    /// @BR-f06a-phat-hanh-vong-doi-028 @ADR-f06a-phat-hanh-vong-doi-001: thu hồi phase Đã lên lịch về Nháp — giữ nguyên nội dung và
+    /// ngày bắt đầu (OQ-09). Trạng thái khác → phase.unschedule_not_scheduled (Application map 409 qua PhaseLifecycle).
+    /// </summary>
+    public PhaseTransition Unschedule()
+    {
+        if (Status != PhaseStatus.Scheduled)
+            throw new DomainException(PhaseStateCodes.UnscheduleNotScheduled, "Chỉ thu hồi được phase đã lên lịch.");
+        Status = PhaseStatus.Draft;
+        return new PhaseTransition(PhaseStatus.Scheduled, PhaseStatus.Draft, StartDate, null);
     }
 
     /// <summary>

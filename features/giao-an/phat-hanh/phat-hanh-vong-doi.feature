@@ -229,7 +229,6 @@ Feature: Phát hành phase và vòng đời phase
       When thời điểm hiện tại là "08/12/2026 07:00" theo giờ Việt Nam
       Then phase "Phase 3" đang chạy
 
-    @ignore @chua-lam-f06a
     Scenario: Đổi ngày bắt đầu của phase đã lên lịch về hôm nay thì phase chạy
       Given học viên "Hoàng Minh Đức" có phase "Phase 3" đã lên lịch bắt đầu "08/12/2026" và không có phase nào đang chạy
       When coach đổi ngày bắt đầu của phase "Phase 3" thành "04/12/2026"
@@ -418,13 +417,11 @@ Feature: Phát hành phase và vòng đời phase
   @BR-f06a-phat-hanh-vong-doi-028
   Rule: Phase Đã lên lịch thu hồi được về Nháp, giữ nguyên nội dung và ngày bắt đầu
 
-    @ignore @chua-lam-f06a
     Scenario: Thu hồi phase đã lên lịch
       Given học viên "Hoàng Minh Đức" có phase "Phase 3" đã lên lịch bắt đầu "08/12/2026"
       When coach thu hồi phase "Phase 3"
       Then phase "Phase 3" là nháp, bắt đầu "08/12/2026", nội dung không đổi
 
-    @ignore @chua-lam-f06a
     Scenario: Không thu hồi được phase đang chạy
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach thu hồi phase "Phase 2"
@@ -434,7 +431,6 @@ Feature: Phát hành phase và vòng đời phase
   @BR-f06a-phat-hanh-vong-doi-029
   Rule: Phase Đã lên lịch, Đang chạy hoặc Kết thúc không xoá được
 
-    @ignore @chua-lam-f06a
     Scenario Outline: Không xoá phase đã phát hành
       Given học viên "Hoàng Minh Đức" có phase "Phase X" <trang_thai>
       When coach xoá phase "Phase X"
@@ -446,7 +442,6 @@ Feature: Phát hành phase và vòng đời phase
         | đã lên lịch bắt đầu "08/12/2026" |
         | đã kết thúc ngày "01/12/2026"    |
 
-    @ignore @chua-lam-f06a
     Scenario: Thu hồi về nháp rồi xoá được
       Given học viên "Hoàng Minh Đức" có phase "Phase 3" đã lên lịch bắt đầu "08/12/2026"
       And coach đã thu hồi phase "Phase 3"
@@ -456,7 +451,6 @@ Feature: Phát hành phase và vòng đời phase
   @BR-f06a-phat-hanh-vong-doi-030
   Rule: Nội dung của phase Đã lên lịch sửa được như phase Nháp
 
-    @ignore @chua-lam-f06a
     Scenario: Đổi bài trong phase đã lên lịch
       Given học viên "Hoàng Minh Đức" có phase "Phase 3" đã lên lịch bắt đầu "08/12/2026" có bài "Bench press" trong buổi "Push"
       When coach lưu phase "Phase 3" với bài "Incline bench press" thay cho "Bench press"
@@ -466,14 +460,12 @@ Feature: Phát hành phase và vòng đời phase
   @BR-f06a-phat-hanh-vong-doi-031
   Rule: Lưu phase Đã lên lịch bị từ chối nếu kết quả không còn đủ buổi để phát hành: không có buổi nào được xếp thứ, có buổi đã xếp thứ mà không có bài, hoặc có buổi chưa xếp thứ
 
-    @ignore @chua-lam-f06a
     Scenario: Bỏ hết bài của một buổi thì không lưu được
       Given học viên "Hoàng Minh Đức" có phase "Phase 3" đã lên lịch bắt đầu "08/12/2026"
       When coach lưu phase "Phase 3" với buổi "Legs" không còn bài nào
       Then việc lưu bị từ chối, nêu buổi thiếu bài "Legs"
       And phase "Phase 3" giữ nội dung cũ
 
-    @ignore @chua-lam-f06a
     Scenario: Thêm bài vào phase đã lên lịch thì lưu được
       Given học viên "Hoàng Minh Đức" có phase "Phase 3" đã lên lịch bắt đầu "08/12/2026"
       When coach lưu phase "Phase 3" với thêm một bài vào buổi "Push"
@@ -482,14 +474,12 @@ Feature: Phát hành phase và vòng đời phase
   @BR-f06a-phat-hanh-vong-doi-032
   Rule: Nội dung và thông tin của phase Đang chạy không sửa trực tiếp được
 
-    @ignore @chua-lam-f06a
     Scenario: Không sửa được nội dung phase đang chạy
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach lưu phase "Phase 2" với số set của một bài thay đổi
       Then việc lưu bị từ chối vì phase đang chạy
       And phase "Phase 2" không đổi
 
-    @ignore @chua-lam-f06a
     Scenario: Không đổi được ngày bắt đầu của phase đang chạy
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach đổi ngày bắt đầu của phase "Phase 2" thành "17/11/2026"
@@ -499,14 +489,12 @@ Feature: Phát hành phase và vòng đời phase
   @BR-f06a-phat-hanh-vong-doi-033
   Rule: Nội dung và thông tin của phase đã Kết thúc không sửa được
 
-    @ignore @chua-lam-f06a
     Scenario: Không đổi tên được phase đã kết thúc
       Given học viên "Hoàng Minh Đức" có phase "Phase 1" đã kết thúc ngày "01/12/2026"
       When coach lưu phase "Phase 1" với tên mới "Phase 1 sửa"
       Then việc lưu bị từ chối vì phase đã kết thúc
       And phase "Phase 1" giữ tên cũ
 
-    @ignore @chua-lam-f06a
     Scenario: Phase đã kết thúc vẫn nhân bản được
       Given học viên "Hoàng Minh Đức" có phase "Phase 1" đã kết thúc ngày "01/12/2026"
       And coach có học viên "Trần Thu Hà"
@@ -525,13 +513,11 @@ Feature: Phát hành phase và vòng đời phase
       When coach phát hành phase "Phase 3"
       Then lịch sử của phase "Phase 3" có đúng một dòng "Nháp → Đã lên lịch" do coach "Coach Duobexiuuu" lúc "04/12/2026 15:20", bắt đầu "08/12/2026"
 
-    @ignore @chua-lam-f06a
     Scenario: Tự chạy ghi một dòng lịch sử của Hệ thống
       Given học viên "Hoàng Minh Đức" có phase "Phase 3" đã lên lịch bắt đầu "08/12/2026" và không có phase nào đang chạy
       When thời điểm hiện tại là "08/12/2026 00:00" theo giờ Việt Nam
       Then lịch sử của phase "Phase 3" có đúng một dòng "Đã lên lịch → Đang chạy" do Hệ thống
 
-    @ignore @chua-lam-f06a
     Scenario: Kết thúc kèm chạy phase kế tiếp ghi hai dòng lịch sử
       Given hôm nay là "10/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -548,14 +534,12 @@ Feature: Phát hành phase và vòng đời phase
   @BR-f06a-phat-hanh-vong-doi-035
   Rule: Mỗi lần lưu thay đổi nội dung của phase Đã lên lịch được ghi một dòng lịch sử gồm người thực hiện và thời điểm
 
-    @ignore @chua-lam-f06a
     Scenario: Sửa phase đã lên lịch ghi lịch sử
       Given học viên "Hoàng Minh Đức" có phase "Phase 3" đã lên lịch bắt đầu "08/12/2026"
       And thời điểm hiện tại là "05/12/2026 09:10" theo giờ Việt Nam
       When coach lưu phase "Phase 3" với thêm một bài vào buổi "Push"
       Then lịch sử của phase "Phase 3" có thêm một dòng "sửa phase đã lên lịch" do coach "Coach Duobexiuuu" lúc "05/12/2026 09:10"
 
-    @ignore @chua-lam-f06a
     Scenario: Lưu nháp không ghi lịch sử
       Given học viên "Hoàng Minh Đức" có phase nháp "Phase 3" bắt đầu "08/12/2026", 4 tuần, đủ buổi và bài
       When coach lưu phase "Phase 3" với thêm một bài vào buổi "Push"
