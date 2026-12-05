@@ -4359,7 +4359,7 @@ Expected: cả ba PASS.
 | Then | `"^một lần tạo thành công, lần còn lại bị từ chối vì xung đột$"` | `OneWinsOneConflicts` |
 | Then | `"^phase " + Q + " có đúng một phiên bản chờ hiệu lực$"` | `ExactlyOnePending` |
 
-- [ ] **Step 1: Domain test sửa / huỷ / áp dụng / kết thúc (đỏ)**
+- [x] **Step 1: Domain test sửa / huỷ / áp dụng / kết thúc (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseVersionEditTests.cs`:
 ```csharp
@@ -4535,7 +4535,7 @@ public sealed class PhaseVersionEditTests
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseVersionEditTests"`
 Expected: FAIL biên dịch — `UpdatePendingVersion`, `CancelPendingVersion`, `ApplyDueVersion`, `HasDueVersion`, `PhaseStateCodes.VersionLocked` không tồn tại.
 
-- [ ] **Step 2: Domain — mã lỗi, `PhaseVersion`, `Phase`**
+- [x] **Step 2: Domain — mã lỗi, `PhaseVersion`, `Phase`**
 
 `backend/src/Coaching.Domain/Plans/PhaseTransition.cs` — thêm vào cuối `PhaseStateCodes`:
 ```csharp
@@ -4657,7 +4657,7 @@ Expected: FAIL biên dịch — `UpdatePendingVersion`, `CancelPendingVersion`, 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
 Expected: PASS toàn bộ (gồm 9 test `PhaseVersionEditTests`; `PhaseEndTests` F06a không đổi).
 
-- [ ] **Step 3: Repository — truy vấn bản chờ tới hạn**
+- [x] **Step 3: Repository — truy vấn bản chờ tới hạn**
 
 `backend/src/Coaching.Domain/Plans/IPhaseRepository.cs` — thêm ngay sau `ListProgramsWithDueScheduledAsync`:
 ```csharp
@@ -4704,7 +4704,7 @@ Fake trong Application.Tests:
         Task.FromResult(Program.Any(p => p.Id == phaseId && p.HasDueVersion(today)));
 ```
 
-- [ ] **Step 4: Application test sửa / huỷ / áp dụng (đỏ)**
+- [x] **Step 4: Application test sửa / huỷ / áp dụng (đỏ)**
 
 Trong `backend/tests/Coaching.Application.Tests/Plans/VersionHandlers.cs`, thay `Gate` và thêm hai factory:
 ```csharp
@@ -4868,7 +4868,7 @@ public sealed class EditPhaseVersionHandlerTests
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~EditPhaseVersionHandlerTests"`
 Expected: FAIL biên dịch — `UpdatePhaseVersionHandler`, `CancelPhaseVersionHandler`, `CancelPhaseVersionCommand`, constructor 5 tham số của `PhaseVersionGate` chưa có.
 
-- [ ] **Step 5: Application — audit, lịch sử, `PhaseActivation`, cổng lệnh**
+- [x] **Step 5: Application — audit, lịch sử, `PhaseActivation`, cổng lệnh**
 
 `backend/src/Coaching.Application/Plans/PhaseErrors.cs` — trong `StateConflictCodes` thêm sau `PhaseStateCodes.VersionPendingExists,`:
 ```csharp
@@ -4991,7 +4991,7 @@ và thay dòng cuối `return phase;` của `OpenAsync` (sau `LockProgramAsync`)
 ```
 Cập nhật summary của lớp: thay câu "Task 4 thêm: áp dụng bản chờ đã tới hạn." bằng "→ áp dụng bản chờ đã tới hạn (@ADR-f06b-phien-ban-giao-an-003).".
 
-- [ ] **Step 6: Application — lệnh sửa / huỷ, kết thúc, danh sách phase, DI, endpoint, worker**
+- [x] **Step 6: Application — lệnh sửa / huỷ, kết thúc, danh sách phase, DI, endpoint, worker**
 
 `backend/src/Coaching.Application/Plans/Commands/UpdatePhaseVersion.cs`:
 ```csharp
@@ -5202,7 +5202,7 @@ dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.
 ```
 Expected: Build 0 warning; Application PASS toàn bộ (gồm 6 test `EditPhaseVersionHandlerTests`).
 
-- [ ] **Step 7: Integration test sửa / huỷ / áp dụng / kết thúc / lịch sử / đồng thời**
+- [x] **Step 7: Integration test sửa / huỷ / áp dụng / kết thúc / lịch sử / đồng thời**
 
 Trong `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseVersionRequests.cs` thêm vào cuối lớp:
 ```csharp
@@ -5377,7 +5377,7 @@ public sealed class PhaseVersionEditApiTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseVersionEditApiTests"`
 Expected: PASS (8 test). Sau đó cả project `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj` → PASS.
 
-- [ ] **Step 8: Acceptance — mở rộng `PhaseVersionApi`, `PhaseVersionEditSteps`**
+- [x] **Step 8: Acceptance — mở rộng `PhaseVersionApi`, `PhaseVersionEditSteps`**
 
 Trong `backend/tests/Coaching.Acceptance/Support/PhaseVersionApi.cs` thêm vào lớp:
 ```csharp
@@ -5576,7 +5576,7 @@ public sealed class PhaseVersionEditSteps(PhaseApi phases, PhaseVersionApi versi
 Run: `dotnet build backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj`
 Expected: Build succeeded, 0 warning.
 
-- [ ] **Step 9: Bỏ tag 12 scenario của Task 4 rồi chạy acceptance**
+- [x] **Step 9: Bỏ tag 12 scenario của Task 4 rồi chạy acceptance**
 
 Trong `features/giao-an/phat-hanh/phien-ban-giao-an.feature`, xoá dòng `    @ignore @chua-lam-f06b` ngay trên mỗi scenario sau:
 - BR-026: `Sửa phiên bản chờ về y hệt phiên bản trước bị từ chối`
@@ -5595,7 +5595,7 @@ dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filte
 ```
 Expected: `5`; acceptance PASS — thêm 12 test của `phien-ban-giao-an.feature` đạt, mọi scenario F06a (kết thúc, tự chạy) vẫn đạt.
 
-- [ ] **Step 10: Chạy Domain + Application rồi commit**
+- [x] **Step 10: Chạy Domain + Application rồi commit**
 
 ```bash
 dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj
