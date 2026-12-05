@@ -4419,7 +4419,7 @@ Ghi chú bind step (regex neo `^…$`; đã `grep` `Steps/*.cs` — các câu d�
 | `coach đổi ngày bắt đầu của phase "…" thành "dd/MM/yyyy"` (015, 032) | **Task 5** `PhaseEditLifecycleSteps.ChangeStart` — Task 3 KHÔNG bind; scenario BR-015 "Đổi ngày… về hôm nay" thiếu step tới Task 5 |
 | `cơ chế tự chuyển trạng thái chạy hai lần liên tiếp` (NFR-001) | **mới** `PhaseActivationSteps.RunTwice` |
 
-- [ ] **Step 0: Kiểm các chữ ký Task 1 mà task này dùng**
+- [x] **Step 0: Kiểm các chữ ký Task 1 mà task này dùng**
 
 Run (Git Bash, từ root repo):
 ```bash
@@ -4433,7 +4433,7 @@ grep -n "IX_Phases_Status_StartDate" database/changelog/v0.9.0/scripts/0001-phas
 ```
 Expected: mỗi lệnh in ít nhất một dòng. Thiếu dòng nào → dừng, báo lệch hợp đồng với Task 1 (không tự tạo thay Task 1).
 
-- [ ] **Step 1: Viết Domain test cho `PhaseSchedule.NextToActivate` và `Phase.Activate` (đỏ)**
+- [x] **Step 1: Viết Domain test cho `PhaseSchedule.NextToActivate` và `Phase.Activate` (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseScheduleTests.cs` (tạo mới):
 ```csharp
@@ -4593,7 +4593,7 @@ public sealed class PhaseScheduleTests
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseScheduleTests"`
 Expected: FAIL — lỗi biên dịch `PhaseSchedule` không tồn tại, `Phase` không có `Activate`.
 
-- [ ] **Step 2: Hiện thực `Phase.Activate` và `PhaseSchedule` (xanh)**
+- [x] **Step 2: Hiện thực `Phase.Activate` và `PhaseSchedule` (xanh)**
 
 `backend/src/Coaching.Domain/Plans/Phase.cs` — chèn ngay **trước** khối summary của `SessionOn` (anchor: dòng `    /// <summary>@BR-f05a-phase-buoi-tap-013: lịch tuần mẫu áp y hệt mọi tuần — ngày trong phase có buổi xếp vào thứ của ngày đó.</summary>`):
 ```csharp
@@ -4659,7 +4659,7 @@ Expected: PASS (7 test).
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
 Expected: PASS toàn bộ (không hồi quy Domain).
 
-- [ ] **Step 3: Thêm truy vấn worker + nạp chương trình không lọc coach (repo + fake)**
+- [x] **Step 3: Thêm truy vấn worker + nạp chương trình không lọc coach (repo + fake)**
 
 `backend/src/Coaching.Domain/Plans/IPhaseRepository.cs` — chèn ngay trước `    void Add(Phase p);`:
 ```csharp
@@ -4718,7 +4718,7 @@ Expected: PASS toàn bộ (không hồi quy Domain).
 Run: `dotnet build backend/Coaching.slnx`
 Expected: Build succeeded, 0 error (mọi cài đặt `IPhaseRepository`/`IProgramRepository` — `PhaseRepository`, `ProgramRepository`, fake — đều có method mới).
 
-- [ ] **Step 4: Viết Application test cho `PhaseActivation` (đỏ)**
+- [x] **Step 4: Viết Application test cho `PhaseActivation` (đỏ)**
 
 `backend/tests/Coaching.Application.Tests/Plans/PhaseActivationTests.cs` (tạo mới — kho phase riêng cho vòng đời `LifecyclePhaseRepository` (mô phỏng identity resolution của EF, khác `FakePhaseRepository`) + `LifecyclePhases`; đồng hồ/audit dùng `FakeClock`/`FakeAuditLog` của Task 1; Task 4 dùng lại):
 ```csharp
@@ -4954,7 +4954,7 @@ public sealed class PhaseActivationTests
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~PhaseActivationTests"`
 Expected: FAIL — lỗi biên dịch `PhaseActivation` không tồn tại.
 
-- [ ] **Step 5: Hiện thực `PhaseActivation` + đăng ký DI (xanh)**
+- [x] **Step 5: Hiện thực `PhaseActivation` + đăng ký DI (xanh)**
 
 `backend/src/Coaching.Application/Plans/PhaseActivation.cs` (tạo mới):
 ```csharp
@@ -5047,7 +5047,7 @@ Expected: PASS (9 test case: 5 Fact + 2 Theory × 2).
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj`
 Expected: PASS toàn bộ.
 
-- [ ] **Step 6: Viết integration test tự chuyển khi đọc + trước khi phát hành (đỏ)**
+- [x] **Step 6: Viết integration test tự chuyển khi đọc + trước khi phát hành (đỏ)**
 
 `backend/tests/Coaching.Api.IntegrationTests/ApiFactory.cs` — trong `ConfigureWebHost`, chèn ngay sau dòng `        builder.UseSetting("Seed:FoodLibrary", "false");`:
 ```csharp
@@ -5206,7 +5206,7 @@ public sealed class PhaseActivationApiTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseActivationApiTests"`
 Expected: FAIL — các test chờ "Running" nhận "Scheduled" (chưa có activation-on-read); `BR017_Publish_first…` nhận 200 phase 4 "Running" thay vì 409 `phase.running_exists` (Task 1 chưa gọi `ActivateDue` trước `Publish`). `BR016`, case `Ended` của `BR018`, và phần "ngày mai vẫn chờ" đã xanh.
 
-- [ ] **Step 7: Tính lại khi đọc (`ListPhases`, `GetPhase`) + chạy trước khi phát hành (xanh)**
+- [x] **Step 7: Tính lại khi đọc (`ListPhases`, `GetPhase`) + chạy trước khi phát hành (xanh)**
 
 `backend/src/Coaching.Application/Plans/Queries/ListPhases.cs` — thay **toàn bộ** file:
 ```csharp
@@ -5318,7 +5318,7 @@ Expected: PASS (7 test case).
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Publish"`
 Expected: PASS — `PublishPhaseHandlerTests` (Task 1 + Task 2) xanh với factory đã sửa ở trên.
 
-- [ ] **Step 8: Viết integration test cho worker (đỏ)**
+- [x] **Step 8: Viết integration test cho worker (đỏ)**
 
 `backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj` — chèn ngay sau `    <PackageReference Include="Testcontainers.MsSql" />` (phiên bản quản lý tập trung như `Coaching.Acceptance`):
 ```xml
@@ -5476,7 +5476,7 @@ public sealed class PhaseActivationWorkerTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseActivationWorkerTests"`
 Expected: FAIL — lỗi biên dịch `Coaching.Infrastructure.Plans` / `PhaseActivationWorker` / `PhaseActivationOptions` không tồn tại.
 
-- [ ] **Step 9: Hiện thực worker + options + DI + appsettings + tắt trong acceptance (xanh)**
+- [x] **Step 9: Hiện thực worker + options + DI + appsettings + tắt trong acceptance (xanh)**
 
 `backend/src/Coaching.Infrastructure/Plans/PhaseActivationOptions.cs` (tạo mới):
 ```csharp
@@ -5606,7 +5606,7 @@ public sealed class PhaseActivationWorker(
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseActivationWorkerTests|FullyQualifiedName~PhaseActivationApiTests"`
 Expected: PASS (11 test case).
 
-- [ ] **Step 10: Step bindings acceptance cho BR-015…018 + NFR-001 (đỏ → xanh)**
+- [x] **Step 10: Step bindings acceptance cho BR-015…018 + NFR-001 (đỏ → xanh)**
 
 Trước khi viết, chạy để thấy step chưa bind:
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f06a-phat-hanh-vong-doi-015|Category=BR-f06a-phat-hanh-vong-doi-016|Category=BR-f06a-phat-hanh-vong-doi-017|Category=BR-f06a-phat-hanh-vong-doi-018|Category=NFR-f06a-phat-hanh-vong-doi-001)&Category!=web&Category!=manual"`
@@ -5659,7 +5659,7 @@ public sealed class PhaseActivationSteps(StudentApi students, PhaseApi phases, A
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f06a-phat-hanh-vong-doi-015|Category=BR-f06a-phat-hanh-vong-doi-016|Category=BR-f06a-phat-hanh-vong-doi-017|Category=BR-f06a-phat-hanh-vong-doi-018|Category=NFR-f06a-phat-hanh-vong-doi-001)&Category!=web&Category!=manual"`
 Expected: 8 scenario PASS (BR-015: Outline 23:59/00:00 + "ngừng qua nửa đêm"; BR-016: 1; BR-017: 1; BR-018: Outline 2; NFR-001: 1) và đúng 1 scenario báo thiếu step — BR-015 "Đổi ngày bắt đầu của phase đã lên lịch về hôm nay thì phase chạy" (`coach đổi ngày bắt đầu của phase … thành …` do Task 5 bind — fail tạm chấp nhận giữa Task 3 → 5). Mọi lỗi khác phải sửa.
 
-- [ ] **Step 11: Hồi quy + commit**
+- [x] **Step 11: Hồi quy + commit**
 
 Trước khi chạy hồi quy — sửa test F05 bị activation-on-read ảnh hưởng (reviewer đã rà mọi chỗ gọi `PhaseRequests.SetStatusAsync`): `PhaseDeleteTests.BR030_Only_draft_phases_can_be_deleted` đặt phase `Scheduled` với ngày bắt đầu mặc định `PhaseRequests.Start` = 10/11/2026 (đã qua so với `IClock.Today` thật của host) rồi `Assert.Equal(status, (await PhaseRequests.GetAsync(...)).Status)` — từ Task 3, GET chi tiết tự chuyển phase đó sang `Running` → test đỏ. Trong `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseDeleteTests.cs`, thân `BR030_Only_draft_phases_can_be_deleted`, thay
 ```csharp
