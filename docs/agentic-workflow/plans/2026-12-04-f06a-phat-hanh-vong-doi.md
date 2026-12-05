@@ -9307,7 +9307,7 @@ Task 7 không có dòng Owns (không own id mới; ADR-f06a-phat-hanh-vong-doi-0
 - Học viên Ended: "Kết thúc phase" vẫn hiện cho dòng Đang chạy (ADR-009), panel không nêu phase kế tiếp; nút "Lưu nháp" của phase Nháp/Đã lên lịch vẫn hiện nhưng tắt như F05a. Phase Đang chạy/Kết thúc: ẩn nút lưu.
 - Không có scenario `@web`; kiểm tay ở 390px/1280px (Step 9).
 
-- [ ] **Step 1: Test model + API (đỏ)**
+- [x] **Step 1: Test model + API (đỏ)**
 
 `frontend/projects/admin/src/app/plans/plan.models.spec.ts` — thêm `phaseStatusNotice, vietnamTodayIso` vào import và thêm cuối file:
 ```ts
@@ -9350,7 +9350,7 @@ describe('F06a phase status helpers', () => {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/plan*.spec.ts"`
 Expected: FAIL — `vietnamTodayIso`/`phaseStatusNotice`/`unschedulePhase`/`endPhase` chưa có (TS2305/TS2339).
 
-- [ ] **Step 2: Cài model + API**
+- [x] **Step 2: Cài model + API**
 
 `frontend/projects/admin/src/app/plans/plan.models.ts`:
 - thêm `import { formatDateOnly } from '../students/format';` dưới các import hiện có;
@@ -9430,7 +9430,7 @@ export function phaseStatusNotice(p: { status: PhaseStatus; startDate: string; e
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/plan*.spec.ts"`
 Expected: PASS.
 
-- [ ] **Step 3: Spec màn Soạn theo trạng thái (đỏ)**
+- [x] **Step 3: Spec màn Soạn theo trạng thái (đỏ)**
 
 `frontend/projects/admin/src/app/plans/phase-editor.component.spec.ts` — thêm trước dòng `});` cuối cùng của file (sau khối `describe('xem trước và phát hành')` của Task 6):
 ```ts
@@ -9517,7 +9517,7 @@ Expected: PASS.
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-editor.component.spec.ts"`
 Expected: FAIL — 6 test mới (không có câu trạng thái, nút "Lưu thay đổi"/"Thu hồi về nháp", phase Đang chạy vẫn sửa được); các test cũ vẫn PASS.
 
-- [ ] **Step 4: Màn Soạn theo trạng thái**
+- [x] **Step 4: Màn Soạn theo trạng thái**
 
 `frontend/projects/admin/src/app/plans/phase-editor.component.ts`:
 - import: thêm `phaseStatusNotice` vào danh sách import từ `./plan.models`.
@@ -9642,7 +9642,7 @@ function problemIssues(error: unknown): string[] {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-editor.component.spec.ts"`
 Expected: PASS (mọi test cũ + 6 test mới + 2 test Task 6).
 
-- [ ] **Step 5: Spec panel "Kết thúc phase" (đỏ)**
+- [x] **Step 5: Spec panel "Kết thúc phase" (đỏ)**
 
 `frontend/projects/admin/src/app/plans/phase-end-panel.component.spec.ts`:
 ```ts
@@ -9805,7 +9805,7 @@ describe('PhaseEndPanelComponent', () => {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-end-panel.component.spec.ts"`
 Expected: FAIL — `Cannot find module './phase-end-panel.component'`.
 
-- [ ] **Step 6: Cài `PhaseEndPanelComponent`**
+- [x] **Step 6: Cài `PhaseEndPanelComponent`**
 
 `frontend/projects/admin/src/app/plans/phase-end-panel.component.ts`:
 ```ts
@@ -9978,7 +9978,7 @@ export class PhaseEndPanelComponent implements OnInit {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-end-panel.component.spec.ts"`
 Expected: PASS (7 test).
 
-- [ ] **Step 7: Spec màn Giáo án — ngày kết thúc thực tế, "Kết thúc phase" (đỏ)**
+- [x] **Step 7: Spec màn Giáo án — ngày kết thúc thực tế, "Kết thúc phase" (đỏ)**
 
 `frontend/projects/admin/src/app/plans/phase-list.component.spec.ts` — thêm trước dòng `});` cuối cùng của file:
 ```ts
@@ -10096,7 +10096,7 @@ Expected: PASS (7 test).
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-list.component.spec.ts"`
 Expected: FAIL — 6 test mới (meta chưa có "kết thúc", không có `button.end`/panel); test cũ PASS.
 
-- [ ] **Step 8: Màn Giáo án — ngày kết thúc thực tế + panel kết thúc**
+- [x] **Step 8: Màn Giáo án — ngày kết thúc thực tế + panel kết thúc**
 
 `frontend/projects/admin/src/app/plans/phase-list.component.ts`:
 - import: thêm `PhaseEndPanelComponent` (`./phase-end-panel.component`); thêm `EndPhaseResult, formatDayMonth, vietnamTodayIso` vào import từ `./plan.models`; `imports: [RouterLink, StatusBadgeComponent, PhaseCloneComponent, PhaseEndPanelComponent]`.
@@ -10184,7 +10184,7 @@ Expected: FAIL — 6 test mới (meta chưa có "kết thúc", không có `butto
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/**/*.spec.ts" && npm run test:ci && npx ng build admin`
 Expected: PASS toàn bộ spec admin/shared/client; build admin không lỗi.
 
-- [ ] **Step 9: Kiểm tay — màn Soạn và màn Giáo án theo trạng thái (Manual)**
+- [x] **Step 9: Kiểm tay — màn Soạn và màn Giáo án theo trạng thái (Manual)**
 
 Compose local (như Task 6 Step 6). Dựng: phase A Đang chạy (phát hành phase bắt đầu hôm nay), phase B Đã lên lịch (bắt đầu sau 7 ngày), phase C Nháp. So với token đang dùng ở `phase-editor`/`phase-list` (không có prototype cho các trạng thái này — *suy ra*), ở **1280px** và **390px**:
 - Màn Soạn B: câu "Phase đã lên lịch, bắt đầu …" (`.msg`), nút "Lưu thay đổi" + "Thu hồi về nháp" (44px, viền `--field`); xoá hết bài của một buổi rồi lưu → câu báo + danh sách buổi; "Thu hồi về nháp" → hộp xác nhận → badge "Nháp", nút "Xem trước và phát hành" hiện lại.
@@ -10194,7 +10194,7 @@ Compose local (như Task 6 Step 6). Dựng: phase A Đang chạy (phát hành ph
 - Không cuộn ngang ở 390px.
 Ghi kết quả (ảnh 2 độ rộng) vào mô tả PR.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add frontend/projects/admin/src/app/plans/plan.models.ts frontend/projects/admin/src/app/plans/plan.models.spec.ts frontend/projects/admin/src/app/plans/plans.api.ts frontend/projects/admin/src/app/plans/plans.api.spec.ts frontend/projects/admin/src/app/plans/phase-editor.component.ts frontend/projects/admin/src/app/plans/phase-editor.component.html frontend/projects/admin/src/app/plans/phase-editor.component.scss frontend/projects/admin/src/app/plans/phase-editor.component.spec.ts frontend/projects/admin/src/app/plans/phase-end-panel.component.ts frontend/projects/admin/src/app/plans/phase-end-panel.component.spec.ts frontend/projects/admin/src/app/plans/phase-list.component.ts frontend/projects/admin/src/app/plans/phase-list.component.spec.ts
