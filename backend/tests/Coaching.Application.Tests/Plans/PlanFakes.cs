@@ -47,6 +47,12 @@ internal sealed class FakePhaseRepository : IPhaseRepository
     public Task<IReadOnlyList<Guid>> ListProgramsWithDueScheduledAsync(DateOnly today, CancellationToken ct = default) =>
         throw new NotImplementedException();
 
+    public Task<IReadOnlyList<Guid>> ListProgramsWithDueVersionsAsync(DateOnly today, CancellationToken ct = default) =>
+        throw new NotImplementedException();
+
+    public Task<bool> HasDueVersionsAsync(Guid phaseId, DateOnly today, CancellationToken ct = default) =>
+        Task.FromResult(Phases.Any(p => p.Id == phaseId && p.HasDueVersion(today)));
+
     public void Add(Phase p) => Added.Add(p);
 
     // @ADR-f05c-nhan-ban-phase-004: như PhaseRepository — chỉ phase của coach, không sắp (handler sắp)

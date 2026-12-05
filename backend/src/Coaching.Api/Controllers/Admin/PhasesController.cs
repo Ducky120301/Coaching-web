@@ -118,6 +118,20 @@ public sealed class PhasesController : AdminControllerBase
         return result.IsSuccess ? CreatedAtAction(nameof(Versions), new { id }, result.Value) : result.Error!.ToProblem(this);
     }
 
+    // @BR-f06b-phien-ban-giao-an-013 @BR-f06b-phien-ban-giao-an-015: sửa bản chờ → 200 PhaseDetailDto; đã có hiệu lực → 409 phase.version_locked
+    [HttpPut("{id:guid}/versions/{versionId:guid}")]
+    [ProducesResponseType<PhaseDetailDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateVersion(Guid id, Guid versionId, [FromBody] PhaseVersionCommand command,
+        [FromServices] UpdatePhaseVersionHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, versionId, command, cancellationToken)).ToActionResult(this);
+
+    // @BR-f06b-phien-ban-giao-an-014 @BR-f06b-phien-ban-giao-an-015: huỷ bản chờ → 200 PhaseDetailDto
+    [HttpPost("{id:guid}/versions/{versionId:guid}/cancel")]
+    [ProducesResponseType<PhaseDetailDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> CancelVersion(Guid id, Guid versionId, [FromBody] CancelPhaseVersionCommand command,
+        [FromServices] CancelPhaseVersionHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, versionId, command, cancellationToken)).ToActionResult(this);
+
     // @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-023 @BR-f06a-phat-hanh-vong-doi-024 @BR-f06a-phat-hanh-vong-doi-026
     // @ADR-f06a-phat-hanh-vong-doi-010: kết thúc phase đang chạy (+ phase kế tiếp đến hạn chạy trong cùng transaction); 200 EndPhaseResultDto
     // (phase vừa kết thúc — version mới — và phase kế tiếp, có cờ giữ ngày hẹn)

@@ -573,8 +573,13 @@ public sealed class Phase : AggregateRoot<Guid>
         if (Status != PhaseStatus.Running)
             throw new DomainException(PhaseStateCodes.EndNotRunning, "Chỉ kết thúc được phase đang chạy.");
 
+        // @ADR-f06b-phien-ban-giao-an-003 @BR-f06b-phien-ban-giao-an-024: bản chờ đã tới hạn mà chưa áp dụng → áp dụng trước khi kết thúc
+        ApplyDueVersion(today);
         Status = PhaseStatus.Ended;
         EndedOn = today;
+        // @BR-f06b-phien-ban-giao-an-016: bản chờ còn lại không bao giờ được áp dụng
+        foreach (var pending in _versions.Where(v => v.Status == PhaseVersionStatus.Pending))
+            pending.MarkNotApplied();
         return new PhaseTransition(PhaseStatus.Running, PhaseStatus.Ended, StartDate, today);
     }
 
@@ -724,6 +729,8 @@ public sealed class Phase : AggregateRoot<Guid>
         ArgumentNullException.ThrowIfNull(content);
         // @BR-f06b-phien-ban-giao-an-004 @BR-f06b-phien-ban-giao-an-001
         EnsureRunningForVersion();
+        // @ADR-f06b-phien-ban-giao-an-003: bản chờ đã tới hạn mà chưa áp dụng → áp dụng trước (lệnh đã làm qua PhaseVersionGate — phòng thủ)
+        ApplyDueVersion(today);
         // @BR-f06b-phien-ban-giao-an-006
         var text = VersionReason(reason);
         // @BR-f06b-phien-ban-giao-an-008 @BR-f06b-phien-ban-giao-an-009 @BR-f06b-phien-ban-giao-an-010
@@ -751,6 +758,68 @@ public sealed class Phase : AggregateRoot<Guid>
         // @BR-f06b-phien-ban-giao-an-008 @BR-f06b-phien-ban-giao-an-017: hiệu lực hôm nay → áp dụng từ 00:00 hôm nay
         if (effectiveDate == today)
             Apply(version);
+        return version;
+    }
+
+    /// <summary>
+    /// @BR-f06b-phien-ban-giao-an-013 @BR-f06b-phien-ban-giao-an-015: sửa bản chờ (ngày hiệu lực sau hôm nay) — kiểm như tạo (lý do, ngày, trùng ngày,
+    /// khác bản liền trước); đổi ngày về hôm nay → áp dụng ngay. Bản khác không đổi (@BR-f06b-phien-ban-giao-an-018).
+    /// </summary>
+    public PhaseVersion UpdatePendingVersion(Guid versionId, PhaseContent content, DateOnly effectiveDate, string? reason, DateOnly today,
+        DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        EnsureRunningForVersion();
+        ApplyDueVersion(today);
+        var version = EditablePending(versionId, today);
+        var text = VersionReason(reason);
+        CheckEffectiveDate(effectiveDate, today);
+        CheckDateFree(effectiveDate, except: version.Id);
+        // @BR-f06b-phien-ban-giao-an-026
+        var changes = ChangesFrom(PreviousOf(effectiveDate, except: version.Id), content);
+        version.Revise(content, changes, effectiveDate, text, now);
+        if (effectiveDate == today)
+            Apply(version);
+        return version;
+    }
+
+    /// <summary>@BR-f06b-phien-ban-giao-an-014 @BR-f06b-phien-ban-giao-an-015: huỷ bản chờ (ngày hiệu lực sau hôm nay).</summary>
+    public PhaseVersion CancelPendingVersion(Guid versionId, DateOnly today, DateTimeOffset now)
+    {
+        EnsureRunningForVersion();
+        ApplyDueVersion(today);
+        var version = EditablePending(versionId, today);
+        version.Cancel(now);
+        return version;
+    }
+
+    /// <summary>
+    /// @ADR-f06b-phien-ban-giao-an-003 @BR-f06b-phien-ban-giao-an-017: bản chờ có ngày hiệu lực ≤ hôm nay → Applied + bảng nội dung = bản đó (từ 00:00
+    /// giờ VN ngày hiệu lực). Chỉ phase Đang chạy; gọi lại không đổi gì (idempotent). null = không có bản tới hạn.
+    /// </summary>
+    public PhaseVersion? ApplyDueVersion(DateOnly today)
+    {
+        if (Status != PhaseStatus.Running)
+            return null;
+        var due = _versions.Where(v => v.Status == PhaseVersionStatus.Pending && v.EffectiveDate <= today).MaxBy(v => v.EffectiveDate);
+        if (due is null)
+            return null;
+        Apply(due);
+        return due;
+    }
+
+    /// <summary>@ADR-f06b-phien-ban-giao-an-003: có bản chờ tới hạn chưa áp dụng (đọc → tính lại).</summary>
+    public bool HasDueVersion(DateOnly today) =>
+        Status == PhaseStatus.Running && _versions.Any(v => v.Status == PhaseVersionStatus.Pending && v.EffectiveDate <= today);
+
+    // @BR-f06b-phien-ban-giao-an-015: chỉ bản Pending có ngày hiệu lực SAU hôm nay sửa / huỷ được
+    private PhaseVersion EditablePending(Guid versionId, DateOnly today)
+    {
+        var version = _versions.FirstOrDefault(v => v.Id == versionId)
+            ?? throw new DomainException(PhaseStateCodes.VersionNotFound, "Không tìm thấy phiên bản.");
+        if (version.Status != PhaseVersionStatus.Pending || version.EffectiveDate <= today)
+            throw new DomainException(PhaseStateCodes.VersionLocked,
+                "Phiên bản đã có hiệu lực hoặc không còn chờ nên không sửa, không huỷ được. Muốn đổi, tạo phiên bản mới.");
         return version;
     }
 

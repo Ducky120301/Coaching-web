@@ -59,6 +59,15 @@ public interface IPhaseRepository
     /// </summary>
     Task<IReadOnlyList<Guid>> ListProgramsWithDueScheduledAsync(DateOnly today, CancellationToken ct = default);
 
+    /// <summary>
+    /// @ADR-f06b-phien-ban-giao-an-003: chương trình có phase Đang chạy với phiên bản chờ hiệu lực ≤ <paramref name="today"/>. KHÔNG lọc coach — chỉ worker
+    /// (Hệ thống) gọi, không lộ ra endpoint.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListProgramsWithDueVersionsAsync(DateOnly today, CancellationToken ct = default);
+
+    /// <summary>@ADR-f06b-phien-ban-giao-an-003: phase (đã lọc coach ở lệnh gọi) có phiên bản chờ hiệu lực ≤ <paramref name="today"/>.</summary>
+    Task<bool> HasDueVersionsAsync(Guid phaseId, DateOnly today, CancellationToken ct = default);
+
     /// @ADR-f06b-phien-ban-giao-an-001: nạp phần nội dung CHƯA nạp của một phase đang được theo dõi (buổi + bài, bữa + món, thực đơn gốc, bổ sung, phiên
     /// bản) — phase chỉ nạp dòng Phases (ListInProgramForUpdateAsync) cần trọn nội dung trước khi chụp Bản 1 hoặc áp phiên bản. Phần đã nạp không nạp lại
     /// (không đè thay đổi chưa lưu).

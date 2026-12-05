@@ -56,7 +56,7 @@ public sealed class PhaseLifecycleMappingTests
         Assert.Equal(7, PhaseLifecycle.Attempt(() => 7).Value);
     }
 
-    // @ADR-f06a-phat-hanh-vong-doi-001: mã Domain map 409 — 5 mã vòng đời F06a + 3 mã phiên bản F06b (@BR-f06b-phien-ban-giao-an-004,
+    // @ADR-f06a-phat-hanh-vong-doi-001: mã Domain map 409 — 5 mã vòng đời F06a + 4 mã phiên bản F06b (@BR-f06b-phien-ban-giao-an-004, @BR-f06b-phien-ban-giao-an-015,
     // @BR-f06b-phien-ban-giao-an-011, @BR-f06b-phien-ban-giao-an-012); thêm mã trạng thái mới phải thêm vào đây
     [Fact]
     public void ADR001_State_conflict_codes_are_the_lifecycle_and_version_state_codes()
@@ -65,7 +65,7 @@ public sealed class PhaseLifecycleMappingTests
             new[]
             {
                 PhaseStateCodes.EndNotRunning, PhaseStateCodes.NotEditable, PhaseStateCodes.PublishNotDraft,
-                PhaseStateCodes.PublishRunningExists, PhaseStateCodes.UnscheduleNotScheduled, PhaseStateCodes.VersionDateTaken,
+                PhaseStateCodes.PublishRunningExists, PhaseStateCodes.UnscheduleNotScheduled, PhaseStateCodes.VersionDateTaken, PhaseStateCodes.VersionLocked,
                 PhaseStateCodes.VersionNotRunning, PhaseStateCodes.VersionPendingExists,
             },
             PhaseErrors.StateConflictCodes.Order(StringComparer.Ordinal));

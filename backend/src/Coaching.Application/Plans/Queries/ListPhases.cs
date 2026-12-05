@@ -32,6 +32,13 @@ public sealed class ListPhasesHandler(
             await activation.RunAsync(due.ProgramId, ct);
             list = await phases.ListByStudentAsync(studentId, coach.Id, ct);
         }
+        // @ADR-f06b-phien-ban-giao-an-003 @BR-f06b-phien-ban-giao-an-023: phase Đang chạy có bản chờ tới hạn → áp dụng trước khi đọc (tên phase hôm nay)
+        else if (list.FirstOrDefault(p => p.Status == PhaseStatus.Running) is { } running
+                 && await phases.HasDueVersionsAsync(running.Id, clock.Today, ct))
+        {
+            await activation.RunAsync(running.ProgramId, ct);
+            list = await phases.ListByStudentAsync(studentId, coach.Id, ct);
+        }
 
         return Result<IReadOnlyList<PhaseListItemDto>>.Success(list.Select(PhaseListItemDto.From).ToList());
     }

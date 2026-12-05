@@ -31,15 +31,18 @@ public sealed class PhaseActivationWorker(
             await RunSafelyAsync(stoppingToken);
     }
 
-    /// <summary>Một vòng quét; trả số phase vừa chuyển sang Đang chạy. Lỗi của một chương trình chỉ log Warning, quét tiếp.</summary>
+    /// <summary>Một vòng quét; trả số chương trình vừa kích hoạt phase / áp dụng phiên bản. Lỗi của một chương trình chỉ log Warning, quét tiếp.</summary>
     public async Task<int> RunOnceAsync(CancellationToken ct = default)
     {
         IReadOnlyList<Guid> programIds;
         await using (var scope = scopes.CreateAsyncScope())
         {
             var today = scope.ServiceProvider.GetRequiredService<IClock>().Today;
-            programIds = await scope.ServiceProvider.GetRequiredService<IPhaseRepository>()
-                .ListProgramsWithDueScheduledAsync(today, ct);
+            var repository = scope.ServiceProvider.GetRequiredService<IPhaseRepository>();
+            // @ADR-f06b-phien-ban-giao-an-003: cả chương trình có phiên bản chờ tới hạn (một cơ chế thời gian cho trạng thái và phiên bản)
+            programIds = (await repository.ListProgramsWithDueScheduledAsync(today, ct))
+                .Union(await repository.ListProgramsWithDueVersionsAsync(today, ct))
+                .ToList();
         }
 
         var activated = 0;
@@ -59,7 +62,7 @@ public sealed class PhaseActivationWorker(
         }
 
         if (activated > 0)
-            logger.LogInformation("Đã kích hoạt {Count} phase", activated);
+            logger.LogInformation("Đã kích hoạt phase / áp dụng phiên bản ở {Count} chương trình", activated);
         return activated;
     }
 

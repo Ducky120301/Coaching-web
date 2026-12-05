@@ -68,6 +68,26 @@ public sealed class PhaseVersion : Entity<Guid>
 
     internal void MarkApplied() => Status = PhaseVersionStatus.Applied;
 
+    /// <summary>@BR-f06b-phien-ban-giao-an-013: sửa bản chờ — nội dung, tóm tắt (so lại bản liền trước), ngày hiệu lực, lý do; ghi thời điểm sửa.</summary>
+    internal void Revise(PhaseContent content, IReadOnlyList<string> changes, DateOnly effectiveDate, string reason, DateTimeOffset at)
+    {
+        Content = content;
+        Changes = changes;
+        EffectiveDate = effectiveDate;
+        Reason = reason;
+        UpdatedAt = at;
+    }
+
+    /// <summary>@BR-f06b-phien-ban-giao-an-014: huỷ — không bao giờ được áp dụng.</summary>
+    internal void Cancel(DateTimeOffset at)
+    {
+        Status = PhaseVersionStatus.Cancelled;
+        UpdatedAt = at;
+    }
+
+    /// <summary>@BR-f06b-phien-ban-giao-an-016: phase kết thúc trước ngày hiệu lực.</summary>
+    internal void MarkNotApplied() => Status = PhaseVersionStatus.NotApplied;
+
     /// <summary>00:00 giờ Việt Nam của <paramref name="day"/> — thời điểm mặc định khi lệnh không truyền thời điểm.</summary>
     internal static DateTimeOffset StartOfDay(DateOnly day) => new(day.ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(7));
 }

@@ -54,6 +54,12 @@ internal sealed class LifecyclePhaseRepository : IPhaseRepository
         Task.FromResult<IReadOnlyList<Guid>>(Program.Where(p => p.Status == PhaseStatus.Scheduled && p.StartDate <= today)
             .Select(p => p.ProgramId).Distinct().ToList());
 
+    public Task<IReadOnlyList<Guid>> ListProgramsWithDueVersionsAsync(DateOnly today, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Guid>>(Program.Where(p => p.HasDueVersion(today)).Select(p => p.ProgramId).Distinct().ToList());
+
+    public Task<bool> HasDueVersionsAsync(Guid phaseId, DateOnly today, CancellationToken ct = default) =>
+        Task.FromResult(Program.Any(p => p.Id == phaseId && p.HasDueVersion(today)));
+
     public Task<byte[]?> GetVersionAsync(Guid id, Guid coachId, CancellationToken ct = default) => throw new NotImplementedException();
 
     public Task<IReadOnlyList<Phase>> ListByCoachAsync(Guid coachId, CancellationToken ct = default) => throw new NotImplementedException();

@@ -233,7 +233,8 @@ public sealed record PublishCheckDto(
 /// <summary>
 /// @ADR-f06a-phat-hanh-vong-doi-007 @BR-f06a-phat-hanh-vong-doi-034: một dòng lịch sử phase (cũ → mới). <see cref="OccurredAt"/> theo giờ VN
 /// (+07:00); <see cref="ActorName"/> = tên hiển thị coach, hoặc "Hệ thống" khi <see cref="BySystem"/>. Không có email.
-/// @BR-f06a-phat-hanh-vong-doi-023: <see cref="Reason"/> = lý do kết thúc coach ghi (chỉ dòng phase.ended; null = không ghi).
+/// @BR-f06a-phat-hanh-vong-doi-023: <see cref="Reason"/> = lý do kết thúc (phase.ended) hoặc lý do phiên bản.
+/// @BR-f06b-phien-ban-giao-an-020: <see cref="VersionNumber"/> / <see cref="EffectiveDate"/> chỉ ở dòng phase.version_*.
 /// </summary>
 public sealed record PhaseHistoryItemDto(
     DateTimeOffset OccurredAt,
@@ -244,4 +245,6 @@ public sealed record PhaseHistoryItemDto(
     DateOnly? EndedOn,
     bool BySystem,
     string ActorName,
-    string? Reason = null);
+    string? Reason = null,
+    int? VersionNumber = null,
+    DateOnly? EffectiveDate = null);

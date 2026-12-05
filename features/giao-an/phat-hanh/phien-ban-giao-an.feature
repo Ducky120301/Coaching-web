@@ -187,7 +187,6 @@ Feature: Phiên bản giáo án của phase đang chạy
       Then việc tạo phiên bản bị từ chối vì phiên bản không có thay đổi
       And phase "Phase 2" chỉ có Bản 1
 
-    @ignore @chua-lam-f06b
     Scenario: Sửa phiên bản chờ về y hệt phiên bản trước bị từ chối
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       And phase "Phase 2" có Bản 2 hiệu lực "28/11/2026" với bài "Machine shoulder press" 4 set
@@ -200,14 +199,12 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-013
   Rule: Phiên bản chưa tới ngày hiệu lực sửa được nội dung, ngày hiệu lực và lý do
 
-    @ignore @chua-lam-f06b
     Scenario: Sửa phiên bản chờ
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       And phase "Phase 2" có Bản 2 hiệu lực "28/11/2026" với bài "Machine shoulder press" 4 set
       When coach sửa Bản 2 của phase "Phase 2" thành bài "Machine shoulder press" 5 set, hiệu lực "30/11/2026"
       Then Bản 2 của phase "Phase 2" có bài "Machine shoulder press" 5 set, hiệu lực "30/11/2026"
 
-    @ignore @chua-lam-f06b
     Scenario: Sửa phiên bản chờ về ngày đã qua bị từ chối
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       And phase "Phase 2" có Bản 2 hiệu lực "28/11/2026"
@@ -218,7 +215,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-014
   Rule: Phiên bản chưa tới ngày hiệu lực huỷ được; phiên bản đã huỷ không bao giờ được áp dụng
 
-    @ignore @chua-lam-f06b
     Scenario: Huỷ phiên bản chờ
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       And phase "Phase 2" có Bản 2 hiệu lực "28/11/2026"
@@ -228,7 +224,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-015
   Rule: Phiên bản đã tới ngày hiệu lực không sửa và không huỷ được
 
-    @ignore @chua-lam-f06b
     Scenario: Không sửa được phiên bản đã tới ngày hiệu lực
       Given hôm nay là "24/11/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
@@ -237,7 +232,6 @@ Feature: Phiên bản giáo án của phase đang chạy
       Then việc sửa phiên bản bị từ chối vì phiên bản đã có hiệu lực
       And Bản 2 của phase "Phase 2" vẫn có bài "Machine shoulder press" 4 set
 
-    @ignore @chua-lam-f06b
     Scenario: Không huỷ được Bản 1
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       When coach huỷ Bản 1 của phase "Phase 2"
@@ -247,7 +241,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-016
   Rule: Khi phase kết thúc, phiên bản chưa tới ngày hiệu lực của phase đó không bao giờ được áp dụng
 
-    @ignore @chua-lam-f06b
     Scenario: Phiên bản chờ của phase đã kết thúc không được áp dụng
       Given hôm nay là "26/11/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
@@ -279,7 +272,6 @@ Feature: Phiên bản giáo án của phase đang chạy
       Then nội dung ngày "20/11/2026" của phase "Phase 2" có bài "Machine shoulder press" 3 set
       And nội dung ngày "24/11/2026" của phase "Phase 2" có bài "Machine shoulder press" 4 set
 
-    @ignore @chua-lam-f06b
     Scenario: Sửa phiên bản chờ không làm đổi Bản 1
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       And phase "Phase 2" có Bản 2 hiệu lực "28/11/2026" với bài "Machine shoulder press" 4 set
@@ -297,14 +289,12 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-020
   Rule: Tạo, sửa và huỷ phiên bản đều ghi một dòng lịch sử phase gồm người thực hiện, thời điểm, số bản, ngày hiệu lực và lý do; thao tác bị từ chối không ghi lịch sử
 
-    @ignore @chua-lam-f06b
     Scenario: Tạo phiên bản ghi lịch sử phase
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       And thời điểm hiện tại là "23/11/2026 10:40" theo giờ Việt Nam
       When coach tạo phiên bản cho phase "Phase 2" với bài "Machine shoulder press" 4 set, hiệu lực "24/11/2026", lý do "vai trái mỏi"
       Then lịch sử của phase "Phase 2" có dòng tạo Bản 2 hiệu lực "24/11/2026", lý do "vai trái mỏi", của "Coach Duobexiuuu" lúc "23/11/2026 10:40"
 
-    @ignore @chua-lam-f06b
     Scenario: Huỷ phiên bản ghi lịch sử phase
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       And phase "Phase 2" có Bản 2 hiệu lực "28/11/2026"
@@ -312,7 +302,6 @@ Feature: Phiên bản giáo án của phase đang chạy
       When coach huỷ Bản 2 của phase "Phase 2"
       Then lịch sử của phase "Phase 2" có dòng huỷ Bản 2 hiệu lực "28/11/2026" của "Coach Duobexiuuu" lúc "23/11/2026 10:40"
 
-    @ignore @chua-lam-f06b
     Scenario: Tạo phiên bản bị từ chối không ghi lịch sử
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       When coach tạo phiên bản cho phase "Phase 2" với bài "Machine shoulder press" 4 set, hiệu lực "24/11/2026" mà không ghi lý do
@@ -421,7 +410,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   Rule: Hai thao tác cùng lúc trên phiên bản của một phase không tạo ra hai phiên bản chờ hay hai phiên bản cùng ngày hiệu lực
 
     @integration
-    @ignore @chua-lam-f06b
     Scenario: Hai lần tạo phiên bản chờ cùng lúc chỉ một lần thành công
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       When coach tạo đồng thời hai phiên bản cho phase "Phase 2" với bài "Machine shoulder press" 4 set, hiệu lực "28/11/2026" và "01/12/2026"

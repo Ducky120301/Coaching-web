@@ -2,6 +2,7 @@ using Coaching.Application.Abstractions;
 using Coaching.Application.Common;
 using Coaching.Domain.Plans;
 using Coaching.Domain.Students;
+using Microsoft.Extensions.Logging;
 
 namespace Coaching.Application.Plans;
 
@@ -17,7 +18,8 @@ public sealed class PhaseActivation(
     IProgramRepository programs,
     IStudentRepository students,
     IPhaseRepository phases,
-    IAuditLog audit)
+    IAuditLog audit,
+    ILogger<PhaseActivation>? logger = null)
 {
     /// <summary>
     /// Lối vào (a): chuyển phase đến hạn trong <paramref name="programPhases"/> (đã nạp, sau khoá của lệnh gọi; thấy cả thay đổi chưa
@@ -52,14 +54,30 @@ public sealed class PhaseActivation(
     }
 
     /// <summary>
+    /// @ADR-f06b-phien-ban-giao-an-003 @BR-f06b-phien-ban-giao-an-017: áp dụng bản chờ đã tới hạn của <paramref name="phase"/> (đã nạp trọn nội dung), ghi
+    /// "phase.version_applied" do Hệ thống + log Information (phaseId, số bản — tech-design §8). Không lưu — lệnh gọi lưu. null = không có bản tới hạn.
+    /// </summary>
+    public PhaseVersion? ApplyDueVersion(Phase phase, DateOnly today)
+    {
+        ArgumentNullException.ThrowIfNull(phase);
+        if (phase.ApplyDueVersion(today) is not { } applied)
+            return null;
+        PhaseAudit.RecordVersionSystem(audit, PhaseAudit.VersionApplied, phase, applied);
+        logger?.LogInformation("Đã áp dụng phiên bản {VersionNumber} của phase {PhaseId} (hiệu lực {EffectiveDate})", applied.Number, phase.Id,
+            applied.EffectiveDate);
+        return applied;
+    }
+
+    /// <summary>
     /// @ADR-f06a-phat-hanh-vong-doi-005: đọc một phase — phase Đã lên lịch đã tới hẹn thì tính lại tự chuyển cho cả chương trình rồi nạp lại bằng
-    /// <paramref name="reload"/> (Task 4 thêm: phase Đang chạy có bản chờ tới hạn). Không tới hạn → trả chính phase đã nạp.
+    /// <paramref name="reload"/>; @ADR-f06b-phien-ban-giao-an-003: phase Đang chạy có bản chờ tới hạn cũng tính lại. Không tới hạn → trả chính phase đã nạp.
     /// </summary>
     public async Task<Phase?> CatchUpAsync(Phase phase, Func<CancellationToken, Task<Phase?>> reload, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(phase);
         ArgumentNullException.ThrowIfNull(reload);
-        if (!(phase.Status == PhaseStatus.Scheduled && phase.StartDate <= clock.Today))
+        var today = clock.Today;
+        if (!(phase.Status == PhaseStatus.Scheduled && phase.StartDate <= today) && !phase.HasDueVersion(today))
             return phase;
         await RunAsync(phase.ProgramId, ct);
         return await reload(ct);
@@ -84,9 +102,20 @@ public sealed class PhaseActivation(
 
                 await phases.LockProgramAsync(program.Id, token); // @ADR-f06a-phat-hanh-vong-doi-003
                 var programPhases = await phases.ListInProgramForUpdateAsync(program.Id, token);
-                if (await ActivateDueAsync(programPhases, clock.Today, student.CoachingStatus, token) is null)
-                    return false;
+                var today = clock.Today;
+                var activated = await ActivateDueAsync(programPhases, today, student.CoachingStatus, token) is not null;
 
+                // @ADR-f06b-phien-ban-giao-an-003: phase Đang chạy có bản chờ tới hạn → áp dụng (Hệ thống), kể cả học viên đã kết thúc coaching.
+                // Lưu MỘT lần ở cuối: đây chỉ là UPDATE bản cũ + nội dung, không chèn bản chờ mới trong cùng lần lưu
+                var applied = false;
+                foreach (var running in programPhases.Where(p => p.Status == PhaseStatus.Running).ToList())
+                {
+                    await phases.LoadContentAsync(running, token);
+                    applied |= ApplyDueVersion(running, today) is not null;
+                }
+
+                if (!activated && !applied)
+                    return false;
                 await unitOfWork.SaveChangesAsync(token);
                 return true;
             }, ct);

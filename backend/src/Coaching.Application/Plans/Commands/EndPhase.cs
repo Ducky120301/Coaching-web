@@ -4,6 +4,7 @@ using Coaching.Application.Common;
 using Coaching.Application.Students;
 using Coaching.Domain.Plans;
 using Coaching.Domain.Students;
+using Microsoft.Extensions.Logging;
 
 namespace Coaching.Application.Plans.Commands;
 
@@ -35,7 +36,8 @@ public sealed class EndPhaseHandler(
     IPhaseRepository phases,
     IUnitOfWork unitOfWork,
     IAuditLog audit,
-    IClock clock)
+    IClock clock,
+    ILogger<EndPhaseHandler>? logger = null)
 {
     public const string NextStartToday = "today";
     public const string NextStartScheduled = "scheduled";
@@ -74,6 +76,14 @@ public sealed class EndPhaseHandler(
                 await phases.LockProgramAsync(phase.ProgramId, token); // @ADR-f06a-phat-hanh-vong-doi-003
                 var programPhases = await phases.ListInProgramForUpdateAsync(phase.ProgramId, token);
                 var today = clock.Today;
+                // @ADR-f06b-phien-ban-giao-an-003 @BR-f06b-phien-ban-giao-an-024: bản chờ đã tới hạn áp dụng trước khi kết thúc (Hệ thống ghi lịch sử,
+                // log Information); Phase.End đánh dấu bản chờ còn lại "chưa áp dụng" (@BR-f06b-phien-ban-giao-an-016). Phase nạp trọn nội dung
+                // (GetForUpdateAsync). Không lưu riêng: lần lưu đầu của lệnh gom UPDATE bản cũ + Phase; bản chờ mới không được chèn ở đây
+                if (phase.Status == PhaseStatus.Running && phase.ApplyDueVersion(today) is { } applied)
+                {
+                    PhaseAudit.RecordVersionSystem(audit, PhaseAudit.VersionApplied, phase, applied);
+                    logger?.LogInformation("Đã áp dụng phiên bản {VersionNumber} của phase {PhaseId} trước khi kết thúc", applied.Number, phase.Id);
+                }
 
                 // @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-020 @BR-f06a-phat-hanh-vong-doi-022: chỉ Running; sai → 409
                 var ended = PhaseLifecycle.Try(() => phase.End(today));

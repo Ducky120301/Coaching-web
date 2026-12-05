@@ -37,7 +37,8 @@ internal sealed class PhaseHistoryReader(AppDbContext db, IClock clock) : IPhase
             return new PhaseHistoryItemDto(clock.ToVietnamTime(row.OccurredAt), row.Action, details?.From, details?.To,
                 details?.StartDate, details?.EndedOn, bySystem,
                 bySystem ? PhaseAudit.SystemActorName : row.CoachName ?? string.Empty,
-                details?.Reason); // @BR-f06a-phat-hanh-vong-doi-023: lý do kết thúc (chỉ phase.ended)
+                details?.Reason, // @BR-f06a-phat-hanh-vong-doi-023 lý do kết thúc; @BR-f06b-phien-ban-giao-an-020 lý do phiên bản
+                details?.Number, details?.EffectiveDate); // @BR-f06b-phien-ban-giao-an-020: số bản, ngày hiệu lực
         }).ToList();
     }
 }

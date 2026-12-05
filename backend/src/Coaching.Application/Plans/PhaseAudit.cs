@@ -18,9 +18,11 @@ public static class PhaseAudit
     public const string Ended = "phase.ended";
     public const string Unscheduled = "phase.unscheduled";
     public const string ScheduledEdited = "phase.scheduled_edited";
-    // @BR-f06b-phien-ban-giao-an-020: lịch sử phiên bản (Task 4 thêm VersionUpdated, VersionCancelled)
+    // @BR-f06b-phien-ban-giao-an-020: lịch sử phiên bản (@ADR-f06b-phien-ban-giao-an-003 áp dụng bản tới hạn do Hệ thống ghi)
     public const string VersionCreated = "phase.version_created";
     public const string VersionApplied = "phase.version_applied";
+    public const string VersionUpdated = "phase.version_updated";
+    public const string VersionCancelled = "phase.version_cancelled";
     public const string SystemActorName = "Hệ thống";
 
     private const string DateFormat = "yyyy-MM-dd";
@@ -53,7 +55,7 @@ public static class PhaseAudit
             return root.ValueKind != JsonValueKind.Object
                 ? null
                 : new PhaseAuditDetails(Text(root, "from"), Text(root, "to"), Date(root, "startDate"), Date(root, "endedOn"),
-                    Text(root, "reason"));
+                    Text(root, "reason"), Int(root, "number"), Date(root, "effectiveDate"));
         }
         catch (JsonException)
         {
@@ -91,6 +93,15 @@ public static class PhaseAudit
     public static void RecordVersion(IAuditLog audit, string action, Phase phase, PhaseVersion version) =>
         audit.Record(action, EntityType, phase.Id.ToString(), VersionDetails(version));
 
+    // @ADR-f06b-phien-ban-giao-an-003 @BR-f06b-phien-ban-giao-an-020: áp dụng bản tới hạn do worker / đọc / cổng lệnh ghi "Hệ thống"
+    public static void RecordVersionSystem(IAuditLog audit, string action, Phase phase, PhaseVersion version) =>
+        audit.RecordSystem(action, EntityType, phase.Id.ToString(), VersionDetails(version));
+
+    private static int? Int(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number)
+            ? number
+            : (int?)null;
+
     private static string? Text(JsonElement root, string name) =>
         root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
@@ -101,5 +112,9 @@ public static class PhaseAudit
             : null;
 }
 
-/// <summary>Details của một dòng lịch sử phase; From/To là tên <see cref="PhaseStatus"/>; Reason chỉ có ở phase.ended khi coach ghi lý do.</summary>
-public sealed record PhaseAuditDetails(string? From, string? To, DateOnly? StartDate, DateOnly? EndedOn, string? Reason = null);
+/// <summary>
+/// Details của một dòng lịch sử phase; From/To là tên <see cref="PhaseStatus"/>; Reason ở phase.ended (khi coach ghi) và dòng phiên bản;
+/// Number/EffectiveDate chỉ ở dòng phiên bản (@BR-f06b-phien-ban-giao-an-020).
+/// </summary>
+public sealed record PhaseAuditDetails(string? From, string? To, DateOnly? StartDate, DateOnly? EndedOn, string? Reason = null,
+    int? Number = null, DateOnly? EffectiveDate = null);

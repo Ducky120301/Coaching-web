@@ -103,6 +103,62 @@ public sealed class PhaseVersionApi(AcceptanceContext ctx, StudentApi students, 
         await response.Content.LoadIntoBufferAsync();
         return response;
     }
+    /// <summary>Mã HTTP của lần tạo đồng thời gần nhất (NFR-f06b-phien-ban-giao-an-002).</summary>
+    public IReadOnlyList<HttpStatusCode> ConcurrentStatuses { get; private set; } = [];
+
+    /// <summary>
+    /// PUT …/versions/{id} — nội dung dựng từ bản chụp của Bản <paramref name="number"/> (như editor nạp bản chờ); ngày hiệu lực / lý do mặc định giữ
+    /// như cũ. Ghi ctx.LastResponse.
+    /// </summary>
+    public async Task<HttpResponseMessage> TryUpdateAsync(string phase, int number, Func<PhaseDetailDto, SavePhaseCommand> change,
+        DateOnly? effectiveDate = null)
+    {
+        var current = await phases.GetAsync(phase);
+        var target = await VersionAsync(phase, number);
+        var detail = await DetailAsync(phase, number);
+        LastPhase = phase;
+        var body = new PhaseVersionCommand(current.Version, effectiveDate ?? target.EffectiveDate, target.Reason, change(detail.Phase));
+        var response = await ctx.SendJsonAsync(HttpMethod.Put, $"{PhaseApi.Url}/{current.Id}/versions/{target.Id}", body, students.AdminToken);
+        await response.Content.LoadIntoBufferAsync();
+        return response;
+    }
+
+    /// <summary>POST …/versions/{id}/cancel { version }. Ghi ctx.LastResponse.</summary>
+    public async Task<HttpResponseMessage> TryCancelAsync(string phase, int number)
+    {
+        var current = await phases.GetAsync(phase);
+        var target = await VersionAsync(phase, number);
+        HistoryBefore = (await lifecycle.HistoryAsync(phase)).Count;
+        LastPhase = phase;
+        var response = await ctx.SendJsonAsync(HttpMethod.Post, $"{PhaseApi.Url}/{current.Id}/versions/{target.Id}/cancel",
+            new CancelPhaseVersionCommand(current.Version), students.AdminToken);
+        await response.Content.LoadIntoBufferAsync();
+        return response;
+    }
+
+    /// <summary>NFR-f06b-phien-ban-giao-an-002: tạo song song (cùng version đọc trước) với các ngày hiệu lực khác nhau.</summary>
+    public async Task<IReadOnlyList<HttpStatusCode>> CreateConcurrentlyAsync(string phase, string exercise, int sets,
+        params DateOnly[] effectiveDates)
+    {
+        var current = await phases.GetAsync(phase);
+        var content = await WithSetsAsync(current, exercise, sets);
+        var statuses = await Task.WhenAll(effectiveDates.Select(async date =>
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"{PhaseApi.Url}/{current.Id}/versions")
+            {
+                Content = JsonContent.Create(new PhaseVersionCommand(current.Version, date, "chỉnh đồng thời", content)),
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", students.AdminToken);
+            using var response = await ctx.Client().SendAsync(request);
+            return response.StatusCode;
+        }));
+        ConcurrentStatuses = statuses;
+        return statuses;
+    }
+
+    public static SavePhaseCommand WithSets(PhaseDetailDto content, string exercise, int sets) =>
+        PhaseApi.ToCommand(content) with { Sessions = SessionsWithSets(content, exercise, sets) };
+
 
     /// <summary>
     /// Given "phase … có Bản N hiệu lực D": tạo qua API; D trước hôm nay → tua lùi đồng hồ về 00:00 giờ VN ngày D (dựng lại host), tạo, rồi tua

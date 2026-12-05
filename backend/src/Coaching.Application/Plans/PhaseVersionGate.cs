@@ -1,3 +1,4 @@
+using Coaching.Application.Abstractions;
 using Coaching.Application.Common;
 using Coaching.Application.Plans.Commands;
 using Coaching.Application.Students;
@@ -8,9 +9,10 @@ namespace Coaching.Application.Plans;
 
 /// <summary>
 /// @ADR-f06b-phien-ban-giao-an-004 @ADR-f06a-phat-hanh-vong-doi-003: phần đầu chung của tạo / sửa / huỷ phiên bản, chạy TRONG transaction của lệnh:
-/// nạp phase của coach (so rowversion) → Đang chạy → học viên chưa kết thúc coaching → khoá chương trình. Task 4 thêm: áp dụng bản chờ đã tới hạn.
+/// nạp phase của coach (so rowversion) → Đang chạy → học viên chưa kết thúc coaching → khoá chương trình. → áp dụng bản chờ đã tới hạn (@ADR-f06b-phien-ban-giao-an-003).
 /// </summary>
-public sealed class PhaseVersionGate(IStudentRepository students, IPhaseRepository phases)
+public sealed class PhaseVersionGate(IStudentRepository students, IPhaseRepository phases, PhaseActivation activation, IClock clock,
+    IUnitOfWork unitOfWork)
 {
     public async Task<Result<Phase>> OpenAsync(Guid id, Guid coachId, byte[] version, CancellationToken ct)
     {
@@ -30,6 +32,12 @@ public sealed class PhaseVersionGate(IStudentRepository students, IPhaseReposito
 
         // NFR-f06b-phien-ban-giao-an-002: tuần tự hoá mọi thao tác phiên bản / vòng đời của một chương trình
         await phases.LockProgramAsync(phase.ProgramId, ct);
+
+        // @ADR-f06b-phien-ban-giao-an-003: bản chờ đã tới hạn (worker / đọc chưa kịp) áp dụng TRƯỚC lệnh, Hệ thống ghi lịch sử — để kiểm bản chờ
+        // (BR-012) và sửa / huỷ thấy bản đã Applied. Lưu ngay trong cùng transaction: EF không biết UX_PhaseVersions_PhaseId_Pending (chỉ ở
+        // Liquibase) nên một lần lưu có thể chèn bản chờ mới trước khi đổi bản cũ sang Applied
+        if (activation.ApplyDueVersion(phase, clock.Today) is not null)
+            await unitOfWork.SaveChangesAsync(ct);
         return phase;
     }
 

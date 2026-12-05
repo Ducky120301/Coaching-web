@@ -113,5 +113,6 @@ public static class PhaseErrors
         PhaseStateCodes.VersionNotRunning, // @BR-f06b-phien-ban-giao-an-004
         PhaseStateCodes.VersionDateTaken, // @BR-f06b-phien-ban-giao-an-011
         PhaseStateCodes.VersionPendingExists, // @BR-f06b-phien-ban-giao-an-012
+        PhaseStateCodes.VersionLocked, // @BR-f06b-phien-ban-giao-an-015
     };
 }

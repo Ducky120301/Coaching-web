@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Json;
 using Coaching.Api.IntegrationTests.Students;
 using Coaching.Application.Plans;
@@ -6,7 +7,7 @@ using Coaching.Application.Plans.Commands;
 
 namespace Coaching.Api.IntegrationTests.Plans;
 
-/// <summary>F06b: lời gọi phiên bản (Task 2: đọc; Task 3 thêm tạo; Task 4 thêm sửa, huỷ).</summary>
+/// <summary>F06b: lời gọi phiên bản (đọc, tạo, sửa, huỷ).</summary>
 internal static class PhaseVersionRequests
 {
     public static string VersionsUrl(Guid id) => $"{PhaseRequests.PhaseUrl(id)}/versions";
@@ -46,5 +47,22 @@ internal static class PhaseVersionRequests
         var drafts = SessionExerciseRequests.Drafts(d);
         drafts[0] = drafts[0] with { Exercises = [drafts[0].Exercises[0] with { Sets = sets }, .. drafts[0].Exercises.Skip(1)] };
         return PhaseRequests.SaveCommand(d) with { Sessions = drafts };
+    }
+
+    public static Task<HttpResponseMessage> UpdateAsync(HttpClient client, PhaseDetailDto current, Guid versionId, DateOnly effectiveDate,
+        string? reason, SavePhaseCommand content) =>
+        client.PutAsJsonAsync(VersionUrl(current.Id, versionId), new PhaseVersionCommand(current.Version, effectiveDate, reason, content));
+
+    public static Task<HttpResponseMessage> CancelAsync(HttpClient client, PhaseDetailDto current, Guid versionId) =>
+        client.PostAsJsonAsync($"{VersionUrl(current.Id, versionId)}/cancel", new CancelPhaseVersionCommand(current.Version));
+
+    /// <summary>Phase Đang chạy (start = hôm nay − 3, 2 tuần) + Bản 2 chờ hiệu lực <paramref name="effectiveDate"/> (4 set). Trả phase mới nhất + Id Bản 2.</summary>
+    public static async Task<(PhaseDetailDto Phase, Guid V2)> RunningWithPendingAsync(HttpClient admin, DateOnly today, DateOnly effectiveDate)
+    {
+        var phase = await RunningAsync(admin, today.AddDays(-3));
+        var response = await CreateAsync(admin, phase, effectiveDate, "vai trái mỏi", WithSets(phase, 4));
+        Assert.True(response.StatusCode == HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+        var current = await PhaseRequests.GetAsync(admin, phase.Id);
+        return (current, (await ListAsync(admin, phase.Id))[0].Id);
     }
 }

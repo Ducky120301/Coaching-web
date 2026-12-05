@@ -125,6 +125,18 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
             .Distinct()
             .ToListAsync(ct);
 
+    // @ADR-f06b-phien-ban-giao-an-003: theo IX_PhaseVersions_Status_EffectiveDate (INCLUDE PhaseId), không lọc coach
+    public async Task<IReadOnlyList<Guid>> ListProgramsWithDueVersionsAsync(DateOnly today, CancellationToken ct = default) =>
+        await db.Phases.AsNoTracking()
+            .Where(p => p.Status == PhaseStatus.Running
+                && p.Versions.Any(v => v.Status == PhaseVersionStatus.Pending && v.EffectiveDate <= today))
+            .Select(p => p.ProgramId)
+            .Distinct()
+            .ToListAsync(ct);
+
+    public Task<bool> HasDueVersionsAsync(Guid phaseId, DateOnly today, CancellationToken ct = default) =>
+        db.Set<PhaseVersion>().AnyAsync(v => v.PhaseId == phaseId && v.Status == PhaseVersionStatus.Pending && v.EffectiveDate <= today, ct);
+
     // @ADR-f06b-phien-ban-giao-an-001: phần đã nạp bằng Include (IsLoaded) bỏ qua — không nạp đè thay đổi chưa lưu
     public async Task LoadContentAsync(Phase phase, CancellationToken ct = default)
     {

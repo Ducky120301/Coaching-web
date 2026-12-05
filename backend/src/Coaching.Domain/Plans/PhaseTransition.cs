@@ -30,4 +30,6 @@ public static class PhaseStateCodes
     public const string VersionDateTaken = "phase.version_date_taken"; // @BR-f06b-phien-ban-giao-an-011 — 409
     public const string VersionPendingExists = "phase.version_pending_exists"; // @BR-f06b-phien-ban-giao-an-012 — 409
     public const string VersionNoChange = "phase.version_no_change"; // @BR-f06b-phien-ban-giao-an-026
+    public const string VersionLocked = "phase.version_locked"; // @BR-f06b-phien-ban-giao-an-015 — 409
+    public const string VersionNotFound = "phase.version_not_found"; // handler kiểm trước (404); Domain phòng thủ
 }
