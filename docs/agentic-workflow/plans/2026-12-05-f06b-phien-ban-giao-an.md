@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-12-05-f06b-phien-ban-giao-an
-status: draft
+status: ready
 ---
 
 # F06b — Phiên bản giáo án: Implementation Plan
