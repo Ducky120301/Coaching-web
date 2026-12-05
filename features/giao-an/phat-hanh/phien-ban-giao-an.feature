@@ -346,21 +346,18 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-021
   Rule: Khi phase chuyển sang Đang chạy, phase có Bản 1 mang nội dung của phase tại lúc đó, hiệu lực từ ngày bắt đầu phase, lý do "Phát hành ban đầu"
 
-    @ignore @chua-lam-f06b
     Scenario: Phase đã lên lịch tự chạy có Bản 1
       Given hôm nay là "08/11/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đã lên lịch bắt đầu "10/11/2026" và không có phase nào đang chạy
       When thời điểm hiện tại là "10/11/2026 00:00" theo giờ Việt Nam
       Then phase "Phase 2" có Bản 1 hiệu lực "10/11/2026", lý do "Phát hành ban đầu", tóm tắt "Phát hành ban đầu"
 
-    @ignore @chua-lam-f06b
     Scenario: Phase phát hành và chạy ngay có Bản 1 từ hôm nay
       Given học viên "Hoàng Minh Đức" có phase nháp "Phase 2" bắt đầu "23/11/2026", 4 tuần, đủ buổi và bài
       And học viên đó không có phase nào đang chạy
       When coach phát hành phase "Phase 2"
       Then phase "Phase 2" có Bản 1 hiệu lực "23/11/2026", lý do "Phát hành ban đầu"
 
-    @ignore @chua-lam-f06b
     Scenario: Bản 1 mang nội dung đã sửa lúc phase còn đã lên lịch
       Given hôm nay là "08/11/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đã lên lịch bắt đầu "10/11/2026", bài "Machine shoulder press" 3 set, và không có phase nào đang chạy
@@ -368,7 +365,6 @@ Feature: Phiên bản giáo án của phase đang chạy
       When thời điểm hiện tại là "10/11/2026 00:00" theo giờ Việt Nam
       Then Bản 1 của phase "Phase 2" có bài "Machine shoulder press" 4 set
 
-    @ignore @chua-lam-f06b
     Scenario: Phase kế tiếp giữ ngày hẹn có Bản 1 từ ngày hẹn
       Given hôm nay là "10/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
@@ -379,7 +375,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-022
   Rule: Phase chưa từng Đang chạy không có phiên bản
 
-    @ignore @chua-lam-f06b
     Scenario Outline: Phase chưa chạy không có phiên bản
       Given học viên "Hoàng Minh Đức" có phase "Phase 3" <trang_thai>
       When coach xem các phiên bản của phase "Phase 3"
