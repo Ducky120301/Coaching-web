@@ -106,19 +106,27 @@ export class PhasePublishComponent implements OnInit {
   // @BR-f06a-phat-hanh-vong-doi-003…006: còn dòng chặn thì không phát hành; "Lưu nháp" luôn bấm được
   protected readonly canSubmit = computed(() => !this.busy() && (this.mode() === 'nhap' || (this.check()?.canPublish ?? false)));
 
+  /** Khung điện thoại theo lựa chọn: "Phát hành ngay" với ngày bắt đầu sau hôm nay → bản xem trước bắt đầu hôm nay (PO chốt 2026-12-05). */
+  protected readonly preview = computed(() => {
+    const c = this.check();
+    if (!c) return null;
+    return this.mode() === 'ngay' && c.previewToday ? c.previewToday : c.preview;
+  });
+
   protected readonly previewDate = computed(() => {
-    const p = this.check()?.preview;
+    const p = this.preview();
     return p ? `${weekdayName(p.date)}, ${formatDayMonth(p.date)}` : '';
   });
 
   protected readonly previewTitle = computed(() => {
     const c = this.check();
-    if (!c) return '';
-    return c.preview.date === c.today ? `${c.phaseName} bắt đầu hôm nay` : `${c.phaseName} bắt đầu ${formatDayMonth(c.preview.date)}`;
+    const p = this.preview();
+    if (!c || !p) return '';
+    return p.date === c.today ? `${c.phaseName} bắt đầu hôm nay` : `${c.phaseName} bắt đầu ${formatDayMonth(p.date)}`;
   });
 
   protected readonly previewCount = computed(() => {
-    const s = this.check()?.preview.session;
+    const s = this.preview()?.session;
     if (!s) return '';
     return s.durationMinutes ? `${s.exerciseCount} bài, khoảng ${s.durationMinutes} phút` : `${s.exerciseCount} bài`;
   });

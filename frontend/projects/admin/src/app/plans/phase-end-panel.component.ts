@@ -117,10 +117,13 @@ export class PhaseEndPanelComponent implements OnInit {
   protected readonly options = computed(() => {
     const n = this.next();
     if (!n) return [];
-    const week = Math.floor(daysBetween(n.startDate, this.today()) / 7) + 1; // PhaseCalendar: tuần n từ start + 7(n-1)
+    const days = daysBetween(n.startDate, this.today());
+    const week = Math.floor(days / 7) + 1; // PhaseCalendar: tuần n từ start + 7(n-1)
+    // PO chốt 2026-12-05: quá hẹn dưới 7 ngày thì nói rõ số ngày đã qua của tuần 1
+    const kept = week === 1 ? `Học viên vẫn ở tuần 1, đã qua ${days} ngày.` : `Học viên vào thẳng tuần ${week}.`;
     return [
       { key: 'today' as const, title: `Bắt đầu hôm nay ${formatDayMonth(this.today())}`, description: 'Tuần 1 tính từ hôm nay.' },
-      { key: 'scheduled' as const, title: `Giữ ngày đã hẹn ${formatDayMonth(n.startDate)}`, description: `Học viên vào thẳng tuần ${week}.` },
+      { key: 'scheduled' as const, title: `Giữ ngày đã hẹn ${formatDayMonth(n.startDate)}`, description: kept },
     ];
   });
 

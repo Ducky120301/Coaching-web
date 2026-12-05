@@ -68,6 +68,23 @@ describe('PhasePublishComponent', () => {
   }
 
   // @ADR-f06a-phat-hanh-vong-doi-013: tiêu đề, đường dẫn, khung điện thoại như prototype AdPhatHanh
+  // PO chốt 2026-12-05: ngày bắt đầu sau hôm nay, chọn "Phát hành ngay" → khung điện thoại xem trước theo ngày hôm nay
+  it('switches the phone preview to today when publish-now is picked for a future start', async () => {
+    const { text, pick } = await setup(check({
+      previewToday: { date: '2026-12-04', session: { name: 'Push', exerciseCount: 4, durationMinutes: null }, goal: 'Giữ nhịp giảm 0,2–0,3 kg/tuần.' },
+    }));
+
+    expect(text('.p-head')).toBe('Phase 3 bắt đầu 08/12');
+    expect(text('.p-name')).toBe('Pull');
+
+    await pick('Phát hành ngay');
+
+    expect(text('.p-date')).toBe('Thứ Sáu, 04/12');
+    expect(text('.p-head')).toBe('Phase 3 bắt đầu hôm nay');
+    expect(text('.p-name')).toBe('Push');
+    expect(text('.p-count')).toBe('4 bài');
+  });
+
   it('shows the breadcrumb, heading and the phone preview', async () => {
     const { el, text, link } = await setup();
 

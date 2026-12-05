@@ -62,10 +62,20 @@ public sealed class GetPublishCheckHandler(
         var preview = new PublishPreviewDto(previewDate,
             session is null ? null : new PublishPreviewSessionDto(session.Name, session.Exercises.Count, session.DurationMinutes),
             phase.Goal);
+        // PO chốt 2026-12-05: ngày bắt đầu sau hôm nay → thêm bản xem trước nếu coach chọn "Phát hành ngay" (bắt đầu hôm nay):
+        // buổi theo thứ của hôm nay trong lịch tuần mẫu
+        PublishPreviewDto? previewToday = null;
+        if (phase.StartDate > today)
+        {
+            var todaySession = phase.Sessions.SingleOrDefault(s => s.Weekday == PhaseSession.WeekdayOf(today));
+            previewToday = new PublishPreviewDto(today,
+                todaySession is null ? null : new PublishPreviewSessionDto(todaySession.Name, todaySession.Exercises.Count, todaySession.DurationMinutes),
+                phase.Goal);
+        }
 
         return new PublishCheckDto(phase.Id, phase.Name, phase.Status.ToString(), StudentVersion.Format(phase.Version), today,
             phase.StartDate, phase.EndDate, phase.Weeks, phase.SessionsPerWeek, running is not null, running?.Name,
-            items.All(i => i.Level != PublishCheckLevels.Block), items, preview);
+            items.All(i => i.Level != PublishCheckLevels.Block), items, preview, previewToday);
     }
 
     private static PublishCheckItemDto Block(string code, string text, IReadOnlyList<string>? sessions = null) =>

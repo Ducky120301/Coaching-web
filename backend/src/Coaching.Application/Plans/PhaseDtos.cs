@@ -210,7 +210,8 @@ public sealed record PublishPreviewDto(DateOnly Date, PublishPreviewSessionDto? 
 
 /// <summary>
 /// @ADR-f06a-phat-hanh-vong-doi-011 @ADR-f06a-phat-hanh-vong-doi-002: kết quả GET …/publish-check. <see cref="Today"/> = IClock.Today (giờ VN) để
-/// web chọn lựa chọn "Khi nào phát hành"; <see cref="CanPublish"/> = không có dòng block.
+/// web chọn lựa chọn "Khi nào phát hành"; <see cref="CanPublish"/> = không có dòng block. <see cref="PreviewToday"/> chỉ có khi ngày bắt đầu
+/// sau hôm nay: xem trước nếu coach chọn "Phát hành ngay" (bắt đầu hôm nay — PO chốt 2026-12-05).
 /// </summary>
 public sealed record PublishCheckDto(
     Guid PhaseId,
@@ -226,7 +227,8 @@ public sealed record PublishCheckDto(
     string? RunningPhaseName,
     bool CanPublish,
     IReadOnlyList<PublishCheckItemDto> Items,
-    PublishPreviewDto Preview);
+    PublishPreviewDto Preview,
+    PublishPreviewDto? PreviewToday);
 
 /// <summary>
 /// @ADR-f06a-phat-hanh-vong-doi-007 @BR-f06a-phat-hanh-vong-doi-034: một dòng lịch sử phase (cũ → mới). <see cref="OccurredAt"/> theo giờ VN

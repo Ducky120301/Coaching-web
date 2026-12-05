@@ -107,6 +107,13 @@ describe('PhaseEndPanelComponent', () => {
       .toEqual({ version: 'v1', nextStart: 'scheduled', reason: null });
   });
 
+  // PO chốt 2026-12-05: quá hẹn dưới 7 ngày → "vẫn ở tuần 1, đã qua n ngày"
+  it('says how many days of week 1 have passed when the next phase is less than a week overdue', async () => {
+    const { options } = await setup(next('2026-12-07'));
+
+    expect(options()[1]).toEqual({ title: 'Giữ ngày đã hẹn 07/12', description: 'Học viên vẫn ở tuần 1, đã qua 3 ngày.', checked: false });
+  });
+
   it('sends today by default for an overdue next phase', async () => {
     const { http, button } = await setup(next('2026-12-08'));
 

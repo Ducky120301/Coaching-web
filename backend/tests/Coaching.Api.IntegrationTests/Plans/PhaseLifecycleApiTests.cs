@@ -194,6 +194,10 @@ public sealed class PhaseLifecycleApiTests(ApiFactory factory)
         Assert.False(now.ProgramHasRunning);
 
         Assert.Equal((Today.AddDays(3), "Full body"), (later.Preview.Date, later.Preview.Session!.Name));
+
+        // PO chốt 2026-12-05: chỉ phase bắt đầu sau hôm nay mới có bản xem trước "Phát hành ngay", ngày = hôm nay
+        Assert.Null(now.PreviewToday);
+        Assert.Equal(Today, later.PreviewToday!.Date);
     }
 
     // NFR-f06a-phat-hanh-vong-doi-005: học viên gọi publish-check / publish / history → 403; phase không đổi

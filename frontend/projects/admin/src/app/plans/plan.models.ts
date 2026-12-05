@@ -416,6 +416,8 @@ export interface PublishCheck {
   canPublish: boolean;
   items: PublishCheckItem[];
   preview: PublishPreview;
+  /** Chỉ có khi ngày bắt đầu sau hôm nay: xem trước nếu chọn "Phát hành ngay" (PO chốt 2026-12-05). */
+  previewToday?: PublishPreview | null;
 }
 
 /** POST /api/admin/phases/{id}/publish. */
