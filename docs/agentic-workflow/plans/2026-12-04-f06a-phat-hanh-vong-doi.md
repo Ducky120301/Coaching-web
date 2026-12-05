@@ -5854,7 +5854,7 @@ Ghi chú bind step (regex neo `^…$`; reviewer đã chạy script so khớp m�
 | `coach được báo đã giữ ngày hẹn "dd/MM/yyyy" vì chồng phase "…"` (026) | **mới** `KeptScheduledDate` |
 | `coach không nhận thông báo giữ ngày hẹn` (026) | **mới** `NoKeptNotice` |
 
-- [ ] **Step 0: Kiểm các chữ ký Task 1 / Task 3 mà task này dùng**
+- [x] **Step 0: Kiểm các chữ ký Task 1 / Task 3 mà task này dùng**
 
 Run (Git Bash, từ root repo):
 ```bash
@@ -5869,7 +5869,7 @@ grep -rn 'Q + " đã kết thúc\$"\|đã kết thúc, ngày kết thúc\|coach 
 ```
 Expected: 7 lệnh đầu mỗi lệnh in ≥ 1 dòng (lệnh 2 in dòng của cả hai file); lệnh cuối **không** in gì (chưa ai bind các câu Task này sở hữu — `coach đã kết thúc phase` của Task 1 không khớp mẫu). Thêm: `grep -n "string? Reason" backend/src/Coaching.Application/Plans/PhaseDtos.cs backend/src/Coaching.Application/Plans/PhaseAudit.cs` in ≥ 2 dòng (Task 1). Lệch → dừng, báo lệch hợp đồng.
 
-- [ ] **Step 1: Viết Domain test cho `Phase.End` và "Kết thúc là trạng thái cuối" (đỏ)**
+- [x] **Step 1: Viết Domain test cho `Phase.End` và "Kết thúc là trạng thái cuối" (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseEndTests.cs` (tạo mới — dùng `PhaseLifecycleFixtures` của Task 3):
 ```csharp
@@ -5974,7 +5974,7 @@ public sealed class PhaseEndTests
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseEndTests"`
 Expected: FAIL — lỗi biên dịch `Phase` không có `End`.
 
-- [ ] **Step 2: Hiện thực `Phase.End` + gắn tag BR-025 (xanh)**
+- [x] **Step 2: Hiện thực `Phase.End` + gắn tag BR-025 (xanh)**
 
 `backend/src/Coaching.Domain/Plans/Phase.cs`:
 - chèn ngay **trước** khối summary của `SessionOn` (anchor: dòng `    /// <summary>@BR-f05a-phase-buoi-tap-013: lịch tuần mẫu áp y hệt mọi tuần — ngày trong phase có buổi xếp vào thứ của ngày đó.</summary>`):
@@ -6004,7 +6004,7 @@ Expected: FAIL — lỗi biên dịch `Phase` không có `End`.
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseEndTests|FullyQualifiedName~PhaseScheduleTests"`
 Expected: PASS (6 + 7 test).
 
-- [ ] **Step 3: Viết Application test cho `EndPhaseHandler` (đỏ)**
+- [x] **Step 3: Viết Application test cho `EndPhaseHandler` (đỏ)**
 
 `backend/tests/Coaching.Application.Tests/Plans/EndPhaseHandlerTests.cs` (tạo mới — dùng fake của Task 3 trong `PhaseActivationTests.cs`):
 ```csharp
@@ -6280,7 +6280,7 @@ public sealed class EndPhaseHandlerTests
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~EndPhaseHandlerTests"`
 Expected: FAIL — lỗi biên dịch `EndPhaseHandler` / `EndPhaseCommand` không tồn tại.
 
-- [ ] **Step 4: Hiện thực lỗi mới, `PhaseOverlap.FirstClash`, `EndPhaseHandler` + DI (xanh)**
+- [x] **Step 4: Hiện thực lỗi mới, `PhaseOverlap.FirstClash`, `EndPhaseHandler` + DI (xanh)**
 
 `backend/src/Coaching.Application/Plans/PhaseErrors.cs` — thay khối:
 ```csharp
@@ -6470,7 +6470,7 @@ Expected: PASS (18 test case: 10 Fact — `BR019_Ending…`, `BR023_Reason_over�
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj`
 Expected: PASS toàn bộ.
 
-- [ ] **Step 5: Viết integration test cho `POST …/end` (đỏ)**
+- [x] **Step 5: Viết integration test cho `POST …/end` (đỏ)**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseEndApiTests.cs` (tạo mới — ngày theo `IClock.Today` thật của host; tạo hết phase nháp trước rồi mới đổi trạng thái bằng SQL):
 ```csharp
@@ -6753,7 +6753,7 @@ public sealed class PhaseEndApiTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseEndApiTests"`
 Expected: FAIL — mọi `POST …/end` trả 404/405 (chưa có action), trừ `BR021_…` (đã xanh nhờ Task 3).
 
-- [ ] **Step 6: Thêm action `End` vào `PhasesController` (xanh)**
+- [x] **Step 6: Thêm action `End` vào `PhasesController` (xanh)**
 
 `backend/src/Coaching.Api/Controllers/Admin/PhasesController.cs` — chèn ngay **trước** khối:
 ```csharp
@@ -6776,7 +6776,7 @@ Expected: FAIL — mọi `POST …/end` trả 404/405 (chưa có action), trừ 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseEndApiTests"`
 Expected: PASS (10 test — gồm `NFR003_Failed_end_changes_nothing_then_ending_again_works`, `BR026_Next_phase_keeps_its_booked_start_when_today_would_overlap`, `BR023_Optional_reason_is_limited_and_kept_in_history`, `NFR002_End_in_parallel_with_activation_runs_the_next_phase_once`).
 
-- [ ] **Step 7: Step bindings acceptance cho BR-019…027 (đỏ → xanh)**
+- [x] **Step 7: Step bindings acceptance cho BR-019…027 (đỏ → xanh)**
 
 Trước khi viết, chạy để thấy step chưa bind:
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f06a-phat-hanh-vong-doi-019|Category=BR-f06a-phat-hanh-vong-doi-020|Category=BR-f06a-phat-hanh-vong-doi-021|Category=BR-f06a-phat-hanh-vong-doi-022|Category=BR-f06a-phat-hanh-vong-doi-023|Category=BR-f06a-phat-hanh-vong-doi-024|Category=BR-f06a-phat-hanh-vong-doi-025|Category=BR-f06a-phat-hanh-vong-doi-026|Category=BR-f06a-phat-hanh-vong-doi-027)&Category!=web&Category!=manual"`
@@ -6941,7 +6941,7 @@ Expected: PASS — 18 scenario (019: 1 + Outline 3; 020: Outline 2; 021: 1; 022:
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f06a-phat-hanh-vong-doi-015|Category=BR-f06a-phat-hanh-vong-doi-016|Category=BR-f06a-phat-hanh-vong-doi-017|Category=BR-f06a-phat-hanh-vong-doi-018|Category=NFR-f06a-phat-hanh-vong-doi-001)&Category!=web&Category!=manual"`
 Expected: PASS (9 scenario của Task 3 — không ambiguous với step mới).
 
-- [ ] **Step 8: Hồi quy + commit**
+- [x] **Step 8: Hồi quy + commit**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
 Expected: PASS.
