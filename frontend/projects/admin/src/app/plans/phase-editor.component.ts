@@ -623,6 +623,11 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     if (!d || !p || this.busy() || this.pendingDefaults() > 0) return;
     this.clearMessages();
     if (!this.checkDraft(d)) return;
+    // Final review F06b T6-1: ô ngày hiệu lực để trống → báo tiếng Việt ngay, không gửi '' (server sẽ trả lỗi bind tiếng Anh)
+    if (!this.effectiveDate()) {
+      this.error.set('Chọn ngày hiệu lực.');
+      return;
+    }
     // @BR-f06b-phien-ban-giao-an-006: server kiểm lại
     if (!this.reason().trim()) {
       this.error.set('Nhập lý do của phiên bản.');

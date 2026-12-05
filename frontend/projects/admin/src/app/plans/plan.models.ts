@@ -584,6 +584,14 @@ export const PHASE_VERSION_STATUS: Record<PhaseVersionStatus, { label: string; t
   notApplied: { label: 'Chưa áp dụng', tone: 'paused' },
 };
 
+/** Final review F06b: phase đã Kết thúc — bản đã áp dụng lúc kết thúc không còn "đang" áp dụng, chip nói đúng điều đó. */
+export const ENDED_APPLIED_CHIP: { label: string; tone: BadgeTone } = { label: 'Áp dụng đến khi kết thúc', tone: 'ended' };
+
+/** @ADR-f06b-phien-ban-giao-an-007: chip của một phiên bản theo trạng thái phiên bản và trạng thái phase. */
+export function versionChip(status: PhaseVersionStatus, phaseStatus: PhaseStatus): { label: string; tone: BadgeTone } {
+  return status === 'applied' && phaseStatus === 'Ended' ? ENDED_APPLIED_CHIP : PHASE_VERSION_STATUS[status];
+}
+
 /**
  * @ADR-f06b-phien-ban-giao-an-007: câu một dòng phiên bản theo prototype AdPhatHanh — phần sau "Bản {n}" (in đậm riêng):
  * ", hiệu lực {dd/MM}. {thay đổi nối '; '}. Lý do: {lý do}. {người tạo} sửa {dd/MM HH:mm}."; Bản 1: ", hiệu lực {dd/MM}. Phát hành ban đầu, {dd/MM}."

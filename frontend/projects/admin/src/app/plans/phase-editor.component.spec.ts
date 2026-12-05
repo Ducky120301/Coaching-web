@@ -982,6 +982,35 @@ describe('PhaseEditorComponent', () => {
       expect(s.q('[role="alert"] .msg').textContent?.trim()).toBe('Nhập lý do của phiên bản.');
     });
 
+    // Final review F06b T6-1: ô ngày hiệu lực để trống → câu tiếng Việt, không gửi
+    it('asks for an effective date before sending', async () => {
+      const s = await versionMode();
+      s.type(reasonInput(s.el), 'ghi mốc');
+      s.type(dateInput(s.el), '');
+
+      s.button('Lưu phiên bản')!.click();
+      s.fixture.detectChanges();
+
+      s.http.expectNone(`${PHASE}/versions`);
+      expect(s.q('[role="alert"] .msg').textContent?.trim()).toBe('Chọn ngày hiệu lực.');
+    });
+
+    // @BR-f06b-phien-ban-giao-an-027: phase.not_publishable của phiên bản → câu báo + danh sách buổi vi phạm (như Lưu phase Đã lên lịch)
+    it('lists the sessions that make a version unpublishable', async () => {
+      const s = await versionMode();
+      s.type(reasonInput(s.el), 'bỏ buổi đẩy');
+
+      s.button('Lưu phiên bản')!.click();
+      s.http.expectOne({ method: 'POST', url: `${PHASE}/versions` }).flush(
+        { code: 'phase.not_publishable', title: 'Phase chưa đủ điều kiện phát hành.', issues: [
+          { code: 'session_without_exercises', text: 'Buổi chưa có bài: Push.', sessions: ['Push'] }] },
+        { status: 400, statusText: 'Bad Request' });
+      await s.render();
+
+      expect(s.q('[role="alert"] .msg').textContent?.trim()).toBe('Phase chưa đủ điều kiện phát hành.');
+      expect([...s.el.querySelectorAll('ul.issues li')].map((li) => li.textContent?.trim())).toEqual(['Buổi chưa có bài: Push.']);
+    });
+
     // @ADR-f06b-phien-ban-giao-an-007: lỗi server hiện nguyên văn trong role=alert, vẫn ở chế độ soạn
     it('shows the server message of a rejected version', async () => {
       const s = await versionMode();

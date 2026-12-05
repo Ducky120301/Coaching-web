@@ -63,6 +63,17 @@ describe('PhaseVersionsComponent', () => {
     expect(rows.map((r) => r.classList.contains('now'))).toEqual([false, true, false]);
   });
 
+  // Final review F06b (PO 05/12): phase đã kết thúc — bản đã áp dụng lúc kết thúc là "Áp dụng đến khi kết thúc" (tone ended), không còn "Đang áp dụng"
+  it('labels the last applied version of an ended phase as applied until the end', async () => {
+    const s = await setup('Ended');
+    s.http.expectOne({ method: 'GET', url: URL }).flush(ITEMS);
+    await s.render();
+
+    const badges = [...s.el.querySelectorAll('li dbx-status-badge')];
+    expect(badges.map((b) => b.textContent?.trim())).toEqual(['Đã huỷ', 'Áp dụng đến khi kết thúc', 'Đã thay']);
+    expect(badges[1].querySelector('.badge')?.classList.contains('ended')).toBe(true);
+  });
+
   // @ADR-f06b-phien-ban-giao-an-007: lưu / huỷ phiên bản đổi version của phase → nạp lại danh sách
   it('reloads when the phase version changes', async () => {
     const s = await setup();

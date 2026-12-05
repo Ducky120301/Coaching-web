@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { StatusBadgeComponent } from '@coaching/shared';
 import { firstValueFrom } from 'rxjs';
-import { PHASE_VERSION_STATUS, PhaseStatus, PhaseVersionItem, versionLineRest } from './plan.models';
+import { PhaseStatus, PhaseVersionItem, versionChip, versionLineRest } from './plan.models';
 import { PlansApi } from './plans.api';
 
 /**
@@ -26,7 +26,7 @@ import { PlansApi } from './plans.api';
             @for (v of list; track v.id) {
               <li [class.now]="v.status === 'applied' || v.status === 'pending'">
                 <span class="text"><strong>Bản {{ v.number }}</strong>{{ rest(v) }}</span>
-                <dbx-status-badge [tone]="statuses[v.status].tone">{{ statuses[v.status].label }}</dbx-status-badge>
+                <dbx-status-badge [tone]="chip(v).tone">{{ chip(v).label }}</dbx-status-badge>
               </li>
             }
           </ol>
@@ -65,7 +65,10 @@ export class PhaseVersionsComponent {
 
   protected readonly items = signal<PhaseVersionItem[] | null>(null);
   protected readonly failed = signal(false);
-  protected readonly statuses = PHASE_VERSION_STATUS;
+  protected chip(v: PhaseVersionItem) {
+    return versionChip(v.status, this.phaseStatus());
+  }
+
   protected readonly rest = versionLineRest;
   // prototype: "Phiên bản giáo án phase 2 đang chạy"; phase Kết thúc (suy ra): "… đã kết thúc"
   protected readonly title = computed(() =>

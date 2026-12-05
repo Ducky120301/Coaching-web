@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_CHECKIN_METRICS, EMPTY_MENU, EMPTY_TARGETS, PHASE_VERSION_STATUS, PhaseDetail, PhaseVersionItem, SESSION_TYPES, WEEKDAY_LABELS, addDays, defaultMuscles, effectiveDateRange, formatDateRange, formatDayMonth, phaseEndDate, phaseStatusNotice, toSaveBody, todayIso, versionLineRest, versionSavedNotice, vietnamTodayIso, weekdayName,
+  DEFAULT_CHECKIN_METRICS, EMPTY_MENU, EMPTY_TARGETS, PHASE_VERSION_STATUS, versionChip, PhaseDetail, PhaseVersionItem, SESSION_TYPES, WEEKDAY_LABELS, addDays, defaultMuscles, effectiveDateRange, formatDateRange, formatDayMonth, phaseEndDate, phaseStatusNotice, toSaveBody, todayIso, versionLineRest, versionSavedNotice, vietnamTodayIso, weekdayName,
 } from './plan.models';
 import { SUPPLEMENT_GROUPS } from './plan.models';
 
@@ -154,5 +154,13 @@ describe('F06b danh sách phiên bản', () => {
       'applied:Đang áp dụng:ok', 'pending:Chờ hiệu lực:warn', 'superseded:Đã thay:ended', 'cancelled:Đã huỷ:paused',
       'notApplied:Chưa áp dụng:paused',
     ]);
+  });
+
+  // Final review F06b (PO 05/12): phase Kết thúc → bản đã áp dụng hiện "Áp dụng đến khi kết thúc"; trạng thái khác giữ nguyên
+  it('shows the applied version of an ended phase as applied until the end', () => {
+    expect(versionChip('applied', 'Ended')).toEqual({ label: 'Áp dụng đến khi kết thúc', tone: 'ended' });
+    expect(versionChip('applied', 'Running')).toEqual({ label: 'Đang áp dụng', tone: 'ok' });
+    expect(versionChip('notApplied', 'Ended')).toEqual({ label: 'Chưa áp dụng', tone: 'paused' });
+    expect(versionChip('superseded', 'Ended')).toEqual({ label: 'Đã thay', tone: 'ended' });
   });
 });
