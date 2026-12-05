@@ -81,6 +81,7 @@ describe('PhasePublishComponent', () => {
 
     expect(text('.p-date')).toBe('Thứ Sáu, 04/12');
     expect(text('.p-head')).toBe('Phase 3 bắt đầu hôm nay');
+    expect(text('.p-label')).toBe('Buổi hôm nay');
     expect(text('.p-name')).toBe('Push');
     expect(text('.p-count')).toBe('4 bài');
   });
@@ -94,7 +95,7 @@ describe('PhasePublishComponent', () => {
     expect(el.querySelector('section[aria-label="Xem trước như học viên"] h2')?.textContent?.trim()).toBe('Học viên sẽ thấy trên điện thoại');
     expect(text('.p-date')).toBe('Thứ Ba, 08/12');
     expect(text('.p-head')).toBe('Phase 3 bắt đầu 08/12');
-    expect([text('.p-label'), text('.p-name'), text('.p-count')]).toEqual(['Buổi hôm nay', 'Pull', '5 bài, khoảng 60 phút']);
+    expect([text('.p-label'), text('.p-name'), text('.p-count')]).toEqual(['Buổi ngày đầu', 'Pull', '5 bài, khoảng 60 phút']);
     expect([text('.p-goal-label'), text('.p-goal-text')]).toEqual(['Mục tiêu Phase 3', 'Giữ nhịp giảm 0,2–0,3 kg/tuần.']);
     expect(link('Quay lại soạn')?.getAttribute('href')).toBe('/hoc-vien/s1/giao-an/p1');
   });

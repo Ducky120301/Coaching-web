@@ -20,7 +20,7 @@
           <p class="p-date">{{ previewDate() }}</p>
           <p class="p-head">{{ previewTitle() }}</p>
           <div class="p-session">
-            <span class="p-label">Buổi hôm nay</span>
+            <span class="p-label">{{ previewLabel() }}</span>
             <span class="p-name">{{ preview()?.session?.name ?? 'Ngày nghỉ' }}</span>
             @if (preview()?.session) {
               <span class="p-count">{{ previewCount() }}</span>

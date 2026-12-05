@@ -125,6 +125,13 @@ export class PhasePublishComponent implements OnInit {
     return p.date === c.today ? `${c.phaseName} bắt đầu hôm nay` : `${c.phaseName} bắt đầu ${formatDayMonth(p.date)}`;
   });
 
+  /** PO chốt 05/12: ngày xem trước khác hôm nay → "Buổi ngày đầu" (hôm nay giữ "Buổi hôm nay" như prototype). */
+  protected readonly previewLabel = computed(() => {
+    const c = this.check();
+    const p = this.preview();
+    return c && p && p.date !== c.today ? 'Buổi ngày đầu' : 'Buổi hôm nay';
+  });
+
   protected readonly previewCount = computed(() => {
     const s = this.preview()?.session;
     if (!s) return '';
