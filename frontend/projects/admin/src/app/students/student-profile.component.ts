@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, si
 import { RouterLink } from '@angular/router';
 import { StatusBadgeComponent, initialsOf } from '@coaching/shared';
 import { Observable, firstValueFrom } from 'rxjs';
+import { PHASE_STATUS_LABEL, PHASE_STATUS_TONE, PhaseListItem, formatDateRange } from '../plans/plan.models';
+import { PlansApi } from '../plans/plans.api';
 import { AccountCardComponent } from './account-card.component';
 import { CoachingStatusPanelComponent } from './coaching-status-panel.component';
 import { formatDateOnly, formatNumber, formatVnDay, formatVnDayTime, formatVnFullDate } from './format';
@@ -37,11 +39,16 @@ const ACCOUNT_ACTIONS: Record<AccountState, AccountAction> = {
   Activated: { label: 'Gửi link đặt lại mật khẩu', kind: 'reset', done: 'Đã gửi link đặt lại mật khẩu.' },
 };
 
-/** Mục form hiển thị ở "Xem đủ form đăng ký" (bỏ họ tên, email — đã ở header — và nhóm ghi chú). */
-const REGISTRATION_SECTIONS = FORM_SECTIONS.filter((s) => s.id !== 'nb').map((s) => ({
-  ...s,
-  fields: s.fields.filter((f) => f.key !== 'fullName' && f.key !== 'email'),
-}));
+/** Ba mục coach cần xem nhanh — đứng đầu khối Thông tin học viên (PO chốt 2026-11-26). */
+const KEY_FIELDS = ['trainingGoal', 'sessionsPerWeek', 'mealAndTrainingTimes'];
+
+/**
+ * Đủ form đăng ký, hiển thị thẳng ở cột giữa (PO chốt 2026-12-05: thông tin học viên ra giữa, không để trống) —
+ * bỏ họ tên, email (đã ở header), ba mục xem nhanh (đã ở đầu khối) và nhóm ghi chú.
+ */
+const REGISTRATION_SECTIONS = FORM_SECTIONS.filter((s) => s.id !== 'nb')
+  .map((s) => ({ ...s, fields: s.fields.filter((f) => f.key !== 'fullName' && f.key !== 'email' && !KEY_FIELDS.includes(f.key)) }))
+  .filter((s) => s.fields.length > 0);
 
 @Component({
   selector: 'app-student-profile',
@@ -55,8 +62,15 @@ export class StudentProfileComponent implements OnInit {
   readonly id = input.required<string>();
 
   private readonly api = inject(StudentsApi);
+  private readonly plansApi = inject(PlansApi);
 
   protected readonly detail = signal<StudentDetail | null>(null);
+  /** Khối Chương trình và phase (AdHoSo) — null khi chưa tải xong hoặc tải lỗi. */
+  protected readonly phases = signal<PhaseListItem[] | null>(null);
+  protected readonly phasesFailed = signal(false);
+  protected readonly phaseStatusLabel = PHASE_STATUS_LABEL;
+  protected readonly phaseStatusTone = PHASE_STATUS_TONE;
+  protected readonly phaseRange = (p: PhaseListItem) => formatDateRange(p.startDate, p.endDate);
   protected readonly loadFailed = signal(false);
   protected readonly conflict = signal(false);
   protected readonly busy = signal(false);
@@ -93,6 +107,16 @@ export class StudentProfileComponent implements OnInit {
       history.replaceState({ ...history.state, notice: undefined }, ''); // F5/Back không hiện lại câu báo cũ
     }
     void this.load();
+    void this.loadPhases();
+  }
+
+  protected async loadPhases(): Promise<void> {
+    try {
+      this.phases.set(await firstValueFrom(this.plansApi.listPhases(this.id())));
+      this.phasesFailed.set(false);
+    } catch {
+      this.phasesFailed.set(true);
+    }
   }
 
   protected async load(): Promise<void> {

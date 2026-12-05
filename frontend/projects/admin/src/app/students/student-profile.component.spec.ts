@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
 import { describe, expect, it } from 'vitest';
+import { PhaseListItem } from '../plans/plan.models';
 import { StudentProfileComponent } from './student-profile.component';
 import { AccountInfo, StudentDetail } from './student.models';
 
@@ -35,7 +36,7 @@ function detail(overrides: Partial<StudentDetail> = {}): StudentDetail {
 }
 
 describe('StudentProfileComponent', () => {
-  async function setup(initial: StudentDetail = detail()) {
+  async function setup(initial: StudentDetail = detail(), phases: PhaseListItem[] = []) {
     TestBed.configureTestingModule({
       providers: [
         { provide: APP_CONFIG, useValue: { apiBaseUrl: '' } },
@@ -50,6 +51,7 @@ describe('StudentProfileComponent', () => {
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/admin/students/s1').flush(initial);
+    http.expectOne('/api/admin/students/s1/phases').flush(phases);
     await settle();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
@@ -93,11 +95,38 @@ describe('StudentProfileComponent', () => {
     ]);
     expect(el.textContent).not.toContain('Lịch rảnh');
     expect(el.textContent).not.toContain('Dụng cụ');
-    const photo = el.querySelector('details a[href="https://drive.google.com/open?id=abc"]');
+    const photo = el.querySelector('.reg a[href="https://drive.google.com/open?id=abc"]');
     expect(photo?.textContent?.trim()).toBe('Mở ảnh');
     expect(photo?.getAttribute('target')).toBe('_blank');
-    expect(el.querySelector('details')?.textContent).toContain('60kg, 1m70');
-    expect(el.querySelector('details')?.textContent).toContain('Cân nặng và chiều cao trước khi tập tạ');
+    const reg = [...el.querySelectorAll('.reg')].map((r) => r.textContent).join(' ');
+    expect(reg).toContain('60kg, 1m70');
+    expect(reg).toContain('Cân nặng và chiều cao trước khi tập tạ');
+  });
+
+  // PO chốt 2026-12-05: thông tin học viên và chương trình/phase nằm ở cột giữa, đủ form đăng ký không phải bấm mở
+  it('shows the full registration form and the phase list in the main column', async () => {
+    const { el } = await setup(detail(), [
+      { id: 'p1', name: 'Phase 1: Foundation', startDate: '2026-11-10', endDate: '2026-12-07', weeks: 4, status: 'Running' },
+      { id: 'p2', name: 'Phase 2', startDate: '2026-12-08', endDate: '2027-01-04', weeks: 4, status: 'Draft' },
+    ]);
+
+    const main = el.querySelector('.main-col') as HTMLElement;
+    expect(main.querySelector('#h-info')?.textContent).toBe('Thông tin học viên');
+    expect(main.querySelector('details')).toBeNull();
+    expect(main.querySelectorAll('.reg').length).toBeGreaterThan(0);
+    expect(main.querySelector('dl.info')?.textContent).toContain('Giảm mỡ, giữ cơ');
+    expect([...main.querySelectorAll('.reg dt')].map((d) => d.textContent?.trim())).not.toContain('Mục tiêu tập luyện');
+    const rows = [...main.querySelectorAll('.phases li')];
+    expect(rows.map((r) => r.querySelector('.pname')?.textContent?.trim())).toEqual(['Phase 1: Foundation', 'Phase 2']);
+    expect(rows[0].querySelector('.pname')?.getAttribute('href')).toBe('/hoc-vien/s1/giao-an/p1');
+    expect(rows[0].textContent).toContain('Đang chạy');
+    expect(el.querySelector('aside')?.textContent).not.toContain('Thông tin học viên');
+    expect(el.querySelector('aside')?.textContent).toContain('Ghi chú nội bộ');
+  });
+
+  it('says there is no phase yet when the student has none', async () => {
+    const { el } = await setup();
+    expect(el.querySelector('.main-col')?.textContent).toContain('Chưa có phase nào.');
   });
 
   // @BR-f02-ho-so-hoc-vien-017 @BR-f02-ho-so-hoc-vien-020: đổi trạng thái có lý do, thêm một dòng lịch sử
