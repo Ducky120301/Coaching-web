@@ -5651,7 +5651,7 @@ Expected: cả hai PASS.
 | Then | `"^học viên " + Q + " có phase nháp mới với bài " + Q + @" (\d+) set$"` | `CloneHasSets` |
 | Then | `"^phase nháp mới đó không có phiên bản nào$"` | `CloneHasNoVersion` |
 
-- [ ] **Step 1: Domain test bản mới nhất + nội dung phase đã kết thúc (đỏ ở phần nhân bản qua handler; Domain phải xanh ngay — khoá hành vi)**
+- [x] **Step 1: Domain test bản mới nhất + nội dung phase đã kết thúc (đỏ ở phần nhân bản qua handler; Domain phải xanh ngay — khoá hành vi)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseLatestContentTests.cs`:
 ```csharp
@@ -5745,7 +5745,7 @@ public sealed class PhaseLatestContentTests
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseLatestContentTests"`
 Expected: PASS (4 test — hành vi đã có từ Task 2–4; test khoá BR-024/025 ở Domain).
 
-- [ ] **Step 2: Application test nhân bản lấy bản mới nhất (đỏ)**
+- [x] **Step 2: Application test nhân bản lấy bản mới nhất (đỏ)**
 
 Trong `backend/tests/Coaching.Application.Tests/Plans/ClonePhaseHandlerTests.cs` thêm vào cuối lớp:
 ```csharp
@@ -5773,7 +5773,7 @@ Trong `backend/tests/Coaching.Application.Tests/Plans/ClonePhaseHandlerTests.cs`
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~ClonePhaseHandlerTests"`
 Expected: FAIL — `BR025_…`: Goal là "Recomp · giảm mỡ, tăng cơ" (handler còn nhân bản từ nội dung hiện tại).
 
-- [ ] **Step 3: Nhân bản dùng `LatestContent()`**
+- [x] **Step 3: Nhân bản dùng `LatestContent()`**
 
 Trong `backend/src/Coaching.Application/Plans/Commands/ClonePhase.cs`, thay dòng `var clone = source.CloneTo(program.Id, coach.Id, student.Id, command.StartDate);` bằng:
 ```csharp
@@ -5785,7 +5785,7 @@ Trong `backend/src/Coaching.Application/Plans/Commands/ClonePhase.cs`, thay dòn
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj`
 Expected: PASS toàn bộ (test F05c giữ nguyên kết quả: nguồn chưa có phiên bản → bản làm việc cùng nội dung).
 
-- [ ] **Step 4: `PhaseDetailDto` có meta phiên bản**
+- [x] **Step 4: `PhaseDetailDto` có meta phiên bản**
 
 Trong `backend/src/Coaching.Application/Plans/PhaseDtos.cs`:
 1. Thêm ngay trước record `PhaseDetailDto`:
@@ -5812,7 +5812,7 @@ public sealed record PendingVersionDto(Guid Id, int Number, DateOnly EffectiveDa
 Run: `dotnet build backend/Coaching.slnx`
 Expected: Build succeeded, 0 warning (`PhaseVersionViews.FromContent` dựng từ bản làm việc không có phiên bản → hai trường null).
 
-- [ ] **Step 5: Integration test đọc theo phiên bản, nhân bản, meta, một nguồn (NFR-001), hiệu năng (NFR-004)**
+- [x] **Step 5: Integration test đọc theo phiên bản, nhân bản, meta, một nguồn (NFR-001), hiệu năng (NFR-004)**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseVersionReadModelTests.cs`:
 ```csharp
@@ -5991,7 +5991,7 @@ public sealed class PhaseVersionReadModelTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseVersionReadModelTests&Category!=manual"`
 Expected: PASS (5 test).
 
-- [ ] **Step 6: Acceptance — dựng phase đã kết thúc 3 bản, `PhaseVersionReadSteps`**
+- [x] **Step 6: Acceptance — dựng phase đã kết thúc 3 bản, `PhaseVersionReadSteps`**
 
 Trong `backend/tests/Coaching.Acceptance/Support/PhaseVersionApi.cs` thêm vào lớp:
 ```csharp
@@ -6087,7 +6087,7 @@ public sealed class PhaseVersionReadSteps(AcceptanceContext ctx, PhaseApi phases
 Run: `dotnet build backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj`
 Expected: Build succeeded, 0 warning.
 
-- [ ] **Step 7: Bỏ tag 5 scenario cuối, chạy acceptance và đo NFR-004**
+- [x] **Step 7: Bỏ tag 5 scenario cuối, chạy acceptance và đo NFR-004**
 
 Trong `features/giao-an/phat-hanh/phien-ban-giao-an.feature`, xoá dòng `    @ignore @chua-lam-f06b` ngay trên:
 - `Scenario: Tên phase hôm nay theo phiên bản đang áp dụng`
@@ -6104,7 +6104,7 @@ dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.Integration
 ```
 Expected: `grep` in `0` (exit 1 vì không còn dòng — đúng); acceptance PASS — cả 51 test của `phien-ban-giao-an.feature` đạt, mọi feature khác vẫn đạt; NFR-004 PASS (p95 mỗi thao tác < 500 ms; nếu đỏ, ghi số đo vào báo cáo task và dừng để quyết định — không nới ngưỡng).
 
-- [ ] **Step 8: Chạy cả suite backend + trace coverage rồi commit**
+- [x] **Step 8: Chạy cả suite backend + trace coverage rồi commit**
 
 ```bash
 dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj
