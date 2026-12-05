@@ -8434,7 +8434,7 @@ EOF
 - Phần *(suy ra)* theo tech-design: chấm đỏ `var(--alert)` cho dòng `block`; tiêu đề xem trước "{tên} bắt đầu {dd/MM}" khi ngày xem trước khác hôm nay; thẻ "Ngày nghỉ" khi `preview.session == null`; sau phát hành ẩn "Khi nào phát hành" + nút chính, nút phụ thành "Về giáo án"; mở màn khi phase không còn Nháp → chỉ thông báo + "Về giáo án". Bỏ thẻ "Thay đổi so với phase 2" và khối "Phiên bản giáo án" (F06b).
 - Không có scenario `@web` (tech-design §6) — kiểm bằng component spec + so trực quan thủ công.
 
-- [ ] **Step 1: Test model + API (đỏ)**
+- [x] **Step 1: Test model + API (đỏ)**
 
 `frontend/projects/admin/src/app/plans/plan.models.spec.ts` — thêm vào import `weekdayName` và thêm cuối file:
 ```ts
@@ -8467,7 +8467,7 @@ describe('weekdayName', () => {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/plan*.spec.ts"`
 Expected: FAIL — `weekdayName is not a function` / `api.publishCheck is not a function` (build lỗi TS2305/TS2339).
 
-- [ ] **Step 2: Cài model + API**
+- [x] **Step 2: Cài model + API**
 
 `frontend/projects/admin/src/app/plans/plan.models.ts` — thêm sau `todayIso`:
 ```ts
@@ -8540,7 +8540,7 @@ export function weekdayName(date: string): string {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/plan*.spec.ts"`
 Expected: PASS.
 
-- [ ] **Step 3: Component spec màn phát hành (đỏ)**
+- [x] **Step 3: Component spec màn phát hành (đỏ)**
 
 `frontend/projects/admin/src/app/plans/phase-publish.component.spec.ts`:
 ```ts
@@ -8822,7 +8822,7 @@ describe('PhasePublishComponent', () => {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-publish.component.spec.ts"`
 Expected: FAIL — `Cannot find module './phase-publish.component'`.
 
-- [ ] **Step 4: Cài `PhasePublishComponent`**
+- [x] **Step 4: Cài `PhasePublishComponent`**
 
 `frontend/projects/admin/src/app/plans/phase-publish.component.ts`:
 ```ts
@@ -9177,7 +9177,7 @@ legend { margin: 0; font-family: var(--font-head); font-weight: 700; font-size: 
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-publish.component.spec.ts"`
 Expected: PASS (15 test).
 
-- [ ] **Step 5: Route + nút "Xem trước và phát hành" trên màn Soạn (test đỏ trước)**
+- [x] **Step 5: Route + nút "Xem trước và phát hành" trên màn Soạn (test đỏ trước)**
 
 `frontend/projects/admin/src/app/plans/phase-editor.component.spec.ts` — thêm trước dòng `});` cuối cùng của file (trong `describe('PhaseEditorComponent')`):
 ```ts
@@ -9236,7 +9236,7 @@ Expected: FAIL — 2 test mới (không có link).
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/**/*.spec.ts" && npx ng build admin`
 Expected: PASS toàn bộ spec `plans/`; build admin không lỗi (lazy chunk `phase-publish-component`).
 
-- [ ] **Step 6: Kiểm tay — so trực quan với prototype (Manual)**
+- [x] **Step 6: Kiểm tay — so trực quan với prototype (Manual)**
 
 Chạy `docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build --wait`; đăng nhập admin `http://localhost:4200`; tạo một phase nháp đủ buổi (bắt đầu sau hôm nay, có một bài thiếu video) → màn Soạn bấm "Xem trước và phát hành". Mở `docs/duobexiuuu-coaching-design.html#AdPhatHanh` cạnh bên, so ở **1280px** và **390px** (DevTools device toolbar):
 - H1 43px (390px: 38px), breadcrumb 14px; khung điện thoại viền 8px `--ink`, bo 36px, rộng 360px (390px: co 100%); thẻ buổi nền `--primary` bo 12px; card "Kiểm tra…" và fieldset bo 12px padding 16px 18px, tiêu đề Barlow 700 24px; nhãn lựa chọn bo 14px, chọn nền `--soft` viền 1.5px `--primary`; nút chính 50px Barlow 700 20px, nút phụ 50px viền `--field`; thông báo xong nền `--okBg`.
@@ -9244,7 +9244,7 @@ Chạy `docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
 - Bấm "Thêm video" mở `/thu-vien/bai-tap/{id}/sua`; "Lên lịch phát hành" → "Đã lên lịch …, bắt đầu dd/MM/yyyy." rồi "Về giáo án" thấy badge "Đã lên lịch".
 Ghi kết quả (ảnh chụp 2 độ rộng) vào mô tả PR; lệch giá trị nào thì sửa SCSS cho khớp prototype.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add frontend/projects/admin/src/app/plans/plan.models.ts frontend/projects/admin/src/app/plans/plan.models.spec.ts frontend/projects/admin/src/app/plans/plans.api.ts frontend/projects/admin/src/app/plans/plans.api.spec.ts frontend/projects/admin/src/app/plans/phase-publish.component.ts frontend/projects/admin/src/app/plans/phase-publish.component.html frontend/projects/admin/src/app/plans/phase-publish.component.scss frontend/projects/admin/src/app/plans/phase-publish.component.spec.ts frontend/projects/admin/src/app/plans/phase-editor.component.html frontend/projects/admin/src/app/plans/phase-editor.component.scss frontend/projects/admin/src/app/plans/phase-editor.component.spec.ts frontend/projects/admin/src/app/app.routes.ts
