@@ -17,6 +17,12 @@ public interface IPhaseRepository
     /// </summary>
     Task<byte[]?> GetVersionAsync(Guid id, Guid coachId, CancellationToken ct = default);
 
+    /// <summary>
+    /// @ADR-f06b-phien-ban-giao-an-003: ProgramId của phase (một cột, không theo dõi) để khoá chương trình TRƯỚC khi nạp phase; null = phase không còn
+    /// hoặc thuộc coach khác.
+    /// </summary>
+    Task<Guid?> GetProgramIdAsync(Guid id, Guid coachId, CancellationToken ct = default);
+
     /// <summary>Mọi phase của học viên, theo ngày bắt đầu rồi tên.</summary>
     Task<IReadOnlyList<Phase>> ListByStudentAsync(Guid studentId, Guid coachId, CancellationToken ct = default);
 
@@ -68,6 +74,7 @@ public interface IPhaseRepository
     /// <summary>@ADR-f06b-phien-ban-giao-an-003: phase (đã lọc coach ở lệnh gọi) có phiên bản chờ hiệu lực ≤ <paramref name="today"/>.</summary>
     Task<bool> HasDueVersionsAsync(Guid phaseId, DateOnly today, CancellationToken ct = default);
 
+    /// <summary>
     /// @ADR-f06b-phien-ban-giao-an-001: nạp phần nội dung CHƯA nạp của một phase đang được theo dõi (buổi + bài, bữa + món, thực đơn gốc, bổ sung, phiên
     /// bản) — phase chỉ nạp dòng Phases (ListInProgramForUpdateAsync) cần trọn nội dung trước khi chụp Bản 1 hoặc áp phiên bản. Phần đã nạp không nạp lại
     /// (không đè thay đổi chưa lưu).

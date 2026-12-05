@@ -720,8 +720,9 @@ public sealed class Phase : AggregateRoot<Guid>
 
     /// <summary>
     /// @ADR-f06b-phien-ban-giao-an-004: tạo phiên bản của phase Đang chạy từ bản chụp <paramref name="content"/> (dựng trên bản làm việc —
-    /// ADR-f06b-phien-ban-giao-an-005). Kiểm HẾT trước, ghi sau — lỗi thì phase giữ nguyên (kể cả Bản 1 của phase chưa có phiên bản: chỉ được thêm
-    /// vào sau khi mọi kiểm tra qua). Hiệu lực hôm nay → áp dụng ngay (bảng nội dung = bản này).
+    /// ADR-f06b-phien-ban-giao-an-005). Ngoại lệ có chủ đích: bản chờ đã tới hạn (theo thời gian) được áp dụng TRƯỚC khi kiểm — việc đó không phụ thuộc lệnh, và lệnh bị từ chối thì
+    /// transaction của lệnh gọi (đã gồm bước áp dụng) tự hoàn tác. Sau bước đó kiểm hết rồi mới ghi — lỗi thì không thêm gì (kể cả Bản 1 của phase chưa
+    /// có phiên bản: chỉ được thêm vào sau khi mọi kiểm tra qua). Hiệu lực hôm nay → áp dụng ngay (bảng nội dung = bản này).
     /// </summary>
     public PhaseVersion CreateVersion(PhaseContent content, DateOnly effectiveDate, string? reason, DateOnly today, Guid actorUserId,
         DateTimeOffset now)
@@ -763,7 +764,8 @@ public sealed class Phase : AggregateRoot<Guid>
 
     /// <summary>
     /// @BR-f06b-phien-ban-giao-an-013 @BR-f06b-phien-ban-giao-an-015: sửa bản chờ (ngày hiệu lực sau hôm nay) — kiểm như tạo (lý do, ngày, trùng ngày,
-    /// khác bản liền trước); đổi ngày về hôm nay → áp dụng ngay. Bản khác không đổi (@BR-f06b-phien-ban-giao-an-018).
+    /// khác bản liền trước); đổi ngày về hôm nay → áp dụng ngay. Bản khác không đổi (@BR-f06b-phien-ban-giao-an-018). Như <see cref="CreateVersion"/>:
+    /// bản chờ đã tới hạn (theo thời gian) được áp dụng trước khi kiểm, rồi mới kiểm hết và ghi.
     /// </summary>
     public PhaseVersion UpdatePendingVersion(Guid versionId, PhaseContent content, DateOnly effectiveDate, string? reason, DateOnly today,
         DateTimeOffset now)
@@ -783,7 +785,10 @@ public sealed class Phase : AggregateRoot<Guid>
         return version;
     }
 
-    /// <summary>@BR-f06b-phien-ban-giao-an-014 @BR-f06b-phien-ban-giao-an-015: huỷ bản chờ (ngày hiệu lực sau hôm nay).</summary>
+    /// <summary>
+    /// @BR-f06b-phien-ban-giao-an-014 @BR-f06b-phien-ban-giao-an-015: huỷ bản chờ (ngày hiệu lực sau hôm nay). Như <see cref="CreateVersion"/>: bản chờ đã
+    /// tới hạn (theo thời gian) được áp dụng trước khi kiểm.
+    /// </summary>
     public PhaseVersion CancelPendingVersion(Guid versionId, DateOnly today, DateTimeOffset now)
     {
         EnsureRunningForVersion();

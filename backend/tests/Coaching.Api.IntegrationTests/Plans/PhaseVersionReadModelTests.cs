@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Coaching.Api.IntegrationTests.Exercises;
 using Coaching.Api.IntegrationTests.Students;
+using Coaching.Application.Abstractions;
 using Coaching.Application.Plans;
 using Coaching.Application.Plans.Commands;
 using Coaching.Domain.Plans;
@@ -107,11 +108,11 @@ public sealed class PhaseVersionReadModelTests(ApiFactory factory)
     {
         var admin = await factory.AdminClientAsync();
         var (phase, _) = await PhaseVersionRequests.RunningWithPendingAsync(admin, Today, Today.AddDays(2));
-        var vietnamToday = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7)).DateTime);
+        var clockToday = factory.Services.GetRequiredService<IClock>().Today; // final review T5-1: IClock của factory, không đồng hồ thật (lệch quanh 00:00 VN)
 
         var onToday = await PhaseVersionRequests.ContentOnAsync(admin, phase.Id, Today);
 
-        Assert.Equal(vietnamToday, Today);
+        Assert.Equal(clockToday, onToday.Date);
         Assert.Equal(phase.CurrentVersion!.Number, onToday.VersionNumber);
         Assert.Equal(JsonSerializer.Serialize(phase.Sessions), JsonSerializer.Serialize(onToday.Phase!.Sessions));
         Assert.Equal(2, (await PhaseVersionRequests.ContentOnAsync(admin, phase.Id, Today.AddDays(2))).VersionNumber);

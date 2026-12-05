@@ -57,6 +57,11 @@ public sealed class CreatePhaseVersionHandler(
                 if (!written.IsSuccess)
                     return written.Error!;
 
+                // @BR-f06b-phien-ban-giao-an-027 (final review I2): nội dung phiên bản phải đủ điều kiện phát hành như phase Đã lên lịch — 400
+                // phase.not_publishable nêu mọi buổi vi phạm (cùng dạng @BR-f06a-phat-hanh-vong-doi-031)
+                if (working.PublishBlockers() is { Count: > 0 } blockers)
+                    return PhaseErrors.NotPublishable(blockers);
+
                 // @BR-f06b-phien-ban-giao-an-007: người tạo = coach đang đăng nhập, thời điểm = đồng hồ hệ thống (không lấy từ thân)
                 var created = PhaseLifecycle.Attempt(() =>
                     phase.CreateVersion(working.CaptureContent(), effectiveDate, command.Reason, clock.Today, coach.UserId, clock.UtcNow));

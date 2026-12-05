@@ -9,14 +9,22 @@ namespace Coaching.Application.Plans;
 
 /// <summary>
 /// @ADR-f06b-phien-ban-giao-an-004 @ADR-f06a-phat-hanh-vong-doi-003: phần đầu chung của tạo / sửa / huỷ phiên bản, chạy TRONG transaction của lệnh:
-/// nạp phase của coach (so rowversion) → Đang chạy → học viên chưa kết thúc coaching → khoá chương trình. → áp dụng bản chờ đã tới hạn (@ADR-f06b-phien-ban-giao-an-003).
+/// khoá chương trình (ProgramId đọc nhẹ) → nạp phase của coach (so rowversion) → Đang chạy → học viên chưa kết thúc coaching → áp dụng bản chờ đã tới hạn (@ADR-f06b-phien-ban-giao-an-003).
 /// </summary>
 public sealed class PhaseVersionGate(IStudentRepository students, IPhaseRepository phases, PhaseActivation activation, IClock clock,
     IUnitOfWork unitOfWork)
 {
     public async Task<Result<Phase>> OpenAsync(Guid id, Guid coachId, byte[] version, CancellationToken ct)
     {
-        // NFR-f06b-phien-ban-giao-an-003: phase của coach khác = không tồn tại; NFR-f06b-phien-ban-giao-an-002: rowversion lúc mở
+        // NFR-f06b-phien-ban-giao-an-003: phase của coach khác = không tồn tại
+        if (await phases.GetProgramIdAsync(id, coachId, ct) is not { } programId)
+            return PhaseErrors.NotFound;
+
+        // NFR-f06b-phien-ban-giao-an-002 (final review I1): khoá chương trình TRƯỚC khi nạp phase — hệ thống áp bản tới hạn (worker / đọc) chỉ đổi dòng
+        // con, không tăng rowversion của Phases, nên phase nạp trước khoá có thể là đồ thị cũ → áp dụng lại bản đã Applied (lịch sử trùng / 409 giả)
+        await phases.LockProgramAsync(programId, ct);
+
+        // NFR-f06b-phien-ban-giao-an-002: rowversion lúc mở
         if (await phases.GetForUpdateAsync(id, coachId, version, ct) is not { } phase)
             return PhaseErrors.NotFound;
 
@@ -29,9 +37,6 @@ public sealed class PhaseVersionGate(IStudentRepository students, IPhaseReposito
             return StudentErrors.NotFound;
         if (student.CoachingStatus == CoachingStatus.Ended)
             return PhaseErrors.StudentEnded;
-
-        // NFR-f06b-phien-ban-giao-an-002: tuần tự hoá mọi thao tác phiên bản / vòng đời của một chương trình
-        await phases.LockProgramAsync(phase.ProgramId, ct);
 
         // @ADR-f06b-phien-ban-giao-an-003: bản chờ đã tới hạn (worker / đọc chưa kịp) áp dụng TRƯỚC lệnh, Hệ thống ghi lịch sử — để kiểm bản chờ
         // (BR-012) và sửa / huỷ thấy bản đã Applied. Lưu ngay trong cùng transaction: EF không biết UX_PhaseVersions_PhaseId_Pending (chỉ ở

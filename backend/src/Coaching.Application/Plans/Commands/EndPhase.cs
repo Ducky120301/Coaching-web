@@ -68,12 +68,14 @@ public sealed class EndPhaseHandler(
             return await unitOfWork.ExecuteInTransactionAsync<EndPhaseResultDto>(async token =>
             {
                 // NFR-f06a-phat-hanh-vong-doi-005: phase của coach khác coi như không tồn tại
+                if (await phases.GetProgramIdAsync(id, coach.Id, token) is not { } programId)
+                    return PhaseErrors.NotFound;
+                // @ADR-f06a-phat-hanh-vong-doi-003 + final review F06b I1: khoá TRƯỚC khi nạp phase (hệ thống áp bản tới hạn không tăng rowversion)
+                await phases.LockProgramAsync(programId, token);
                 if (await phases.GetForUpdateAsync(id, coach.Id, version, token) is not { } phase)
                     return PhaseErrors.NotFound;
                 if (await students.GetAsync(phase.StudentId, coach.Id, token) is not { } student)
                     return StudentErrors.NotFound;
-
-                await phases.LockProgramAsync(phase.ProgramId, token); // @ADR-f06a-phat-hanh-vong-doi-003
                 var programPhases = await phases.ListInProgramForUpdateAsync(phase.ProgramId, token);
                 var today = clock.Today;
                 // @ADR-f06b-phien-ban-giao-an-003 @BR-f06b-phien-ban-giao-an-024: bản chờ đã tới hạn áp dụng trước khi kết thúc (Hệ thống ghi lịch sử,

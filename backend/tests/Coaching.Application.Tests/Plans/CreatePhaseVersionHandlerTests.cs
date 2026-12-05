@@ -97,6 +97,30 @@ public sealed class CreatePhaseVersionHandlerTests
         Assert.True((await CreateAsync(phase, Today.AddDays(1))).IsSuccess);
     }
 
+    // @BR-f06b-phien-ban-giao-an-027: nội dung phiên bản phải đủ điều kiện phát hành — không buổi nào xếp thứ / buổi đã xếp thứ không có bài / buổi chưa
+    // xếp thứ → 400 phase.not_publishable nêu buổi, không ghi gì
+    [Fact]
+    public async Task BR027_A_version_that_is_not_publishable_is_rejected_with_the_issues()
+    {
+        var phase = Running();
+
+        var none = (await CreateAsync(phase, Today.AddDays(1), Body(phase) with { Sessions = [] })).Error!;
+        Assert.Equal((PhaseStateCodes.NotPublishable, ErrorKind.Validation), (none.Code, none.Kind));
+        Assert.Single(Issues(none, PublishBlocker.NoSessions));
+
+        var emptySession = new SessionDraft(null, "Push", null, null, null, null, 0, []);
+        var without = (await CreateAsync(phase, Today.AddDays(1), Body(phase) with { Sessions = [emptySession] })).Error!;
+        Assert.Equal(["Push"], Assert.Single(Issues(without, PublishBlocker.SessionWithoutExercises)).Sessions);
+
+        var unscheduled = (await CreateAsync(phase, Today.AddDays(1), Body(phase) with { Sessions = [emptySession with { Weekday = null, Name = "Cardio" }] })).Error!;
+        Assert.Equal(["Cardio"], Assert.Single(Issues(unscheduled, PublishBlocker.SessionUnscheduled)).Sessions);
+        AssertNothingSaved();
+    }
+
+    private static IEnumerable<PublishBlocker> Issues(Error error, string code) =>
+        ((IReadOnlyList<PublishIssueDto>)error.Extensions!["issues"]!).Where(i => i.Code == code)
+            .Select(i => new PublishBlocker(i.Code, i.Text, i.Sessions));
+
     // @BR-f06b-phien-ban-giao-an-003: thân đổi ngày bắt đầu hoặc số tuần → 400 phase.version_dates_fixed
     [Fact]
     public async Task BR003_Changing_start_or_weeks_is_rejected()

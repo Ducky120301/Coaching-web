@@ -42,6 +42,13 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
             .Select(p => p.Version)
             .SingleOrDefaultAsync(ct);
 
+    // @ADR-f06b-phien-ban-giao-an-003: một cột, không track, lọc CoachId (NFR-f06b-phien-ban-giao-an-003)
+    public async Task<Guid?> GetProgramIdAsync(Guid id, Guid coachId, CancellationToken ct = default) =>
+        await db.Phases.AsNoTracking()
+            .Where(p => p.Id == id && p.CoachId == coachId)
+            .Select(p => (Guid?)p.ProgramId)
+            .SingleOrDefaultAsync(ct);
+
     /// <summary>
     /// @ADR-f05c-nhan-ban-phase-006: phase đang được track trong DbContext này (đã nạp trước đó) thì bỏ theo dõi cả đồ thị — identity
     /// resolution của EF giữ nguyên giá trị cũ của entity đang track khi truy vấn lại, nên nạp lại nguồn (Version vừa đổi) sẽ ra bản lẫn

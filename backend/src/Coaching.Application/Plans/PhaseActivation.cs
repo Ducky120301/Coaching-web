@@ -41,6 +41,7 @@ public sealed class PhaseActivation(
         return next;
     }
 
+    /// <summary>
     /// @ADR-f06b-phien-ban-giao-an-001 @BR-f06b-phien-ban-giao-an-021: như <see cref="ActivateDue"/>, nạp trọn nội dung phase sắp chạy trước (danh sách
     /// sau khoá chỉ có dòng Phases) để Bản 1 chụp đúng nội dung lúc chuyển. Lệnh ghi và RunAsync dùng method này.
     /// </summary>

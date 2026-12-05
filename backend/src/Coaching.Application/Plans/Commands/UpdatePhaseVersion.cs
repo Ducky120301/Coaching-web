@@ -48,6 +48,11 @@ public sealed class UpdatePhaseVersionHandler(
                 if (!written.IsSuccess)
                     return written.Error!;
 
+                // @BR-f06b-phien-ban-giao-an-027 (final review I2): nội dung phiên bản phải đủ điều kiện phát hành như phase Đã lên lịch — 400
+                // phase.not_publishable nêu mọi buổi vi phạm (cùng dạng @BR-f06a-phat-hanh-vong-doi-031)
+                if (working.PublishBlockers() is { Count: > 0 } blockers)
+                    return PhaseErrors.NotPublishable(blockers);
+
                 // @BR-f06b-phien-ban-giao-an-013 @BR-f06b-phien-ban-giao-an-015 @BR-f06b-phien-ban-giao-an-026 (409 phase.version_locked qua Attempt)
                 var updated = PhaseLifecycle.Attempt(() =>
                     phase.UpdatePendingVersion(versionId, working.CaptureContent(), effectiveDate, command.Reason, clock.Today, clock.UtcNow));

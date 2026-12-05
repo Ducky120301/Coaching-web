@@ -1,14 +1,17 @@
 using System.Net;
+using System.Text.Json;
 using Coaching.Acceptance.Support;
 using Coaching.Application.Plans;
 using Coaching.Application.Plans.Commands;
+using Coaching.Domain.Plans;
 using Reqnroll;
 
 namespace Coaching.Acceptance.Steps;
 
 /// <summary>F06b (Task 3 sở hữu): tạo phiên bản, phiên bản dựng sẵn, nội dung theo ngày, từ chối khi tạo. Task 4–5 KHÔNG bind lại các câu ở đây.</summary>
 [Binding]
-public sealed class PhaseVersionCreateSteps(PhaseApi phases, PhaseVersionApi versions, PhaseLifecycleApi lifecycle)
+public sealed class PhaseVersionCreateSteps(AcceptanceContext ctx, PhaseApi phases, PhaseVersionApi versions, PhaseLifecycleApi lifecycle,
+    PlanExerciseApi plans)
 {
     private const string Q = @"""([^""]*)""";
 
@@ -77,6 +80,29 @@ public sealed class PhaseVersionCreateSteps(PhaseApi phases, PhaseVersionApi ver
     public Task CreateWithSetsAndName(string phase, string exercise, int sets, string name, string effective, string reason) =>
         versions.TryCreateAsync(phase, async current => await versions.WithSetsAsync(current, exercise, sets) with { Name = name },
             Date(effective), reason);
+
+    // @BR-f06b-phien-ban-giao-an-027: buổi hiện có giữ thứ, một buổi bỏ hết bài
+    [When("^coach tạo phiên bản cho phase " + Q + " với buổi " + Q + " không còn bài nào, hiệu lực " + Q + ", lý do " + Q + "$")]
+    public Task CreateWithoutExercises(string phase, string session, string effective, string reason) =>
+        versions.TryCreateAsync(phase,
+            current => Done(PhaseApi.ToCommand(current) with
+            {
+                Sessions = PlanExerciseApi.Drafts(current, s => s.Name == session
+                    ? []
+                    : PlanExerciseApi.Ordered(s).Select(PlanExerciseApi.Keep)).ToList(),
+            }), Date(effective), reason);
+
+    // @BR-f06b-phien-ban-giao-an-027: thêm buổi có bài nhưng không xếp thứ
+    [When("^coach tạo phiên bản cho phase " + Q + " với thêm buổi " + Q + " có bài nhưng chưa xếp vào thứ nào, hiệu lực " + Q + ", lý do " + Q + "$")]
+    public Task CreateWithUnscheduledSession(string phase, string session, string effective, string reason) =>
+        versions.TryCreateAsync(phase, async current =>
+        {
+            var row = PlanExerciseApi.NewRow(await plans.EnsureExerciseAsync("Cable fly"));
+            return PhaseApi.ToCommand(current) with
+            {
+                Sessions = [.. PlanExerciseApi.Drafts(current), PhaseSessionApi.NewSession(session, null, exercises: [row])],
+            };
+        }, Date(effective), reason);
 
     // @BR-f06b-phien-ban-giao-an-006 @BR-f06b-phien-ban-giao-an-020
     [When("^coach tạo phiên bản cho phase " + Q + " với bài " + Q + @" (\d+) set, hiệu lực " + Q + " mà không ghi lý do$")]
@@ -208,4 +234,20 @@ public sealed class PhaseVersionCreateSteps(PhaseApi phases, PhaseVersionApi ver
 
     [Then("^việc tạo phiên bản bị từ chối vì phiên bản không có thay đổi$")]
     public Task RejectedNoChange() => phases.AssertErrorAsync(HttpStatusCode.BadRequest, "phase.version_no_change");
+
+    // @BR-f06b-phien-ban-giao-an-027: 400 phase.not_publishable, issues nêu đúng buổi (cùng dạng @BR-f06a-phat-hanh-vong-doi-031)
+    [Then("^việc tạo phiên bản bị từ chối vì nội dung chưa đủ điều kiện phát hành, nêu buổi thiếu bài " + Q + "$")]
+    public Task RejectedUnpublishableMissing(string session) => AssertNotPublishableAsync(PublishBlocker.SessionWithoutExercises, session);
+
+    // @BR-f06b-phien-ban-giao-an-027
+    [Then("^việc tạo phiên bản bị từ chối vì nội dung chưa đủ điều kiện phát hành, nêu buổi chưa xếp thứ " + Q + "$")]
+    public Task RejectedUnpublishableUnscheduled(string session) => AssertNotPublishableAsync(PublishBlocker.SessionUnscheduled, session);
+
+    private async Task AssertNotPublishableAsync(string code, string session)
+    {
+        await phases.AssertErrorAsync(HttpStatusCode.BadRequest, "phase.not_publishable");
+        using var json = JsonDocument.Parse(await ctx.LastResponse!.Content.ReadAsStringAsync());
+        var issue = json.RootElement.GetProperty("issues").EnumerateArray().Single(i => i.GetProperty("code").GetString() == code);
+        Assert.Equal([session], issue.GetProperty("sessions").EnumerateArray().Select(x => x.GetString()!).ToArray());
+    }
 }

@@ -38,6 +38,10 @@ internal sealed class FakePhaseRepository : IPhaseRepository
         return Task.FromResult(phase is not null && phase.CoachId == coachId ? phase : null);
     }
 
+    // F06b I1: không tăng GetCalls (GetAsync đếm lần nạp phase)
+    public Task<Guid?> GetProgramIdAsync(Guid id, Guid coachId, CancellationToken ct = default) =>
+        Task.FromResult(Phases.FirstOrDefault(p => p.Id == id && p.CoachId == coachId)?.ProgramId);
+
     public Task<byte[]?> GetVersionAsync(Guid id, Guid coachId, CancellationToken ct = default) =>
         Task.FromResult<byte[]?>(Versions.Count > 0 ? Versions.Dequeue() : []);
 

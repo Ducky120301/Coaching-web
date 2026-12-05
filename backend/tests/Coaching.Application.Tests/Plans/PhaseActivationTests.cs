@@ -33,6 +33,9 @@ internal sealed class LifecyclePhaseRepository : IPhaseRepository
     public Task<Phase?> GetForUpdateAsync(Guid id, Guid coachId, byte[] expectedVersion, CancellationToken ct = default) =>
         GetAsync(id, coachId, ct);
 
+    public Task<Guid?> GetProgramIdAsync(Guid id, Guid coachId, CancellationToken ct = default) =>
+        Task.FromResult(Program.SingleOrDefault(p => p.Id == id && p.CoachId == coachId)?.ProgramId);
+
     public Task LockProgramAsync(Guid programId, CancellationToken ct = default)
     {
         LockCalls++;

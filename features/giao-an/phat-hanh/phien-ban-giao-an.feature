@@ -194,6 +194,21 @@ Feature: Phiên bản giáo án của phase đang chạy
       Then việc sửa phiên bản bị từ chối vì phiên bản không có thay đổi
       And Bản 2 của phase "Phase 2" vẫn có bài "Machine shoulder press" 4 set
 
+  @BR-f06b-phien-ban-giao-an-027
+  Rule: Nội dung của phiên bản phải đủ điều kiện phát hành: có ít nhất một buổi được xếp vào một thứ, mỗi buổi đã xếp thứ có ít nhất một bài, không có buổi chưa xếp thứ
+
+    Scenario: Phiên bản bỏ hết bài của một buổi bị từ chối
+      Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
+      When coach tạo phiên bản cho phase "Phase 2" với buổi "Push" không còn bài nào, hiệu lực "24/11/2026", lý do "bỏ buổi đẩy"
+      Then việc tạo phiên bản bị từ chối vì nội dung chưa đủ điều kiện phát hành, nêu buổi thiếu bài "Push"
+      And phase "Phase 2" chỉ có Bản 1
+
+    Scenario: Phiên bản có buổi chưa xếp thứ bị từ chối
+      Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
+      When coach tạo phiên bản cho phase "Phase 2" với thêm buổi "Cardio" có bài nhưng chưa xếp vào thứ nào, hiệu lực "24/11/2026", lý do "thêm cardio"
+      Then việc tạo phiên bản bị từ chối vì nội dung chưa đủ điều kiện phát hành, nêu buổi chưa xếp thứ "Cardio"
+      And phase "Phase 2" chỉ có Bản 1
+
   # ---------- Sửa, huỷ phiên bản ----------
 
   @BR-f06b-phien-ban-giao-an-013

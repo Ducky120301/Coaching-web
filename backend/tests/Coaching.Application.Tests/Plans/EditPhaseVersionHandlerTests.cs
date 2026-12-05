@@ -52,6 +52,22 @@ public sealed class EditPhaseVersionHandlerTests
         Assert.Equal(new[] { (PhaseAudit.VersionUpdated, false) }, _h.Audit.Entries.Select(e => (e.Action, e.System)));
     }
 
+    // @BR-f06b-phien-ban-giao-an-027: sửa bản chờ cho nội dung không đủ điều kiện phát hành → 400 phase.not_publishable, bản chờ giữ nguyên
+    [Fact]
+    public async Task BR027_Updating_a_pending_version_to_unpublishable_content_is_rejected()
+    {
+        var (phase, v2) = await RunningWithPendingAsync(D(11, 28));
+        var saves = _h.UnitOfWork.SaveCount;
+
+        var error = (await _h.Update(Today).HandleAsync(phase.Id, v2.Id,
+            new PhaseVersionCommand(AnyVersion, D(11, 28), "vai trái mỏi", Body(phase, "Giảm tải vai") with { Sessions = [] }))).Error!;
+
+        Assert.Equal(PhaseStateCodes.NotPublishable, error.Code);
+        Assert.Equal(saves, _h.UnitOfWork.SaveCount);
+        Assert.Empty(_h.Audit.Entries);
+        Assert.NotEmpty(v2.Content.Sessions);
+    }
+
     // @BR-f06b-phien-ban-giao-an-014 @BR-f06b-phien-ban-giao-an-020: huỷ bản chờ → Đã huỷ, một dòng phase.version_cancelled của coach
     [Fact]
     public async Task BR014_Cancelling_a_pending_version_records_one_history_line()
