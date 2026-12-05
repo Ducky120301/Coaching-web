@@ -189,10 +189,10 @@ internal sealed class FakeAuditLog : IAuditLog
 
 internal sealed record FakeAuditEntry(string Action, string EntityType, string EntityId, string? Details, bool System);
 
-/// <summary>NFR-f06a-phat-hanh-vong-doi-004: đồng hồ giả — "hôm nay" theo giờ VN, bây giờ = 00:00 giờ VN của ngày đó.</summary>
-internal sealed class FakeClock(DateOnly today) : IClock
+/// <summary>NFR-f06a-phat-hanh-vong-doi-004: đồng hồ giả — "hôm nay" theo giờ VN, bây giờ = 00:00 giờ VN của ngày đó (hoặc giờ <c>at</c> nếu truyền).</summary>
+internal sealed class FakeClock(DateOnly today, TimeOnly? at = null) : IClock
 {
-    public DateTimeOffset VietnamNow { get; } = new(today.ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(7));
+    public DateTimeOffset VietnamNow { get; } = new(today.ToDateTime(at ?? TimeOnly.MinValue), TimeSpan.FromHours(7));
 
     public DateTimeOffset UtcNow => VietnamNow.ToUniversalTime();
 

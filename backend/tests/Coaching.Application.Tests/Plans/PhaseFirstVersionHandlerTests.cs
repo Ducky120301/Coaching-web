@@ -8,6 +8,9 @@ public sealed class PhaseFirstVersionHandlerTests
 {
     private const string AnyVersion = "AQ==";
 
+    // Giờ hiện tại khác 00:00 để khác fallback StartOfDay(today) của Domain khi quên truyền now
+    private static readonly TimeOnly Morning = new(10, 40);
+
     // @BR-f06b-phien-ban-giao-an-021: phát hành chạy ngay → Bản 1 do coach đang đăng nhập, thời điểm = đồng hồ hệ thống
     [Fact]
     public async Task BR021_Publish_records_version_1_by_the_coach()
@@ -20,7 +23,7 @@ public sealed class PhaseFirstVersionHandlerTests
         var phases = new FakePhaseRepository();
         var unitOfWork = new FakeUnitOfWork();
         var audit = new FakeAuditLog();
-        var clock = new FakeClock(new DateOnly(2026, 11, 23));
+        var clock = new FakeClock(new DateOnly(2026, 11, 23), Morning);
         var phase = PlanFakes.PublishablePhase(coachId, Guid.NewGuid(), student.Id, new DateOnly(2026, 11, 10));
         phases.Phases.Add(phase);
         phases.InProgram.Add(phase);
@@ -48,14 +51,14 @@ public sealed class PhaseFirstVersionHandlerTests
         var phases = new LifecyclePhaseRepository();
         var phase3 = LifecyclePhases.Scheduled(program, "Phase 3", new DateOnly(2026, 12, 8));
         phases.Program.Add(phase3);
-        var clock = new FakeClock(new DateOnly(2026, 12, 8));
+        var clock = new FakeClock(new DateOnly(2026, 12, 8), Morning);
         var activation = new PhaseActivation(clock, new FakeUnitOfWork(), programs, students, phases, new FakeAuditLog());
 
         Assert.True(await activation.RunAsync(program.Id));
 
         Assert.Contains(phase3.Id, phases.Loaded);
         var v1 = Assert.Single(phase3.Versions);
-        // người tạo null = Hệ thống; thời điểm = đồng hồ hệ thống (bắt lỗi quên truyền now / actorUserId)
+        // người tạo null = Hệ thống; thời điểm = đồng hồ hệ thống 10:40 (khác 00:00 nên bắt lỗi quên truyền now / actorUserId)
         Assert.Equal((new DateOnly(2026, 12, 8), (Guid?)null, clock.UtcNow), (v1.EffectiveDate, v1.CreatedByUserId, v1.CreatedAt));
     }
 
@@ -74,7 +77,7 @@ public sealed class PhaseFirstVersionHandlerTests
         var phase3 = LifecyclePhases.Scheduled(program, "Phase 3", new DateOnly(2026, 12, 8));
         phases.Program.AddRange([phase2, phase3]);
 
-        var clock = new FakeClock(new DateOnly(2026, 12, 10));
+        var clock = new FakeClock(new DateOnly(2026, 12, 10), Morning);
         var result = await new EndPhaseHandler(currentCoach, students, phases, new FakeUnitOfWork(), new FakeAuditLog(), clock)
             .HandleAsync(phase2.Id, new EndPhaseCommand(AnyVersion, EndPhaseHandler.NextStartScheduled));
 
