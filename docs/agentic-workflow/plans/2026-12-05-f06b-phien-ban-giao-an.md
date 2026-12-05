@@ -6902,7 +6902,7 @@ Screen (tech-design §3 "Thiết kế giao diện (UI)"): **Khối "Phiên bản
 - Dòng nền `var(--soft)` cho bản "Đang áp dụng" và "Chờ hiệu lực" (prototype tô bản mới nhất); bản khác viền `var(--line)` chữ `var(--ink2)`. Chip trạng thái đặt cuối dòng (tech-design §3 UI).
 - Danh sách rỗng (phase chạy từ trước F06b): "Phase chưa có phiên bản nào."; lỗi tải: "Không tải được các phiên bản." + nút "Tải lại" (kiểu `.reload` màn Soạn).
 
-- [ ] **Step 1: Test model, API, component (đỏ)**
+- [x] **Step 1: Test model, API, component (đỏ)**
 
 `frontend/projects/admin/src/app/plans/plan.models.spec.ts` — thêm `PHASE_VERSION_STATUS, PhaseVersionItem, versionLineRest` vào import và thêm vào cuối file:
 ```ts
@@ -7038,7 +7038,7 @@ describe('PhaseVersionsComponent', () => {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-versions.component.spec.ts" --include="**/plans/plan.models.spec.ts" --include="**/plans/plans.api.spec.ts"`
 Expected: FAIL biên dịch — `phase-versions.component`, `versionLineRest`, `PHASE_VERSION_STATUS`, `listVersions` chưa có.
 
-- [ ] **Step 2: Model + API**
+- [x] **Step 2: Model + API**
 
 `frontend/projects/admin/src/app/plans/plan.models.ts` — thêm vào cuối file:
 ```ts
@@ -7077,7 +7077,7 @@ export function versionLineRest(v: PhaseVersionItem): string {
   }
 ```
 
-- [ ] **Step 3: `phase-versions.component.ts`**
+- [x] **Step 3: `phase-versions.component.ts`**
 
 `frontend/projects/admin/src/app/plans/phase-versions.component.ts`:
 ```ts
@@ -7177,7 +7177,7 @@ export class PhaseVersionsComponent {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-versions.component.spec.ts" --include="**/plans/plan.models.spec.ts" --include="**/plans/plans.api.spec.ts"`
 Expected: PASS.
 
-- [ ] **Step 4: Gắn khối vào tab Tổng quan của màn Soạn (test trước)**
+- [x] **Step 4: Gắn khối vào tab Tổng quan của màn Soạn (test trước)**
 
 Trong `frontend/projects/admin/src/app/plans/phase-editor.component.spec.ts`, thêm vào khối `describe('phiên bản giáo án (F06b)')` (Task 6):
 ```ts
@@ -7223,7 +7223,7 @@ Trong `frontend/projects/admin/src/app/plans/phase-editor.component.html`, trong
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-editor.component.spec.ts"`
 Expected: PASS.
 
-- [ ] **Step 5: Chạy toàn bộ FE + build, kiểm trực quan, kiểm truy vết**
+- [x] **Step 5: Chạy toàn bộ FE + build, kiểm trực quan, kiểm truy vết**
 
 Run:
 ```bash
@@ -7234,7 +7234,7 @@ Expected: FE PASS, build không lỗi; `trace-coverage` sạch (mọi BR/ADR c�
 
 Kiểm tay (compose như Task 6): phase Đang chạy có Bản 1 + Bản 2 chờ → tab "Tổng quan phase": khối "Phiên bản giáo án …" đặt dưới card tổng quan, câu từng dòng đúng prototype, chip đúng màu; ở 390px chip xuống dòng dưới câu, không cuộn ngang; ở ≥ 1280px so card / cỡ chữ / khoảng cách với section `h-pb` của `AdPhatHanh` trong prototype. Tạo / huỷ bản chờ → danh sách tự cập nhật. Tắt compose sau khi xem.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add frontend/projects/admin/src/app/plans
