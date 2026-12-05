@@ -34,8 +34,8 @@ dd { margin: 2px 0 0; }
 dl.info { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 20px; padding-bottom: 12px;
   border-bottom: 1px solid var(--rowLine); }
 .reg h3 { margin: 4px 0 8px; font-size: 14px; font-weight: 600; }
+// Mọi mục (kể cả câu trả lời dài) chia đều theo cột cho gọn — PO chốt 2026-12-05
 .reg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 20px; }
-.reg-grid .wide { grid-column: 1 / -1; }
 dd { white-space: pre-line; }
 .phases { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
 .phases li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--rowLine); font-size: 14px; }
@@ -62,4 +62,8 @@ dd { white-space: pre-line; }
 .history ol { margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--soft); list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
 .by { color: var(--muted); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+// Cột phải dính theo khi cuộn (PO chốt 2026-12-05); cao hơn màn hình thì cuộn riêng
+@media (min-width: 880px) {
+  aside { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+}
 @media (max-width: 879.98px) { h1 { font-size: 38px; } }

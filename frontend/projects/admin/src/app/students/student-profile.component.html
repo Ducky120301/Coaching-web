@@ -73,7 +73,7 @@
             <h3>{{ sec.title }}</h3>
             <dl class="reg-grid">
               @for (f of sec.fields; track f.key) {
-                <div [class.wide]="f.wide">
+                <div>
                   <dt>{{ f.label }}</dt>
                   <dd>
                     @if (isPhoto(f) && d.registration[f.key]) {
