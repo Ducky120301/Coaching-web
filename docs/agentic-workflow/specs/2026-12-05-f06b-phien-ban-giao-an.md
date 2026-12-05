@@ -15,7 +15,7 @@ PO chốt 8 quyết định ngày 05/12 (7 trong discovery, OQ-08 khi viết spe
 ## 2. User Stories
 | ID | User Story | Related BRs |
 |----|------------|-------------|
-| US-01 | Là coach, tôi muốn chỉnh giáo án phase đang chạy bằng một phiên bản mới có ngày hiệu lực và lý do, để học viên tập theo nội dung mới từ đúng ngày đó mà phần đã tập không bị đổi. | BR-f06b-phien-ban-giao-an-001, BR-f06b-phien-ban-giao-an-002, BR-f06b-phien-ban-giao-an-003, BR-f06b-phien-ban-giao-an-004, BR-f06b-phien-ban-giao-an-005, BR-f06b-phien-ban-giao-an-006, BR-f06b-phien-ban-giao-an-007, BR-f06b-phien-ban-giao-an-008, BR-f06b-phien-ban-giao-an-009, BR-f06b-phien-ban-giao-an-010, BR-f06b-phien-ban-giao-an-011, BR-f06b-phien-ban-giao-an-012, BR-f06b-phien-ban-giao-an-026 |
+| US-01 | Là coach, tôi muốn chỉnh giáo án phase đang chạy bằng một phiên bản mới có ngày hiệu lực và lý do, để học viên tập theo nội dung mới từ đúng ngày đó mà phần đã tập không bị đổi. | BR-f06b-phien-ban-giao-an-001, BR-f06b-phien-ban-giao-an-002, BR-f06b-phien-ban-giao-an-003, BR-f06b-phien-ban-giao-an-004, BR-f06b-phien-ban-giao-an-005, BR-f06b-phien-ban-giao-an-006, BR-f06b-phien-ban-giao-an-007, BR-f06b-phien-ban-giao-an-008, BR-f06b-phien-ban-giao-an-009, BR-f06b-phien-ban-giao-an-010, BR-f06b-phien-ban-giao-an-011, BR-f06b-phien-ban-giao-an-012, BR-f06b-phien-ban-giao-an-026, BR-f06b-phien-ban-giao-an-027 |
 | US-02 | Là coach, tôi muốn sửa hoặc huỷ phiên bản chưa tới ngày hiệu lực, để chữa nhầm trước khi học viên tập. | BR-f06b-phien-ban-giao-an-013, BR-f06b-phien-ban-giao-an-014, BR-f06b-phien-ban-giao-an-015, BR-f06b-phien-ban-giao-an-016 |
 | US-03 | Là coach, tôi muốn xem các phiên bản của phase (số bản, ngày hiệu lực, thay đổi gì, vì sao, ai sửa, lúc nào), để biết giáo án đã thay đổi thế nào. | BR-f06b-phien-ban-giao-an-017, BR-f06b-phien-ban-giao-an-018, BR-f06b-phien-ban-giao-an-019, BR-f06b-phien-ban-giao-an-020 |
 | US-04 | Là coach, tôi muốn phase có sẵn Bản 1 khi bắt đầu chạy và nội dung phase luôn là nội dung phiên bản áp dụng hôm nay. | BR-f06b-phien-ban-giao-an-021, BR-f06b-phien-ban-giao-an-022, BR-f06b-phien-ban-giao-an-023, BR-f06b-phien-ban-giao-an-024 |
@@ -70,6 +70,10 @@ Living doc liên quan: `features/giao-an/phat-hanh/phat-hanh-vong-doi.feature` (
   - ✅ Phiên bản đổi Machine shoulder press từ 3 lên 4 set so với Bản 1 → lưu được
   - ❌ Phiên bản có nội dung y hệt Bản 1, chỉ khác lý do và ngày hiệu lực → từ chối, không tạo phiên bản
   - ❌ Sửa phiên bản chờ cho nội dung trở về y hệt phiên bản liền trước → từ chối
+- `BR-f06b-phien-ban-giao-an-027` — Nội dung của phiên bản phải đủ điều kiện phát hành: có ít nhất một buổi được xếp vào một thứ, mỗi buổi đã xếp thứ có ít nhất một bài, không có buổi chưa xếp thứ. _(Thêm mới — PO chốt 05/12 sau review cuối)_
+  - ✅ Phiên bản đổi Machine shoulder press từ 3 lên 4 set, các buổi đều đã xếp thứ và đủ bài → lưu được
+  - ❌ Phiên bản bỏ hết bài của buổi Push (đã xếp thứ) → từ chối, nêu buổi Push
+  - ❌ Phiên bản có một buổi chưa xếp thứ → từ chối, nêu buổi đó
 
 **Sửa, huỷ phiên bản**
 - `BR-f06b-phien-ban-giao-an-013` — Phiên bản chưa tới ngày hiệu lực sửa được nội dung, ngày hiệu lực và lý do. _(Thêm mới)_
