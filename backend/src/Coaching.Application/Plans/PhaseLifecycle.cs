@@ -38,4 +38,18 @@ internal static class PhaseLifecycle
             return new Error(e.Code, e.Message, ErrorKind.Conflict);
         }
     }
+
+    /// <summary>F06b: như <see cref="Try"/> cho method nghiệp vụ trả giá trị khác PhaseTransition (vd. Phase.CreateVersion).</summary>
+    public static Result<T> Attempt<T>(Func<T> action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        try
+        {
+            return Result<T>.Success(action());
+        }
+        catch (DomainException e) when (PhaseErrors.StateConflictCodes.Contains(e.Code))
+        {
+            return new Error(e.Code, e.Message, ErrorKind.Conflict);
+        }
+    }
 }

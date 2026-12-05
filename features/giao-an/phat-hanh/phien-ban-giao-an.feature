@@ -14,14 +14,12 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-001
   Rule: Nội dung của phase Đang chạy thay đổi được bằng cách tạo một phiên bản mới
 
-    @ignore @chua-lam-f06b
     Scenario: Tạo phiên bản đổi liều một bài
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       When coach tạo phiên bản cho phase "Phase 2" với bài "Machine shoulder press" 4 set, hiệu lực "24/11/2026", lý do "vai trái mỏi"
       Then phase "Phase 2" có Bản 2 hiệu lực "24/11/2026" đang chờ
       And Bản 2 của phase "Phase 2" có bài "Machine shoulder press" 4 set
 
-    @ignore @chua-lam-f06b
     Scenario Outline: Mọi loại nội dung đều đổi được qua phiên bản
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       When coach tạo phiên bản cho phase "Phase 2" với <thay_doi>, hiệu lực "24/11/2026", lý do "điều chỉnh"
@@ -36,7 +34,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-002
   Rule: Tên phase, mục tiêu và ghi chú lịch tuần của phase Đang chạy thay đổi được qua phiên bản
 
-    @ignore @chua-lam-f06b
     Scenario: Đổi tên và mục tiêu phase qua phiên bản
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       When coach tạo phiên bản cho phase "Phase 2" với tên "Phase 2 — giảm tải", mục tiêu "Giữ sức, giảm tải vai" và ghi chú lịch tuần "Tuần 3 nghỉ vai", hiệu lực "24/11/2026", lý do "vai trái mỏi"
@@ -45,7 +42,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-003
   Rule: Phiên bản không đổi được ngày bắt đầu và số tuần của phase
 
-    @ignore @chua-lam-f06b
     Scenario Outline: Phiên bản đổi ngày bắt đầu hoặc số tuần bị từ chối
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       When coach tạo phiên bản cho phase "Phase 2" với <thay_doi>, hiệu lực "24/11/2026", lý do "đổi lịch"
@@ -60,7 +56,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-004
   Rule: Chỉ phase Đang chạy tạo được phiên bản
 
-    @ignore @chua-lam-f06b
     Scenario Outline: Không tạo được phiên bản cho phase không đang chạy
       Given học viên "Hoàng Minh Đức" có phase "Phase 3" <trang_thai>
       When coach tạo phiên bản cho phase "Phase 3" với bài "Machine shoulder press" 4 set, hiệu lực "24/11/2026", lý do "điều chỉnh"
@@ -76,14 +71,12 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-005
   Rule: Phase của học viên đã kết thúc coaching không tạo được phiên bản
 
-    @ignore @chua-lam-f06b
     Scenario: Học viên đang tạm dừng coaching vẫn được chỉnh giáo án
       Given học viên "Hoàng Minh Đức" đang tạm dừng coaching
       And học viên đó có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       When coach tạo phiên bản cho phase "Phase 2" với bài "Machine shoulder press" 4 set, hiệu lực "24/11/2026", lý do "điều chỉnh"
       Then phase "Phase 2" có Bản 2 hiệu lực "24/11/2026" đang chờ
 
-    @ignore @chua-lam-f06b
     Scenario: Học viên đã kết thúc coaching không chỉnh được giáo án
       Given học viên "Hoàng Minh Đức" đã kết thúc coaching
       And học viên đó có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
@@ -94,7 +87,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-006
   Rule: Phiên bản bắt buộc có lý do không rỗng
 
-    @ignore @chua-lam-f06b
     Scenario: Phiên bản không có lý do bị từ chối
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       When coach tạo phiên bản cho phase "Phase 2" với bài "Machine shoulder press" 4 set, hiệu lực "24/11/2026" mà không ghi lý do
@@ -104,7 +96,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-007
   Rule: Người tạo và thời điểm tạo phiên bản là người đang thực hiện và thời điểm hệ thống lúc tạo
 
-    @ignore @chua-lam-f06b
     Scenario: Phiên bản ghi người tạo và thời điểm tạo
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       And thời điểm hiện tại là "23/11/2026 10:40" theo giờ Việt Nam
@@ -114,20 +105,17 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-008
   Rule: Ngày hiệu lực của phiên bản không sớm hơn hôm nay theo giờ Việt Nam
 
-    @ignore @chua-lam-f06b
     Scenario: Phiên bản có hiệu lực ngay hôm nay
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       When coach tạo phiên bản cho phase "Phase 2" với bài "Machine shoulder press" 4 set, hiệu lực "23/11/2026", lý do "vai trái mỏi"
       Then phase "Phase 2" có Bản 2 hiệu lực "23/11/2026" đang áp dụng
 
-    @ignore @chua-lam-f06b
     Scenario: Ngày hiệu lực đã qua bị từ chối
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       When coach tạo phiên bản cho phase "Phase 2" với bài "Machine shoulder press" 4 set, hiệu lực "22/11/2026", lý do "vai trái mỏi"
       Then việc tạo phiên bản bị từ chối vì ngày hiệu lực đã qua
       And phase "Phase 2" chỉ có Bản 1
 
-    @ignore @chua-lam-f06b
     Scenario: Vừa qua nửa đêm giờ Việt Nam thì hôm nay là ngày mới
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       And thời điểm hiện tại là "23/11/2026 00:05" theo giờ Việt Nam
@@ -137,13 +125,11 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-009
   Rule: Ngày hiệu lực không muộn hơn ngày kết thúc dự kiến của phase, khi hôm nay chưa qua ngày kết thúc dự kiến
 
-    @ignore @chua-lam-f06b
     Scenario: Hiệu lực đúng ngày kết thúc dự kiến được nhận
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       When coach tạo phiên bản cho phase "Phase 2" với bài "Machine shoulder press" 4 set, hiệu lực "07/12/2026", lý do "tuần cuối giảm tải"
       Then phase "Phase 2" có Bản 2 hiệu lực "07/12/2026" đang chờ
 
-    @ignore @chua-lam-f06b
     Scenario: Hiệu lực sau ngày kết thúc dự kiến bị từ chối
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       When coach tạo phiên bản cho phase "Phase 2" với bài "Machine shoulder press" 4 set, hiệu lực "08/12/2026", lý do "tuần cuối giảm tải"
@@ -153,14 +139,12 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-010
   Rule: Phase Đang chạy đã qua ngày kết thúc dự kiến chỉ nhận phiên bản có ngày hiệu lực là hôm nay
 
-    @ignore @chua-lam-f06b
     Scenario: Phase quá ngày kết thúc dự kiến nhận phiên bản hiệu lực hôm nay
       Given hôm nay là "09/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       When coach tạo phiên bản cho phase "Phase 2" với bài "Machine shoulder press" 4 set, hiệu lực "09/12/2026", lý do "thêm tuần giữ sức"
       Then phase "Phase 2" có Bản 2 hiệu lực "09/12/2026" đang áp dụng
 
-    @ignore @chua-lam-f06b
     Scenario: Phase quá ngày kết thúc dự kiến không nhận phiên bản cho ngày sau
       Given hôm nay là "09/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
@@ -171,7 +155,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-011
   Rule: Hai phiên bản của cùng một phase không có cùng ngày hiệu lực
 
-    @ignore @chua-lam-f06b
     Scenario: Phiên bản trùng ngày hiệu lực với phiên bản đã có bị từ chối
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       And phase "Phase 2" có Bản 2 hiệu lực "23/11/2026"
@@ -182,7 +165,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-012
   Rule: Mỗi phase có tối đa một phiên bản chưa tới ngày hiệu lực
 
-    @ignore @chua-lam-f06b
     Scenario: Đang có phiên bản chờ thì không tạo thêm phiên bản chờ khác
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       And phase "Phase 2" có Bản 2 hiệu lực "28/11/2026"
@@ -190,7 +172,6 @@ Feature: Phiên bản giáo án của phase đang chạy
       Then việc tạo phiên bản bị từ chối vì phase đang có phiên bản chờ hiệu lực
       And phase "Phase 2" có 2 phiên bản
 
-    @ignore @chua-lam-f06b
     Scenario: Phiên bản đã áp dụng hôm nay không tính là phiên bản chờ
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       And phase "Phase 2" có Bản 2 hiệu lực "23/11/2026"
@@ -200,7 +181,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-026
   Rule: Nội dung của một phiên bản phải khác nội dung của phiên bản liền trước nó
 
-    @ignore @chua-lam-f06b
     Scenario: Phiên bản không thay đổi gì bị từ chối
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       When coach tạo phiên bản cho phase "Phase 2" với nội dung y hệt Bản 1, hiệu lực "24/11/2026", lý do "ghi mốc"
@@ -281,7 +261,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-017
   Rule: Phiên bản áp dụng cho một ngày của phase là phiên bản còn hiệu lực có ngày hiệu lực muộn nhất không sau ngày đó, tính từ 00:00 giờ Việt Nam của ngày hiệu lực
 
-    @ignore @chua-lam-f06b
     Scenario: Mỗi ngày áp dụng đúng một phiên bản
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       And phase "Phase 2" có Bản 2 hiệu lực "24/11/2026"
@@ -294,7 +273,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-018
   Rule: Tạo hoặc sửa một phiên bản không làm thay đổi nội dung của phiên bản khác
 
-    @ignore @chua-lam-f06b
     Scenario: Ngày đã qua giữ nội dung của phiên bản lúc đó
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       When coach tạo phiên bản cho phase "Phase 2" với bài "Machine shoulder press" 4 set, hiệu lực "24/11/2026", lý do "vai trái mỏi"
@@ -311,7 +289,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-019
   Rule: Mỗi phiên bản có tóm tắt thay đổi do hệ thống liệt kê, so với phiên bản liền trước nó
 
-    @ignore @chua-lam-f06b
     Scenario: Tóm tắt liệt kê các thay đổi so với phiên bản trước
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       When coach tạo phiên bản cho phase "Phase 2" với bài "Machine shoulder press" 4 set và tên "Phase 2 — giảm tải", hiệu lực "24/11/2026", lý do "vai trái mỏi"
@@ -454,7 +431,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @NFR-f06b-phien-ban-giao-an-003
   Rule: Chỉ coach sở hữu học viên tạo, sửa, huỷ và xem phiên bản
 
-    @ignore @chua-lam-f06b
     Scenario: Học viên không tạo được phiên bản
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       And học viên "Hoàng Minh Đức" đã đăng nhập

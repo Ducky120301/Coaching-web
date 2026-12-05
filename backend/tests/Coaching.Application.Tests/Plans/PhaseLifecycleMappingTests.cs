@@ -44,15 +44,29 @@ public sealed class PhaseLifecycleMappingTests
         Assert.Null(PhaseLifecycle.Check(() => { }));
     }
 
-    // @ADR-f06a-phat-hanh-vong-doi-001: đúng 5 mã map 409 — thêm mã trạng thái mới phải thêm vào đây (trade-off của ADR)
+    // @BR-f06b-phien-ban-giao-an-004 @BR-f06b-phien-ban-giao-an-006: Attempt map mã trạng thái phiên bản → 409, mã khác (lý do, ngày) ném lại → 400
     [Fact]
-    public void ADR001_State_conflict_codes_are_exactly_the_five_state_codes()
+    public void BR004_Attempt_maps_version_state_codes_to_409_and_rethrows_the_rest()
+    {
+        var conflict = PhaseLifecycle.Attempt<int>(() => throw new DomainException(PhaseStateCodes.VersionPendingExists, "Chờ."));
+
+        Assert.Equal((PhaseStateCodes.VersionPendingExists, ErrorKind.Conflict), (conflict.Error!.Code, conflict.Error.Kind));
+        Assert.Equal(PhaseStateCodes.VersionReasonRequired,
+            Assert.Throws<DomainException>(() => PhaseLifecycle.Attempt<int>(() => throw new DomainException(PhaseStateCodes.VersionReasonRequired, "x"))).Code);
+        Assert.Equal(7, PhaseLifecycle.Attempt(() => 7).Value);
+    }
+
+    // @ADR-f06a-phat-hanh-vong-doi-001: mã Domain map 409 — 5 mã vòng đời F06a + 3 mã phiên bản F06b (@BR-f06b-phien-ban-giao-an-004,
+    // @BR-f06b-phien-ban-giao-an-011, @BR-f06b-phien-ban-giao-an-012); thêm mã trạng thái mới phải thêm vào đây
+    [Fact]
+    public void ADR001_State_conflict_codes_are_the_lifecycle_and_version_state_codes()
     {
         Assert.Equal(
             new[]
             {
                 PhaseStateCodes.EndNotRunning, PhaseStateCodes.NotEditable, PhaseStateCodes.PublishNotDraft,
-                PhaseStateCodes.PublishRunningExists, PhaseStateCodes.UnscheduleNotScheduled,
+                PhaseStateCodes.PublishRunningExists, PhaseStateCodes.UnscheduleNotScheduled, PhaseStateCodes.VersionDateTaken,
+                PhaseStateCodes.VersionNotRunning, PhaseStateCodes.VersionPendingExists,
             },
             PhaseErrors.StateConflictCodes.Order(StringComparer.Ordinal));
     }

@@ -77,6 +77,8 @@ public static class DependencyInjection
         services.AddScoped<ListPhaseVersionsHandler>(); // @BR-f06b-phien-ban-giao-an-021 @BR-f06b-phien-ban-giao-an-022
         services.AddScoped<GetPhaseVersionHandler>(); // @ADR-f06b-phien-ban-giao-an-001
         services.AddScoped<GetPhaseContentOnHandler>(); // @BR-f06b-phien-ban-giao-an-017 NFR-f06b-phien-ban-giao-an-001
+        services.AddScoped<PhaseVersionGate>(); // @ADR-f06b-phien-ban-giao-an-004
+        services.AddScoped<CreatePhaseVersionHandler>(); // @BR-f06b-phien-ban-giao-an-001
         services.AddScoped<GetPhaseExerciseDefaultsHandler>(); // @ADR-f05a-phase-buoi-tap-005
         // @ADR-f03-thu-vien-bai-tap-004 @ADR-f05a-phase-buoi-tap-006: bài đang có trong phase bất kỳ không xoá được
         services.AddScoped<IExerciseUsage, PhaseExerciseUsage>();

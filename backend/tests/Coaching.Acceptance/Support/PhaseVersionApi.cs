@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.RegularExpressions;
 using Coaching.Application.Plans;
 using Coaching.Application.Plans.Commands;
 using Coaching.Domain.Plans;
@@ -13,7 +14,7 @@ namespace Coaching.Acceptance.Support;
 /// Try… (Task 3, 4) ghi. Phase Đang chạy được phát hành thật (Bản 1 — BR-f06b-phien-ban-giao-an-021).
 /// </summary>
 public sealed class PhaseVersionApi(AcceptanceContext ctx, StudentApi students, PhaseApi phases, PhaseLifecycleApi lifecycle,
-    PlanExerciseApi planExercises, PhaseStateSeeder seeder)
+    PlanExerciseApi planExercises, PhaseStateSeeder seeder, MenuApi menus)
 {
     /// <summary>NFR-f06b-phien-ban-giao-an-001: ngày giờ VN của đồng hồ scenario.</summary>
     public DateOnly Today => lifecycle.Today;
@@ -75,6 +76,94 @@ public sealed class PhaseVersionApi(AcceptanceContext ctx, StudentApi students, 
     public async Task<PhaseContentOnDto> ContentOnAsync(string phase, DateOnly date) =>
         (await GetOkAsync<PhaseContentOnDto>(
             $"{PhaseApi.Url}/{phases.IdOf(phase)}/content?date={date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}"))!;
+
+    /// <summary>Số phiên bản ngay trước lệnh Try… gần nhất (Then "không thêm phiên bản nào").</summary>
+    public int CountBefore { get; private set; }
+
+    /// <summary>Số dòng lịch sử phase ngay trước lệnh Try… gần nhất (Task 4: "lịch sử … không thêm dòng nào").</summary>
+    public int HistoryBefore { get; private set; }
+
+    /// <summary>Phase của lệnh phiên bản gần nhất (Then "tóm tắt thay đổi của Bản …" không nêu tên phase).</summary>
+    public string? LastPhase { get; private set; }
+
+    /// <summary>
+    /// POST …/versions { version, effectiveDate, reason, content } — nội dung dựng từ bản đang áp dụng (GET phase) bằng <paramref name="content"/>.
+    /// Ghi ctx.LastResponse. <paramref name="accessToken"/> null = phiên coach.
+    /// </summary>
+    public async Task<HttpResponseMessage> TryCreateAsync(string phase, Func<PhaseDetailDto, Task<SavePhaseCommand>> content,
+        DateOnly effectiveDate, string? reason, string? accessToken = null)
+    {
+        var current = await phases.GetAsync(phase);
+        CountBefore = (await ListAsync(phase)).Count;
+        HistoryBefore = (await lifecycle.HistoryAsync(phase)).Count;
+        LastPhase = phase;
+        var body = new PhaseVersionCommand(current.Version, effectiveDate, reason, await content(current));
+        var response = await ctx.SendJsonAsync(HttpMethod.Post, $"{PhaseApi.Url}/{current.Id}/versions", body,
+            accessToken ?? students.AdminToken);
+        await response.Content.LoadIntoBufferAsync();
+        return response;
+    }
+
+    /// <summary>
+    /// Given "phase … có Bản N hiệu lực D": tạo qua API; D trước hôm nay → tua lùi đồng hồ về 00:00 giờ VN ngày D (dựng lại host), tạo, rồi tua
+    /// tiến về thời điểm cũ. Assert 201 và đúng số bản.
+    /// </summary>
+    public async Task GivenVersionAsync(string phase, int number, DateOnly effectiveDate, Func<PhaseDetailDto, Task<SavePhaseCommand>> content)
+    {
+        var resume = ctx.Clock.GetUtcNow();
+        var rewind = effectiveDate < Today;
+        if (rewind)
+            await students.MoveClockToAsync(new DateTimeOffset(effectiveDate.ToDateTime(TimeOnly.MinValue), StepText.VietnamOffset));
+        var response = await TryCreateAsync(phase, content, effectiveDate, $"Dựng Bản {number}");
+        Assert.True(response.StatusCode == HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+        if (rewind)
+            await students.MoveClockToAsync(resume);
+        Assert.Contains(await ListAsync(phase), v => v.Number == number && v.EffectiveDate == effectiveDate);
+    }
+
+    /// <summary>Đổi mọi dòng <paramref name="exercise"/> thành <paramref name="sets"/> set; phase chưa có bài đó → thêm một dòng vào buổi đầu.</summary>
+    public async Task<SavePhaseCommand> WithSetsAsync(PhaseDetailDto current, string exercise, int sets)
+    {
+        var drafts = SessionsWithSets(current, exercise, sets);
+        if (!current.Sessions.SelectMany(s => s.Exercises).Any(e => e.Name == exercise))
+        {
+            var row = PlanExerciseApi.NewRow(await planExercises.EnsureExerciseAsync(exercise), sets);
+            if (drafts.Count == 0)
+                drafts.Add(PhaseSessionApi.NewSession("Push", 0, exercises: [row]));
+            else
+                drafts[0] = drafts[0] with { Exercises = [.. drafts[0].Exercises, row] };
+        }
+        return PhaseApi.ToCommand(current) with { Sessions = drafts };
+    }
+
+    /// <summary>"thực đơn ngày tập thêm món "Ức gà 150 g"": thêm bữa "Bữa trưa" có món đó (thực đơn dùng chung mọi ngày — F05b).</summary>
+    public async Task<SavePhaseCommand> WithMealItemAsync(PhaseDetailDto current, string item)
+    {
+        var (food, quantity) = ParseMealItem(item);
+        var foodId = await menus.EnsureFoodAsync(food, "gram");
+        var meals = MenuApi.ToCommands(current.Menu).ToList();
+        meals.Add(MenuApi.NewMeal("Bữa trưa", "12:00", "13:00", MenuApi.NewItem(foodId, quantity)));
+        return PhaseApi.ToCommand(current) with { Meals = meals };
+    }
+
+    /// <summary>"10.000" bước mỗi ngày → chỉ tiêu bước Exact (giữ các chỉ tiêu khác).</summary>
+    public static SavePhaseCommand WithSteps(PhaseDetailDto current, decimal steps) =>
+        PhaseApi.ToCommand(current) with
+        {
+            Targets = new TargetsCommand(new TargetCommand("Exact", steps, null), Target(current.Targets.Sleep), Target(current.Targets.Water),
+                Target(current.Targets.Salt), current.Targets.Weight),
+        };
+
+    public static decimal ParseSteps(string text) => decimal.Parse(text.Replace(".", "", StringComparison.Ordinal), CultureInfo.InvariantCulture);
+
+    public static (string Food, decimal Quantity) ParseMealItem(string item)
+    {
+        var match = Regex.Match(item, @"^(.+) (\d+) g$");
+        Assert.True(match.Success, $"Không đọc được món \"{item}\" (dạng \"Tên 150 g\").");
+        return (match.Groups[1].Value, decimal.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture));
+    }
+
+    private static TargetCommand? Target(TargetDto? target) => target is null ? null : new TargetCommand(target.Kind, target.From, target.To);
 
     /// <summary>Buổi hiện có (giữ Id) với mọi dòng bài <paramref name="exercise"/> đổi thành <paramref name="sets"/> set.</summary>
     public static List<SessionDraft> SessionsWithSets(PhaseDetailDto phase, string exercise, int sets) =>

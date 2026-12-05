@@ -1,3 +1,4 @@
+using System.Globalization;
 using Coaching.Domain.Common;
 
 namespace Coaching.Domain.Plans;
@@ -712,14 +713,124 @@ public sealed class Phase : AggregateRoot<Guid>
     public PhaseContent LatestContent() =>
         _versions.Where(v => v.Status != PhaseVersionStatus.Cancelled).MaxBy(v => v.Number)?.Content ?? CaptureContent();
 
+    /// <summary>
+    /// @ADR-f06b-phien-ban-giao-an-004: tạo phiên bản của phase Đang chạy từ bản chụp <paramref name="content"/> (dựng trên bản làm việc —
+    /// ADR-f06b-phien-ban-giao-an-005). Kiểm HẾT trước, ghi sau — lỗi thì phase giữ nguyên (kể cả Bản 1 của phase chưa có phiên bản: chỉ được thêm
+    /// vào sau khi mọi kiểm tra qua). Hiệu lực hôm nay → áp dụng ngay (bảng nội dung = bản này).
+    /// </summary>
+    public PhaseVersion CreateVersion(PhaseContent content, DateOnly effectiveDate, string? reason, DateOnly today, Guid actorUserId,
+        DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        // @BR-f06b-phien-ban-giao-an-004 @BR-f06b-phien-ban-giao-an-001
+        EnsureRunningForVersion();
+        // @BR-f06b-phien-ban-giao-an-006
+        var text = VersionReason(reason);
+        // @BR-f06b-phien-ban-giao-an-008 @BR-f06b-phien-ban-giao-an-009 @BR-f06b-phien-ban-giao-an-010
+        CheckEffectiveDate(effectiveDate, today);
+        // OQ-T3: phase chạy từ trước v0.10.0 chưa có Bản 1 → dựng Bản 1 (nội dung hiện tại, hiệu lực ngày bắt đầu, Hệ thống) NHƯNG chưa thêm vào phase;
+        // các kiểm tra dưới đây xét nó như đã có, và nó chỉ được thêm khi mọi kiểm tra đã qua
+        var first = _versions.Count == 0 ? NewFirstVersion(null, now) : null;
+        IReadOnlyList<PhaseVersion> source = first is null ? _versions : [first];
+        // @BR-f06b-phien-ban-giao-an-011
+        CheckDateFree(effectiveDate, except: null, source);
+        // @BR-f06b-phien-ban-giao-an-012: bản chờ = Pending có ngày hiệu lực sau hôm nay
+        if (_versions.FirstOrDefault(v => v.Status == PhaseVersionStatus.Pending && v.EffectiveDate > today) is { } pending)
+            throw new DomainException(PhaseStateCodes.VersionPendingExists,
+                $"Bản {pending.Number} đang chờ hiệu lực. Sửa hoặc huỷ bản đó trước.");
+        // @BR-f06b-phien-ban-giao-an-026 @BR-f06b-phien-ban-giao-an-019
+        var changes = ChangesFrom(PreviousOf(effectiveDate, except: null, source), content);
+
+        // ---- từ đây chỉ ghi, không còn kiểm tra nào có thể ném ----
+        if (first is not null)
+            _versions.Add(first);
+        // @BR-f06b-phien-ban-giao-an-007: người tạo + thời điểm do lệnh truyền (coach đang đăng nhập, đồng hồ hệ thống)
+        var version = PhaseVersion.Create(Id, _versions.Max(v => v.Number) + 1, effectiveDate, text, changes, content,
+            PhaseVersionStatus.Pending, actorUserId, now);
+        _versions.Add(version);
+        // @BR-f06b-phien-ban-giao-an-008 @BR-f06b-phien-ban-giao-an-017: hiệu lực hôm nay → áp dụng từ 00:00 hôm nay
+        if (effectiveDate == today)
+            Apply(version);
+        return version;
+    }
+
+    /// <summary>@ADR-f06b-phien-ban-giao-an-002: áp dụng = Applied + bảng nội dung chép bản chụp.</summary>
+    private void Apply(PhaseVersion version)
+    {
+        version.MarkApplied();
+        ApplyContent(version.Content);
+    }
+
+    // @BR-f06b-phien-ban-giao-an-004: chỉ phase Đang chạy có phiên bản mới / sửa / huỷ (Application map 409)
+    private void EnsureRunningForVersion()
+    {
+        if (Status != PhaseStatus.Running)
+            throw new DomainException(PhaseStateCodes.VersionNotRunning, "Chỉ phase đang chạy mới chỉnh được bằng phiên bản.");
+    }
+
+    // @BR-f06b-phien-ban-giao-an-006: bắt buộc, trim, tối đa 500 ký tự (tech-design Meta)
+    private static string VersionReason(string? reason)
+    {
+        var text = reason?.Trim();
+        if (string.IsNullOrEmpty(text))
+            throw new DomainException(PhaseStateCodes.VersionReasonRequired, "Nhập lý do của phiên bản.");
+        if (text.Length > PhaseVersion.ReasonMaxLength)
+            throw new DomainException(PhaseStateCodes.VersionReasonTooLong, $"Lý do tối đa {PhaseVersion.ReasonMaxLength} ký tự.");
+        return text;
+    }
+
+    // @BR-f06b-phien-ban-giao-an-008 @BR-f06b-phien-ban-giao-an-009 @BR-f06b-phien-ban-giao-an-010 NFR-f06b-phien-ban-giao-an-001: today = ngày giờ VN
+    private void CheckEffectiveDate(DateOnly effectiveDate, DateOnly today)
+    {
+        if (effectiveDate < today)
+            throw new DomainException(PhaseStateCodes.VersionEffectivePast, "Ngày hiệu lực không được trước hôm nay.");
+        if (today > EndDate)
+        {
+            if (effectiveDate != today)
+                throw new DomainException(PhaseStateCodes.VersionEffectiveOverdueTodayOnly,
+                    "Phase đã qua ngày kết thúc dự kiến nên phiên bản chỉ có hiệu lực từ hôm nay.");
+        }
+        else if (effectiveDate > EndDate)
+            throw new DomainException(PhaseStateCodes.VersionEffectiveAfterEnd,
+                $"Ngày hiệu lực không được sau ngày kết thúc dự kiến {EndDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}.");
+    }
+
+    // @BR-f06b-phien-ban-giao-an-011: phiên bản còn hiệu lực (chờ / đã áp dụng) khác cùng ngày → từ chối
+    private void CheckDateFree(DateOnly effectiveDate, Guid? except, IEnumerable<PhaseVersion>? source = null)
+    {
+        if ((source ?? _versions).Any(v => v.Id != except && v.EffectiveDate == effectiveDate
+                && v.Status is PhaseVersionStatus.Pending or PhaseVersionStatus.Applied))
+            throw new DomainException(PhaseStateCodes.VersionDateTaken,
+                $"Đã có phiên bản hiệu lực ngày {effectiveDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}.");
+    }
+
+    // @BR-f06b-phien-ban-giao-an-026: "liền trước" = bản còn hiệu lực có ngày muộn nhất trước ngày hiệu lực (luôn có: Bản 1 từ ngày bắt đầu)
+    private PhaseVersion PreviousOf(DateOnly effectiveDate, Guid? except, IEnumerable<PhaseVersion>? source = null) =>
+        (source ?? _versions)
+            .Where(v => v.Id != except && v.EffectiveDate < effectiveDate
+                && v.Status is PhaseVersionStatus.Pending or PhaseVersionStatus.Applied)
+            .MaxBy(v => v.EffectiveDate)
+        ?? throw new InvalidOperationException("Phase đang chạy phải có phiên bản trước ngày hiệu lực.");
+
+    // @BR-f06b-phien-ban-giao-an-026 @ADR-f06b-phien-ban-giao-an-006: y hệt bản liền trước → từ chối; khác → tóm tắt tính sẵn
+    private static IReadOnlyList<string> ChangesFrom(PhaseVersion previous, PhaseContent content)
+    {
+        if (previous.Content.SameAs(content))
+            throw new DomainException(PhaseStateCodes.VersionNoChange, "Phiên bản không có thay đổi nào so với phiên bản trước.");
+        return PhaseContentDiff.Describe(previous.Content, content);
+    }
+
     /// <summary>@BR-f06b-phien-ban-giao-an-021: Bản 1 = nội dung lúc chuyển sang Đang chạy, hiệu lực ngày bắt đầu, lý do "Phát hành ban đầu".</summary>
     private void StartVersioning(Guid? actorUserId, DateTimeOffset now)
     {
         if (_versions.Count > 0)
             return;
-        _versions.Add(PhaseVersion.Create(Id, 1, StartDate, PhaseVersion.InitialReason, [PhaseVersion.InitialReason], CaptureContent(),
-            PhaseVersionStatus.Applied, actorUserId, now));
+        _versions.Add(NewFirstVersion(actorUserId, now));
     }
+
+    private PhaseVersion NewFirstVersion(Guid? actorUserId, DateTimeOffset now) =>
+        PhaseVersion.Create(Id, 1, StartDate, PhaseVersion.InitialReason, [PhaseVersion.InitialReason], CaptureContent(),
+            PhaseVersionStatus.Applied, actorUserId, now);
 
     private static Guid FreeId(Guid id, bool ownRow, ISet<Guid> taken) => ownRow || !taken.Contains(id) ? id : Guid.CreateVersion7();
 

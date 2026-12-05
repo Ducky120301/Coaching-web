@@ -19,4 +19,15 @@ public static class PhaseStateCodes
     public const string NotEditable = "phase.not_editable";
     public const string NotPublishable = "phase.not_publishable";
     public const string NextStartInvalid = "phase.next_start_invalid";
+
+    // F06b — phiên bản giáo án (tech-design §3 API Contracts)
+    public const string VersionNotRunning = "phase.version_not_running"; // @BR-f06b-phien-ban-giao-an-004 — 409
+    public const string VersionReasonRequired = "phase.version_reason_required"; // @BR-f06b-phien-ban-giao-an-006
+    public const string VersionReasonTooLong = "phase.version_reason_too_long"; // @BR-f06b-phien-ban-giao-an-006
+    public const string VersionEffectivePast = "phase.version_effective_past"; // @BR-f06b-phien-ban-giao-an-008
+    public const string VersionEffectiveAfterEnd = "phase.version_effective_after_end"; // @BR-f06b-phien-ban-giao-an-009
+    public const string VersionEffectiveOverdueTodayOnly = "phase.version_effective_overdue_today_only"; // @BR-f06b-phien-ban-giao-an-010
+    public const string VersionDateTaken = "phase.version_date_taken"; // @BR-f06b-phien-ban-giao-an-011 — 409
+    public const string VersionPendingExists = "phase.version_pending_exists"; // @BR-f06b-phien-ban-giao-an-012 — 409
+    public const string VersionNoChange = "phase.version_no_change"; // @BR-f06b-phien-ban-giao-an-026
 }

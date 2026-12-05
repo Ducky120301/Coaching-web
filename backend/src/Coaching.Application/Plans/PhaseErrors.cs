@@ -20,6 +20,19 @@ public static class PhaseErrors
     // @BR-f06b-phien-ban-giao-an-017: GET …/content cần ?date=yyyy-MM-dd
     public static readonly Error DateRequired = new("phase.date_required", "Chọn ngày cần xem.");
 
+    // @BR-f06b-phien-ban-giao-an-004: phiên bản chỉ cho phase Đang chạy
+    public static readonly Error VersionNotRunning =
+        new(PhaseStateCodes.VersionNotRunning, "Chỉ phase đang chạy mới chỉnh được bằng phiên bản.", ErrorKind.Conflict);
+
+    // @BR-f06b-phien-ban-giao-an-003
+    public static readonly Error VersionDatesFixed =
+        new("phase.version_dates_fixed", "Phiên bản không đổi được ngày bắt đầu và số tuần của phase.");
+
+    public static readonly Error VersionEffectiveRequired = new("phase.version_effective_required", "Chọn ngày hiệu lực.");
+
+    public static readonly Error VersionContentRequired =
+        new("phase.version_content_required", "Thiếu nội dung phiên bản. Tải lại phase rồi thử lại.");
+
     // @BR-f05a-phase-buoi-tap-031 @ADR-f05a-phase-buoi-tap-007
     public static readonly Error StudentEnded =
         new("phase.student_ended", "Học viên đã kết thúc coaching.", ErrorKind.Conflict);
@@ -97,5 +110,8 @@ public static class PhaseErrors
         PhaseStateCodes.EndNotRunning,
         PhaseStateCodes.UnscheduleNotScheduled,
         PhaseStateCodes.NotEditable,
+        PhaseStateCodes.VersionNotRunning, // @BR-f06b-phien-ban-giao-an-004
+        PhaseStateCodes.VersionDateTaken, // @BR-f06b-phien-ban-giao-an-011
+        PhaseStateCodes.VersionPendingExists, // @BR-f06b-phien-ban-giao-an-012
     };
 }

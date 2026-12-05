@@ -18,6 +18,9 @@ public static class PhaseAudit
     public const string Ended = "phase.ended";
     public const string Unscheduled = "phase.unscheduled";
     public const string ScheduledEdited = "phase.scheduled_edited";
+    // @BR-f06b-phien-ban-giao-an-020: lịch sử phiên bản (Task 4 thêm VersionUpdated, VersionCancelled)
+    public const string VersionCreated = "phase.version_created";
+    public const string VersionApplied = "phase.version_applied";
     public const string SystemActorName = "Hệ thống";
 
     private const string DateFormat = "yyyy-MM-dd";
@@ -71,6 +74,22 @@ public static class PhaseAudit
     public static void RecordScheduledEdit(IAuditLog audit, Phase phase) =>
         audit.Record(ScheduledEdited, EntityType, phase.Id.ToString(),
             Details(new PhaseTransition(PhaseStatus.Scheduled, PhaseStatus.Scheduled, phase.StartDate, null)));
+
+    /// <summary>@BR-f06b-phien-ban-giao-an-020: Details của dòng lịch sử phiên bản — {"number","effectiveDate","reason"} (ngày yyyy-MM-dd).</summary>
+    public static string VersionDetails(PhaseVersion version)
+    {
+        ArgumentNullException.ThrowIfNull(version);
+        return JsonSerializer.Serialize(new Dictionary<string, object?>
+        {
+            ["number"] = version.Number,
+            ["effectiveDate"] = version.EffectiveDate.ToString(DateFormat, CultureInfo.InvariantCulture),
+            ["reason"] = version.Reason,
+        });
+    }
+
+    // @BR-f06b-phien-ban-giao-an-020: người thực hiện = coach đang đăng nhập (IAuditLog lấy từ ICurrentUser), thời điểm = IClock
+    public static void RecordVersion(IAuditLog audit, string action, Phase phase, PhaseVersion version) =>
+        audit.Record(action, EntityType, phase.Id.ToString(), VersionDetails(version));
 
     private static string? Text(JsonElement root, string name) =>
         root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;

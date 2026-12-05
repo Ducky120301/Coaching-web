@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net.Http.Json;
 using Coaching.Api.IntegrationTests.Students;
 using Coaching.Application.Plans;
+using Coaching.Application.Plans.Commands;
 
 namespace Coaching.Api.IntegrationTests.Plans;
 
@@ -33,4 +34,17 @@ internal static class PhaseVersionRequests
 
     public static async Task<PhaseContentOnDto> ContentOnAsync(HttpClient client, Guid id, DateOnly date) =>
         (await client.GetFromJsonAsync<PhaseContentOnDto>(ContentUrl(id, date)))!;
+
+    /// <summary>POST …/versions với version của <paramref name="current"/>.</summary>
+    public static Task<HttpResponseMessage> CreateAsync(HttpClient client, PhaseDetailDto current, DateOnly effectiveDate, string? reason,
+        SavePhaseCommand content) =>
+        client.PostAsJsonAsync(VersionsUrl(current.Id), new PhaseVersionCommand(current.Version, effectiveDate, reason, content));
+
+    /// <summary>Thân lưu từ <paramref name="d"/> với dòng bài đầu tiên của buổi đầu đổi thành <paramref name="sets"/> set (giữ Id dòng).</summary>
+    public static SavePhaseCommand WithSets(PhaseDetailDto d, int sets)
+    {
+        var drafts = SessionExerciseRequests.Drafts(d);
+        drafts[0] = drafts[0] with { Exercises = [drafts[0].Exercises[0] with { Sets = sets }, .. drafts[0].Exercises.Skip(1)] };
+        return PhaseRequests.SaveCommand(d) with { Sessions = drafts };
+    }
 }
