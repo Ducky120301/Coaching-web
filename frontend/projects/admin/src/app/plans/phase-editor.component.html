@@ -21,7 +21,7 @@
       }
       <!-- @BR-f06a-phat-hanh-vong-doi-028 -->
       @if (phase()!.status === 'Scheduled' && !readOnly()) {
-        <button type="button" class="secondary" [disabled]="busy()" (click)="unschedule()">Thu hồi về nháp</button>
+        <button type="button" class="secondary" [disabled]="busy() || dirty()" (click)="unschedule()">Thu hồi về nháp</button>
       }
       <!-- @ADR-f06a-phat-hanh-vong-doi-013: chỉ phase Nháp; rời màn qua unsavedChangesGuard nếu còn thay đổi -->
       @if (phase()!.status === 'Draft' && !readOnly()) {
@@ -40,14 +40,16 @@
     <p class="msg" role="alert">{{ c }} <button type="button" class="reload" (click)="load()">Tải lại</button></p>
   }
   @if (error(); as e) {
-    <p class="msg" role="alert">{{ e }}</p>
-    @if (issues().length) {
-      <ul class="issues">
-        @for (t of issues(); track $index) {
-          <li>{{ t }}</li>
-        }
-      </ul>
-    }
+    <div role="alert">
+      <p class="msg">{{ e }}</p>
+      @if (issues().length) {
+        <ul class="issues">
+          @for (t of issues(); track $index) {
+            <li>{{ t }}</li>
+          }
+        </ul>
+      }
+    </div>
   }
 
   <div role="tablist" aria-label="Phần giáo án" class="tabs">

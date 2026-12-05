@@ -617,7 +617,7 @@ describe('PhaseEditorComponent', () => {
 
       s.http.expectNone({ method: 'PUT', url: PHASE });
       expect(s.tab('Phần giáo án', 'Dinh dưỡng').getAttribute('aria-selected')).toBe('true');
-      expect(s.q('.msg[role="alert"]').textContent?.trim()).toBe('Nhập lượng cho mọi món trong thực đơn trước khi lưu.');
+      expect(s.q('[role="alert"]').textContent?.trim()).toBe('Nhập lượng cho mọi món trong thực đơn trước khi lưu.');
     });
 
     // @BR-f05b-thuc-don-chi-tieu-048: học viên đã kết thúc → tab chỉ xem
@@ -689,7 +689,7 @@ describe('PhaseEditorComponent', () => {
 
       s.http.expectNone({ method: 'PUT', url: PHASE });
       expect(s.tab('Phần giáo án', 'Check-in và chỉ tiêu').getAttribute('aria-selected')).toBe('true');
-      expect(s.q('.msg[role="alert"]').textContent?.trim()).toBe('Sửa chỉ tiêu chưa hợp lệ trước khi lưu.');
+      expect(s.q('[role="alert"]').textContent?.trim()).toBe('Sửa chỉ tiêu chưa hợp lệ trước khi lưu.');
     });
 
     // @BR-f05b-thuc-don-chi-tieu-037: lỗi target.* của server đặt cạnh ô theo extensions.field
@@ -778,7 +778,8 @@ describe('PhaseEditorComponent', () => {
       );
       await s.render();
 
-      expect(s.el.querySelector('p.msg[role="alert"]')?.textContent?.trim()).toBe('Phase chưa đủ điều kiện phát hành.');
+      expect(s.el.querySelector('div[role="alert"] > p.msg')?.textContent?.trim()).toBe('Phase chưa đủ điều kiện phát hành.');
+      expect(s.el.querySelector('div[role="alert"] > ul.issues')).not.toBeNull(); // trong khối alert để trình đọc màn hình đọc cả danh sách buổi
       expect([...s.el.querySelectorAll('ul.issues li')].map((li) => li.textContent?.trim()))
         .toEqual(['Buổi Pull A chưa có bài.', 'Buổi Legs chưa xếp vào thứ nào.']);
     });
@@ -799,6 +800,26 @@ describe('PhaseEditorComponent', () => {
       expect(notice(s.el)).toBeUndefined();
       expect(s.button('Lưu nháp')).toBeDefined();
       expect(s.button('Thu hồi về nháp')).toBeUndefined();
+    });
+
+    // Final review: thu hồi sẽ bỏ thay đổi chưa lưu → tắt nút khi còn thay đổi; lưu xong ghi "Đã lưu" (không "nháp") vì phase vẫn đã lên lịch
+    it('disables the unschedule button while there are unsaved changes and words the saved line for a scheduled phase', async () => {
+      const s = await setup(phase({ status: 'Scheduled', startDate: '2026-12-08' }));
+      expect(s.button('Thu hồi về nháp')?.disabled).toBe(false);
+
+      s.tab('Phần giáo án', 'Tổng quan phase').click();
+      s.fixture.detectChanges();
+      s.type('#tp', 'PPL + Upper v2');
+
+      expect(s.component.hasUnsavedChanges()).toBe(true);
+      expect(s.button('Thu hồi về nháp')?.disabled).toBe(true);
+
+      s.button('Lưu thay đổi')!.click();
+      s.http.expectOne({ method: 'PUT', url: PHASE }).flush(phase({ status: 'Scheduled', startDate: '2026-12-08', name: 'PPL + Upper v2' }));
+      await s.render();
+
+      expect(s.q('.lead').textContent?.trim()).toMatch(/^Đã lưu lúc \d{2}:\d{2}\.$/);
+      expect(s.button('Thu hồi về nháp')?.disabled).toBe(false);
     });
 
     it('keeps the phase scheduled when the coach cancels the confirmation', async () => {

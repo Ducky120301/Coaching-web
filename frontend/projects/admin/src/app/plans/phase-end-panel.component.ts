@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { problemTitle } from '../exercises/exercises.api';
+import { problemCode, problemTitle } from '../exercises/exercises.api';
 import { EndPhaseResult, PhaseListItem, formatDayMonth } from './plan.models';
 import { PlansApi } from './plans.api';
 
@@ -144,6 +144,8 @@ export class PhaseEndPanelComponent implements OnInit {
       })));
     } catch (error) {
       this.error.set(problemTitle(error, 'Không kết thúc được phase. Vui lòng thử lại.'));
+      // Final review M1: 409 do phase đổi ở nơi khác → nạp lại version để lần bấm sau dùng version mới (giữ nguyên câu báo của server)
+      if (problemCode(error) === 'phase.version_conflict' || problemCode(error) === 'phase.conflict') await this.loadVersion();
     } finally {
       this.busy.set(false);
     }

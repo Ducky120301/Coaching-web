@@ -261,7 +261,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
 
   protected readonly lead = computed(() => {
     const at = this.savedAt();
-    if (at) return `Đã lưu nháp lúc ${pad(at.getHours())}:${pad(at.getMinutes())}.`;
+    if (at) return `${this.phase()?.status === 'Scheduled' ? 'Đã lưu' : 'Đã lưu nháp'} lúc ${pad(at.getHours())}:${pad(at.getMinutes())}.`;
     const s = this.student();
     return s ? `Giáo án của ${s.fullName}.` : '';
   });
@@ -565,7 +565,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
   // @BR-f06a-phat-hanh-vong-doi-028 @ADR-f06a-phat-hanh-vong-doi-013: thu hồi phase Đã lên lịch về Nháp (hỏi trước), áp bản server trả
   protected async unschedule(): Promise<void> {
     const p = this.phase();
-    if (!p || p.status !== 'Scheduled' || this.busy()) return;
+    if (!p || p.status !== 'Scheduled' || this.busy() || this.dirty()) return;
     if (!window.confirm(`Thu hồi ${p.name} về nháp? Học viên sẽ không nhận phase này cho tới khi phát hành lại.`)) return;
     this.error.set(null);
     this.conflict.set(null);

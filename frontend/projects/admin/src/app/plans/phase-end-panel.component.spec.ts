@@ -144,6 +144,28 @@ describe('PhaseEndPanelComponent', () => {
     expect(button('Kết thúc phase')?.disabled).toBe(false);
   });
 
+  // Final review M1: 409 → nạp lại version, câu báo của server giữ nguyên, bấm lại dùng version mới
+  it('reloads the version after a 409 so the retry sends the fresh one', async () => {
+    const { el, http, render, button, ended } = await setup();
+
+    button('Kết thúc phase')!.click();
+    http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' }).flush(
+      { code: 'phase.version_conflict', title: 'Phase vừa đổi ở nơi khác. Tải lại rồi thử lại.' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await render();
+    http.expectOne({ method: 'GET', url: '/api/admin/phases/p2' }).flush({ id: 'p2', version: 'v2' });
+    await render();
+
+    expect(el.querySelector('section [role="alert"]')?.textContent?.trim()).toBe('Phase vừa đổi ở nơi khác. Tải lại rồi thử lại.');
+    button('Kết thúc phase')!.click();
+    const retry = http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' });
+    expect(retry.request.body.version).toBe('v2');
+    retry.flush(result());
+    await render();
+    expect(ended).toHaveLength(1);
+  });
+
   it('emits cancelled on Huỷ', async () => {
     const { button, cancelled } = await setup();
 
