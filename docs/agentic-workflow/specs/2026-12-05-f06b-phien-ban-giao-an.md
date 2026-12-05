@@ -10,12 +10,12 @@ Sau F06a, phase Đang chạy bị khoá hoàn toàn: coach thấy học viên m�
 
 F06b mở lại khả năng sửa phase Đang chạy, nhưng chỉ qua phiên bản. Giá trị cốt lõi là dữ liệu đúng: mỗi ngày của phase có đúng một phiên bản áp dụng, phiên bản cũ không bao giờ bị đổi. Trang Hôm nay của học viên (F11, P4) và nhật ký buổi tập (F12, P5) sẽ lấy nội dung theo phiên bản áp dụng ngày tập; F06b chỉ làm phía coach và dữ liệu, chưa có màn học viên và chưa có nhật ký.
 
-PO chốt 7 quyết định ngày 05/12 trong discovery (phạm vi phiên bản, số bản chờ, thời điểm có Bản 1, nhân bản, hiệu lực hôm nay, ngày hiệu lực tối đa, tóm tắt thay đổi); các quy tắc dưới đây đã theo kết quả đó. "Hôm nay" trong ví dụ là 23/11/2026, phase 2 Đang chạy từ 10/11 đến 07/12 (4 tuần), mọi ngày theo giờ Việt Nam.
+PO chốt 8 quyết định ngày 05/12 (7 trong discovery, OQ-08 khi viết spec) trong discovery (phạm vi phiên bản, số bản chờ, thời điểm có Bản 1, nhân bản, hiệu lực hôm nay, ngày hiệu lực tối đa, tóm tắt thay đổi); các quy tắc dưới đây đã theo kết quả đó. "Hôm nay" trong ví dụ là 23/11/2026, phase 2 Đang chạy từ 10/11 đến 07/12 (4 tuần), mọi ngày theo giờ Việt Nam.
 
 ## 2. User Stories
 | ID | User Story | Related BRs |
 |----|------------|-------------|
-| US-01 | Là coach, tôi muốn chỉnh giáo án phase đang chạy bằng một phiên bản mới có ngày hiệu lực và lý do, để học viên tập theo nội dung mới từ đúng ngày đó mà phần đã tập không bị đổi. | BR-f06b-phien-ban-giao-an-001, BR-f06b-phien-ban-giao-an-002, BR-f06b-phien-ban-giao-an-003, BR-f06b-phien-ban-giao-an-004, BR-f06b-phien-ban-giao-an-005, BR-f06b-phien-ban-giao-an-006, BR-f06b-phien-ban-giao-an-007, BR-f06b-phien-ban-giao-an-008, BR-f06b-phien-ban-giao-an-009, BR-f06b-phien-ban-giao-an-010, BR-f06b-phien-ban-giao-an-011, BR-f06b-phien-ban-giao-an-012 |
+| US-01 | Là coach, tôi muốn chỉnh giáo án phase đang chạy bằng một phiên bản mới có ngày hiệu lực và lý do, để học viên tập theo nội dung mới từ đúng ngày đó mà phần đã tập không bị đổi. | BR-f06b-phien-ban-giao-an-001, BR-f06b-phien-ban-giao-an-002, BR-f06b-phien-ban-giao-an-003, BR-f06b-phien-ban-giao-an-004, BR-f06b-phien-ban-giao-an-005, BR-f06b-phien-ban-giao-an-006, BR-f06b-phien-ban-giao-an-007, BR-f06b-phien-ban-giao-an-008, BR-f06b-phien-ban-giao-an-009, BR-f06b-phien-ban-giao-an-010, BR-f06b-phien-ban-giao-an-011, BR-f06b-phien-ban-giao-an-012, BR-f06b-phien-ban-giao-an-026 |
 | US-02 | Là coach, tôi muốn sửa hoặc huỷ phiên bản chưa tới ngày hiệu lực, để chữa nhầm trước khi học viên tập. | BR-f06b-phien-ban-giao-an-013, BR-f06b-phien-ban-giao-an-014, BR-f06b-phien-ban-giao-an-015, BR-f06b-phien-ban-giao-an-016 |
 | US-03 | Là coach, tôi muốn xem các phiên bản của phase (số bản, ngày hiệu lực, thay đổi gì, vì sao, ai sửa, lúc nào), để biết giáo án đã thay đổi thế nào. | BR-f06b-phien-ban-giao-an-017, BR-f06b-phien-ban-giao-an-018, BR-f06b-phien-ban-giao-an-019, BR-f06b-phien-ban-giao-an-020 |
 | US-04 | Là coach, tôi muốn phase có sẵn Bản 1 khi bắt đầu chạy và nội dung phase luôn là nội dung phiên bản áp dụng hôm nay. | BR-f06b-phien-ban-giao-an-021, BR-f06b-phien-ban-giao-an-022, BR-f06b-phien-ban-giao-an-023, BR-f06b-phien-ban-giao-an-024 |
@@ -66,6 +66,10 @@ Living doc liên quan: `features/giao-an/phat-hanh/phat-hanh-vong-doi.feature` (
   - ✅ Phase chưa có phiên bản chờ, tạo phiên bản hiệu lực 28/11 → được
   - ❌ Phase đang có phiên bản chờ hiệu lực 28/11, tạo phiên bản hiệu lực 01/12 → từ chối
   - ✅ Phiên bản mới nhất hiệu lực 23/11 (hôm nay, đã áp dụng), tạo phiên bản hiệu lực 28/11 → được
+- `BR-f06b-phien-ban-giao-an-026` — Nội dung của một phiên bản phải khác nội dung của phiên bản liền trước nó. _(Thêm mới)_
+  - ✅ Phiên bản đổi Machine shoulder press từ 3 lên 4 set so với Bản 1 → lưu được
+  - ❌ Phiên bản có nội dung y hệt Bản 1, chỉ khác lý do và ngày hiệu lực → từ chối, không tạo phiên bản
+  - ❌ Sửa phiên bản chờ cho nội dung trở về y hệt phiên bản liền trước → từ chối
 
 **Sửa, huỷ phiên bản**
 - `BR-f06b-phien-ban-giao-an-013` — Phiên bản chưa tới ngày hiệu lực sửa được nội dung, ngày hiệu lực và lý do. _(Thêm mới)_
@@ -145,7 +149,7 @@ Living doc liên quan: `features/giao-an/phat-hanh/phat-hanh-vong-doi.feature` (
 | OQ-05 | Phiên bản có hiệu lực ngay hôm nay được không? | Business | ✅ | PO | PO chốt 05/12: được (đúng PRD); buổi đã ghi trước đó giữ chỉ tiêu đã ghi — phần nhật ký thuộc F12. |
 | OQ-06 | Ngày hiệu lực tối đa? | Business | ✅ | PO | PO chốt 05/12: không muộn hơn ngày kết thúc dự kiến; phase đã quá ngày kết thúc dự kiến thì chỉ hôm nay. |
 | OQ-07 | Tóm tắt thay đổi lấy từ đâu? | Business | ✅ | PO | PO chốt 05/12: hệ thống tự liệt kê so với bản liền trước; coach chỉ ghi lý do. |
-| OQ-08 | Phiên bản không có thay đổi nào so với phiên bản liền trước có được tạo không? Lựa chọn: (a) từ chối, không tạo phiên bản rỗng; (b) cho tạo (chỉ để ghi lý do/mốc). Đề xuất (a). | Business | ✅ | PO | (open) |
+| OQ-08 | Phiên bản không có thay đổi nào so với phiên bản liền trước có được tạo không? Lựa chọn: (a) từ chối, không tạo phiên bản rỗng; (b) cho tạo (chỉ để ghi lý do/mốc). Đề xuất (a). | Business | ✅ | PO | PO chốt 05/12: (a) từ chối — BR-f06b-phien-ban-giao-an-026. |
 
 ## 7. Dependencies
 | Dependency | Type | Status |
