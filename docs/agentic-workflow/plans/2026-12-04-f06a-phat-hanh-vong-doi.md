@@ -7132,7 +7132,7 @@ Ghi chú bind step (regex neo `^…$`, `Q = @"""([^""]*)"""`, `D = @"""(\d\d/\d\
 | `phase "…" của học viên "…" vẫn đã kết thúc` (033) | **mới** `StillEndedOf` |
 | `lịch sử của phase "…" có thêm một dòng "sửa phase đã lên lịch" do coach "…" lúc "…"` (035) | **mới** `HistoryHasScheduledEdit` |
 
-- [ ] **Step 1: Viết Domain test — thu hồi và khoá sửa theo trạng thái**
+- [x] **Step 1: Viết Domain test — thu hồi và khoá sửa theo trạng thái**
 
 Kiểm trước: `grep -n "public PhaseTransition Publish\|public PhaseTransition End\|public void EnsureEditable\|public IReadOnlyList<PublishBlocker> PublishBlockers" backend/src/Coaching.Domain/Plans/Phase.cs` — phải ra đủ 4 dòng (Task 1, 4).
 
@@ -7317,7 +7317,7 @@ public sealed class PhaseEditLockTests
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseEditLockTests"`
 Expected: FAIL — build lỗi `CS1061: 'Phase' does not contain a definition for 'Unschedule'`.
 
-- [ ] **Step 2: Cài `Phase.Unschedule` và gọi `EnsureEditable` ở mọi mutator**
+- [x] **Step 2: Cài `Phase.Unschedule` và gọi `EnsureEditable` ở mọi mutator**
 
 Kiểm trước: `grep -n "EnsureEditable();" backend/src/Coaching.Domain/Plans/Phase.cs` — method nào đã có lời gọi (Task 1) thì bỏ qua đúng chỗ đó.
 
@@ -7385,7 +7385,7 @@ Thêm method ngay sau `EnsureEditable()` (của Task 1):
 Run: `cd backend && dotnet test tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
 Expected: PASS toàn bộ Domain.Tests (8 test mới của `PhaseEditLockTests`; `PhaseCloneTests`, `PhaseMenuTests`, `SessionExerciseTests`… vẫn xanh vì chỉ dùng phase Nháp).
 
-- [ ] **Step 3: Kiểm hợp đồng Task 1 dùng ở task này (không viết code mới)**
+- [x] **Step 3: Kiểm hợp đồng Task 1 dùng ở task này (không viết code mới)**
 
 `PhaseBlockers.ForScheduledSave(Phase)` (Domain, `PublishBlocker.cs` — 3 mã về buổi, không xét ngày, @BR-f06a-phat-hanh-vong-doi-031) và `PhaseLifecycle.Check(Action) : Error?` (Application) đã có từ Task 1 kèm test (`PhasePublishBlockerTests`, `PhaseLifecycleMappingTests`). Task 5 **KHÔNG** tạo `Application/Plans/PhaseBlockers.cs` (trùng tên type `PhaseBlockers` giữa `Coaching.Domain.Plans` và `Coaching.Application.Plans` → CS0104 ambiguous ở mọi file `using` cả hai) và **KHÔNG** thêm overload `PhaseLifecycle.Try(Action)` (dùng `Check`).
 
@@ -7401,9 +7401,9 @@ Expected: mỗi lệnh in ≥ 1 dòng. Thiếu → dừng, báo lệch hợp đ�
 Run: `cd backend && dotnet test tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~PhaseLifecycleMappingTests"` và `cd backend && dotnet test tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhasePublishBlockerTests"`
 Expected: PASS (test của Task 1, không đổi).
 
-- [ ] **Step 4: (gộp vào Step 3 — không còn việc riêng)**
+- [x] **Step 4: (gộp vào Step 3 — không còn việc riêng)**
 
-- [ ] **Step 5: Viết integration test — thu hồi, xoá, lưu theo trạng thái, lịch sử sửa**
+- [x] **Step 5: Viết integration test — thu hồi, xoá, lưu theo trạng thái, lịch sử sửa**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseEditLifecycleRequests.cs`:
 ```csharp
@@ -7789,7 +7789,7 @@ public sealed class PhaseEditLifecycleTests(ApiFactory factory)
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseEditLifecycleTests"`
 Expected: FAIL — `POST …/unschedule` trả 404 (chưa có route) ở các test thu hồi; `BR032_Running_phase_cannot_be_saved`/`BR033_…` nhận 400 (DomainException `phase.not_editable` lọt qua `GlobalExceptionHandler`) thay vì 409; `BR031_…` nhận 200; `BR030_BR035_…` không có dòng lịch sử; `ADR008_Moving_…` trả `Scheduled`. Các test xoá (`BR029_Published_phases_cannot_be_deleted`) đã PASS (DeletePhase sẵn có).
 
-- [ ] **Step 6: Cài lệnh thu hồi — `UnschedulePhase.cs`, action `Unschedule`, đăng ký DI**
+- [x] **Step 6: Cài lệnh thu hồi — `UnschedulePhase.cs`, action `Unschedule`, đăng ký DI**
 
 `backend/src/Coaching.Application/Plans/Commands/UnschedulePhase.cs`:
 ```csharp
@@ -7887,7 +7887,7 @@ public sealed class UnschedulePhaseHandler(
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseEditLifecycleTests.BR028|FullyQualifiedName~PhaseEditLifecycleTests.ADR011|FullyQualifiedName~PhaseEditLifecycleTests.ADR009_Unschedule|FullyQualifiedName~PhaseEditLifecycleTests.NFR005|FullyQualifiedName~PhaseEditLifecycleTests.BR029"`
 Expected: PASS 11 test thu hồi/xoá (BR028 ×4, ADR011 ×1, ADR009_Unschedule ×1, NFR005 ×1, BR029 ×4). Các test lưu theo trạng thái vẫn FAIL (Step 7).
 
-- [ ] **Step 7: `SavePhaseHandler` theo trạng thái (ADR-008)**
+- [x] **Step 7: `SavePhaseHandler` theo trạng thái (ADR-008)**
 
 `backend/src/Coaching.Application/Plans/Commands/SavePhase.cs` — giữ nguyên các record (`SavePhaseCommand`, `MealCommand`, …, `TargetsCommand`); thay toàn bộ class `SavePhaseHandler` bằng:
 ```csharp
@@ -8051,12 +8051,12 @@ public sealed class SavePhaseHandler(
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseEditLifecycleTests"`
 Expected: PASS (20 test).
 
-- [ ] **Step 8: Hồi quy các test lưu/xoá/chồng ngày/nhân bản của F05**
+- [x] **Step 8: Hồi quy các test lưu/xoá/chồng ngày/nhân bản của F05**
 
 Run: `cd backend && dotnet test tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~Plans"`
 Expected: PASS toàn bộ — `PhaseSaveTests`, `PhaseNutritionSaveTests`, `PhaseSessionApiTests`, `SessionExerciseApiTests`, `PhaseMenuApiTests`, `OriginalMenuApiTests`, `PhaseSupplementApiTests`, `PhaseTargetApiTests` (đều lưu phase Nháp: nhánh F05 không đổi), `PhaseOverlapApiTests.BR008_Saving_a_draft_into_a_scheduled_range_is_rejected` (lưu NHÁP chồng phase Đã lên lịch vẫn 409 `phase.overlaps`), `PhaseDeleteTests`, `PhaseCloneApiTests` (nguồn Ended vẫn nhân bản được — `CloneTo` không gọi mutator trên nguồn). Nếu một test F05 lưu phase đã `SetStatusAsync("Scheduled"/"Running")` rồi PUT thì nay nhận 400 `phase.not_publishable` / 409 `phase.not_editable` — đó là hành vi mới đúng spec; sửa test đó cho dùng phase Nháp và ghi `// F06a ADR-008: phase đã phát hành theo luật mới` (không đổi handler).
 
-- [ ] **Step 9: Step bindings Reqnroll cho BR-028…033, 035**
+- [x] **Step 9: Step bindings Reqnroll cho BR-028…033, 035**
 
 Kiểm trước (không bind trùng): `grep -rn "thu hồi phase\|đổi ngày bắt đầu của phase\|coach có học viên\|của phase đó có bài\|không còn trong chương trình\"" backend/tests/Coaching.Acceptance/Steps` — không được có kết quả (Task 1–4 không bind các câu này).
 
@@ -8367,12 +8367,12 @@ public sealed class PhaseEditLifecycleSteps(AcceptanceContext ctx, StudentApi st
 Run: `cd backend && dotnet test tests/Coaching.Acceptance --filter "(Category=BR-f06a-phat-hanh-vong-doi-028|Category=BR-f06a-phat-hanh-vong-doi-029|Category=BR-f06a-phat-hanh-vong-doi-030|Category=BR-f06a-phat-hanh-vong-doi-031|Category=BR-f06a-phat-hanh-vong-doi-032|Category=BR-f06a-phat-hanh-vong-doi-033|Category=BR-f06a-phat-hanh-vong-doi-035|Category=BR-f06a-phat-hanh-vong-doi-015)&Category!=web&Category!=manual"`
 Expected: `Failed: 0`, `Passed: 18` — BR-028 ×2, 029 ×3 (Outline 2 + 1), 030 ×1, 031 ×2, 032 ×2, 033 ×2, 035 ×2, 015 ×4 (gồm "Đổi ngày bắt đầu … về hôm nay thì phase chạy" nay xanh nhờ nhánh Scheduled); không `Ambiguous step definitions`, không `No matching step definition`. Nếu Reqnroll báo Ambiguous giữa `KeepsContent` và một binding khác của câu "phase … không đổi", kiểm Task 1–4 không bind câu đó (không đổi câu chữ living doc).
 
-- [ ] **Step 10: Verify tổng**
+- [x] **Step 10: Verify tổng**
 
 Run (dừng docker compose trước nếu máy ít RAM): `cd backend && dotnet test Coaching.slnx --filter "Category!=web&Category!=manual"`
 Expected: build 0 warning; Domain/Application/integration Passed; acceptance: mọi scenario `@api` F05a/F05b/F05c và scenario F06a của Task 1–5 Passed; chỉ còn `No matching step definition found` nếu còn câu của task sau (Task 6/7 là UI — không thêm step nên F06a `@api` phải xanh hết 61 scenario sau Task 5).
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/Phase.cs backend/src/Coaching.Application/Plans/Commands/UnschedulePhase.cs backend/src/Coaching.Application/Plans/Commands/SavePhase.cs backend/src/Coaching.Application/DependencyInjection.cs backend/src/Coaching.Api/Controllers/Admin/PhasesController.cs backend/tests/Coaching.Domain.Tests/Plans/PhaseEditLockTests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseEditLifecycleRequests.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseEditLifecycleTests.cs backend/tests/Coaching.Acceptance/Steps/PhaseEditLifecycleSteps.cs
