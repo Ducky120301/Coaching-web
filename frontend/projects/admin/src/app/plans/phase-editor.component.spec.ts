@@ -25,7 +25,7 @@ const arnold: SessionExercise = {
 
 function phase(overrides: Partial<PhaseDetail> = {}): PhaseDetail {
   return {
-    id: 'p1', studentId: 's1', name: 'PPL + Upper', startDate: '2026-11-30', endDate: '2026-12-27', weeks: 4, sessionsPerWeek: 4,
+    id: 'p1', studentId: 's1', name: 'PPL + Upper', startDate: '2026-11-30', endDate: '2026-12-27', weeks: 4, sessionsPerWeek: 3,
     goal: 'Recomp · giảm mỡ, tăng cơ', scheduleNote: null, status: 'Draft', weekRanges: [], version: 'AAAAAAAAB9E=', originalMenu: null, supplements: [], targets: EMPTY_TARGETS, checkInMetrics: [...DEFAULT_CHECKIN_METRICS], menu: EMPTY_MENU,
     sessions: [
       { id: 'ss1', position: 1, name: 'Push A', type: 'PUSH', muscleGroups: 'Ngực + Vai + Tay sau', durationMinutes: 60, note: null, weekday: 0,
@@ -160,7 +160,7 @@ describe('PhaseEditorComponent', () => {
   it('shows the phase range, the weekly template and the sessions not placed yet', async () => {
     const { q, day, tabs } = await setup();
 
-    expect(q('.range').textContent?.trim()).toBe('30/11 đến 27/12, 4 tuần, 4 buổi mỗi tuần');
+    expect(q('.range').textContent?.trim()).toBe('30/11 đến 27/12, 4 tuần, 3 buổi mỗi tuần');
     expect(['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'].map((d) => day(d).value)).toEqual(['0', '1', '', '', '', '', '']);
     expect(day('Thứ 2').selectedOptions[0].textContent?.trim()).toBe('PUSH');
     expect([...day('Thứ 4').options].map((o) => o.textContent?.trim())).toEqual(['OFF', 'PUSH', 'PULL', 'Buổi 3']);
@@ -330,7 +330,7 @@ describe('PhaseEditorComponent', () => {
     fixture.detectChanges();
     const req = http.expectOne({ method: 'PUT', url: PHASE });
     expect(req.request.body).toEqual({
-      name: 'PPL + Upper v2', startDate: '2026-11-30', weeks: 4, sessionsPerWeek: 4, goal: null, scheduleNote: null, version: 'AAAAAAAAB9E=',
+      name: 'PPL + Upper v2', startDate: '2026-11-30', weeks: 4, sessionsPerWeek: 3, goal: null, scheduleNote: null, version: 'AAAAAAAAB9E=',
       sessions: [
         {
           id: 'ss1', name: 'Push A', type: 'PUSH', muscleGroups: 'Ngực + Vai + Tay sau', durationMinutes: 60, note: null, weekday: 0,
@@ -453,8 +453,8 @@ describe('PhaseEditorComponent', () => {
     expect(button('Lưu nháp')!.disabled).toBe(false);
   });
 
-  it('shows the empty schedule when the phase has no session yet', async () => {
-    const { q, el } = await setup(phase({ sessions: [] }));
+  it('shows the empty schedule when the phase has no session yet and is not a draft (a draft is topped up)', async () => {
+    const { q, el } = await setup(phase({ sessions: [], status: 'Scheduled', startDate: '2026-12-08' }));
 
     expect(q('.empty').textContent?.trim()).toBe('Phase chưa có buổi tập.');
     expect(el.querySelector('[role="tablist"][aria-label="Các buổi tập"]')).toBeNull();
@@ -846,6 +846,47 @@ describe('PhaseEditorComponent', () => {
       expect(s.field('Tên buổi').matches(':disabled')).toBe(true);
       expect(s.button('Xoá buổi')).toBeUndefined();
       expect(s.q('a.add-session')).toBeNull();
+    });
+  });
+
+  // Prototype AdSoanGiaoAn (onN): số buổi mỗi tuần N → đủ N buổi, buổi mới xếp vào thứ còn trống; giảm thì không tự xoá buổi
+  describe('số buổi mỗi tuần sinh buổi', () => {
+    const one = () => phase({ sessionsPerWeek: 4, sessions: [{ ...phase().sessions[0], weekday: 0 }] });
+    const options = (sel: HTMLSelectElement) => [...sel.options].map((o) => o.textContent?.trim());
+
+    it('tops a draft up to the declared sessions per week on open, placed on free days, without unsaved changes', async () => {
+      const s = await setup(one());
+
+      expect(options(s.day('Thứ 3'))).toEqual(['OFF', 'PUSH', 'Buổi 2', 'Buổi 3', 'Buổi 4']);
+      expect(['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6'].map((d) => s.day(d).value)).toEqual(['0', '1', '2', '3', '']);
+      expect((s.component as unknown as { dirty: () => boolean }).dirty()).toBe(false);
+    });
+
+    it('adds empty sessions on free days when the coach raises sessions per week, and saves them with a name', async () => {
+      const s = await setup(one());
+
+      s.choose(s.field('Số buổi tập mỗi tuần'), '5');
+
+      expect(s.day('Thứ 6').value).toBe('4');
+      s.button('Lưu nháp')!.click();
+      const body = s.http.expectOne({ method: 'PUT', url: PHASE }).request.body;
+      expect(body.sessionsPerWeek).toBe(5);
+      expect(body.sessions.map((x: { name: string; weekday: number | null }) => [x.name, x.weekday]))
+        .toEqual([['Push A', 0], ['Buổi 2', 1], ['Buổi 3', 2], ['Buổi 4', 3], ['Buổi 5', 4]]);
+    });
+
+    it('keeps existing sessions when the coach lowers sessions per week', async () => {
+      const s = await setup(one());
+
+      s.choose(s.field('Số buổi tập mỗi tuần'), '2');
+
+      expect(options(s.day('Thứ 2'))).toHaveLength(5);
+    });
+
+    it('does not add sessions on open to a phase that is not a draft', async () => {
+      const s = await setup(phase({ ...one(), status: 'Scheduled', startDate: '2026-12-08' }));
+
+      expect(options(s.day('Thứ 3'))).toEqual(['OFF', 'PUSH']);
     });
   });
 

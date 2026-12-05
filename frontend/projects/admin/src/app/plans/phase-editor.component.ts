@@ -150,6 +150,20 @@ function toDraft(p: PhaseDetail): DraftPhase {
   };
 }
 
+/**
+ * Prototype AdSoanGiaoAn (onN): đủ `sessionsPerWeek` buổi — buổi trống "Buổi n" xếp vào thứ còn trống đầu tiên.
+ * Không xoá buổi khi số buổi mỗi tuần giảm (lệch chỉ cảnh báo — @BR-f05a-phase-buoi-tap-016; xoá bằng "Xoá buổi").
+ */
+function topUpSessions(d: DraftPhase): void {
+  while (d.sessions.length < d.sessionsPerWeek) {
+    const free = [0, 1, 2, 3, 4, 5, 6].find((k) => !d.sessions.some((s) => s.weekday === k));
+    d.sessions.push({
+      key: ++nextKey, id: null, name: `Buổi ${d.sessions.length + 1}`, type: null, muscleGroups: '', durationMinutes: null, note: null,
+      weekday: free ?? null, exercises: [],
+    });
+  }
+}
+
 /** @ADR-f05a-phase-buoi-tap-003: gửi trọn phase; dòng không `id` là bài mới; chỉ gửi RIR (@ADR-f05a-phase-buoi-tap-004). */
 function toBody(d: DraftPhase, version: string, original: MenuModel | null): SavePhaseBody {
   const lineage = serverLineage(d.pin ? original : null);
@@ -387,6 +401,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
   protected setNumber(field: 'weeks' | 'sessionsPerWeek', value: string): void {
     this.edit((d) => {
       d[field] = Number(value);
+      if (field === 'sessionsPerWeek') topUpSessions(d);
     });
   }
 
@@ -741,6 +756,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
   /** Bản đang soạn + bản gốc từ một PhaseDetail (phase thật, hoặc nội dung bản chờ khi sửa phiên bản — phase() giữ nguyên). */
   private loadDraft(p: PhaseDetail): void {
     const d = toDraft(p);
+    if (p.status === 'Draft') topUpSessions(d); // vào bản chuẩn luôn: chưa phải thay đổi của coach
     // Bản gốc của server, giờ ăn chuẩn hoá "HH:mm" như thực đơn đang soạn để so "giống hệt" (BR-027)
     this.original.set(p.originalMenu && { ...p.originalMenu, meals: toMeals(p.originalMenu.meals) });
     this.draft.set(d);
