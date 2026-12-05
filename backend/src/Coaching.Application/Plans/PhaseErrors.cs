@@ -52,6 +52,14 @@ public static class PhaseErrors
     public static readonly Error NotDraft =
         new("phase.not_draft", "Chỉ xoá được phase Nháp.", ErrorKind.Conflict);
 
+    // @BR-f06a-phat-hanh-vong-doi-025: nextStart chỉ là "today" | "scheduled" (null = "today")
+    public static readonly Error NextStartInvalid =
+        new("phase.next_start_invalid", "Ngày bắt đầu phase kế tiếp chỉ có thể là hôm nay hoặc ngày đã hẹn.");
+
+    // @BR-f06a-phat-hanh-vong-doi-023 (OQ-07): lý do kết thúc tuỳ chọn, tối đa 500 ký tự sau trim
+    public static readonly Error EndReasonTooLong =
+        new("phase.end_reason_too_long", "Lý do kết thúc tối đa 500 ký tự.");
+
     // @BR-f06a-phat-hanh-vong-doi-001 @ADR-f06a-phat-hanh-vong-doi-001
     public static readonly Error PublishNotDraft =
         new(PhaseStateCodes.PublishNotDraft, "Chỉ phát hành được phase Nháp.", ErrorKind.Conflict);

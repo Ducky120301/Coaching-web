@@ -28,15 +28,26 @@ internal static class PhaseOverlap
     {
         ArgumentNullException.ThrowIfNull(phase);
         ArgumentNullException.ThrowIfNull(programPhases);
+        var clash = FirstClash(phase, programPhases.Where(p => p.ProgramId == phase.ProgramId).ToList(), exceptIds ?? [], start);
+        return clash is null ? null : PhaseErrors.Overlaps(clash.Name, clash.StartDate, clash.EndDate);
+    }
+
+    /// <summary>
+    /// @ADR-f06a-phat-hanh-vong-doi-010 @BR-f06a-phat-hanh-vong-doi-026: như <see cref="FindAsync"/> nhưng so trên
+    /// <paramref name="programPhases"/> đã nạp sau khoá (thấy thay đổi chưa lưu — phase vừa kết thúc không còn Running). Bỏ chính
+    /// <paramref name="phase"/> và <paramref name="exceptIds"/>. <paramref name="start"/> != null → so khoảng thử
+    /// [start, start + 7×Weeks − 1] (end: phase kế tiếp nếu bắt đầu hôm nay) thay cho khoảng hiện tại. Trả phase Đã lên lịch / Đang chạy đầu
+    /// tiên (theo ngày bắt đầu) chung ngày, hoặc null.
+    /// </summary>
+    public static Phase? FirstClash(Phase phase, IReadOnlyList<Phase> programPhases, IReadOnlyCollection<Guid> exceptIds,
+        DateOnly? start = null)
+    {
         var from = start ?? phase.StartDate;
         var to = start is null ? phase.EndDate : PhaseCalendar.EndDate(from, phase.Weeks);
-        var clash = programPhases
-            .Where(p => p.Id != phase.Id
-                && p.ProgramId == phase.ProgramId
-                && (exceptIds is null || !exceptIds.Contains(p.Id))
-                && (p.Status == PhaseStatus.Scheduled || p.Status == PhaseStatus.Running))
+        return programPhases
+            .Where(p => p.Id != phase.Id && !exceptIds.Contains(p.Id)
+                && p.Status is PhaseStatus.Scheduled or PhaseStatus.Running)
             .OrderBy(p => p.StartDate).ThenBy(p => p.Id)
             .FirstOrDefault(p => p.OverlapsWith(from, to)); // chồng ngày đối xứng
-        return clash is null ? null : PhaseErrors.Overlaps(clash.Name, clash.StartDate, clash.EndDate);
     }
 }

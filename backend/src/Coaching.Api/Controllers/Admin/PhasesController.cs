@@ -87,6 +87,15 @@ public sealed class PhasesController : AdminControllerBase
         CancellationToken cancellationToken) =>
         (await handler.HandleAsync(id, cancellationToken)).ToActionResult(this);
 
+    // @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-023 @BR-f06a-phat-hanh-vong-doi-024 @BR-f06a-phat-hanh-vong-doi-026
+    // @ADR-f06a-phat-hanh-vong-doi-010: kết thúc phase đang chạy (+ phase kế tiếp đến hạn chạy trong cùng transaction); 200 EndPhaseResultDto
+    // (phase vừa kết thúc — version mới — và phase kế tiếp, có cờ giữ ngày hẹn)
+    [HttpPost("{id:guid}/end")]
+    [ProducesResponseType<EndPhaseResultDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> End(Guid id, [FromBody] EndPhaseCommand command, [FromServices] EndPhaseHandler handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, command, cancellationToken)).ToActionResult(this);
+
     // @BR-f05a-phase-buoi-tap-030
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

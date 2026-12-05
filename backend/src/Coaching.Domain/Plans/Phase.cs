@@ -515,7 +515,7 @@ public sealed class Phase : AggregateRoot<Guid>
             throw new DomainException("phase.activate_not_scheduled", "Chỉ phase đã lên lịch mới chuyển sang đang chạy.");
         if (StartDate > today)
             throw new DomainException("phase.activate_not_due", "Phase chưa tới ngày bắt đầu.");
-        // @ADR-f06a-phat-hanh-vong-doi-004: ngày bắt đầu thật chỉ là hôm nay hoặc ngày đã hẹn
+        // @ADR-f06a-phat-hanh-vong-doi-004 @BR-f06a-phat-hanh-vong-doi-025: ngày bắt đầu thật chỉ là hôm nay hoặc ngày đã hẹn
         if (newStart != today && newStart != StartDate)
             throw new DomainException(PhaseStateCodes.NextStartInvalid,
                 "Ngày bắt đầu phase kế tiếp chỉ có thể là hôm nay hoặc ngày đã hẹn.");
@@ -523,6 +523,22 @@ public sealed class Phase : AggregateRoot<Guid>
         StartDate = newStart;
         Status = PhaseStatus.Running;
         return new PhaseTransition(PhaseStatus.Scheduled, PhaseStatus.Running, StartDate, null);
+    }
+
+    /// <summary>
+    /// @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-020 @BR-f06a-phat-hanh-vong-doi-022 @ADR-f06a-phat-hanh-vong-doi-001:
+    /// coach kết thúc phase Đang chạy. <paramref name="today"/> = IClock.Today (giờ Việt Nam) của lệnh — là ngày kết thúc thực tế, kể cả
+    /// trước/sau ngày kết thúc dự kiến. Kết thúc là trạng thái cuối: không method nào chuyển ra khỏi Ended (BR-022), không gì tự gọi End
+    /// (BR-021). Phase kế tiếp do handler chọn (ADR-f06a-phat-hanh-vong-doi-010).
+    /// </summary>
+    public PhaseTransition End(DateOnly today)
+    {
+        if (Status != PhaseStatus.Running)
+            throw new DomainException(PhaseStateCodes.EndNotRunning, "Chỉ kết thúc được phase đang chạy.");
+
+        Status = PhaseStatus.Ended;
+        EndedOn = today;
+        return new PhaseTransition(PhaseStatus.Running, PhaseStatus.Ended, StartDate, today);
     }
 
     /// <summary>@BR-f05a-phase-buoi-tap-013: lịch tuần mẫu áp y hệt mọi tuần — ngày trong phase có buổi xếp vào thứ của ngày đó.</summary>

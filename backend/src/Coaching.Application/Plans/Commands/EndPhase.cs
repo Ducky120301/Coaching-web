@@ -1,0 +1,118 @@
+using Coaching.Application.Abstractions;
+using Coaching.Application.Coaches;
+using Coaching.Application.Common;
+using Coaching.Application.Students;
+using Coaching.Domain.Plans;
+using Coaching.Domain.Students;
+
+namespace Coaching.Application.Plans.Commands;
+
+/// <summary>
+/// @ADR-f06a-phat-hanh-vong-doi-011: thân POST …/end. <see cref="NextStart"/>: "today" | "scheduled" | null (= "today") — ngày bắt đầu của
+/// phase kế tiếp nếu nó chạy trong cùng lần kết thúc (BR-f06a-phat-hanh-vong-doi-025). <see cref="Reason"/>: lý do kết thúc tuỳ chọn, tối đa
+/// 500 ký tự sau trim (@BR-f06a-phat-hanh-vong-doi-023, OQ-07).
+/// </summary>
+public sealed record EndPhaseCommand(string? Version, string? NextStart = null, string? Reason = null);
+
+/// <summary>
+/// @ADR-f06a-phat-hanh-vong-doi-010 @BR-f06a-phat-hanh-vong-doi-026: phase kế tiếp vừa chạy trong cùng lần kết thúc.
+/// <see cref="KeptScheduledStart"/> = coach chọn/mặc định hôm nay nhưng khoảng ngày mới sẽ chồng <see cref="OverlapsPhaseName"/> → hệ thống
+/// giữ ngày đã hẹn (OQ-08).
+/// </summary>
+public sealed record EndPhaseNextDto(Guid PhaseId, string PhaseName, DateOnly StartDate, bool KeptScheduledStart, string? OverlapsPhaseName);
+
+/// <summary>@ADR-f06a-phat-hanh-vong-doi-011: 200 của POST …/end — phase vừa kết thúc (version mới) + phase kế tiếp (null = không có).</summary>
+public sealed record EndPhaseResultDto(PhaseDetailDto Phase, EndPhaseNextDto? Next);
+
+/// <summary>
+/// @ADR-f06a-phat-hanh-vong-doi-010 NFR-f06a-phat-hanh-vong-doi-003: kết thúc phase Đang chạy và (nếu có) cho phase kế tiếp đến hạn chạy —
+/// MỘT transaction dưới khoá chương trình (ADR-f06a-phat-hanh-vong-doi-003): bị từ chối / hỏng ở bất kỳ bước nào (kể cả lúc lưu) thì không
+/// phase nào đổi, không dòng lịch sử nào.
+/// </summary>
+public sealed class EndPhaseHandler(
+    CurrentCoach currentCoach,
+    IStudentRepository students,
+    IPhaseRepository phases,
+    IUnitOfWork unitOfWork,
+    IAuditLog audit,
+    IClock clock)
+{
+    public const string NextStartToday = "today";
+    public const string NextStartScheduled = "scheduled";
+    public const int ReasonMaxLength = 500;
+
+    public async Task<Result<EndPhaseResultDto>> HandleAsync(Guid id, EndPhaseCommand command, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        if (await currentCoach.GetAsync(ct) is not { } coach)
+            return StudentErrors.CoachNotFound;
+
+        if (StudentVersion.Parse(command.Version) is not { } version)
+            return PhaseErrors.VersionRequired;
+
+        // @BR-f06a-phat-hanh-vong-doi-025: kiểm trước mọi thứ (kể cả khi chương trình không có phase kế tiếp)
+        if (command.NextStart is not (null or NextStartToday or NextStartScheduled))
+            return PhaseErrors.NextStartInvalid;
+        var keepScheduledDate = command.NextStart == NextStartScheduled;
+
+        // @BR-f06a-phat-hanh-vong-doi-023 (OQ-07): lý do tuỳ chọn — trim, rỗng → null; > 500 ký tự → 400, kiểm trước khi khoá/đổi gì
+        var reason = string.IsNullOrWhiteSpace(command.Reason) ? null : command.Reason.Trim();
+        if (reason is { Length: > ReasonMaxLength })
+            return PhaseErrors.EndReasonTooLong;
+
+        try
+        {
+            // mọi bước nạp nằm TRONG delegate: execution strategy có thể chạy lại sau ChangeTracker.Clear()
+            return await unitOfWork.ExecuteInTransactionAsync<EndPhaseResultDto>(async token =>
+            {
+                // NFR-f06a-phat-hanh-vong-doi-005: phase của coach khác coi như không tồn tại
+                if (await phases.GetForUpdateAsync(id, coach.Id, version, token) is not { } phase)
+                    return PhaseErrors.NotFound;
+                if (await students.GetAsync(phase.StudentId, coach.Id, token) is not { } student)
+                    return StudentErrors.NotFound;
+
+                await phases.LockProgramAsync(phase.ProgramId, token); // @ADR-f06a-phat-hanh-vong-doi-003
+                var programPhases = await phases.ListInProgramForUpdateAsync(phase.ProgramId, token);
+                var today = clock.Today;
+
+                // @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-020 @BR-f06a-phat-hanh-vong-doi-022: chỉ Running; sai → 409
+                var ended = PhaseLifecycle.Try(() => phase.End(today));
+                if (!ended.IsSuccess)
+                    return ended.Error!;
+
+                // @BR-f06a-phat-hanh-vong-doi-024 @BR-f06a-phat-hanh-vong-doi-027: phase vừa End không còn Running trong bộ nhớ → quy tắc tự chuyển
+                // chọn phase Đã lên lịch đã tới/quá hẹn, sớm nhất; phase hẹn sau hôm nay không bị đụng. Học viên Ended: không kích hoạt
+                // (ADR-f06a-phat-hanh-vong-doi-009 / OQ-T1)
+                (Phase Phase, PhaseTransition Transition, string? OverlapsName)? started = null;
+                if (student.CoachingStatus != CoachingStatus.Ended && PhaseSchedule.NextToActivate(programPhases, today) is { } next)
+                {
+                    // @BR-f06a-phat-hanh-vong-doi-025: "scheduled" → giữ ngày đã hẹn; không chọn / "today" → thử bắt đầu hôm nay.
+                    // @BR-f06a-phat-hanh-vong-doi-026 (OQ-08): khoảng ngày bắt đầu hôm nay chồng phase Đã lên lịch khác (bỏ phase vừa kết thúc và
+                    // chính next) → KHÔNG từ chối: bắt đầu theo ngày đã hẹn và báo coach tên phase bị chồng — ADR-f06a-phat-hanh-vong-doi-010
+                    var clash = keepScheduledDate ? null : PhaseOverlap.FirstClash(next, programPhases, [phase.Id], start: today);
+                    var start = keepScheduledDate || clash is not null ? next.StartDate : today;
+                    started = (next, next.Activate(today, start), clash?.Name);
+                }
+
+                // @ADR-f06a-phat-hanh-vong-doi-007: ghi lịch sử SAU mọi kiểm tra; phase kế tiếp ghi do coach (coach đã chọn ngày — OQ-T3);
+                // @BR-f06a-phat-hanh-vong-doi-023: lý do (nếu có) nằm ở Details của dòng phase.ended
+                PhaseAudit.Record(audit, PhaseAudit.Ended, phase, ended.Value, reason);
+                if (started is { } activated)
+                    PhaseAudit.Record(audit, PhaseAudit.Activated, activated.Phase, activated.Transition);
+
+                await unitOfWork.SaveChangesAsync(token);
+                return new EndPhaseResultDto(PhaseDetailDto.From(phase), started is { } s
+                    ? new EndPhaseNextDto(s.Phase.Id, s.Phase.Name, s.Phase.StartDate, s.OverlapsName is not null, s.OverlapsName)
+                    : null);
+            }, ct);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            return PhaseErrors.VersionConflict; // phase vừa được lưu / đổi trạng thái ở nơi khác
+        }
+        catch (UniqueConstraintException)
+        {
+            return PhaseErrors.Conflict; // NFR-f06a-phat-hanh-vong-doi-002: UX_Phases_ProgramId_Running
+        }
+    }
+}
