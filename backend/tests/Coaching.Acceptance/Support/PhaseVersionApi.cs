@@ -177,6 +177,30 @@ public sealed class PhaseVersionApi(AcceptanceContext ctx, StudentApi students, 
         Assert.Contains(await ListAsync(phase), v => v.Number == number && v.EffectiveDate == effectiveDate);
     }
 
+    /// <summary>
+    /// BR-f06b-phien-ban-giao-an-025 ví dụ 2: phase Kết thúc hôm nay có Bản 1 → 3 đều đã áp dụng (Bản 3 = <paramref name="finalSets"/> set). Dựng thật
+    /// qua API bằng tua lùi đồng hồ: phát hành ngày bắt đầu (hôm nay − 21), Bản 2 / Bản 3 hiệu lực ngày kế tiếp (áp dụng ngay), về hôm nay rồi kết thúc.
+    /// </summary>
+    public async Task CreateEndedWithThreeVersionsAsync(string student, string phase, string exercise, int finalSets)
+    {
+        var resume = ctx.Clock.GetUtcNow();
+        var start = Today.AddDays(-21);
+        await students.MoveClockToAsync(new DateTimeOffset(start.ToDateTime(TimeOnly.MinValue), StepText.VietnamOffset));
+        await CreateRunningAsync(student, phase, start, 4, exercise, finalSets - 2);
+        for (var number = 2; number <= 3; number++)
+        {
+            var day = start.AddDays(number - 1);
+            var sets = finalSets - 3 + number;
+            await students.MoveClockToAsync(new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), StepText.VietnamOffset));
+            var response = await TryCreateAsync(phase, current => WithSetsAsync(current, exercise, sets), day, $"Dựng Bản {number}");
+            Assert.True(response.StatusCode == HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+        }
+        await students.MoveClockToAsync(resume);
+        var ended = await lifecycle.TryEndAsync(phase, null);
+        Assert.True(ended.StatusCode == HttpStatusCode.OK, await ended.Content.ReadAsStringAsync());
+        Assert.Equal(new[] { 3, 2, 1 }, (await ListAsync(phase)).Select(v => v.Number));
+    }
+
     /// <summary>Đổi mọi dòng <paramref name="exercise"/> thành <paramref name="sets"/> set; phase chưa có bài đó → thêm một dòng vào buổi đầu.</summary>
     public async Task<SavePhaseCommand> WithSetsAsync(PhaseDetailDto current, string exercise, int sets)
     {

@@ -195,4 +195,23 @@ public sealed class ClonePhaseHandlerTests
         Assert.Empty(_phases.Added);
         Assert.Equal(0, _unitOfWork.SaveCount);
     }
+    // @BR-f06b-phien-ban-giao-an-025: nguồn có bản chờ → bản nhân bản mang nội dung bản chờ, không mang phiên bản; nguồn không đổi
+    [Fact]
+    public async Task BR025_A_source_with_a_pending_version_is_cloned_from_that_version()
+    {
+        var target = Target();
+        var source = PlanFakes.PublishablePhase(_coachId, Guid.NewGuid(), Guid.NewGuid(), new DateOnly(2026, 11, 10), name: "Phase 2");
+        source.Publish(new DateOnly(2026, 11, 23), programHasRunning: false, startToday: false);
+        source.CreateVersion(source.CaptureContent() with { Goal = "Giảm tải vai" }, new DateOnly(2026, 11, 28), "vai trái mỏi",
+            new DateOnly(2026, 11, 23), Guid.NewGuid(), DateTimeOffset.UnixEpoch);
+        _phases.Phases.Add(source);
+
+        var result = await CloneAsync(target.Id, source.Id);
+
+        Assert.True(result.IsSuccess, result.Error?.Code);
+        var clone = Assert.Single(_phases.Added);
+        Assert.Equal(("Giảm tải vai", PhaseStatus.Draft), (clone.Goal, clone.Status));
+        Assert.Empty(clone.Versions);
+        Assert.Equal("Recomp · giảm mỡ, tăng cơ", source.Goal);
+    }
 }

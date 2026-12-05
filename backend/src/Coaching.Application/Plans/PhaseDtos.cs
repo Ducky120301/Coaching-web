@@ -108,6 +108,12 @@ public sealed record SupplementDto(int Position, string Name, string? Dose, stri
         new(s.Position, s.Name, s.Dose, s.Group.ToString(), s.Timing, s.Schedule.ToString());
 }
 
+/// <summary>@ADR-f06b-phien-ban-giao-an-007 @BR-f06b-phien-ban-giao-an-023: bản đang áp dụng (null = phase chưa có phiên bản).</summary>
+public sealed record PhaseVersionMetaDto(int Number, DateOnly EffectiveDate);
+
+/// <summary>@BR-f06b-phien-ban-giao-an-012 @BR-f06b-phien-ban-giao-an-013: bản chờ hiệu lực (tối đa một) — web sửa / huỷ.</summary>
+public sealed record PendingVersionDto(Guid Id, int Number, DateOnly EffectiveDate, string Reason);
+
 /// <summary>Chi tiết phase. <see cref="Version"/>: base64 của rowversion (BR-f05a-phase-buoi-tap-029).</summary>
 public sealed record PhaseDetailDto(
     Guid Id,
@@ -128,7 +134,9 @@ public sealed record PhaseDetailDto(
     IReadOnlyList<SupplementDto> Supplements, // @BR-f05b-thuc-don-chi-tieu-034: theo Position
     TargetsDto Targets,
     IReadOnlyList<CheckInMetricDto> CheckInMetrics,
-    DateOnly? EndedOn = null) // @BR-f06a-phat-hanh-vong-doi-020 @ADR-f06a-phat-hanh-vong-doi-011
+    DateOnly? EndedOn = null, // @BR-f06a-phat-hanh-vong-doi-020 @ADR-f06a-phat-hanh-vong-doi-011
+    PhaseVersionMetaDto? CurrentVersion = null, // @BR-f06b-phien-ban-giao-an-023: bản đang áp dụng (bảng nội dung = bản này — ADR-002)
+    PendingVersionDto? PendingVersion = null) // @BR-f06b-phien-ban-giao-an-012
 {
     public static PhaseDetailDto From(Phase p) => new(
         p.Id, p.StudentId, p.Name, p.StartDate, p.EndDate, p.Weeks, p.SessionsPerWeek, p.Goal, p.ScheduleNote, p.Status.ToString(),
@@ -140,7 +148,9 @@ public sealed record PhaseDetailDto(
         p.Supplements.Select(SupplementDto.From).ToList(),
         TargetsDto.Of(p.Targets), // @ADR-f05b-thuc-don-chi-tieu-009
         CheckInMetricDto.ListFrom(p.CheckInMetrics), // @ADR-f05b-thuc-don-chi-tieu-010
-        p.EndedOn);
+        p.EndedOn,
+        p.CurrentVersion is { } current ? new PhaseVersionMetaDto(current.Number, current.EffectiveDate) : null,
+        p.PendingVersion is { } pending ? new PendingVersionDto(pending.Id, pending.Number, pending.EffectiveDate, pending.Reason) : null);
 }
 
 /// <summary>@ADR-f05b-thuc-don-chi-tieu-009: một chỉ tiêu — Kind "Exact" | "Range" | "AtLeast"; To null khi không phải khoảng.</summary>

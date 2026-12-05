@@ -60,7 +60,9 @@ public sealed class ClonePhaseHandler(
 
         // @BR-f05c-nhan-ban-phase-007 @BR-f05c-nhan-ban-phase-008: đúng một phase mới cho đúng một học viên đích (được là chủ nguồn)
         // @BR-f05c-nhan-ban-phase-010 → 400 phase.start_required (DomainException, chưa SaveChanges nên không ghi gì)
-        var clone = source.CloneTo(program.Id, coach.Id, student.Id, command.StartDate);
+        // @BR-f06b-phien-ban-giao-an-025: nguồn có phiên bản → nội dung bản mới nhất chưa huỷ (kể cả bản chờ); bản nhân bản không mang phiên bản nào
+        // (CloneTo trên bản làm việc — Phase.CreateWorkingCopy không chép phiên bản); nguồn chưa có phiên bản → LatestContent = nội dung hiện tại
+        var clone = source.CreateWorkingCopy(source.LatestContent()).CloneTo(program.Id, coach.Id, student.Id, command.StartDate);
 
         // @BR-f05c-nhan-ban-phase-012 @BR-f05c-nhan-ban-phase-013: không chồng phase Đã lên lịch / Đang chạy của chương trình đích;
         // phase Nháp thì được — dùng đúng PhaseOverlap của F05a (Tạm dừng chốt ở F06, OQ-05)

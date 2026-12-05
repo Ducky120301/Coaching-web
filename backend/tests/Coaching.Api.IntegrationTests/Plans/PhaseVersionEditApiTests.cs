@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Coaching.Api.IntegrationTests.Exercises;
 using Coaching.Api.IntegrationTests.Students;
 using Coaching.Application.Plans;
@@ -260,5 +261,32 @@ public sealed class PhaseVersionEditApiTests(ApiFactory factory)
         Assert.Equal(("Ended", 4), (ended.Status, ended.Sessions[0].Exercises[0].Sets));
         var applied = (await PhaseLifecycleRequests.HistoryAsync(admin, phase.Id)).Single(r => r.Action == PhaseAudit.VersionApplied);
         Assert.True(applied.BySystem);
+    }
+
+    // NFR-f06b-phien-ban-giao-an-003: sửa / huỷ / đọc bản chờ — coach khác → 404 (coi như phase không tồn tại), học viên → 403; phase và phiên bản không đổi
+    [Fact]
+    public async Task NFR003_Only_the_owning_coach_edits_or_cancels_a_pending_version()
+    {
+        var admin = await factory.AdminClientAsync();
+        var (phase, v2) = await PhaseVersionRequests.RunningWithPendingAsync(admin, Today, Today.AddDays(2));
+        var (_, otherCoach) = await ExerciseRequests.NewCoachAsync(factory);
+        var student = await ExerciseRequests.StudentClientAsync(factory);
+        var before = await PhaseVersionRequests.DetailAsync(admin, phase.Id, v2);
+
+        foreach (var (client, expected) in new[] { (otherCoach, HttpStatusCode.NotFound), (student, HttpStatusCode.Forbidden) })
+        {
+            Assert.Equal(expected, (await PhaseVersionRequests.UpdateAsync(client, phase, v2, Today.AddDays(3), "chiếm quyền",
+                PhaseVersionRequests.WithSets(phase, 9))).StatusCode);
+            Assert.Equal(expected, (await PhaseVersionRequests.CancelAsync(client, phase, v2)).StatusCode);
+            Assert.Equal(expected, (await client.GetAsync(PhaseVersionRequests.VersionUrl(phase.Id, v2))).StatusCode);
+            Assert.Equal(expected, (await client.GetAsync(PhaseVersionRequests.ContentUrl(phase.Id, Today))).StatusCode);
+        }
+
+        var after = await PhaseRequests.GetAsync(admin, phase.Id);
+        var versions = await PhaseVersionRequests.ListAsync(admin, phase.Id);
+        Assert.Equal(phase.Version, after.Version);
+        Assert.Equal(2, versions.Count);
+        Assert.Equal(("pending", Today.AddDays(2), "vai trái mỏi"), (versions[0].Status, versions[0].EffectiveDate, versions[0].Reason));
+        Assert.Equal(JsonSerializer.Serialize(before), JsonSerializer.Serialize(await PhaseVersionRequests.DetailAsync(admin, phase.Id, v2)));
     }
 }

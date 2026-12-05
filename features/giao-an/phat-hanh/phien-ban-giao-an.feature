@@ -354,7 +354,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-023
   Rule: Nội dung của phase Đang chạy hoặc đã Kết thúc tại một ngày là nội dung của phiên bản áp dụng ngày đó
 
-    @ignore @chua-lam-f06b
     Scenario: Tên phase hôm nay theo phiên bản đang áp dụng
       Given hôm nay là "24/11/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
@@ -365,7 +364,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-024
   Rule: Nội dung hiện tại của phase đã Kết thúc là nội dung của phiên bản áp dụng vào ngày kết thúc thực tế
 
-    @ignore @chua-lam-f06b
     Scenario: Phase đã kết thúc giữ nội dung phiên bản áp dụng ngày kết thúc
       Given hôm nay là "26/11/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
@@ -379,7 +377,6 @@ Feature: Phiên bản giáo án của phase đang chạy
   @BR-f06b-phien-ban-giao-an-025
   Rule: Nhân bản một phase có phiên bản thì bản nhân bản mang nội dung của phiên bản mới nhất chưa bị huỷ (kể cả chưa tới ngày hiệu lực) và không mang theo phiên bản nào
 
-    @ignore @chua-lam-f06b
     Scenario: Nhân bản lấy nội dung phiên bản chờ
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       And phase "Phase 2" có Bản 2 hiệu lực "28/11/2026" với bài "Machine shoulder press" 4 set
@@ -388,14 +385,12 @@ Feature: Phiên bản giáo án của phase đang chạy
       Then học viên "Trần Thu Hà" có phase nháp mới với bài "Machine shoulder press" 4 set
       And phase nháp mới đó không có phiên bản nào
 
-    @ignore @chua-lam-f06b
     Scenario: Nhân bản phase đã kết thúc lấy phiên bản mới nhất
       Given học viên "Hoàng Minh Đức" có phase "Phase 1" đã kết thúc với Bản 1, Bản 2 và Bản 3 đều đã áp dụng, Bản 3 có bài "Machine shoulder press" 5 set
       And coach có học viên "Trần Thu Hà"
       When coach nhân bản phase "Phase 1" cho học viên "Trần Thu Hà" bắt đầu "07/12/2026"
       Then học viên "Trần Thu Hà" có phase nháp mới với bài "Machine shoulder press" 5 set
 
-    @ignore @chua-lam-f06b
     Scenario: Nhân bản bỏ qua phiên bản đã huỷ
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, bài "Machine shoulder press" 3 set
       And phase "Phase 2" có Bản 2 hiệu lực "28/11/2026" với bài "Machine shoulder press" 4 set
