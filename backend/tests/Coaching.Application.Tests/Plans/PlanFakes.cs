@@ -4,6 +4,7 @@ using Coaching.Application.Common;
 using Coaching.Domain.Coaches;
 using Coaching.Domain.Common;
 using Coaching.Domain.Exercises;
+using Coaching.Domain.Foods;
 using Coaching.Domain.Plans;
 using Coaching.Domain.Students;
 
@@ -219,6 +220,45 @@ internal sealed class FakeExerciseRepository : IExerciseRepository
     public void Add(Exercise e) => throw new NotImplementedException();
 
     public void Remove(Exercise e) => throw new NotImplementedException();
+}
+
+/// <summary>@ADR-f06b-phien-ban-giao-an-005: danh mục bài giả cho PhaseContentWriter — chỉ ListAsync (mọi mục, không lọc).</summary>
+internal sealed class FakeCategoryRepository : IExerciseCategoryRepository
+{
+    public List<ExerciseCategory> Categories { get; } = [];
+
+    public Task<IReadOnlyList<ExerciseCategory>> ListAsync(Guid coachId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<ExerciseCategory>>(Categories.ToList());
+
+    public Task<ExerciseCategory?> GetAsync(Guid id, Guid coachId, CancellationToken ct = default) => throw new NotImplementedException();
+
+    public Task<bool> ExistsAsync(Guid coachId, CategoryKind kind, string nameKey, CancellationToken ct = default) =>
+        throw new NotImplementedException();
+
+    public void Add(ExerciseCategory c) => throw new NotImplementedException();
+}
+
+/// <summary>@ADR-f06b-phien-ban-giao-an-005: thư viện thực phẩm giả cho PhaseContentWriter — chỉ ListByIdsAsync (theo Id).</summary>
+internal sealed class FakeFoodRepository : IFoodRepository
+{
+    public List<Food> Foods { get; } = [];
+
+    public Task<IReadOnlyList<Food>> ListByIdsAsync(Guid coachId, IReadOnlyCollection<Guid> ids, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Food>>(Foods.Where(f => ids.Contains(f.Id)).ToList());
+
+    public Task<Food?> GetAsync(Guid id, Guid coachId, CancellationToken ct = default) => throw new NotImplementedException();
+
+    public Task<Food?> GetForUpdateAsync(Guid id, Guid coachId, byte[] expectedVersion, CancellationToken ct = default) =>
+        throw new NotImplementedException();
+
+    public Task<Food?> FindByKeyAsync(Guid coachId, string nameKey, CancellationToken ct = default) => throw new NotImplementedException();
+
+    public Task<IReadOnlyList<Food>> ListAsync(Guid coachId, FoodFilter filter, CancellationToken ct = default) =>
+        throw new NotImplementedException();
+
+    public void Add(Food f) => throw new NotImplementedException();
+
+    public void Remove(Food f) => throw new NotImplementedException();
 }
 
 internal static class PlanFakes

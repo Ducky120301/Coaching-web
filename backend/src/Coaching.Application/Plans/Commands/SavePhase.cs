@@ -2,8 +2,6 @@ using Coaching.Application.Abstractions;
 using Coaching.Application.Coaches;
 using Coaching.Application.Common;
 using Coaching.Application.Students;
-using Coaching.Domain.Exercises;
-using Coaching.Domain.Foods;
 using Coaching.Domain.Plans;
 using Coaching.Domain.Students;
 
@@ -78,9 +76,7 @@ public sealed class SavePhaseHandler(
     CurrentCoach currentCoach,
     IStudentRepository students,
     IPhaseRepository phases,
-    IExerciseRepository exercises,
-    IExerciseCategoryRepository categories,
-    IFoodRepository foods,
+    PhaseContentWriter writer,
     IUnitOfWork unitOfWork,
     IClock clock,
     IAuditLog audit,
@@ -124,62 +120,11 @@ public sealed class SavePhaseHandler(
         if (scheduled)
             await phases.LockProgramAsync(phase.ProgramId, ct);
 
-        // @ADR-f05b-thuc-don-chi-tieu-002: Meals null → giữ nguyên thực đơn; thân hỏng → 400 trước khi đổi gì
-        IReadOnlyList<MealDraft>? menu = null;
-        if (command.Meals is not null && (menu = MenuMapping.ToDrafts(command.Meals)) is null)
-            return PhaseErrors.MenuInvalid;
-
-        // phần tử null trong supplements (thân JSON lỗi) → 400 thay vì NullReferenceException
-        if (command.Supplements?.Any(s => s is null) ?? false)
-            return PhaseErrors.MenuInvalid;
-
-        // @ADR-f05a-phase-buoi-tap-003 @BR-f05a-phase-buoi-tap-003…007 @BR-f05a-phase-buoi-tap-010 @BR-f05a-phase-buoi-tap-011:
-        // thay toàn bộ thông tin → 400 phase.* (phase giữ nguyên)
-        phase.UpdateInfo(command.ToInfo());
-
-        // @BR-f05a-phase-buoi-tap-013 @BR-f05a-phase-buoi-tap-014 @BR-f05a-phase-buoi-tap-015 @BR-f05a-phase-buoi-tap-016 @BR-f05a-phase-buoi-tap-017 @BR-f05a-phase-buoi-tap-018 @BR-f05a-phase-buoi-tap-019 @ADR-f05a-phase-buoi-tap-002:
-        // Sessions null → giữ nguyên buổi; có → thay trọn danh sách buổi (DomainException → 400 trước khi lưu)
-        if (command.Sessions is not null)
-        {
-            // phần tử null (thân JSON lỗi) → 400 thay vì NullReferenceException
-            if (command.Sessions.Any(s => s is null || (s.Exercises?.Any(e => e is null) ?? false)))
-                return PhaseErrors.SessionsInvalid;
-
-            // @BR-f05a-phase-buoi-tap-020 @BR-f05a-phase-buoi-tap-032 @BR-f05a-phase-buoi-tap-034 @ADR-f05a-phase-buoi-tap-005:
-            // server chụp bản + áp liều mặc định, không tin client; một truy vấn bài + một truy vấn danh mục (NFR-f05a-phase-buoi-tap-001)
-            var library = await PlanExerciseLibrary.LoadAsync(exercises, categories, coachId,
-                PlanExerciseLibrary.ExerciseIdsOf(command.Sessions), ct);
-            phase.ReplaceSessions(command.Sessions, library.SnapshotFor, library.DefaultDoseFor);
-        }
-
-        // @BR-f05b-thuc-don-chi-tieu-001 … 012 @ADR-f05b-thuc-don-chi-tieu-002 @ADR-f05b-thuc-don-chi-tieu-003: thay trọn thực đơn;
-        // server chụp bản thực phẩm, không tin client; một truy vấn thực phẩm (NFR-f05b-thuc-don-chi-tieu-001)
-        if (menu is not null)
-        {
-            var foodLibrary = await PlanFoodLibrary.LoadAsync(foods, coachId, PlanFoodLibrary.FoodIdsOf(menu), ct);
-            phase.ReplaceMenu(menu, foodLibrary.SnapshotFor);
-        }
-
-        // @BR-f05b-thuc-don-chi-tieu-023 @ADR-f05b-thuc-don-chi-tieu-006: chốt sau khi thay thực đơn — bản gốc là thực đơn của lần lưu này
-        if (command.PinOriginalMenu == true)
-            phase.PinOriginalMenu();
-
-        // @BR-f05b-thuc-don-chi-tieu-028…034 @ADR-f05b-thuc-don-chi-tieu-011: thay trọn danh sách (DomainException supplement.* → 400)
-        if (command.Supplements is { } supplements)
-            phase.ReplaceSupplements(supplements
-                .Select(s => new SupplementDraft(s!.Name, s.Dose, s.Group, s.Timing))
-                .ToList());
-
-        // @ADR-f05b-thuc-don-chi-tieu-002 @ADR-f05b-thuc-don-chi-tieu-009 @BR-f05b-thuc-don-chi-tieu-035 @BR-f05b-thuc-don-chi-tieu-036
-        // @BR-f05b-thuc-don-chi-tieu-037 @BR-f05b-thuc-don-chi-tieu-038 @BR-f05b-thuc-don-chi-tieu-039 @BR-f05b-thuc-don-chi-tieu-040
-        // @BR-f05b-thuc-don-chi-tieu-041 @BR-f05b-thuc-don-chi-tieu-042: targets null = giữ nguyên; có = thay trọn (400 target.* kèm field)
-        if (command.Targets is { } targets)
-            phase.SetTargets(targets.ToTargets());
-
-        // @ADR-f05b-thuc-don-chi-tieu-010 @BR-f05b-thuc-don-chi-tieu-043: checkInMetrics null = giữ nguyên; [] = không chỉ số nào;
-        // mã lạ/null → 400 checkin.metric_invalid
-        if (command.CheckInMetrics is { } metrics)
-            phase.SetCheckInMetrics(CheckInMetrics.Parse(metrics));
+        // @ADR-f06b-phien-ban-giao-an-005: áp nội dung qua PhaseContentWriter (dùng chung với phiên bản F06b) — thân hỏng → 400,
+        // lỗi nội dung → DomainException 400; chưa SaveChanges nên phase giữ nguyên
+        var written = await writer.ApplyAsync(phase, command, coachId, ct);
+        if (!written.IsSuccess)
+            return written.Error!;
 
         // @BR-f06a-phat-hanh-vong-doi-031 @ADR-f06a-phat-hanh-vong-doi-002: kết quả phải còn đủ buổi để phát hành — 400
         // phase.not_publishable nêu mọi buổi vi phạm; chưa SaveChanges nên phase giữ nội dung cũ
