@@ -26,7 +26,7 @@ public sealed class DeletePhaseHandler(
         if (student.CoachingStatus == CoachingStatus.Ended)
             return Result.Failure(PhaseErrors.StudentEnded);
 
-        // @BR-f05a-phase-buoi-tap-030: chỉ phase Nháp xoá được; buổi (và bài) xoá theo, chương trình giữ nguyên
+        // @BR-f05a-phase-buoi-tap-030 @BR-f06a-phat-hanh-vong-doi-029: chỉ phase Nháp xoá được; buổi (và bài) xoá theo, chương trình giữ nguyên
         if (phase.Status != PhaseStatus.Draft)
             return Result.Failure(PhaseErrors.NotDraft);
 

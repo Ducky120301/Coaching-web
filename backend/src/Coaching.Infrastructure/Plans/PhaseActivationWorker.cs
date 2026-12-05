@@ -12,7 +12,7 @@ namespace Coaching.Infrastructure.Plans;
 /// @ADR-f06a-phat-hanh-vong-doi-005 NFR-f06a-phat-hanh-vong-doi-001: chạy một vòng quét lúc khởi động rồi mỗi IntervalMinutes
 /// (PeriodicTimer theo TimeProvider — test thay bằng FakeTimeProvider). Mỗi vòng: chương trình có phase Đã lên lịch đến hạn (theo
 /// IClock.Today — giờ Việt Nam, NFR-f06a-phat-hanh-vong-doi-004) → PhaseActivation.RunAsync trong scope riêng, dưới danh nghĩa Hệ
-/// thống. Worker chỉ là "tới sớm": máy ngủ qua 00:00 thì tính lại khi coach đọc vẫn cho cùng kết quả.
+/// thống; không bao giờ kết thúc phase (@BR-f06a-phat-hanh-vong-doi-021). Worker chỉ là "tới sớm": máy ngủ qua 00:00 thì tính lại khi coach đọc vẫn cho cùng kết quả.
 /// </summary>
 public sealed class PhaseActivationWorker(
     IServiceScopeFactory scopes,

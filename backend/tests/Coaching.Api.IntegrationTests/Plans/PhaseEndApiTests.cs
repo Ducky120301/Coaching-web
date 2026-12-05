@@ -107,6 +107,30 @@ public sealed class PhaseEndApiTests(ApiFactory factory)
         Assert.Equal(1, await AuditAsync(phase3.Id, "phase.activated"));
     }
 
+    // Regression (final review C1): phase kế tiếp được TẠO TRƯỚC phase hiện tại (Id nhỏ hơn) — EF gửi UPDATE theo thứ tự khoá chính nên phase kế
+    // tiếp sẽ thành Running khi phase hiện tại còn Running trong DB → vi phạm UX_Phases_ProgramId_Running nếu không lưu phase vừa End trước.
+    [Fact]
+    public async Task BR024_Ending_works_when_next_phase_was_created_before_the_current_one()
+    {
+        var admin = await factory.AdminClientAsync();
+        var student = await StudentRequests.CreateAsync(admin);
+        var phase3 = await DraftAsync(admin, student.Id, "Phase 3", Today.AddDays(-3)); // tạo trước → Id nhỏ hơn
+        await Task.Delay(20);
+        var phase2 = await DraftAsync(admin, student.Id, "Phase 2", Today.AddDays(-31));
+        Assert.True(phase3.Id.CompareTo(phase2.Id) < 0);
+        await PhaseRequests.SetStatusAsync(factory, phase2.Id, "Running");
+        await PhaseRequests.SetStatusAsync(factory, phase3.Id, "Scheduled");
+
+        var result = await ResultAsync(await EndAsync(admin, await PhaseRequests.GetAsync(admin, phase2.Id), "today"));
+
+        Assert.Equal("Ended", result.Phase.Status);
+        Assert.Equal(new EndPhaseNextDto(phase3.Id, "Phase 3", Today, false, null), result.Next);
+        Assert.Equal(("Ended", (DateOnly?)Today), await InDbAsync(phase2.Id));
+        Assert.Equal("Running", (await InDbAsync(phase3.Id)).Status);
+        Assert.Equal(1, await AuditAsync(phase2.Id, "phase.ended"));
+        Assert.Equal(1, await AuditAsync(phase3.Id, "phase.activated"));
+    }
+
     // @BR-f06a-phat-hanh-vong-doi-026 (OQ-08) @BR-f06a-phat-hanh-vong-doi-024 @BR-f06a-phat-hanh-vong-doi-027: phase 3 quá hẹn (T-3…T+24) bắt
     // đầu hôm nay sẽ chồng phase 4 (hẹn T+25) → không từ chối: phase 3 chạy theo ngày đã hẹn, kết quả báo keptScheduledStart + tên phase 4;
     // phase 4 giữ Đã lên lịch; hai dòng lịch sử do coach

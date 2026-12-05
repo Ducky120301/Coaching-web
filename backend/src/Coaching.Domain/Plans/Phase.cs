@@ -548,7 +548,7 @@ public sealed class Phase : AggregateRoot<Guid>
     /// @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-020 @BR-f06a-phat-hanh-vong-doi-022 @ADR-f06a-phat-hanh-vong-doi-001:
     /// coach kết thúc phase Đang chạy. <paramref name="today"/> = IClock.Today (giờ Việt Nam) của lệnh — là ngày kết thúc thực tế, kể cả
     /// trước/sau ngày kết thúc dự kiến. Kết thúc là trạng thái cuối: không method nào chuyển ra khỏi Ended (BR-022), không gì tự gọi End
-    /// (BR-021). Phase kế tiếp do handler chọn (ADR-f06a-phat-hanh-vong-doi-010).
+    /// (@BR-f06a-phat-hanh-vong-doi-021). Phase kế tiếp do handler chọn (ADR-f06a-phat-hanh-vong-doi-010).
     /// </summary>
     public PhaseTransition End(DateOnly today)
     {

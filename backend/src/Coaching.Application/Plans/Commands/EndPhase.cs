@@ -80,6 +80,12 @@ public sealed class EndPhaseHandler(
                 if (!ended.IsSuccess)
                     return ended.Error!;
 
+                // Final review C1: lưu phase vừa End TRƯỚC khi kích hoạt phase kế tiếp (cùng transaction). EF gửi UPDATE theo thứ tự khoá chính và
+                // UX_Phases_ProgramId_Running (chỉ có ở Liquibase) kiểm sau từng câu lệnh → nếu next.Id < phase.Id, một SaveChanges duy nhất sẽ
+                // làm next Running khi phase còn Running trong DB.
+                PhaseAudit.Record(audit, PhaseAudit.Ended, phase, ended.Value, reason);
+                await unitOfWork.SaveChangesAsync(token);
+
                 // @BR-f06a-phat-hanh-vong-doi-024 @BR-f06a-phat-hanh-vong-doi-027: phase vừa End không còn Running trong bộ nhớ → quy tắc tự chuyển
                 // chọn phase Đã lên lịch đã tới/quá hẹn, sớm nhất; phase hẹn sau hôm nay không bị đụng. Học viên Ended: không kích hoạt
                 // (ADR-f06a-phat-hanh-vong-doi-009 / OQ-T1)
@@ -96,11 +102,11 @@ public sealed class EndPhaseHandler(
 
                 // @ADR-f06a-phat-hanh-vong-doi-007: ghi lịch sử SAU mọi kiểm tra; phase kế tiếp ghi do coach (coach đã chọn ngày — OQ-T3);
                 // @BR-f06a-phat-hanh-vong-doi-023: lý do (nếu có) nằm ở Details của dòng phase.ended
-                PhaseAudit.Record(audit, PhaseAudit.Ended, phase, ended.Value, reason);
                 if (started is { } activated)
                     PhaseAudit.Record(audit, PhaseAudit.Activated, activated.Phase, activated.Transition);
 
-                await unitOfWork.SaveChangesAsync(token);
+                if (started is not null)
+                    await unitOfWork.SaveChangesAsync(token); // lần lưu thứ hai: kích hoạt phase kế tiếp (lần đầu đã lưu phase vừa End)
                 return new EndPhaseResultDto(PhaseDetailDto.From(phase), started is { } s
                     ? new EndPhaseNextDto(s.Phase.Id, s.Phase.Name, s.Phase.StartDate, s.OverlapsName is not null, s.OverlapsName)
                     : null);

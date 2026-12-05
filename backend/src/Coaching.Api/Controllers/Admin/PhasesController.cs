@@ -103,7 +103,7 @@ public sealed class PhasesController : AdminControllerBase
         [FromServices] UnschedulePhaseHandler handler, CancellationToken cancellationToken) =>
         (await handler.HandleAsync(id, command, cancellationToken)).ToActionResult(this);
 
-    // @BR-f05a-phase-buoi-tap-030
+    // @BR-f05a-phase-buoi-tap-030 @BR-f06a-phat-hanh-vong-doi-029
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Delete(Guid id, [FromServices] DeletePhaseHandler handler, CancellationToken cancellationToken)

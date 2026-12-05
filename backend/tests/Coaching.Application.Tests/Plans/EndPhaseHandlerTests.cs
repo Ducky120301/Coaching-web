@@ -136,7 +136,7 @@ public sealed class EndPhaseHandlerTests
         Assert.Equal(
             new[] { ("phase.ended", phase2.Id.ToString(), false), ("phase.activated", phase3.Id.ToString(), false) },
             _audit.Entries.Select(e => (e.Action, e.EntityId, e.System)));
-        Assert.Equal(1, _unitOfWork.SaveCount);
+        Assert.Equal(2, _unitOfWork.SaveCount); // C1: phase vừa End được lưu trước, rồi mới kích hoạt phase kế tiếp
     }
 
     // @BR-f06a-phat-hanh-vong-doi-025: "today" và null cùng nghĩa; "scheduled" giữ ngày đã hẹn
@@ -185,7 +185,7 @@ public sealed class EndPhaseHandlerTests
         Assert.Equal(D(12, 1), phase3.StartDate);
         Assert.Equal(new EndPhaseNextDto(phase3.Id, "Phase 3", D(12, 1), true, "Phase 4"), result.Value.Next);
         Assert.Equal(new[] { "phase.ended", "phase.activated" }, _audit.Entries.Select(e => e.Action));
-        Assert.Equal(1, _unitOfWork.SaveCount);
+        Assert.Equal(2, _unitOfWork.SaveCount); // C1: phase vừa End được lưu trước, rồi mới kích hoạt phase kế tiếp
     }
 
     // @BR-f06a-phat-hanh-vong-doi-026 (OQ-08): khoảng ngày bắt đầu hôm nay (04/12–31/12) không chồng phase 4 (05/01/2027) → bắt đầu hôm nay,
