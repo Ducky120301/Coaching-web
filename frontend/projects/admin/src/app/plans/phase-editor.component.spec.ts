@@ -860,6 +860,31 @@ describe('PhaseEditorComponent', () => {
       status: 'Running', startDate: '2026-11-10', endDate: '2026-12-07', currentVersion: { number: 1, effectiveDate: '2026-11-10' },
       pendingVersion: null, ...overrides,
     });
+    // @ADR-f06b-phien-ban-giao-an-007: tab Tổng quan của phase đã từng chạy có khối "Phiên bản giáo án"; phase Nháp không có
+    it('shows the version list on the overview tab of a phase that has run', async () => {
+      const s = await setup(running());
+      s.tab('Phần giáo án', 'Tổng quan phase').click();
+      s.fixture.detectChanges();
+
+      s.http.expectOne({ method: 'GET', url: `${PHASE}/versions` }).flush([
+        { id: 'v1', number: 1, effectiveDate: '2026-11-10', reason: 'Phát hành ban đầu', changes: ['Phát hành ban đầu'], status: 'applied',
+          createdBy: 'Coach Duobexiuuu', createdAt: '2026-11-08T09:00:00+07:00' },
+      ]);
+      await s.render();
+
+      expect(s.q('app-phase-versions h2').textContent?.trim()).toBe('Phiên bản giáo án PPL + Upper đang chạy');
+      expect(s.q('app-phase-versions li .text').textContent?.trim()).toBe('Bản 1, hiệu lực 10/11. Phát hành ban đầu, 08/11.');
+    });
+
+    it('has no version list for a draft phase', async () => {
+      const s = await setup(phase());
+      s.tab('Phần giáo án', 'Tổng quan phase').click();
+      s.fixture.detectChanges();
+
+      s.http.expectNone(`${PHASE}/versions`);
+      expect(s.q('app-phase-versions')).toBeNull();
+    });
+
     const pending = { id: 'v2', number: 2, effectiveDate: '2026-11-28', reason: 'vai trái mỏi' };
     const notices = (el: HTMLElement) => [...el.querySelectorAll('p.msg[role="status"]')].map((p) => p.textContent?.trim());
     const dateInput = (el: HTMLElement) => el.querySelector('.version-box input[type="date"]') as HTMLInputElement;

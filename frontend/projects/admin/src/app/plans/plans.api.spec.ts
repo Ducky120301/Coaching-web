@@ -109,6 +109,8 @@ describe('PlansApi', () => {
   // @ADR-f06b-phien-ban-giao-an-007: phiên bản — đọc bản chờ, tạo, sửa, huỷ
   it('reads, creates, edits and cancels a version', () => {
     const { api, http } = setup();
+    api.listVersions('p1').subscribe();
+    http.expectOne({ method: 'GET', url: '/api/admin/phases/p1/versions' }).flush([]);
     const content = { name: 'Phase 2', startDate: '2026-11-10', weeks: 4, sessionsPerWeek: 4, goal: null, scheduleNote: null, sessions: [], version: 'v1' };
     const body = { version: 'v1', effectiveDate: '2026-11-24', reason: 'vai trái mỏi', content };
 

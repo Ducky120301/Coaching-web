@@ -571,3 +571,29 @@ export function versionSavedNotice(number: number, effectiveDate: string, today:
     ? `Đã lưu Bản ${number}, đang áp dụng từ hôm nay.`
     : `Đã lưu Bản ${number}, hiệu lực từ ${formatDayMonth(effectiveDate)}.`;
 }
+
+/** @BR-f06b-phien-ban-giao-an-021: lý do và tóm tắt của Bản 1. */
+export const INITIAL_VERSION_REASON = 'Phát hành ban đầu';
+
+/** @ADR-f06b-phien-ban-giao-an-007: chip trạng thái phiên bản (tech-design §3 UI). */
+export const PHASE_VERSION_STATUS: Record<PhaseVersionStatus, { label: string; tone: BadgeTone }> = {
+  applied: { label: 'Đang áp dụng', tone: 'ok' },
+  pending: { label: 'Chờ hiệu lực', tone: 'warn' },
+  superseded: { label: 'Đã thay', tone: 'ended' },
+  cancelled: { label: 'Đã huỷ', tone: 'paused' },
+  notApplied: { label: 'Chưa áp dụng', tone: 'paused' },
+};
+
+/**
+ * @ADR-f06b-phien-ban-giao-an-007: câu một dòng phiên bản theo prototype AdPhatHanh — phần sau "Bản {n}" (in đậm riêng):
+ * ", hiệu lực {dd/MM}. {thay đổi nối '; '}. Lý do: {lý do}. {người tạo} sửa {dd/MM HH:mm}."; Bản 1: ", hiệu lực {dd/MM}. Phát hành ban đầu, {dd/MM}."
+ * `createdAt` là giờ Việt Nam (+07:00) từ server — cắt chuỗi, không đổi múi giờ máy.
+ */
+export function versionLineRest(v: PhaseVersionItem): string {
+  const day = formatDayMonth(v.createdAt.slice(0, 10));
+  const from = `, hiệu lực ${formatDayMonth(v.effectiveDate)}.`;
+  if (v.reason === INITIAL_VERSION_REASON && v.changes.length === 1 && v.changes[0] === INITIAL_VERSION_REASON) {
+    return `${from} Phát hành ban đầu, ${day}.`;
+  }
+  return `${from} ${v.changes.join('; ')}. Lý do: ${v.reason}. ${v.createdBy} sửa ${day} ${v.createdAt.slice(11, 16)}.`;
+}

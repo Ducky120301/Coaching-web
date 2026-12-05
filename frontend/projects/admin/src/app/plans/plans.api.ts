@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { AuthService } from '@coaching/shared';
 import { Observable } from 'rxjs';
 import {
-  CancelVersionBody, ClonePhaseBody, CreatePhaseBody, EndPhaseBody, EndPhaseResult, PhaseDetail, PhaseExerciseDefaults, PhaseListItem, PhaseSearchItem, PhaseVersionBody, PhaseVersionDetail, PublishBody, PublishCheck, SavePhaseBody, UnschedulePhaseBody,
+  CancelVersionBody, ClonePhaseBody, CreatePhaseBody, EndPhaseBody, EndPhaseResult, PhaseDetail, PhaseExerciseDefaults, PhaseListItem, PhaseSearchItem, PhaseVersionBody, PhaseVersionItem, PhaseVersionDetail, PublishBody, PublishCheck, SavePhaseBody, UnschedulePhaseBody,
 } from './plan.models';
 
 /** F05a — PhasesController (AdminOnly, NFR-f05a-phase-buoi-tap-002). */
@@ -65,6 +65,11 @@ export class PlansApi {
   /** @BR-f06a-phat-hanh-vong-doi-019 @ADR-f06a-phat-hanh-vong-doi-010: 200 = phase vừa kết thúc + phase kế tiếp (nếu có). */
   endPhase(id: string, body: EndPhaseBody): Observable<EndPhaseResult> {
     return this.http.post<EndPhaseResult>(this.url(`/phases/${id}/end`), body);
+  }
+
+  /** @BR-f06b-phien-ban-giao-an-021 @ADR-f06b-phien-ban-giao-an-007: các phiên bản của phase, mới → cũ. */
+  listVersions(id: string): Observable<PhaseVersionItem[]> {
+    return this.http.get<PhaseVersionItem[]>(this.url(`/phases/${id}/versions`));
   }
 
   /** @ADR-f06b-phien-ban-giao-an-007: bản chờ + nội dung bản chụp (editor nạp để sửa). */

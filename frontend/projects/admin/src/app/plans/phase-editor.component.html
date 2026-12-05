@@ -116,6 +116,10 @@
         <textarea id="mtp" class="big area" rows="3" maxlength="200" [value]="d.goal" (input)="setInfo('goal', $any($event.target).value)"></textarea>
       </div>
     </fieldset></section>
+    <!-- @ADR-f06b-phien-ban-giao-an-007: khối "Phiên bản giáo án" cho phase đã từng chạy (prototype AdPhatHanh) -->
+    @if (phase()!.status === 'Running' || phase()!.status === 'Ended') {
+      <app-phase-versions [phaseId]="phase()!.id" [phaseName]="phase()!.name" [phaseStatus]="phase()!.status" [version]="phase()!.version" />
+    }
   }
 
   @if (tab() === 'lich') {

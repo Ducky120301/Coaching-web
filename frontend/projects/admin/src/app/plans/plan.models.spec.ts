@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_CHECKIN_METRICS, EMPTY_MENU, EMPTY_TARGETS, PhaseDetail, SESSION_TYPES, WEEKDAY_LABELS, addDays, defaultMuscles, effectiveDateRange, formatDateRange, formatDayMonth, phaseEndDate, phaseStatusNotice, toSaveBody, todayIso, versionSavedNotice, vietnamTodayIso, weekdayName,
+  DEFAULT_CHECKIN_METRICS, EMPTY_MENU, EMPTY_TARGETS, PHASE_VERSION_STATUS, PhaseDetail, PhaseVersionItem, SESSION_TYPES, WEEKDAY_LABELS, addDays, defaultMuscles, effectiveDateRange, formatDateRange, formatDayMonth, phaseEndDate, phaseStatusNotice, toSaveBody, todayIso, versionLineRest, versionSavedNotice, vietnamTodayIso, weekdayName,
 } from './plan.models';
 import { SUPPLEMENT_GROUPS } from './plan.models';
 
@@ -130,5 +130,29 @@ describe('F06b phiên bản giáo án', () => {
   it('words the saved line by effective date', () => {
     expect(versionSavedNotice(2, '2026-11-24', '2026-11-23')).toBe('Đã lưu Bản 2, hiệu lực từ 24/11.');
     expect(versionSavedNotice(2, '2026-11-23', '2026-11-23')).toBe('Đã lưu Bản 2, đang áp dụng từ hôm nay.');
+  });
+});
+
+describe('F06b danh sách phiên bản', () => {
+  const item = (overrides: Partial<PhaseVersionItem> = {}): PhaseVersionItem => ({
+    id: 'v2', number: 2, effectiveDate: '2026-11-24', reason: 'vai trái mỏi', changes: ['Machine shoulder press: 3 → 4 set', 'Đổi tên phase'],
+    status: 'pending', createdBy: 'Coach Duobexiuuu', createdAt: '2026-11-23T10:40:00+07:00', ...overrides,
+  });
+
+  // @ADR-f06b-phien-ban-giao-an-007: câu dòng theo prototype AdPhatHanh; Bản 1 "Phát hành ban đầu, dd/MM."
+  it('words a version line like the prototype', () => {
+    expect(versionLineRest(item()))
+      .toBe(', hiệu lực 24/11. Machine shoulder press: 3 → 4 set; Đổi tên phase. Lý do: vai trái mỏi. Coach Duobexiuuu sửa 23/11 10:40.');
+    expect(versionLineRest(item({ number: 1, effectiveDate: '2026-11-10', reason: 'Phát hành ban đầu', changes: ['Phát hành ban đầu'],
+      createdBy: 'Hệ thống', createdAt: '2026-11-08T09:00:00.1234567+07:00' })))
+      .toBe(', hiệu lực 10/11. Phát hành ban đầu, 08/11.');
+  });
+
+  // @ADR-f06b-phien-ban-giao-an-007: chip trạng thái (tech-design §3 UI)
+  it('labels each version status', () => {
+    expect(Object.entries(PHASE_VERSION_STATUS).map(([k, v]) => `${k}:${v.label}:${v.tone}`)).toEqual([
+      'applied:Đang áp dụng:ok', 'pending:Chờ hiệu lực:warn', 'superseded:Đã thay:ended', 'cancelled:Đã huỷ:paused',
+      'notApplied:Chưa áp dụng:paused',
+    ]);
   });
 });

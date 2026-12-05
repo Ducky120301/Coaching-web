@@ -16,6 +16,7 @@ import {
   SETS_OPTIONS, STUDENT_ENDED_NOTICE, SavePhaseBody, SupplementModel, TargetsModel, WEEKDAY_LABELS, WEEK_OPTIONS, defaultMuscles, effectiveDateRange, formatDayMonth, phaseEndDate, phaseStatusNotice,
   versionSavedNotice, vietnamTodayIso,
 } from './plan.models';
+import { PhaseVersionsComponent } from './phase-versions.component';
 import { PlansApi } from './plans.api';
 import { SupplementsEditorComponent } from './supplements-editor.component';
 import { TargetsEditorComponent, TargetsField } from './targets-editor.component';
@@ -184,7 +185,7 @@ function toBody(d: DraftPhase, version: string, original: MenuModel | null): Sav
 /** Soạn phase — prototype AdSoanGiaoAn (tab Tổng quan phase, Lịch và buổi tập, Dinh dưỡng, Check-in và chỉ tiêu). */
 @Component({
   selector: 'app-phase-editor',
-  imports: [RouterLink, MenuEditorComponent, SupplementsEditorComponent, TargetsEditorComponent],
+  imports: [RouterLink, PhaseVersionsComponent, MenuEditorComponent, SupplementsEditorComponent, TargetsEditorComponent],
   templateUrl: './phase-editor.component.html',
   styleUrl: './phase-editor.component.scss',
   host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
