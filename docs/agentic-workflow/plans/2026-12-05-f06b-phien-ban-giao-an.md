@@ -6163,7 +6163,7 @@ Screen (tech-design §3 "Thiết kế giao diện (UI)"): **Màn Soạn — phas
 - Ở chế độ phiên bản ẩn "+ Thêm buổi" (màn Thêm buổi lưu thẳng — phase Đang chạy bị 409); "Xoá buổi" vẫn có (sửa trong bản làm việc).
 - Kiểm trên web trước khi gửi: lý do trống → "Nhập lý do của phiên bản." (cùng câu server).
 
-- [ ] **Step 1: Test model + API (đỏ)**
+- [x] **Step 1: Test model + API (đỏ)**
 
 Trong `frontend/projects/admin/src/app/plans/plan.models.spec.ts`:
 1. Thêm `effectiveDateRange, versionSavedNotice` vào import từ `./plan.models`.
@@ -6219,7 +6219,7 @@ Trong `frontend/projects/admin/src/app/plans/plans.api.spec.ts`, thêm test vào
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/plan.models.spec.ts" --include="**/plans/plans.api.spec.ts"`
 Expected: FAIL biên dịch — `effectiveDateRange`, `versionSavedNotice`, `getVersion`… chưa có.
 
-- [ ] **Step 2: Model + API**
+- [x] **Step 2: Model + API**
 
 Trong `frontend/projects/admin/src/app/plans/plan.models.ts`:
 1. Trong `interface PhaseDetail`, thêm ngay sau `checkInMetrics: CheckInMetricModel[];`:
@@ -6333,7 +6333,7 @@ Trong `frontend/projects/admin/src/app/plans/plans.api.ts`:
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/plan.models.spec.ts" --include="**/plans/plans.api.spec.ts"`
 Expected: PASS.
 
-- [ ] **Step 3: Test màn Soạn chế độ phiên bản (đỏ)**
+- [x] **Step 3: Test màn Soạn chế độ phiên bản (đỏ)**
 
 Trong `frontend/projects/admin/src/app/plans/phase-editor.component.spec.ts`:
 1. Đổi import vitest thành `import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';`.
@@ -6540,7 +6540,7 @@ Trong `frontend/projects/admin/src/app/plans/phase-editor.component.spec.ts`:
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-editor.component.spec.ts"`
 Expected: FAIL — test F06b không tìm thấy nút "Tạo phiên bản mới" / `.version-box`; test Running cũ đỏ vì câu trạng thái chưa đổi (đã đổi ở Step 2 → chỉ còn đỏ phần F06b).
 
-- [ ] **Step 4: `phase-editor.component.ts`**
+- [x] **Step 4: `phase-editor.component.ts`**
 
 1. Thay import model và guard:
 ```ts
@@ -6777,7 +6777,7 @@ và `import { HasUnsavedChanges, UNSAVED_CHANGES_PROMPT } from './unsaved-change
   }
 ```
 
-- [ ] **Step 5: `phase-editor.component.html`**
+- [x] **Step 5: `phase-editor.component.html`**
 
 1. Trong `.head-actions`, thay khối
 ```html
@@ -6833,7 +6833,7 @@ bằng:
 4. Thêm `[disabled]="datesLocked()"` vào `<input id="bd" …>`, `<select id="tl" …>` và `<select class="ctl" (change)="setNumber('weeks', …)">` trong nhãn "Số tuần của phase".
 5. Đổi hai điều kiện `@if (!readOnly()) {` bao quanh link `a.add-session` ("+ Thêm buổi") thành `@if (!readOnly() && canSaveDirect()) {`.
 
-- [ ] **Step 6: `phase-editor.component.scss`**
+- [x] **Step 6: `phase-editor.component.scss`**
 
 Thêm vào cuối file:
 ```scss
@@ -6851,7 +6851,7 @@ Thêm vào cuối file:
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-editor.component.spec.ts"`
 Expected: PASS (mọi test cũ + 11 test F06b).
 
-- [ ] **Step 7: Chạy toàn bộ FE + build, kiểm trực quan**
+- [x] **Step 7: Chạy toàn bộ FE + build, kiểm trực quan**
 
 Run:
 ```bash
@@ -6861,7 +6861,7 @@ Expected: PASS, build không lỗi.
 
 Kiểm tay (compose: `docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build --wait`, admin http://localhost:4200): mở phase Đang chạy → "Tạo phiên bản mới" → khung "Lưu phiên bản" ở 390px (ô xếp một cột, nút xuống dòng, trang không cuộn ngang) và ≥ 1280px (hai ô cạnh nhau); so khoảng cách / bo góc / cỡ chữ với card màn Soạn và prototype `AdPhatHanh`. Tắt compose sau khi xem.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add frontend/projects/admin/src/app/plans
