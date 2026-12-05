@@ -1,0 +1,59 @@
+// Giá trị nguyên văn prototype AdPhatHanh (tpl + factory page()) — @ADR-f06a-phat-hanh-vong-doi-013.
+:host { display: flex; flex-direction: column; gap: 22px; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 44px) 48px; }
+.crumbs { font-size: 14px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; }
+.crumbs a { color: var(--muted); }
+.crumbs .here { color: var(--ink); }
+h1 { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 43px; line-height: 1.05; }
+
+.body { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+
+// Cột xem trước — khung điện thoại
+.preview { flex: 0 0 360px; max-width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.preview-title { margin: 0; font-size: 15px; font-weight: 600; }
+.phone { border: 8px solid var(--ink); border-radius: 36px; overflow: hidden; background: var(--bg); padding: 18px 16px; display: flex;
+  flex-direction: column; gap: 12px; }
+.p-date { margin: 0; font-size: 12px; color: var(--muted); }
+.p-head { margin: -8px 0 0; font-family: var(--font-head); font-weight: 800; font-size: 26px; line-height: 1.15; }
+.p-session { background: var(--primary); color: var(--onPrimary); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+.p-label { font-size: 12px; font-weight: 600; }
+.p-name { font-family: var(--font-head); font-weight: 800; font-size: 29px; line-height: 1; }
+.p-count { font-size: 13px; }
+.p-goal { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.p-goal-label { font-size: 12px; color: var(--muted); }
+.p-goal-text { font-size: 13px; line-height: 1.5; }
+
+// Cột phải
+.side { flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.card { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex;
+  flex-direction: column; gap: 10px; }
+.card-title { margin: 0; font-family: var(--font-head); font-weight: 700; font-size: 24px; }
+legend { margin: 0; font-family: var(--font-head); font-weight: 700; font-size: 24px; padding: 0 6px; }
+.checks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.check { display: flex; gap: 10px; align-items: center; }
+.ok-icon { color: var(--ok); display: inline-flex; }
+.dot { width: 16px; height: 16px; border-radius: 50%; background: var(--warn); flex-shrink: 0; }
+.dot.block { background: var(--alert); } // suy ra — prototype không có dòng chặn
+
+.mode { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; cursor: pointer; font-size: 15px;
+  border: 1px solid var(--line); }
+.mode.on { background: var(--soft); border: 1.5px solid var(--primary); }
+.mode input { width: 18px; height: 18px; accent-color: var(--primary); margin: 2px 0 0; }
+.m-title { display: block; font-weight: 600; }
+.m-desc { display: block; font-size: 13px; color: var(--ink2); }
+
+.done { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--okBg); color: var(--okInk); font-size: 14px; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.cta { height: 50px; padding: 0 26px; border-radius: 999px; border: 0; background: var(--primary); color: var(--onPrimary);
+  font-family: var(--font-head); font-weight: 700; font-size: 20px; cursor: pointer; }
+.cta:disabled { opacity: .6; cursor: default; }
+.ghost { display: inline-flex; align-items: center; box-sizing: border-box; height: 50px; padding: 0 22px; border-radius: 999px;
+  border: 1px solid var(--field); color: var(--ink); text-decoration: none; font-weight: 600; }
+
+// Câu báo lỗi — cùng kiểu .msg của màn Soạn
+.msg { margin: 0; border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 600; background: var(--warnBg); color: var(--warn); }
+.msg-line { margin: 0; }
+.issues { margin: 6px 0 0; padding-left: 18px; font-weight: 400; }
+.reload { margin-left: 8px; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--field); background: var(--surface);
+  color: var(--ink); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+
+@media (max-width: 879.98px) { h1 { font-size: 38px; } }

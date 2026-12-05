@@ -16,6 +16,10 @@
     <div class="head-actions">
       <span class="draft-badge">{{ statusLabel[phase()!.status] }}</span>
       <button type="button" class="secondary" [disabled]="busy() || readOnly() || pendingDefaults() > 0" (click)="save()">Lưu nháp</button>
+      <!-- @ADR-f06a-phat-hanh-vong-doi-013: chỉ phase Nháp; rời màn qua unsavedChangesGuard nếu còn thay đổi -->
+      @if (phase()!.status === 'Draft' && !readOnly()) {
+        <a class="primary" [routerLink]="['/hoc-vien', id(), 'giao-an', phase()!.id, 'phat-hanh']">Xem trước và phát hành</a>
+      }
     </div>
   </header>
 

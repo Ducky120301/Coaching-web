@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { AuthService } from '@coaching/shared';
 import { Observable } from 'rxjs';
 import {
-  ClonePhaseBody, CreatePhaseBody, PhaseDetail, PhaseExerciseDefaults, PhaseListItem, PhaseSearchItem, SavePhaseBody,
+  ClonePhaseBody, CreatePhaseBody, PhaseDetail, PhaseExerciseDefaults, PhaseListItem, PhaseSearchItem, PublishBody, PublishCheck, SavePhaseBody,
 } from './plan.models';
 
 /** F05a — PhasesController (AdminOnly, NFR-f05a-phase-buoi-tap-002). */
@@ -45,6 +45,16 @@ export class PlansApi {
   /** @ADR-f05c-nhan-ban-phase-009: 201 = phase Nháp mới của học viên đích. */
   clonePhase(studentId: string, body: ClonePhaseBody): Observable<PhaseDetail> {
     return this.http.post<PhaseDetail>(this.url(`/students/${studentId}/phases/clone`), body);
+  }
+
+  /** @ADR-f06a-phat-hanh-vong-doi-011: lỗi chặn + cảnh báo + mục đạt + xem trước (chỉ đọc). */
+  publishCheck(id: string): Observable<PublishCheck> {
+    return this.http.get<PublishCheck>(this.url(`/phases/${id}/publish-check`));
+  }
+
+  /** @ADR-f06a-phat-hanh-vong-doi-011: 200 = phase sau phát hành (Scheduled hoặc Running, version mới). */
+  publishPhase(id: string, body: PublishBody): Observable<PhaseDetail> {
+    return this.http.post<PhaseDetail>(this.url(`/phases/${id}/publish`), body);
   }
 
   exerciseDefaults(exerciseId: string): Observable<PhaseExerciseDefaults> {

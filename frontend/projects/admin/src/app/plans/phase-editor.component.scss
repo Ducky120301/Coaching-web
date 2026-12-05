@@ -11,6 +11,10 @@ h1 { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 43px
 .secondary { height: 44px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--field); background: var(--surface); color: var(--ink);
   font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
 .secondary:disabled { opacity: .6; cursor: default; }
+.primary { display: inline-flex; align-items: center; box-sizing: border-box; height: 44px; padding: 0 20px; border-radius: 999px; border: 0;
+  background: var(--primary); color: var(--onPrimary); font: inherit; font-weight: 600; font-size: 15px; text-decoration: none; cursor: pointer; }
+.primary:hover { color: var(--onPrimary); }
+.primary:disabled { opacity: .6; cursor: default; }
 .msg { margin: 0; border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 600; background: var(--warnBg); color: var(--warn); }
 .reload { margin-left: 8px; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--field); background: var(--surface);
   color: var(--ink); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }

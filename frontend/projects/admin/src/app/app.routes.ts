@@ -53,6 +53,12 @@ export const routes: Routes = [
         canDeactivate: [unsavedChangesGuard],
         title: 'Thêm buổi — Khu vực coach',
       },
+      // F06a: màn AdPhatHanh (@ADR-f06a-phat-hanh-vong-doi-013 — route tiếng Việt dưới /hoc-vien/:id/giao-an/:phaseId/…)
+      {
+        path: 'hoc-vien/:id/giao-an/:phaseId/phat-hanh',
+        loadComponent: () => import('./plans/phase-publish.component').then((m) => m.PhasePublishComponent),
+        title: 'Phát hành phase — Khu vực coach',
+      },
       // F03: route tiếng Việt theo @ADR-f02-ho-so-hoc-vien-008
       {
         path: 'thu-vien/bai-tap',

@@ -1,0 +1,91 @@
+@if (loadFailed()) {
+  <p class="msg" role="alert"><span class="msg-line">Không tải được phase.</span> <button type="button" class="reload" (click)="load()">Tải lại</button></p>
+}
+@if (check(); as c) {
+  <nav aria-label="Đường dẫn" class="crumbs">
+    <a [routerLink]="['/hoc-vien', id()]">{{ student()?.fullName ?? 'Học viên' }}</a><span aria-hidden="true">/</span>
+    <a [routerLink]="['/hoc-vien', id(), 'giao-an', c.phaseId]">Soạn {{ c.phaseName }}</a><span aria-hidden="true">/</span>
+    <span class="here">Phát hành</span>
+  </nav>
+  <h1>Xem trước và phát hành {{ c.phaseName }}</h1>
+
+  @if (!isDraft() && !published()) {
+    <p class="msg" role="status">{{ c.phaseName }} đang ở trạng thái {{ statusLabel[c.status] }}. Chỉ phát hành được phase Nháp.</p>
+    <div class="actions"><a class="ghost" [routerLink]="['/hoc-vien', id(), 'giao-an']">Về giáo án</a></div>
+  } @else {
+    <div class="body">
+      <section class="preview" aria-label="Xem trước như học viên">
+        <h2 class="preview-title">Học viên sẽ thấy trên điện thoại</h2>
+        <div class="phone">
+          <p class="p-date">{{ previewDate() }}</p>
+          <p class="p-head">{{ previewTitle() }}</p>
+          <div class="p-session">
+            <span class="p-label">Buổi hôm nay</span>
+            <span class="p-name">{{ c.preview.session?.name ?? 'Ngày nghỉ' }}</span>
+            @if (c.preview.session) {
+              <span class="p-count">{{ previewCount() }}</span>
+            }
+          </div>
+          @if (c.preview.goal; as goal) {
+            <div class="p-goal"><span class="p-goal-label">Mục tiêu {{ c.phaseName }}</span><span class="p-goal-text">{{ goal }}</span></div>
+          }
+        </div>
+      </section>
+
+      <div class="side">
+        <section class="card" aria-labelledby="h-kt">
+          <h2 id="h-kt" class="card-title">Kiểm tra trước khi phát hành</h2>
+          <ul class="checks">
+            @for (item of c.items; track $index) {
+              <li class="check">
+                @if (item.level === 'ok') {
+                  <span class="ok-icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></span>{{ item.text }}
+                } @else {
+                  <span aria-hidden="true" class="dot" [class.block]="item.level === 'block'"></span>
+                  <span>{{ item.text }} @if (item.code === 'exercise_without_video' && item.exerciseId) {<a [routerLink]="['/thu-vien/bai-tap', item.exerciseId, 'sua']">Thêm video</a>}</span>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+
+        @if (!published()) {
+          <fieldset class="card">
+            <legend>Khi nào phát hành</legend>
+            @for (m of modes(); track m.key) {
+              <label class="mode" [class.on]="mode() === m.key">
+                <input type="radio" name="mode" [checked]="mode() === m.key" (change)="pick(m.key)">
+                <span><span class="m-title">{{ m.title }}</span><span class="m-desc">{{ m.description }}</span></span>
+              </label>
+            }
+          </fieldset>
+        }
+
+        @if (error(); as e) {
+          <div class="msg" role="alert">
+            <p class="msg-line">{{ e.text }} @if (e.conflict) {<button type="button" class="reload" (click)="load()">Tải lại</button>}</p>
+            @if (e.issues.length) {
+              <ul class="issues">
+                @for (t of e.issues; track $index) {
+                  <li>{{ t }}</li>
+                }
+              </ul>
+            }
+          </div>
+        }
+        @if (done(); as d) {
+          <p class="done" role="status">{{ d }}</p>
+        }
+
+        <div class="actions">
+          @if (!published()) {
+            <button type="button" class="cta" [disabled]="!canSubmit()" (click)="submit()">{{ cta() }}</button>
+            <a class="ghost" [routerLink]="['/hoc-vien', id(), 'giao-an', c.phaseId]">Quay lại soạn</a>
+          } @else {
+            <a class="ghost" [routerLink]="['/hoc-vien', id(), 'giao-an']">Về giáo án</a>
+          }
+        </div>
+      </div>
+    </div>
+  }
+}

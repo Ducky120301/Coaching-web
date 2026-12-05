@@ -80,4 +80,16 @@ describe('PlansApi', () => {
       .toEqual({ sourcePhaseId: 'p1', startDate: null });
     http.verify();
   });
+
+  // @ADR-f06a-phat-hanh-vong-doi-011 @ADR-f06a-phat-hanh-vong-doi-013: kiểm tra trước khi phát hành + phát hành
+  it('reads the publish check and publishes a phase', () => {
+    const { api, http } = setup();
+
+    api.publishCheck('p1').subscribe();
+    http.expectOne({ method: 'GET', url: '/api/admin/phases/p1/publish-check' }).flush({});
+
+    api.publishPhase('p1', { version: 'v1', startToday: true }).subscribe();
+    expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p1/publish' }).request.body).toEqual({ version: 'v1', startToday: true });
+    http.verify();
+  });
 });

@@ -375,6 +375,58 @@ export function todayIso(now: Date = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+/** @ADR-f06a-phat-hanh-vong-doi-011: GET /api/admin/phases/{id}/publish-check — một dòng "Kiểm tra trước khi phát hành". */
+export type PublishCheckLevel = 'ok' | 'warn' | 'block';
+
+export interface PublishCheckItem {
+  level: PublishCheckLevel;
+  code: string;
+  text: string;
+  sessions: string[];
+  /** Chỉ có ở `exercise_without_video` — link "Thêm video" mở sửa bài trong thư viện. */
+  exerciseId: string | null;
+}
+
+/** Ngày học viên mở app đầu tiên = max(ngày bắt đầu, hôm nay) — server tính. */
+export interface PublishPreview {
+  date: string;
+  session: { name: string; exerciseCount: number; durationMinutes: number | null } | null;
+  goal: string | null;
+}
+
+export interface PublishCheck {
+  phaseId: string;
+  phaseName: string;
+  status: PhaseStatus;
+  version: string;
+  /** IClock.Today (giờ Việt Nam) — chọn lựa chọn "Khi nào phát hành". */
+  today: string;
+  startDate: string;
+  endDate: string;
+  weeks: number;
+  sessionsPerWeek: number;
+  programHasRunning: boolean;
+  runningPhaseName: string | null;
+  /** = không có dòng `block`. */
+  canPublish: boolean;
+  items: PublishCheckItem[];
+  preview: PublishPreview;
+}
+
+/** POST /api/admin/phases/{id}/publish. */
+export interface PublishBody {
+  version: string;
+  startToday: boolean;
+}
+
+const WEEKDAY_NAMES = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'] as const;
+
+/** "2026-12-08" → "Thứ Ba" (tính trên DateOnly, không lệch múi giờ). */
+export function weekdayName(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return WEEKDAY_NAMES[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+}
+
 export function toSessionBody(s: PhaseSession): SessionBody {
   return {
     id: s.id, name: s.name, type: s.type, muscleGroups: s.muscleGroups, durationMinutes: s.durationMinutes, note: s.note, weekday: s.weekday,

@@ -727,4 +727,26 @@ describe('PhaseEditorComponent', () => {
       expect(s.q<HTMLFieldSetElement>('app-targets-editor fieldset.edit-area').disabled).toBe(true);
     });
   });
+
+  // @ADR-f06a-phat-hanh-vong-doi-013: phase Nháp → nút "Xem trước và phát hành" mở route phat-hanh (guard hỏi nếu còn thay đổi)
+  describe('xem trước và phát hành', () => {
+    const publishLink = (el: HTMLElement) =>
+      [...el.querySelectorAll('a')].find((a) => a.textContent?.trim() === 'Xem trước và phát hành') as HTMLAnchorElement | undefined;
+
+    it('links a draft phase to the publish screen', async () => {
+      const { el } = await setup();
+
+      expect(publishLink(el)?.getAttribute('href')).toBe('/hoc-vien/s1/giao-an/p1/phat-hanh');
+      expect(publishLink(el)?.classList.contains('primary')).toBe(true);
+    });
+
+    it('hides the link once the phase is published or the student has ended coaching', async () => {
+      const scheduled = await setup(phase({ status: 'Scheduled' }));
+      expect(publishLink(scheduled.el)).toBeUndefined();
+      TestBed.resetTestingModule();
+
+      const ended = await setup(phase(), 'Ended');
+      expect(publishLink(ended.el)).toBeUndefined();
+    });
+  });
 });

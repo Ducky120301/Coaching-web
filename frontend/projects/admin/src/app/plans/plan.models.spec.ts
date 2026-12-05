@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_CHECKIN_METRICS, EMPTY_MENU, EMPTY_TARGETS, PhaseDetail, SESSION_TYPES, WEEKDAY_LABELS, addDays, defaultMuscles, formatDateRange, formatDayMonth, phaseEndDate, toSaveBody, todayIso,
+  DEFAULT_CHECKIN_METRICS, EMPTY_MENU, EMPTY_TARGETS, PhaseDetail, SESSION_TYPES, WEEKDAY_LABELS, addDays, defaultMuscles, formatDateRange, formatDayMonth, phaseEndDate, toSaveBody, todayIso, weekdayName,
 } from './plan.models';
 import { SUPPLEMENT_GROUPS } from './plan.models';
 
@@ -82,5 +82,15 @@ describe('SUPPLEMENT_GROUPS', () => {
       ['Vitamin', 'Vitamin', 'Hằng ngày'],
       ['Micronutrient', 'Vi chất', 'Hằng ngày'],
     ]);
+  });
+});
+
+describe('weekdayName', () => {
+  // @ADR-f06a-phat-hanh-vong-doi-013: dòng ngày trong khung điện thoại "Thứ Ba, 08/12" (prototype AdPhatHanh)
+  it('names the weekday of a DateOnly without timezone drift', () => {
+    expect(weekdayName('2026-12-08')).toBe('Thứ Ba');
+    expect(weekdayName('2026-12-04')).toBe('Thứ Sáu');
+    expect(weekdayName('2026-12-06')).toBe('Chủ nhật');
+    expect(weekdayName('2026-12-07')).toBe('Thứ Hai');
   });
 });
