@@ -627,7 +627,7 @@ EOF
 | Then | `@"^Bản (\d+) của phase " + Q + " có bài " + Q + @" (\d+) set$"` | `VersionHasSets` |
 | Then | `"^phase " + Q + " không có phiên bản nào$"` | `NoVersions` |
 
-- [ ] **Step 1: Domain test bản chụp + bản làm việc (đỏ)**
+- [x] **Step 1: Domain test bản chụp + bản làm việc (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseContentTests.cs`:
 
@@ -735,7 +735,7 @@ public sealed class PhaseContentTests
 }
 ```
 
-- [ ] **Step 2: Domain test Bản 1 + phiên bản áp dụng (đỏ)**
+- [x] **Step 2: Domain test Bản 1 + phiên bản áp dụng (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseFirstVersionTests.cs`:
 
@@ -848,7 +848,7 @@ public sealed class PhaseFirstVersionTests
 }
 ```
 
-- [ ] **Step 3: Domain test tóm tắt thay đổi (đỏ)**
+- [x] **Step 3: Domain test tóm tắt thay đổi (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseContentDiffTests.cs`:
 
@@ -963,12 +963,12 @@ public sealed class PhaseContentDiffTests
 }
 ```
 
-- [ ] **Step 4: Chạy test Domain để thấy đỏ**
+- [x] **Step 4: Chạy test Domain để thấy đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseContentTests|FullyQualifiedName~PhaseFirstVersionTests|FullyQualifiedName~PhaseContentDiffTests"`
 Expected: FAIL biên dịch — `PhaseContent`, `PhaseVersionStatus`, `PhaseContentDiff`, `CaptureContent`… không tồn tại.
 
-- [ ] **Step 5: Tạo `PhaseContent.cs`**
+- [x] **Step 5: Tạo `PhaseContent.cs`**
 
 `backend/src/Coaching.Domain/Plans/PhaseContent.cs`:
 
@@ -1137,7 +1137,7 @@ public sealed record OriginalMealItemContent(Guid Id, Guid FoodId, FoodSnapshot 
 public sealed record SupplementContent(string Name, string? Dose, SupplementGroup Group, string? Timing);
 ```
 
-- [ ] **Step 6: Tạo `PhaseVersion.cs`**
+- [x] **Step 6: Tạo `PhaseVersion.cs`**
 
 `backend/src/Coaching.Domain/Plans/PhaseVersion.cs`:
 
@@ -1217,7 +1217,7 @@ public sealed class PhaseVersion : Entity<Guid>
 }
 ```
 
-- [ ] **Step 7: Tạo `PhaseContentDiff.cs`**
+- [x] **Step 7: Tạo `PhaseContentDiff.cs`**
 
 `backend/src/Coaching.Domain/Plans/PhaseContentDiff.cs`:
 
@@ -1427,7 +1427,7 @@ public static class PhaseContentDiff
 }
 ```
 
-- [ ] **Step 8: Thêm `WithId` / `Restore` vào các entity con**
+- [x] **Step 8: Thêm `WithId` / `Restore` vào các entity con**
 
 `backend/src/Coaching.Domain/Plans/PhaseSession.cs` — thêm ngay sau `internal static PhaseSession New() => new(Guid.CreateVersion7());`:
 ```csharp
@@ -1547,7 +1547,7 @@ public static class PhaseContentDiff
     };
 ```
 
-- [ ] **Step 9: Sửa `Phase.cs` — phiên bản, bản chụp, bản làm việc, Bản 1**
+- [x] **Step 9: Sửa `Phase.cs` — phiên bản, bản chụp, bản làm việc, Bản 1**
 
 Trong `backend/src/Coaching.Domain/Plans/Phase.cs`:
 
@@ -1744,12 +1744,12 @@ và thay ba dòng cuối (`StartDate = newStart;` `Status = PhaseStatus.Running;
         id is { } key && map.TryGetValue(key, out var mapped) ? mapped : (Guid?)null;
 ```
 
-- [ ] **Step 10: Chạy Domain test — xanh**
+- [x] **Step 10: Chạy Domain test — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
 Expected: PASS toàn bộ (test F06a không đổi vì `now`/`actorUserId` tuỳ chọn).
 
-- [ ] **Step 11: Liquibase v0.10.0**
+- [x] **Step 11: Liquibase v0.10.0**
 
 `database/changelog/v0.10.0/changelog.xml`:
 ```xml
@@ -1831,7 +1831,7 @@ Trong `database/changelog/db.changelog-master.xml` thêm ngay sau dòng include 
   <include file="v0.10.0/changelog.xml" relativeToChangelogFile="true"/>
 ```
 
-- [ ] **Step 12: EF — `PhaseVersionConfiguration`, `PhaseConfiguration`, `IPhaseRepository`, `PhaseRepository`**
+- [x] **Step 12: EF — `PhaseVersionConfiguration`, `PhaseConfiguration`, `IPhaseRepository`, `PhaseRepository`**
 
 `backend/src/Coaching.Infrastructure/Persistence/Configurations/PhaseVersionConfiguration.cs`:
 ```csharp
@@ -1945,7 +1945,7 @@ Trong `backend/src/Coaching.Infrastructure/Persistence/Repositories/PhaseReposit
     }
 ```
 
-- [ ] **Step 13: Sửa fake repository trong Application.Tests để biên dịch**
+- [x] **Step 13: Sửa fake repository trong Application.Tests để biên dịch**
 
 `backend/tests/Coaching.Application.Tests/Plans/PlanFakes.cs` — trong `FakePhaseRepository` thêm:
 ```csharp
@@ -1964,7 +1964,7 @@ Trong `backend/src/Coaching.Infrastructure/Persistence/Repositories/PhaseReposit
     }
 ```
 
-- [ ] **Step 14: Application test Bản 1 qua handler (đỏ)**
+- [x] **Step 14: Application test Bản 1 qua handler (đỏ)**
 
 `backend/tests/Coaching.Application.Tests/Plans/PhaseFirstVersionHandlerTests.cs`:
 ```csharp
@@ -2058,7 +2058,7 @@ public sealed class PhaseFirstVersionHandlerTests
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~PhaseFirstVersionHandlerTests"`
 Expected: FAIL — test 1: `CreatedByUserId` null (handler chưa truyền actor); test 2, 3: `Loaded` rỗng.
 
-- [ ] **Step 15: Application — truyền thời điểm / người thực hiện, nạp nội dung trước khi tự chạy**
+- [x] **Step 15: Application — truyền thời điểm / người thực hiện, nạp nội dung trước khi tự chạy**
 
 `backend/src/Coaching.Application/Plans/PhaseActivation.cs`:
 1. Trong `ActivateDue`, thay `var transition = next.Activate(today, next.StartDate); // tự chuyển giữ ngày đã hẹn` bằng:
@@ -2151,7 +2151,7 @@ public sealed class GetPhaseHandler(CurrentCoach currentCoach, IPhaseRepository 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj`
 Expected: PASS toàn bộ (gồm `PhaseFirstVersionHandlerTests` và test F06a).
 
-- [ ] **Step 16: Application — DTO phiên bản, 3 query đọc, lỗi mới**
+- [x] **Step 16: Application — DTO phiên bản, 3 query đọc, lỗi mới**
 
 `backend/src/Coaching.Application/Plans/PhaseErrors.cs` — thêm ngay sau `NotFound`:
 ```csharp
@@ -2351,7 +2351,7 @@ public sealed class GetPhaseContentOnHandler(CurrentCoach currentCoach, IPhaseRe
         services.AddScoped<GetPhaseContentOnHandler>(); // @BR-f06b-phien-ban-giao-an-017 NFR-f06b-phien-ban-giao-an-001
 ```
 
-- [ ] **Step 17: Api — 3 endpoint đọc**
+- [x] **Step 17: Api — 3 endpoint đọc**
 
 Trong `backend/src/Coaching.Api/Controllers/Admin/PhasesController.cs`, thêm ngay sau action `History`:
 ```csharp
@@ -2379,7 +2379,7 @@ Trong `backend/src/Coaching.Api/Controllers/Admin/PhasesController.cs`, thêm ng
 Run: `dotnet build backend/Coaching.slnx`
 Expected: Build succeeded, 0 warning.
 
-- [ ] **Step 18: Integration test — schema, Bản 1, đọc (đỏ trước khi DB có v0.10.0 thì đã có ở Step 11; chạy để xác nhận)**
+- [x] **Step 18: Integration test — schema, Bản 1, đọc (đỏ trước khi DB có v0.10.0 thì đã có ở Step 11; chạy để xác nhận)**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseVersionRequests.cs`:
 ```csharp
@@ -2582,7 +2582,7 @@ public sealed class PhaseVersionReadApiTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseVersionSchemaTests|FullyQualifiedName~PhaseVersionReadApiTests"`
 Expected: PASS (6 test). Sau đó chạy cả project: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj` → PASS (test F05/F06a không đổi).
 
-- [ ] **Step 19: Acceptance — đồng hồ tua lùi, `PhaseVersionApi`, `PhaseVersionSteps`**
+- [x] **Step 19: Acceptance — đồng hồ tua lùi, `PhaseVersionApi`, `PhaseVersionSteps`**
 
 `backend/tests/Coaching.Acceptance/Support/AcceptanceContext.cs`:
 1. Đổi `public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));` thành `public FakeTimeProvider Clock { get; private set; } = new(new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));`.
@@ -2791,7 +2791,7 @@ public sealed class PhaseVersionSteps(PhaseApi phases, PhaseVersionApi versions)
 }
 ```
 
-- [ ] **Step 20: Bỏ tag 5 scenario của Task 2 rồi chạy acceptance**
+- [x] **Step 20: Bỏ tag 5 scenario của Task 2 rồi chạy acceptance**
 
 Trong `features/giao-an/phat-hanh/phien-ban-giao-an.feature`, xoá dòng `    @ignore @chua-lam-f06b` ngay trên mỗi scenario sau (không đổi dòng nào khác):
 - `Scenario: Phase đã lên lịch tự chạy có Bản 1`
@@ -2807,7 +2807,7 @@ dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filte
 ```
 Expected: `41`; acceptance PASS — 6 test mới của `phien-ban-giao-an.feature` (Outline BR-022 bung 2) chạy và đạt, mọi scenario F02/F05/F06a vẫn đạt.
 
-- [ ] **Step 21: Chạy lại Domain + Application, rồi commit**
+- [x] **Step 21: Chạy lại Domain + Application, rồi commit**
 
 ```bash
 dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj
