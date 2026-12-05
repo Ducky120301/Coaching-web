@@ -2931,7 +2931,7 @@ Expected: cả hai PASS; `git status` sạch sau commit.
 | Then | `"^việc tạo phiên bản bị từ chối vì phase đang có phiên bản chờ hiệu lực$"` | `RejectedPendingExists` |
 | Then | `"^việc tạo phiên bản bị từ chối vì phiên bản không có thay đổi$"` | `RejectedNoChange` |
 
-- [ ] **Step 1: Domain test tạo phiên bản (đỏ)**
+- [x] **Step 1: Domain test tạo phiên bản (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseCreateVersionTests.cs`:
 ```csharp
@@ -3162,7 +3162,7 @@ public sealed class PhaseCreateVersionTests
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseCreateVersionTests"`
 Expected: FAIL biên dịch — `PhaseStateCodes.VersionNotRunning` / `Phase.CreateVersion` không tồn tại.
 
-- [ ] **Step 2: Mã lỗi Domain**
+- [x] **Step 2: Mã lỗi Domain**
 
 Trong `backend/src/Coaching.Domain/Plans/PhaseTransition.cs`, thêm vào cuối lớp `PhaseStateCodes`:
 ```csharp
@@ -3178,7 +3178,7 @@ Trong `backend/src/Coaching.Domain/Plans/PhaseTransition.cs`, thêm vào cuối 
     public const string VersionNoChange = "phase.version_no_change"; // @BR-f06b-phien-ban-giao-an-026
 ```
 
-- [ ] **Step 3: `Phase.CreateVersion` + helper dùng chung**
+- [x] **Step 3: `Phase.CreateVersion` + helper dùng chung**
 
 Trong `backend/src/Coaching.Domain/Plans/Phase.cs`: thêm `using System.Globalization;` ở đầu file; thêm khối sau ngay trước method `StartVersioning` (Task 2):
 ```csharp
@@ -3286,7 +3286,7 @@ Trong `backend/src/Coaching.Domain/Plans/Phase.cs`: thêm `using System.Globaliz
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseCreateVersionTests"`
 Expected: PASS (17 test, Theory tính 3).
 
-- [ ] **Step 4: Application test handler tạo phiên bản (đỏ)**
+- [x] **Step 4: Application test handler tạo phiên bản (đỏ)**
 
 `backend/tests/Coaching.Application.Tests/Plans/VersionHandlers.cs`:
 ```csharp
@@ -3493,7 +3493,7 @@ public sealed class CreatePhaseVersionHandlerTests
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~CreatePhaseVersionHandlerTests"`
 Expected: FAIL biên dịch — `PhaseVersionGate`, `CreatePhaseVersionHandler`, `PhaseVersionCommand`, `PhaseErrors.VersionDatesFixed`… không tồn tại.
 
-- [ ] **Step 5: Application — lỗi, `Attempt`, audit**
+- [x] **Step 5: Application — lỗi, `Attempt`, audit**
 
 `backend/src/Coaching.Application/Plans/PhaseErrors.cs` — thêm ngay sau `DateRequired` (Task 2):
 ```csharp
@@ -3559,7 +3559,7 @@ và thêm method ngay sau `RecordScheduledEdit`:
         audit.Record(action, EntityType, phase.Id.ToString(), VersionDetails(version));
 ```
 
-- [ ] **Step 6: `PhaseVersionGate` + `CreatePhaseVersionHandler` + DI + endpoint**
+- [x] **Step 6: `PhaseVersionGate` + `CreatePhaseVersionHandler` + DI + endpoint**
 
 `backend/src/Coaching.Application/Plans/PhaseVersionGate.cs`:
 ```csharp
@@ -3716,7 +3716,7 @@ public sealed class CreatePhaseVersionHandler(
     }
 ```
 
-- [ ] **Step 7: Cập nhật test tập mã 409 rồi chạy Application**
+- [x] **Step 7: Cập nhật test tập mã 409 rồi chạy Application**
 
 Trong `backend/tests/Coaching.Application.Tests/Plans/PhaseLifecycleMappingTests.cs`, thay test `ADR001_State_conflict_codes_are_exactly_the_five_state_codes` bằng:
 ```csharp
@@ -3739,7 +3739,7 @@ Trong `backend/tests/Coaching.Application.Tests/Plans/PhaseLifecycleMappingTests
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj`
 Expected: PASS toàn bộ (gồm 10 test `CreatePhaseVersionHandlerTests`).
 
-- [ ] **Step 8: Integration test tạo phiên bản**
+- [x] **Step 8: Integration test tạo phiên bản**
 
 Trong `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseVersionRequests.cs`, thêm `using Coaching.Application.Plans.Commands;` và các method sau vào cuối lớp:
 ```csharp
@@ -3914,7 +3914,7 @@ public sealed class PhaseVersionCreateApiTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseVersionCreateApiTests"`
 Expected: PASS (8 test).
 
-- [ ] **Step 9: Acceptance — mở rộng `PhaseVersionApi`**
+- [x] **Step 9: Acceptance — mở rộng `PhaseVersionApi`**
 
 Trong `backend/tests/Coaching.Acceptance/Support/PhaseVersionApi.cs`:
 1. Thêm `using System.Text.RegularExpressions;`.
@@ -4010,7 +4010,7 @@ Trong `backend/tests/Coaching.Acceptance/Support/PhaseVersionApi.cs`:
     private static TargetCommand? Target(TargetDto? target) => target is null ? null : new TargetCommand(target.Kind, target.From, target.To);
 ```
 
-- [ ] **Step 10: Acceptance — `PhaseVersionCreateSteps`**
+- [x] **Step 10: Acceptance — `PhaseVersionCreateSteps`**
 
 `backend/tests/Coaching.Acceptance/Steps/PhaseVersionCreateSteps.cs`:
 ```csharp
@@ -4230,7 +4230,7 @@ public sealed class PhaseVersionCreateSteps(PhaseApi phases, PhaseVersionApi ver
 Run: `dotnet build backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj`
 Expected: Build succeeded, 0 warning.
 
-- [ ] **Step 11: Bỏ tag 24 scenario của Task 3 rồi chạy acceptance**
+- [x] **Step 11: Bỏ tag 24 scenario của Task 3 rồi chạy acceptance**
 
 Trong `features/giao-an/phat-hanh/phien-ban-giao-an.feature`, xoá dòng `    @ignore @chua-lam-f06b` ngay trên mỗi scenario sau:
 - BR-001: `Tạo phiên bản đổi liều một bài`; `Mọi loại nội dung đều đổi được qua phiên bản` (Outline)
@@ -4258,7 +4258,7 @@ dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filte
 ```
 Expected: `17`; acceptance PASS — thêm 28 test của `phien-ban-giao-an.feature` (24 scenario, Outline bung) đạt, không test nào Failed.
 
-- [ ] **Step 12: Chạy Domain + Application + Integration rồi commit**
+- [x] **Step 12: Chạy Domain + Application + Integration rồi commit**
 
 ```bash
 dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj
