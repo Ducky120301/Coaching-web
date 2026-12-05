@@ -18,5 +18,8 @@ ENV ASPNETCORE_HTTP_PORTS=8080 \
     DOTNET_RUNNING_IN_CONTAINER=true
 EXPOSE 8080
 COPY --from=build /app/publish .
+# cloudflared: chỉ dùng khi đặt DB_TUNNEL_HOSTNAME (xem docker-entrypoint.sh)
+COPY --from=cloudflare/cloudflared:2025.11.1 /usr/local/bin/cloudflared /usr/local/bin/cloudflared
+COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 USER $APP_UID
-ENTRYPOINT ["dotnet", "Coaching.Api.dll"]
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
