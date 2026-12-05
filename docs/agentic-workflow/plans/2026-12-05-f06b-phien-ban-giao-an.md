@@ -207,7 +207,7 @@ Thứ tự bắt buộc 1 → 2 → 3 → 4 → 5 → 6 → 7.
 
 **Owns:** `@ADR-f06b-phien-ban-giao-an-005`
 
-- [ ] **Step 1: Thêm fake thư viện danh mục / thực phẩm vào `PlanFakes.cs`**
+- [x] **Step 1: Thêm fake thư viện danh mục / thực phẩm vào `PlanFakes.cs`**
 
 Thêm `using Coaching.Domain.Foods;` (nếu chưa có) ở đầu `backend/tests/Coaching.Application.Tests/Plans/PlanFakes.cs` và chèn hai lớp sau ngay sau lớp `FakeExerciseRepository`:
 
@@ -252,7 +252,7 @@ internal sealed class FakeFoodRepository : IFoodRepository
 }
 ```
 
-- [ ] **Step 2: Viết test cho `PhaseContentWriter` (đỏ vì lớp chưa có)**
+- [x] **Step 2: Viết test cho `PhaseContentWriter` (đỏ vì lớp chưa có)**
 
 `backend/tests/Coaching.Application.Tests/Plans/PhaseContentWriterTests.cs`:
 
@@ -348,12 +348,12 @@ public sealed class PhaseContentWriterTests
 }
 ```
 
-- [ ] **Step 3: Chạy test để thấy đỏ**
+- [x] **Step 3: Chạy test để thấy đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~PhaseContentWriterTests"`
 Expected: FAIL biên dịch — `The type or namespace name 'PhaseContentWriter' could not be found`.
 
-- [ ] **Step 4: Tạo `PhaseContentWriter` (chuyển nguyên khối dòng 127–182 của `SavePhase.cs`)**
+- [x] **Step 4: Tạo `PhaseContentWriter` (chuyển nguyên khối dòng 127–182 của `SavePhase.cs`)**
 
 `backend/src/Coaching.Application/Plans/PhaseContentWriter.cs`:
 
@@ -441,7 +441,7 @@ public sealed class PhaseContentWriter(IExerciseRepository exercises, IExerciseC
 }
 ```
 
-- [ ] **Step 5: `SavePhaseHandler` gọi writer**
+- [x] **Step 5: `SavePhaseHandler` gọi writer**
 
 Trong `backend/src/Coaching.Application/Plans/Commands/SavePhase.cs`:
 
@@ -468,19 +468,19 @@ public sealed class SavePhaseHandler(
 ```
 Phần còn lại (blockers Đã lên lịch, chồng ngày, audit, tự chuyển, lưu) giữ nguyên.
 
-- [ ] **Step 6: Đăng ký DI**
+- [x] **Step 6: Đăng ký DI**
 
 Trong `backend/src/Coaching.Application/DependencyInjection.cs`, ngay trên dòng `services.AddScoped<SavePhaseHandler>();` thêm:
 ```csharp
         services.AddScoped<PhaseContentWriter>(); // @ADR-f06b-phien-ban-giao-an-005
 ```
 
-- [ ] **Step 7: Chạy test writer — xanh**
+- [x] **Step 7: Chạy test writer — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~PhaseContentWriterTests"`
 Expected: PASS (3 test).
 
-- [ ] **Step 8: Gắn tag chờ cho 46 scenario của living doc**
+- [x] **Step 8: Gắn tag chờ cho 46 scenario của living doc**
 
 Chạy (Git Bash, file LF):
 ```bash
@@ -490,7 +490,7 @@ git diff --stat features/giao-an/phat-hanh/phien-ban-giao-an.feature
 ```
 Expected: `46`; diff chỉ có 46 dòng thêm (`46 insertions(+)`), không dòng nào bị xoá. Scenario NFR-002 thành hai dòng tag `    @integration` rồi `    @ignore @chua-lam-f06b`.
 
-- [ ] **Step 9: Chạy lại toàn bộ test để chứng minh không đổi hành vi**
+- [x] **Step 9: Chạy lại toàn bộ test để chứng minh không đổi hành vi**
 
 Dừng docker compose nếu đang chạy, rồi lần lượt:
 ```bash
@@ -501,7 +501,7 @@ dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filte
 ```
 Expected: cả bốn PASS; acceptance báo 51 test Skipped của `phien-ban-giao-an.feature` (46 scenario, 4 Outline bung thành 9), không test nào Failed.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Plans/PhaseContentWriter.cs backend/src/Coaching.Application/Plans/Commands/SavePhase.cs backend/src/Coaching.Application/DependencyInjection.cs backend/tests/Coaching.Application.Tests/Plans/PhaseContentWriterTests.cs backend/tests/Coaching.Application.Tests/Plans/PlanFakes.cs features/giao-an/phat-hanh/phien-ban-giao-an.feature
