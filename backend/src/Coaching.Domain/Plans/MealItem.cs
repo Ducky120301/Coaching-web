@@ -101,6 +101,18 @@ public sealed class MealItem : Entity<Guid>
         };
     }
 
+    /// <summary>@ADR-f06b-phien-ban-giao-an-002: món theo bản chụp — dùng lại <paramref name="existing"/> hoặc tạo mới với <paramref name="id"/>.</summary>
+    internal static MealItem Restore(MealItem? existing, Guid id, MealItemContent content, int position, Guid? originalItemId)
+    {
+        var row = existing ?? new MealItem(id);
+        row.Position = position;
+        row.FoodId = content.FoodId;
+        row.SetSnapshot(content.Snapshot);
+        row.Quantity = new FoodQuantity(content.Quantity);
+        row.OriginalItemId = originalItemId;
+        return row;
+    }
+
     private void SetSnapshot(FoodSnapshot snapshot)
     {
         Name = snapshot.Name;

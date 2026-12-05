@@ -78,4 +78,14 @@ public sealed class PhaseSupplement : Entity<Guid>
             Timing = source.Timing,
         };
     }
+
+    /// <summary>@ADR-f06b-phien-ban-giao-an-002: thực phẩm bổ sung theo bản chụp — luôn Id mới (như ReplaceSupplements).</summary>
+    internal static PhaseSupplement Restore(SupplementContent content, int position) => new(Guid.CreateVersion7())
+    {
+        Position = position,
+        Name = content.Name,
+        Dose = content.Dose,
+        Group = content.Group,
+        Timing = content.Timing,
+    };
 }

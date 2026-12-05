@@ -16,6 +16,7 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
             // @ADR-f05b-thuc-don-chi-tieu-013: bữa gốc → món gốc, truy vấn tách riêng
             .Include(p => p.OriginalMeals).ThenInclude(m => m.Items)
             .Include(p => p.Supplements) // @ADR-f05b-thuc-don-chi-tieu-013
+            .Include(p => p.Versions) // @ADR-f06b-phien-ban-giao-an-004
             .AsSplitQuery()
             .SingleOrDefaultAsync(p => p.Id == id && p.CoachId == coachId, ct);
     }
@@ -57,6 +58,7 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
             .. phase.Sessions.SelectMany(s => s.Exercises), .. phase.Sessions,
             .. phase.Meals.SelectMany(m => m.Items), .. phase.Meals,
             .. phase.OriginalMeals.SelectMany(m => m.Items), .. phase.OriginalMeals,
+            .. phase.Versions,
             .. phase.Supplements, phase,
         ];
         foreach (var entity in graph)
@@ -122,6 +124,36 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
             .Select(p => p.ProgramId)
             .Distinct()
             .ToListAsync(ct);
+
+    // @ADR-f06b-phien-ban-giao-an-001: phần đã nạp bằng Include (IsLoaded) bỏ qua — không nạp đè thay đổi chưa lưu
+    public async Task LoadContentAsync(Phase phase, CancellationToken ct = default)
+    {
+        var entry = db.Entry(phase);
+        var sessions = entry.Collection(p => p.Sessions);
+        if (!sessions.IsLoaded)
+        {
+            await sessions.Query().Include(s => s.Exercises).LoadAsync(ct);
+            sessions.IsLoaded = true;
+        }
+        var meals = entry.Collection(p => p.Meals);
+        if (!meals.IsLoaded)
+        {
+            await meals.Query().Include(m => m.Items).LoadAsync(ct);
+            meals.IsLoaded = true;
+        }
+        var originals = entry.Collection(p => p.OriginalMeals);
+        if (!originals.IsLoaded)
+        {
+            await originals.Query().Include(m => m.Items).LoadAsync(ct);
+            originals.IsLoaded = true;
+        }
+        var supplements = entry.Collection(p => p.Supplements);
+        if (!supplements.IsLoaded)
+            await supplements.LoadAsync(ct);
+        var versions = entry.Collection(p => p.Versions);
+        if (!versions.IsLoaded)
+            await versions.LoadAsync(ct);
+    }
 
     public void Add(Phase p) => db.Phases.Add(p);
 

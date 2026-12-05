@@ -59,6 +59,11 @@ public interface IPhaseRepository
     /// </summary>
     Task<IReadOnlyList<Guid>> ListProgramsWithDueScheduledAsync(DateOnly today, CancellationToken ct = default);
 
+    /// @ADR-f06b-phien-ban-giao-an-001: nạp phần nội dung CHƯA nạp của một phase đang được theo dõi (buổi + bài, bữa + món, thực đơn gốc, bổ sung, phiên
+    /// bản) — phase chỉ nạp dòng Phases (ListInProgramForUpdateAsync) cần trọn nội dung trước khi chụp Bản 1 hoặc áp phiên bản. Phần đã nạp không nạp lại
+    /// (không đè thay đổi chưa lưu).
+    /// </summary>
+    Task LoadContentAsync(Phase phase, CancellationToken ct = default);
     void Add(Phase p);
 
     void Remove(Phase p);

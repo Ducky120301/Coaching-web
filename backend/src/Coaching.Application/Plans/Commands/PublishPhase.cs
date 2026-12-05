@@ -40,10 +40,10 @@ public sealed class PublishPhaseHandler(
 
         // @ADR-f06a-phat-hanh-vong-doi-003: mọi bước nạp nằm TRONG delegate (execution strategy có thể chạy lại sau ChangeTracker.Clear)
         return await unitOfWork.ExecuteInTransactionAsync(
-            token => PublishAsync(coach.Id, id, version, command.StartToday == true, token), ct);
+            token => PublishAsync(coach.Id, coach.UserId, id, version, command.StartToday == true, token), ct);
     }
 
-    private async Task<Result<PhaseDetailDto>> PublishAsync(Guid coachId, Guid id, byte[] version, bool startToday,
+    private async Task<Result<PhaseDetailDto>> PublishAsync(Guid coachId, Guid actorUserId, Guid id, byte[] version, bool startToday,
         CancellationToken ct)
     {
         // NFR-f06a-phat-hanh-vong-doi-005: phase của coach khác coi như không tồn tại
@@ -82,7 +82,7 @@ public sealed class PublishPhaseHandler(
         // chạy TRƯỚC khi tính hasRunning — nếu không, phase vừa phát hành với ngày bắt đầu hôm nay sẽ giành chỗ Đang chạy của phase hẹn
         // sớm hơn (đúng thứ tự: phase hẹn sớm hơn chạy, phát hành bị 409 phase.running_exists — BR-013). Lỗi ở bước sau → transaction
         // rollback, việc chuyển trong bộ nhớ không được lưu.
-        activation.ActivateDue(programPhases, today, student.CoachingStatus);
+        await activation.ActivateDueAsync(programPhases, today, student.CoachingStatus, ct);
 
         // @BR-f06a-phat-hanh-vong-doi-012 @BR-f06a-phat-hanh-vong-doi-013 @BR-f06a-phat-hanh-vong-doi-014: trạng thái theo ngày bắt đầu và
         // việc chương trình đang có phase Đang chạy (đọc sau khoá)
@@ -96,7 +96,8 @@ public sealed class PublishPhaseHandler(
         if (running is not null && start <= today)
             return PhaseOverlap.Find(phase, programPhases, start: start) ?? PhaseErrors.RunningExists(running.Name);
 
-        var transition = PhaseLifecycle.Try(() => phase.Publish(today, hasRunning, startToday));
+        // @BR-f06b-phien-ban-giao-an-021: chạy ngay → Bản 1 do coach phát hành, thời điểm theo đồng hồ hệ thống
+        var transition = PhaseLifecycle.Try(() => phase.Publish(today, hasRunning, startToday, clock.UtcNow, actorUserId));
         if (!transition.IsSuccess)
             return transition.Error!;
 

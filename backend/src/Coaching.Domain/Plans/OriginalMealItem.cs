@@ -71,4 +71,21 @@ public sealed class OriginalMealItem : Entity<Guid>
         Protein = source.Protein,
         QuantityValue = source.QuantityValue,
     };
+
+    /// <summary>@ADR-f06b-phien-ban-giao-an-002: món gốc theo bản chụp — dùng lại <paramref name="existing"/> hoặc tạo mới với <paramref name="id"/>.</summary>
+    internal static OriginalMealItem Restore(OriginalMealItem? existing, Guid id, OriginalMealItemContent content, int position)
+    {
+        var row = existing ?? new OriginalMealItem(id);
+        row.Position = position;
+        row.FoodId = content.FoodId;
+        row.Name = content.Snapshot.Name;
+        row.FoodGroup = content.Snapshot.Group;
+        row.Unit = content.Snapshot.Unit;
+        row.Kcal = content.Snapshot.Nutrition?.Kcal;
+        row.Carb = content.Snapshot.Nutrition?.Carb;
+        row.Fat = content.Snapshot.Nutrition?.Fat;
+        row.Protein = content.Snapshot.Nutrition?.Protein;
+        row.QuantityValue = content.Quantity;
+        return row;
+    }
 }

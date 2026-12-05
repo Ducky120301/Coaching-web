@@ -28,6 +28,20 @@ public sealed class OriginalMeal : Entity<Guid>
 
     private OriginalMeal(Guid id) : base(id) { }
 
+    /// <summary>@ADR-f06b-phien-ban-giao-an-001: bữa gốc dựng lại từ bản chụp.</summary>
+    internal static OriginalMeal WithId(Guid id) => new(id);
+
+    /// <summary>@ADR-f06b-phien-ban-giao-an-002: ghi bữa gốc theo bản chụp.</summary>
+    internal void Restore(OriginalMealContent content, int position, IReadOnlyList<OriginalMealItem> items)
+    {
+        Position = position;
+        Name = content.Name;
+        StartTime = content.StartTime;
+        EndTime = content.EndTime;
+        _items.Clear();
+        _items.AddRange(items);
+    }
+
     // @BR-f05b-thuc-don-chi-tieu-023: chép tên, giờ ăn, vị trí và mọi món (theo thứ tự) của bữa lúc chốt
     internal static OriginalMeal CopyOf(Meal meal)
     {

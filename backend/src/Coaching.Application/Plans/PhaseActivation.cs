@@ -33,9 +33,36 @@ public sealed class PhaseActivation(
         if (PhaseSchedule.NextToActivate(programPhases, today) is not { } next)
             return null;
 
-        var transition = next.Activate(today, next.StartDate); // tự chuyển giữ ngày đã hẹn
+        // tự chuyển giữ ngày đã hẹn; @BR-f06b-phien-ban-giao-an-021: Bản 1 do Hệ thống, thời điểm theo đồng hồ hệ thống
+        var transition = next.Activate(today, next.StartDate, clock.UtcNow);
         PhaseAudit.RecordSystem(audit, PhaseAudit.Activated, next, transition); // @ADR-f06a-phat-hanh-vong-doi-007
         return next;
+    }
+
+    /// @ADR-f06b-phien-ban-giao-an-001 @BR-f06b-phien-ban-giao-an-021: như <see cref="ActivateDue"/>, nạp trọn nội dung phase sắp chạy trước (danh sách
+    /// sau khoá chỉ có dòng Phases) để Bản 1 chụp đúng nội dung lúc chuyển. Lệnh ghi và RunAsync dùng method này.
+    /// </summary>
+    public async Task<Phase?> ActivateDueAsync(IReadOnlyList<Phase> programPhases, DateOnly today, CoachingStatus coachingStatus,
+        CancellationToken ct = default)
+    {
+        if (coachingStatus == CoachingStatus.Ended || PhaseSchedule.NextToActivate(programPhases, today) is not { } next)
+            return null;
+        await phases.LoadContentAsync(next, ct);
+        return ActivateDue(programPhases, today, coachingStatus);
+    }
+
+    /// <summary>
+    /// @ADR-f06a-phat-hanh-vong-doi-005: đọc một phase — phase Đã lên lịch đã tới hẹn thì tính lại tự chuyển cho cả chương trình rồi nạp lại bằng
+    /// <paramref name="reload"/> (Task 4 thêm: phase Đang chạy có bản chờ tới hạn). Không tới hạn → trả chính phase đã nạp.
+    /// </summary>
+    public async Task<Phase?> CatchUpAsync(Phase phase, Func<CancellationToken, Task<Phase?>> reload, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(phase);
+        ArgumentNullException.ThrowIfNull(reload);
+        if (!(phase.Status == PhaseStatus.Scheduled && phase.StartDate <= clock.Today))
+            return phase;
+        await RunAsync(phase.ProgramId, ct);
+        return await reload(ct);
     }
 
     /// <summary>
@@ -57,7 +84,7 @@ public sealed class PhaseActivation(
 
                 await phases.LockProgramAsync(program.Id, token); // @ADR-f06a-phat-hanh-vong-doi-003
                 var programPhases = await phases.ListInProgramForUpdateAsync(program.Id, token);
-                if (ActivateDue(programPhases, clock.Today, student.CoachingStatus) is null)
+                if (await ActivateDueAsync(programPhases, clock.Today, student.CoachingStatus, token) is null)
                     return false;
 
                 await unitOfWork.SaveChangesAsync(token);

@@ -13,6 +13,13 @@ public static class PhaseErrors
     public static readonly Error NotFound =
         new("phase.not_found", "Không tìm thấy phase.", ErrorKind.NotFound);
 
+    // @BR-f06b-phien-ban-giao-an-013 … 015 NFR-f06b-phien-ban-giao-an-003: phiên bản không thuộc phase (phase của coach khác đã là phase.not_found)
+    public static readonly Error VersionNotFound =
+        new("phase.version_not_found", "Không tìm thấy phiên bản.", ErrorKind.NotFound);
+
+    // @BR-f06b-phien-ban-giao-an-017: GET …/content cần ?date=yyyy-MM-dd
+    public static readonly Error DateRequired = new("phase.date_required", "Chọn ngày cần xem.");
+
     // @BR-f05a-phase-buoi-tap-031 @ADR-f05a-phase-buoi-tap-007
     public static readonly Error StudentEnded =
         new("phase.student_ended", "Học viên đã kết thúc coaching.", ErrorKind.Conflict);

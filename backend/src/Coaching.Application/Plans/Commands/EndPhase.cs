@@ -92,12 +92,14 @@ public sealed class EndPhaseHandler(
                 (Phase Phase, PhaseTransition Transition, string? OverlapsName)? started = null;
                 if (student.CoachingStatus != CoachingStatus.Ended && PhaseSchedule.NextToActivate(programPhases, today) is { } next)
                 {
+                    // @BR-f06b-phien-ban-giao-an-021: Bản 1 chụp trọn nội dung phase kế tiếp (danh sách sau khoá chỉ có dòng Phases)
+                    await phases.LoadContentAsync(next, token);
                     // @BR-f06a-phat-hanh-vong-doi-025: "scheduled" → giữ ngày đã hẹn; không chọn / "today" → thử bắt đầu hôm nay.
                     // @BR-f06a-phat-hanh-vong-doi-026 (OQ-08): khoảng ngày bắt đầu hôm nay chồng phase Đã lên lịch khác (bỏ phase vừa kết thúc và
                     // chính next) → KHÔNG từ chối: bắt đầu theo ngày đã hẹn và báo coach tên phase bị chồng — ADR-f06a-phat-hanh-vong-doi-010
                     var clash = keepScheduledDate ? null : PhaseOverlap.FirstClash(next, programPhases, [phase.Id], start: today);
                     var start = keepScheduledDate || clash is not null ? next.StartDate : today;
-                    started = (next, next.Activate(today, start), clash?.Name);
+                    started = (next, next.Activate(today, start, clock.UtcNow, coach.UserId), clash?.Name);
                 }
 
                 // @ADR-f06a-phat-hanh-vong-doi-007: ghi lịch sử SAU mọi kiểm tra; phase kế tiếp ghi do coach (coach đã chọn ngày — OQ-T3);

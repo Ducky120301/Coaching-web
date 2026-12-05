@@ -54,6 +54,23 @@ public sealed class PhaseSession : Entity<Guid>
 
     internal static PhaseSession New() => new(Guid.CreateVersion7());
 
+    /// <summary>@ADR-f06b-phien-ban-giao-an-001: buổi dựng lại từ bản chụp — Id do Phase quyết (Id bản chụp hoặc Id mới).</summary>
+    internal static PhaseSession WithId(Guid id) => new(id);
+
+    /// <summary>@ADR-f06b-phien-ban-giao-an-002: ghi buổi theo bản chụp của phiên bản (không kiểm lại — bản chụp đã hợp lệ lúc soạn).</summary>
+    internal void Restore(SessionContent content, int position, IReadOnlyList<SessionExercise> exercises)
+    {
+        Position = position;
+        Name = content.Name;
+        Type = content.Type;
+        MuscleGroups = content.MuscleGroups;
+        DurationMinutes = content.DurationMinutes;
+        Note = content.Note;
+        Weekday = content.Weekday;
+        _exercises.Clear();
+        _exercises.AddRange(exercises);
+    }
+
     /// <summary>
     /// @ADR-f05c-nhan-ban-phase-001: chép một buổi sang bản nhân bản — Id mới, không đi qua Check/Apply (nguồn đã hợp lệ).
     /// @BR-f05c-nhan-ban-phase-016: tên, kiểu, nhóm cơ chính, thời lượng, ghi chú, vị trí. @BR-f05c-nhan-ban-phase-017: thứ trong

@@ -21,6 +21,9 @@ internal sealed class FakePhaseRepository : IPhaseRepository
 
     public Queue<byte[]?> Versions { get; } = new();
 
+    // F06b: phase trong bộ nhớ đã đủ nội dung
+    public Task LoadContentAsync(Phase phase, CancellationToken ct = default) => Task.CompletedTask;
+
     public List<Phase> Added { get; } = [];
 
     /// <summary>Phase Đã lên lịch / Đang chạy của chương trình đích (cho PhaseOverlap); mặc định rỗng.</summary>

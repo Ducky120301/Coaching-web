@@ -144,7 +144,7 @@ public sealed class SavePhaseHandler(
             // @ADR-f06a-phat-hanh-vong-doi-004 @ADR-f06a-phat-hanh-vong-doi-005 @BR-f06a-phat-hanh-vong-doi-015: đổi ngày bắt đầu về hôm
             // nay khi chương trình không có phase chạy → Đang chạy ngay trong lần lưu này (cùng khoá, cùng transaction)
             var programPhases = await phases.ListInProgramForUpdateAsync(phase.ProgramId, ct);
-            activation.ActivateDue(programPhases, clock.Today, student.CoachingStatus);
+            await activation.ActivateDueAsync(programPhases, clock.Today, student.CoachingStatus, ct);
         }
 
         try

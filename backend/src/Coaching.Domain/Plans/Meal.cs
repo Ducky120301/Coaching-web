@@ -41,6 +41,21 @@ public sealed class Meal : Entity<Guid>
 
     internal static Meal New() => new(Guid.CreateVersion7());
 
+    /// <summary>@ADR-f06b-phien-ban-giao-an-001: bữa dựng lại từ bản chụp.</summary>
+    internal static Meal WithId(Guid id) => new(id);
+
+    /// <summary>@ADR-f06b-phien-ban-giao-an-002: ghi bữa theo bản chụp; <paramref name="originalMealId"/> đã đổi sang Id bữa gốc thật của phase.</summary>
+    internal void Restore(MealContent content, int position, Guid? originalMealId, IReadOnlyList<MealItem> items)
+    {
+        Position = position;
+        Name = content.Name;
+        StartTime = content.StartTime;
+        EndTime = content.EndTime;
+        OriginalMealId = originalMealId;
+        _items.Clear();
+        _items.AddRange(items);
+    }
+
     /// <summary>Kiểm một bữa gửi lên; lỗi → DomainException và chưa bữa nào bị đổi.</summary>
     internal static Details Check(MealDraft? draft)
     {

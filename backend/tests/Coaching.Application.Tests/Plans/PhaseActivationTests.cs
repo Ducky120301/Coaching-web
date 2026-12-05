@@ -18,6 +18,15 @@ internal sealed class LifecyclePhaseRepository : IPhaseRepository
 
     public int LockCalls { get; private set; }
 
+    /// <summary>F06b: Id phase đã gọi LoadContentAsync (phase trong bộ nhớ đã đủ nội dung — chỉ ghi lại).</summary>
+    public List<Guid> Loaded { get; } = [];
+
+    public Task LoadContentAsync(Phase phase, CancellationToken ct = default)
+    {
+        Loaded.Add(phase.Id);
+        return Task.CompletedTask;
+    }
+
     public Task<Phase?> GetAsync(Guid id, Guid coachId, CancellationToken ct = default) =>
         Task.FromResult(Program.SingleOrDefault(p => p.Id == id && p.CoachId == coachId));
 

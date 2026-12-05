@@ -87,6 +87,26 @@ public sealed class PhasesController : AdminControllerBase
         CancellationToken cancellationToken) =>
         (await handler.HandleAsync(id, cancellationToken)).ToActionResult(this);
 
+    // @BR-f06b-phien-ban-giao-an-021 @BR-f06b-phien-ban-giao-an-022: các phiên bản của phase, mới → cũ (AdminOnly — NFR-f06b-phien-ban-giao-an-003)
+    [HttpGet("{id:guid}/versions")]
+    [ProducesResponseType<IReadOnlyList<PhaseVersionDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Versions(Guid id, [FromServices] ListPhaseVersionsHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, cancellationToken)).ToActionResult(this);
+
+    // @ADR-f06b-phien-ban-giao-an-001: một phiên bản + nội dung bản chụp (editor nạp bản chờ)
+    [HttpGet("{id:guid}/versions/{versionId:guid}")]
+    [ProducesResponseType<PhaseVersionDetailDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Version(Guid id, Guid versionId, [FromServices] GetPhaseVersionHandler handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, versionId, cancellationToken)).ToActionResult(this);
+
+    // @BR-f06b-phien-ban-giao-an-017 @BR-f06b-phien-ban-giao-an-023 NFR-f06b-phien-ban-giao-an-001: nội dung phase tại ngày (?date=yyyy-MM-dd)
+    [HttpGet("{id:guid}/content")]
+    [ProducesResponseType<PhaseContentOnDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ContentOn(Guid id, [FromQuery] DateOnly? date, [FromServices] GetPhaseContentOnHandler handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, date, cancellationToken)).ToActionResult(this);
+
     // @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-023 @BR-f06a-phat-hanh-vong-doi-024 @BR-f06a-phat-hanh-vong-doi-026
     // @ADR-f06a-phat-hanh-vong-doi-010: kết thúc phase đang chạy (+ phase kế tiếp đến hạn chạy trong cùng transaction); 200 EndPhaseResultDto
     // (phase vừa kết thúc — version mới — và phase kế tiếp, có cờ giữ ngày hẹn)

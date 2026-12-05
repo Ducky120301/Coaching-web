@@ -32,12 +32,16 @@ public sealed class StudentApi(AcceptanceContext ctx)
     public async Task LoginCoachAsync() =>
         AdminToken = (await ctx.LoginOkAsync(AcceptanceContext.AdminEmail, AcceptanceContext.AdminPassword, "admin")).AccessToken;
 
-    /// <summary>Tua đồng hồ tới <paramref name="instant"/> (chỉ tiến) rồi đăng nhập lại để phiên coach còn hạn.</summary>
+    /// <summary>
+    /// Tua đồng hồ tới <paramref name="instant"/> rồi đăng nhập lại để phiên coach còn hạn. F06b: lùi = dựng lại host với đồng hồ mới trên cùng database
+    /// (<see cref="AcceptanceContext.RestartClockAt"/>) — Background đặt hôm nay 23/11 mà scenario cần 08/11 hoặc tạo phiên bản ở ngày đã qua.
+    /// </summary>
     public async Task MoveClockToAsync(DateTimeOffset instant)
     {
         if (instant < ctx.Clock.GetUtcNow())
-            throw new InvalidOperationException($"Không lùi được đồng hồ từ {ctx.Clock.GetUtcNow():O} về {instant:O}.");
-        ctx.Clock.SetUtcNow(instant);
+            ctx.RestartClockAt(instant);
+        else
+            ctx.Clock.SetUtcNow(instant);
         if (AdminToken is not null)
             await LoginCoachAsync();
     }

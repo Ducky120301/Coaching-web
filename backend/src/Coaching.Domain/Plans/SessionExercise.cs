@@ -65,6 +65,18 @@ public sealed class SessionExercise : Entity<Guid>
         Note = source.Note,
     };
 
+    /// <summary>@ADR-f06b-phien-ban-giao-an-002: dòng bài theo bản chụp — dùng lại <paramref name="existing"/> (cùng Id, EF cập nhật tại chỗ) hoặc tạo mới.</summary>
+    internal static SessionExercise Restore(SessionExercise? existing, Guid id, SessionExerciseContent content, int position)
+    {
+        var row = existing ?? new SessionExercise(id);
+        row.Position = position;
+        row.ExerciseId = content.ExerciseId;
+        row.Snapshot = content.Snapshot;
+        row.Dose = content.Dose;
+        row.Note = content.Note;
+        return row;
+    }
+
     /// <summary>
     /// @ADR-f06a-phat-hanh-vong-doi-006 @BR-f06a-phat-hanh-vong-doi-008: lần DUY NHẤT bản chụp lấy lại dữ liệu từ thư viện — chỉ trường
     /// VideoUrl, chỉ khi bản chụp chưa có video (khi phát hành). Tên, nhóm cơ, dụng cụ giữ nguyên.

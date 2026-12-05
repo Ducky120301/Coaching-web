@@ -56,6 +56,11 @@ internal sealed class PhaseConfiguration : IEntityTypeConfiguration<Phase>
         // @ADR-f05b-thuc-don-chi-tieu-011: thay trọn danh sách → dòng cũ bị xoá (orphan delete), xoá theo phase
         builder.HasMany(p => p.Supplements).WithOne().HasForeignKey("PhaseId").IsRequired().OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(p => p.Supplements).UsePropertyAccessMode(PropertyAccessMode.Field); // field _supplements
+        // @ADR-f06b-phien-ban-giao-an-004: phiên bản là entity con (bảng PhaseVersions, FK PhaseId, xoá theo phase)
+        builder.HasMany(p => p.Versions).WithOne().HasForeignKey(v => v.PhaseId).IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(p => p.Versions).UsePropertyAccessMode(PropertyAccessMode.Field); // field _versions
+        builder.Ignore(p => p.CurrentVersion);
+        builder.Ignore(p => p.PendingVersion);
         builder.Ignore(p => p.DomainEvents);
     }
 

@@ -78,6 +78,17 @@ public sealed class Phase : AggregateRoot<Guid>
     /// <summary>@BR-f05b-thuc-don-chi-tieu-034: thực phẩm bổ sung theo Position.</summary>
     public IReadOnlyList<PhaseSupplement> Supplements => _supplements.OrderBy(s => s.Position).ToList();
 
+    private readonly List<PhaseVersion> _versions = [];
+
+    /// <summary>@ADR-f06b-phien-ban-giao-an-004: các phiên bản theo số bản; phase chưa từng chạy → rỗng (@BR-f06b-phien-ban-giao-an-022).</summary>
+    public IReadOnlyList<PhaseVersion> Versions => _versions.OrderBy(v => v.Number).ToList();
+
+    /// <summary>@ADR-f06b-phien-ban-giao-an-002: bản đang áp dụng = bản Applied có ngày hiệu lực muộn nhất — bảng nội dung là nội dung bản này.</summary>
+    public PhaseVersion? CurrentVersion => _versions.Where(v => v.Status == PhaseVersionStatus.Applied).MaxBy(v => v.EffectiveDate);
+
+    /// <summary>@BR-f06b-phien-ban-giao-an-012: bản chờ hiệu lực (tối đa một).</summary>
+    public PhaseVersion? PendingVersion => _versions.FirstOrDefault(v => v.Status == PhaseVersionStatus.Pending);
+
     private Phase() { }
 
     private Phase(Guid id) : base(id) { }
@@ -444,7 +455,8 @@ public sealed class Phase : AggregateRoot<Guid>
     /// chạy khác (handler đọc sau khi khoá chương trình — ADR-f06a-phat-hanh-vong-doi-003). <paramref name="startToday"/> = lựa chọn
     /// "Phát hành ngay" của web (ADR-f06a-phat-hanh-vong-doi-013, OQ-T4).
     /// </summary>
-    public PhaseTransition Publish(DateOnly today, bool programHasRunning, bool startToday)
+    public PhaseTransition Publish(DateOnly today, bool programHasRunning, bool startToday, DateTimeOffset? now = null,
+        Guid? actorUserId = null)
     {
         // @BR-f06a-phat-hanh-vong-doi-001 @BR-f06a-phat-hanh-vong-doi-022: chỉ từ Nháp
         if (Status != PhaseStatus.Draft)
@@ -470,6 +482,9 @@ public sealed class Phase : AggregateRoot<Guid>
         // @BR-f06a-phat-hanh-vong-doi-014: bắt đầu sau hôm nay → Đã lên lịch (kể cả khi còn phase chạy — BR-013)
         // NFR-f06a-phat-hanh-vong-doi-004: today là ngày giờ VN do handler lấy từ IClock
         Status = start <= today ? PhaseStatus.Running : PhaseStatus.Scheduled;
+        // @BR-f06b-phien-ban-giao-an-021 @BR-f06b-phien-ban-giao-an-022: chạy ngay → Bản 1 (người phát hành); Đã lên lịch → chưa có phiên bản
+        if (Status == PhaseStatus.Running)
+            StartVersioning(actorUserId, now ?? PhaseVersion.StartOfDay(today));
         return new PhaseTransition(from, Status, StartDate, null);
     }
 
@@ -528,7 +543,7 @@ public sealed class Phase : AggregateRoot<Guid>
     /// Bất biến liên phase (không phase nào khác đang chạy, phase sớm nhất trước — BR-016, 017) do <see cref="PhaseSchedule"/> và handler
     /// giữ dưới khoá chương trình. Kiểm hết rồi mới ghi — lỗi thì phase giữ nguyên.
     /// </summary>
-    public PhaseTransition Activate(DateOnly today, DateOnly newStart)
+    public PhaseTransition Activate(DateOnly today, DateOnly newStart, DateTimeOffset? now = null, Guid? actorUserId = null)
     {
         if (Status != PhaseStatus.Scheduled)
             throw new DomainException("phase.activate_not_scheduled", "Chỉ phase đã lên lịch mới chuyển sang đang chạy.");
@@ -541,6 +556,8 @@ public sealed class Phase : AggregateRoot<Guid>
 
         StartDate = newStart;
         Status = PhaseStatus.Running;
+        // @BR-f06b-phien-ban-giao-an-021: Bản 1 hiệu lực từ ngày bắt đầu thật; tự chạy → actor null (Hệ thống), kết thúc phase trước → coach
+        StartVersioning(actorUserId, now ?? PhaseVersion.StartOfDay(today));
         return new PhaseTransition(PhaseStatus.Scheduled, PhaseStatus.Running, StartDate, null);
     }
 
@@ -559,6 +576,155 @@ public sealed class Phase : AggregateRoot<Guid>
         EndedOn = today;
         return new PhaseTransition(PhaseStatus.Running, PhaseStatus.Ended, StartDate, today);
     }
+
+    /// <summary>@ADR-f06b-phien-ban-giao-an-001: bản chụp nội dung hiện tại (trừ ngày bắt đầu, số tuần — @BR-f06b-phien-ban-giao-an-003).</summary>
+    public PhaseContent CaptureContent() => new(
+        Name, Goal, ScheduleNote, SessionsPerWeek,
+        Sessions.Select(s => new SessionContent(s.Id, s.Name, s.Type, s.MuscleGroups, s.DurationMinutes, s.Note, s.Weekday,
+            s.Exercises.Select(e => new SessionExerciseContent(e.Id, e.ExerciseId, e.Snapshot, e.Dose, e.Note)).ToList())).ToList(),
+        Meals.Select(m => new MealContent(m.Id, m.Name, m.Time?.Start, m.Time?.End, m.OriginalMealId,
+            m.Items.Select(i => new MealItemContent(i.Id, i.FoodId, i.Snapshot, i.Quantity.Value, i.OriginalItemId)).ToList())).ToList(),
+        OriginalMeals.Select(m => new OriginalMealContent(m.Id, m.Name, m.Time?.Start, m.Time?.End,
+            m.Items.Select(i => new OriginalMealItemContent(i.Id, i.FoodId, i.Snapshot, i.Quantity.Value)).ToList())).ToList(),
+        Supplements.Select(s => new SupplementContent(s.Name, s.Dose, s.Group, s.Timing)).ToList(),
+        Targets,
+        CheckInMetrics);
+
+    /// <summary>
+    /// @ADR-f06b-phien-ban-giao-an-002: bảng nội dung := <paramref name="content"/> (áp dụng một phiên bản / dựng bản làm việc). Ghi thẳng collection,
+    /// không qua EnsureEditable. Thực thể con cùng Id được dùng lại (EF cập nhật tại chỗ); Id bản chụp đang là dòng của cha khác nhận Id mới (EF không
+    /// theo dõi được hai thực thể cùng khoá); buổi / dòng vắng mặt bị bỏ (FK cascade). Lineage bữa / món trỏ Id bữa / món gốc thật sau khi áp.
+    /// </summary>
+    internal void ApplyContent(PhaseContent content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        Name = content.Name;
+        Goal = content.Goal;
+        ScheduleNote = content.ScheduleNote;
+        SessionsPerWeek = content.SessionsPerWeek;
+
+        var sessions = _sessions.ToDictionary(s => s.Id);
+        var rowIds = _sessions.SelectMany(s => s.Exercises).Select(e => e.Id).ToHashSet();
+        var nextSessions = new List<PhaseSession>(content.Sessions.Count);
+        for (var i = 0; i < content.Sessions.Count; i++)
+        {
+            var source = content.Sessions[i];
+            var session = sessions.GetValueOrDefault(source.Id) ?? PhaseSession.WithId(source.Id);
+            var own = session.Exercises.ToDictionary(e => e.Id);
+            var rows = source.Exercises
+                .Select((row, j) => SessionExercise.Restore(own.GetValueOrDefault(row.Id), FreeId(row.Id, own.ContainsKey(row.Id), rowIds), row, j + 1))
+                .ToList();
+            session.Restore(source, i + 1, rows);
+            nextSessions.Add(session);
+        }
+        _sessions.Clear();
+        _sessions.AddRange(nextSessions);
+
+        // thực đơn gốc trước — bảng ánh xạ Id gốc trong bản chụp → Id gốc thật cho lineage của thực đơn
+        var originals = _originalMeals.ToDictionary(m => m.Id);
+        var originalItemIds = _originalMeals.SelectMany(m => m.Items).Select(i => i.Id).ToHashSet();
+        var mealLineage = new Dictionary<Guid, Guid>();
+        var itemLineage = new Dictionary<Guid, Guid>();
+        var nextOriginals = new List<OriginalMeal>(content.OriginalMeals.Count);
+        for (var i = 0; i < content.OriginalMeals.Count; i++)
+        {
+            var source = content.OriginalMeals[i];
+            var meal = originals.GetValueOrDefault(source.Id) ?? OriginalMeal.WithId(source.Id);
+            mealLineage[source.Id] = meal.Id;
+            var own = meal.Items.ToDictionary(x => x.Id);
+            var items = new List<OriginalMealItem>(source.Items.Count);
+            for (var j = 0; j < source.Items.Count; j++)
+            {
+                var item = source.Items[j];
+                var restored = OriginalMealItem.Restore(own.GetValueOrDefault(item.Id),
+                    FreeId(item.Id, own.ContainsKey(item.Id), originalItemIds), item, j + 1);
+                itemLineage[item.Id] = restored.Id;
+                items.Add(restored);
+            }
+            meal.Restore(source, i + 1, items);
+            nextOriginals.Add(meal);
+        }
+        _originalMeals.Clear();
+        _originalMeals.AddRange(nextOriginals);
+
+        var meals = _meals.ToDictionary(m => m.Id);
+        var itemIds = _meals.SelectMany(m => m.Items).Select(x => x.Id).ToHashSet();
+        var nextMeals = new List<Meal>(content.Meals.Count);
+        for (var i = 0; i < content.Meals.Count; i++)
+        {
+            var source = content.Meals[i];
+            var meal = meals.GetValueOrDefault(source.Id) ?? Meal.WithId(source.Id);
+            var own = meal.Items.ToDictionary(x => x.Id);
+            var items = source.Items
+                .Select((item, j) => MealItem.Restore(own.GetValueOrDefault(item.Id), FreeId(item.Id, own.ContainsKey(item.Id), itemIds), item,
+                    j + 1, Lineage(item.OriginalItemId, itemLineage)))
+                .ToList();
+            meal.Restore(source, i + 1, Lineage(source.OriginalMealId, mealLineage), items);
+            nextMeals.Add(meal);
+        }
+        _meals.Clear();
+        _meals.AddRange(nextMeals);
+
+        _supplements.Clear();
+        _supplements.AddRange(content.Supplements.Select((s, i) => PhaseSupplement.Restore(s, i + 1)));
+        Targets = content.Targets;
+        CheckInMetrics = content.CheckInMetrics;
+    }
+
+    /// <summary>
+    /// @ADR-f06b-phien-ban-giao-an-005: bản làm việc tạm (Nháp, không thuộc DbContext, không phiên bản) cùng Id, chương trình, học viên, ngày bắt đầu,
+    /// số tuần, version với phase này; nội dung = <paramref name="content"/> (mặc định nội dung hiện tại), giữ Id dòng của bản chụp. Lệnh lưu áp lên bản
+    /// này rồi chụp lại thành nội dung phiên bản — phase thật không đổi.
+    /// </summary>
+    public Phase CreateWorkingCopy(PhaseContent? content = null)
+    {
+        var copy = new Phase(Id)
+        {
+            ProgramId = ProgramId,
+            CoachId = CoachId,
+            StudentId = StudentId,
+            StartDate = StartDate,
+            Weeks = Weeks,
+            Status = PhaseStatus.Draft,
+            Version = Version,
+            Name = Name,
+        };
+        copy.ApplyContent(content ?? CaptureContent());
+        return copy;
+    }
+
+    /// <summary>
+    /// @BR-f06b-phien-ban-giao-an-017 NFR-f06b-phien-ban-giao-an-001: NGUỒN DUY NHẤT của "phiên bản áp dụng cho ngày <paramref name="day"/>" — bản còn hiệu
+    /// lực (Applied, và Pending khi phase chưa kết thúc) có ngày hiệu lực muộn nhất không sau ngày đó; ngày trước ngày bắt đầu / phase chưa có phiên bản
+    /// → null. Phase đã Kết thúc chỉ xét bản Applied (bản chờ không bao giờ áp dụng — BR-016, BR-024).
+    /// </summary>
+    public PhaseVersion? VersionOn(DateOnly day)
+    {
+        if (day < StartDate)
+            return null;
+        return _versions
+            .Where(v => v.Status == PhaseVersionStatus.Applied || (Status != PhaseStatus.Ended && v.Status == PhaseVersionStatus.Pending))
+            .Where(v => v.EffectiveDate <= day)
+            .MaxBy(v => v.EffectiveDate);
+    }
+
+    /// <summary>@BR-f06b-phien-ban-giao-an-025: nội dung bản mới nhất chưa bị huỷ (kể cả chờ / chưa áp dụng); chưa có phiên bản → nội dung hiện tại.</summary>
+    public PhaseContent LatestContent() =>
+        _versions.Where(v => v.Status != PhaseVersionStatus.Cancelled).MaxBy(v => v.Number)?.Content ?? CaptureContent();
+
+    /// <summary>@BR-f06b-phien-ban-giao-an-021: Bản 1 = nội dung lúc chuyển sang Đang chạy, hiệu lực ngày bắt đầu, lý do "Phát hành ban đầu".</summary>
+    private void StartVersioning(Guid? actorUserId, DateTimeOffset now)
+    {
+        if (_versions.Count > 0)
+            return;
+        _versions.Add(PhaseVersion.Create(Id, 1, StartDate, PhaseVersion.InitialReason, [PhaseVersion.InitialReason], CaptureContent(),
+            PhaseVersionStatus.Applied, actorUserId, now));
+    }
+
+    private static Guid FreeId(Guid id, bool ownRow, ISet<Guid> taken) => ownRow || !taken.Contains(id) ? id : Guid.CreateVersion7();
+
+    private static Guid? Lineage(Guid? id, IReadOnlyDictionary<Guid, Guid> map) =>
+        id is { } key && map.TryGetValue(key, out var mapped) ? mapped : (Guid?)null;
 
     /// <summary>@BR-f05a-phase-buoi-tap-013: lịch tuần mẫu áp y hệt mọi tuần — ngày trong phase có buổi xếp vào thứ của ngày đó.</summary>
     public PhaseSession? SessionOn(DateOnly date) =>

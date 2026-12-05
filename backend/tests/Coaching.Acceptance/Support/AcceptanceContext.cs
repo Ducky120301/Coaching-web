@@ -28,7 +28,7 @@ public sealed class AcceptanceContext : IDisposable
     /// Mọi scenario bắt đầu lúc 01/11/2026 00:00 UTC. FakeTimeProvider chỉ tua tiến, nên step "hôm nay là …"
     /// (≥ 01/11/2026) luôn tua được. JwtBearer và mọi nghiệp vụ đã đọc giờ qua TimeProvider (F00 Task 2).
     /// </summary>
-    public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));
+    public FakeTimeProvider Clock { get; private set; } = new(new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));
 
     private ApiHost? _host;
 
@@ -86,6 +86,18 @@ public sealed class AcceptanceContext : IDisposable
             StartupError = ex;
             host.Dispose();
         }
+    }
+
+    /// <summary>
+    /// F06b: tua LÙI đồng hồ — FakeTimeProvider không lùi được nên thay đồng hồ mới tại <paramref name="instant"/> rồi dựng lại host trên cùng database
+    /// (dữ liệu giữ nguyên). Token cũ hết dùng được — StudentApi.MoveClockToAsync đăng nhập lại coach.
+    /// </summary>
+    public void RestartClockAt(DateTimeOffset instant)
+    {
+        Clock = new FakeTimeProvider(instant);
+        TryStart();
+        if (StartupError is not null)
+            throw new InvalidOperationException("API không khởi động lại được sau khi tua lùi đồng hồ.", StartupError);
     }
 
     public HttpClient Client() => Host.CreateClient();
