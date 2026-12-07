@@ -14,6 +14,7 @@ using Coaching.Application.Students;
 using Coaching.Application.Students.Commands;
 using Coaching.Application.Students.Import;
 using Coaching.Application.Students.Queries;
+using Coaching.Application.Tracking.Queries;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Coaching.Application;
@@ -77,6 +78,7 @@ public static class DependencyInjection
         services.AddScoped<ListPhaseVersionsHandler>(); // @BR-f06b-phien-ban-giao-an-021 @BR-f06b-phien-ban-giao-an-022
         services.AddScoped<GetPhaseVersionHandler>(); // @ADR-f06b-phien-ban-giao-an-001
         services.AddScoped<GetPhaseContentOnHandler>(); // @BR-f06b-phien-ban-giao-an-017 NFR-f06b-phien-ban-giao-an-001
+        services.AddScoped<GetDashboardHandler>(); // @ADR-f08-dashboard-tien-do-004
         services.AddScoped<PhaseVersionGate>(); // @ADR-f06b-phien-ban-giao-an-004
         services.AddScoped<CreatePhaseVersionHandler>(); // @BR-f06b-phien-ban-giao-an-001
         services.AddScoped<UpdatePhaseVersionHandler>(); // @BR-f06b-phien-ban-giao-an-013

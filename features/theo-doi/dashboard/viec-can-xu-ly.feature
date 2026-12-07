@@ -13,7 +13,6 @@ Feature: Việc cần xử lý của coach
   @BR-f08-dashboard-tien-do-001
   Rule: Học viên chưa kết thúc coaching thuộc nhóm "Sắp hết phase" khi phase đang chạy của họ còn từ 0 đến 7 ngày tới ngày kết thúc dự kiến
 
-    @ignore @chua-lam-f08
     Scenario Outline: Phase còn trong khoảng 0 đến 7 ngày thì học viên thuộc nhóm sắp hết phase
       Given hôm nay là "07/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase đang chạy từ "<bat_dau>", <so_tuan> tuần
@@ -26,7 +25,6 @@ Feature: Việc cần xử lý của coach
         | 10/11/2026 | 4       | kết thúc 07/12, còn 0 ngày         |
         | 07/12/2026 | 1       | phase 1 tuần bắt đầu hôm nay       |
 
-    @ignore @chua-lam-f08
     Scenario Outline: Phase còn hơn 7 ngày hoặc đã qua ngày kết thúc thì học viên không thuộc nhóm sắp hết phase
       Given hôm nay là "07/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase đang chạy từ "<bat_dau>", <so_tuan> tuần
@@ -38,7 +36,6 @@ Feature: Việc cần xử lý của coach
         | 18/11/2026 | 4       | kết thúc 15/12, còn 8 ngày |
         | 09/11/2026 | 4       | kết thúc 06/12, đã qua     |
 
-    @ignore @chua-lam-f08
     Scenario: Học viên đang tạm dừng coaching vẫn thuộc nhóm sắp hết phase
       Given hôm nay là "07/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase đang chạy từ "13/11/2026", 4 tuần
@@ -49,21 +46,18 @@ Feature: Việc cần xử lý của coach
   @BR-f08-dashboard-tien-do-002
   Rule: Học viên chưa kết thúc coaching thuộc nhóm "Phase quá hạn" khi phase đang chạy của họ đã qua ngày kết thúc dự kiến và coach chưa kết thúc phase
 
-    @ignore @chua-lam-f08
     Scenario: Phase đã qua ngày kết thúc dự kiến mà chưa kết thúc thì học viên thuộc nhóm phase quá hạn
       Given hôm nay là "09/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach xem việc cần xử lý
       Then học viên "Hoàng Minh Đức" thuộc nhóm "Phase quá hạn"
 
-    @ignore @chua-lam-f08
     Scenario: Hôm nay đúng ngày kết thúc dự kiến thì phase chưa quá hạn
       Given hôm nay là "07/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach xem việc cần xử lý
       Then học viên "Hoàng Minh Đức" không thuộc nhóm "Phase quá hạn"
 
-    @ignore @chua-lam-f08
     Scenario: Phase đã được coach kết thúc thì không còn quá hạn
       Given hôm nay là "09/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" từ "10/11/2026", 4 tuần, đã được coach kết thúc ngày "07/12/2026"
@@ -73,7 +67,6 @@ Feature: Việc cần xử lý của coach
   @BR-f08-dashboard-tien-do-003
   Rule: Việc của một phase quá hạn nêu số ngày đã quá hạn và phase kế tiếp kèm trạng thái của phase đó, nếu có phase kế tiếp
 
-    @ignore @chua-lam-f08
     Scenario Outline: Việc của phase quá hạn nêu số ngày quá hạn và phase kế tiếp
       Given hôm nay là "<hom_nay>" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -87,7 +80,6 @@ Feature: Việc cần xử lý của coach
         | 08/12/2026 | học viên đó có phase "Phase 3" nháp từ "15/12/2026"                | Quá 1 ngày, phase 3 đang nháp    |
         | 08/12/2026 | học viên đó không có phase nào sau "Phase 2"                       | Quá 1 ngày                       |
 
-    @ignore @chua-lam-f08
     Scenario: Có nhiều phase sau thì việc chỉ nêu phase bắt đầu sớm nhất
       Given hôm nay là "09/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -98,7 +90,6 @@ Feature: Việc cần xử lý của coach
   @BR-f08-dashboard-tien-do-004
   Rule: Học viên chưa kết thúc coaching, có phase đang chạy, thuộc nhóm "Chưa có phase sau" khi không có phase kế tiếp
 
-    @ignore @chua-lam-f08
     Scenario: Phase đang chạy không có phase nào sau thì học viên thuộc nhóm chưa có phase sau
       Given hôm nay là "23/11/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -106,7 +97,6 @@ Feature: Việc cần xử lý của coach
       When coach xem việc cần xử lý
       Then học viên "Hoàng Minh Đức" thuộc nhóm "Chưa có phase sau" với việc "Chưa có phase kế tiếp"
 
-    @ignore @chua-lam-f08
     Scenario: Phase đang chạy đã quá hạn và không có phase nào sau
       Given hôm nay là "09/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -114,7 +104,6 @@ Feature: Việc cần xử lý của coach
       When coach xem việc cần xử lý
       Then học viên "Hoàng Minh Đức" thuộc nhóm "Chưa có phase sau" với việc "Chưa có phase kế tiếp"
 
-    @ignore @chua-lam-f08
     Scenario Outline: Có phase kế tiếp nháp hoặc đã lên lịch thì học viên không thuộc nhóm chưa có phase sau
       Given hôm nay là "23/11/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -131,19 +120,16 @@ Feature: Việc cần xử lý của coach
   @BR-f08-dashboard-tien-do-005
   Rule: Học viên chưa kết thúc coaching, không có phase nào đang chạy, Nháp hoặc Đã lên lịch, thuộc nhóm "Chưa có phase sau"
 
-    @ignore @chua-lam-f08
     Scenario: Học viên vừa kích hoạt chưa có phase nào
       Given học viên "Nguyễn Thu Trang" đang coaching và chưa có phase nào
       When coach xem việc cần xử lý
       Then học viên "Nguyễn Thu Trang" thuộc nhóm "Chưa có phase sau" với việc "Chưa có phase nào"
 
-    @ignore @chua-lam-f08
     Scenario: Mọi phase của học viên đã kết thúc
       Given học viên "Nguyễn Thu Trang" đang coaching và mọi phase của học viên đó đã kết thúc
       When coach xem việc cần xử lý
       Then học viên "Nguyễn Thu Trang" thuộc nhóm "Chưa có phase sau" với việc "Chưa có phase kế tiếp"
 
-    @ignore @chua-lam-f08
     Scenario Outline: Học viên chỉ có phase chưa chạy thì không thuộc nhóm chưa có phase sau
       Given học viên "Nguyễn Thu Trang" đang coaching và chỉ có một phase <trang_thai>
       When coach xem việc cần xử lý
@@ -267,13 +253,11 @@ Feature: Việc cần xử lý của coach
   @BR-f08-dashboard-tien-do-009
   Rule: Học viên chưa kết thúc coaching, có tài khoản chưa kích hoạt, thuộc nhóm "Chờ kích hoạt"
 
-    @ignore @chua-lam-f08
     Scenario: Tài khoản chưa kích hoạt
       Given học viên "Phạm Gia Huy" có tài khoản chờ kích hoạt
       When coach xem việc cần xử lý
       Then học viên "Phạm Gia Huy" thuộc nhóm "Chờ kích hoạt" với việc "Chưa kích hoạt tài khoản"
 
-    @ignore @chua-lam-f08
     Scenario: Tài khoản đã kích hoạt
       Given học viên "Phạm Gia Huy" có tài khoản đã kích hoạt
       When coach xem việc cần xử lý
@@ -421,7 +405,6 @@ Feature: Việc cần xử lý của coach
   @BR-f08-dashboard-tien-do-017
   Rule: Phase và tuần của học viên nêu phase hiện tại cùng vị trí trong phase; học viên Tạm dừng nêu ngày bắt đầu tạm dừng thay cho vị trí trong phase
 
-    @ignore @chua-lam-f08
     Scenario Outline: Vị trí của học viên trong phase hiện tại
       Given hôm nay là "23/11/2026" theo giờ Việt Nam
       And <tinh_trang>

@@ -77,6 +77,7 @@ public static class DependencyInjection
         services.AddScoped<IProgramRepository, ProgramRepository>(); // @ADR-f05a-phase-buoi-tap-001
         services.AddScoped<IPhaseRepository, PhaseRepository>(); // @ADR-f05a-phase-buoi-tap-001
         services.AddScoped<ITrackingRepository, TrackingRepository>(); // @ADR-f08-dashboard-tien-do-001
+        services.AddScoped<IDashboardSnapshotReader, DashboardSnapshotReader>(); // @ADR-f08-dashboard-tien-do-004
         services.AddScoped<IStudentAccounts, StudentAccounts>();
         services.AddScoped<IAccountCredentials, AccountCredentials>();
         services.AddScoped<SessionRevoker>();
