@@ -1,3 +1,4 @@
+import type { Page } from 'playwright';
 import { Given, Then, When } from '@cucumber/cucumber';
 import { expect } from '../support/expect';
 import { ADMIN, ADMIN_URL, CLIENT_URL } from '../support/env';
@@ -86,6 +87,11 @@ async function activateByApi(world: E2EWorld, password: string): Promise<void> {
   expect(res.status()).toBe(200);
 }
 
+/** F08: thẻ tài khoản nằm ở tab "Tài khoản" của hồ sơ (mặc định là "Tổng quan"). */
+async function openAccountTab(page: Page): Promise<void> {
+  await page.getByRole('tab', { name: 'Tài khoản', exact: true }).click();
+}
+
 /** Ngày hôm nay theo giờ Việt Nam (UTC+7), dạng dd/MM/yyyy. */
 function vnToday(): string {
   const d = new Date(Date.now() + 7 * 60 * 60 * 1000);
@@ -114,6 +120,7 @@ Then('học viên đó nhận được email thông tin đăng nhập', async fu
 });
 
 Then('coach thấy tài khoản đã được gửi thông tin đăng nhập', async function (this: E2EWorld) {
+  await openAccountTab(this.page);
   const card = this.page.getByRole('region', { name: 'Tài khoản đăng nhập' });
   await expect(card).toContainText(/Đã gửi lúc \d{2}\/\d{2} \d{2}:\d{2}, mật khẩu tạm còn hạn đến \d{2}\/\d{2} \d{2}:\d{2}/);
   await expect(card).toContainText('Gửi thông tin đăng nhập lần đầu.');
@@ -187,8 +194,9 @@ Then('coach thấy tài khoản của học viên đó Đã kích hoạt ngày {
   await this.login(admin, ADMIN.email, ADMIN.password);
   await expect(admin).not.toHaveURL(/\/login/);
   await admin.goto(`${ADMIN_URL}/hoc-vien/${this.student!.id}`);
-  await expect(admin.getByRole('region', { name: 'Tài khoản đăng nhập' })).toContainText(`Đã kích hoạt ngày ${today}`);
   await expect(admin.locator('.meta')).toContainText(`Kích hoạt ${today}`);
+  await openAccountTab(admin);
+  await expect(admin.getByRole('region', { name: 'Tài khoản đăng nhập' })).toContainText(`Đã kích hoạt ngày ${today}`);
 });
 
 // ---- features/hoc-vien/tai-khoan/dat-lai-mat-khau.feature ----
