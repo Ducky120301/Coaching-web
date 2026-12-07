@@ -7511,7 +7511,7 @@ Expected: ba suite PASS; `trace-coverage` báo mọi BR-f08 / ADR-f08 có annota
 - Hoạt động gần nhất: "{nhãn} HH:mm hôm nay" / "HH:mm hôm qua" / "dd/MM" *(suy ra từ prototype "Nộp review 07:30 sáng nay")*; không có → "Chưa có hoạt động".
 - Tìm không ra ai → "Không tìm thấy học viên phù hợp." (câu của danh sách cũ); nhóm trống → câu prototype; lỗi tải → "Không tải được việc cần xử lý. Vui lòng tải lại trang." *(suy ra)*.
 
-- [ ] **Step 1: Spec model (đỏ)**
+- [x] **Step 1: Spec model (đỏ)**
 
 `frontend/projects/admin/src/app/dashboard/dashboard.models.spec.ts`:
 
@@ -7599,7 +7599,7 @@ describe('dashboard.models', () => {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/dashboard/dashboard.models.spec.ts"`
 Expected: FAIL — `Failed to resolve import "./dashboard.models"`.
 
-- [ ] **Step 2: Model, API, store**
+- [x] **Step 2: Model, API, store**
 
 `frontend/projects/admin/src/app/dashboard/dashboard.models.ts`:
 
@@ -7834,7 +7834,7 @@ export class DashboardGroupsStore {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/dashboard/dashboard.models.spec.ts"`
 Expected: PASS (6 test).
 
-- [ ] **Step 3: Spec component Dashboard (đỏ)**
+- [x] **Step 3: Spec component Dashboard (đỏ)**
 
 `frontend/projects/admin/src/app/dashboard/dashboard.component.spec.ts`:
 
@@ -7995,7 +7995,7 @@ describe('DashboardComponent', () => {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/dashboard/dashboard.component.spec.ts"`
 Expected: FAIL — `Failed to resolve import "./dashboard.component"`.
 
-- [ ] **Step 4: Component Dashboard (giá trị nguyên văn `window.__PAGES__["Admin-Dashboard"]`)**
+- [x] **Step 4: Component Dashboard (giá trị nguyên văn `window.__PAGES__["Admin-Dashboard"]`)**
 
 `frontend/projects/admin/src/app/dashboard/dashboard.component.ts`:
 
@@ -8223,7 +8223,7 @@ tbody tr:hover { background: var(--rowHover); }
 Run: `cd frontend && npx ng test admin --watch=false --include="**/dashboard/dashboard.component.spec.ts"`
 Expected: PASS (5 test).
 
-- [ ] **Step 5: Rail — mục con nhóm việc có số đếm (spec đỏ trước)**
+- [x] **Step 5: Rail — mục con nhóm việc có số đếm (spec đỏ trước)**
 
 Thêm vào cuối `describe` trong `frontend/projects/admin/src/app/shell/admin-shell.component.spec.ts` (thêm import `import { DashboardGroupsStore } from '../dashboard/dashboard-groups.store';`):
 
@@ -8312,7 +8312,7 @@ import { GROUPS, asGroup } from '../dashboard/dashboard.models';
 Run: `cd frontend && npx ng test admin --watch=false --include="**/shell/admin-shell.component.spec.ts"`
 Expected: PASS (mọi test cũ + test mới).
 
-- [ ] **Step 6: Route `/dashboard` → `DashboardComponent`, xoá danh sách tạm**
+- [x] **Step 6: Route `/dashboard` → `DashboardComponent`, xoá danh sách tạm**
 
 Trong `frontend/projects/admin/src/app/app.routes.ts`, thay khối route `dashboard`:
 
@@ -8348,18 +8348,18 @@ sed -i "s/getByRole('heading', { name: 'Học viên', exact: true })/getByRole('
 grep -rn "name: 'Học viên'" frontend/e2e   # Expected: không còn kết quả
 ```
 
-- [ ] **Step 7: Chạy toàn bộ test admin, kiểm kiểu, build**
+- [x] **Step 7: Chạy toàn bộ test admin, kiểm kiểu, build**
 
 ```bash
 cd frontend && npx ng test admin --watch=false && npx tsc -p projects/admin/tsconfig.app.json --noEmit && npx ng build admin
 ```
 Expected: mọi spec PASS, tsc không lỗi, build thành công.
 
-- [ ] **Step 8: So giao diện với prototype ở 390px và ≥ 1280px**
+- [x] **Step 8: So giao diện với prototype ở 390px và ≥ 1280px**
 
 Chạy `docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build --wait`, đăng nhập `http://localhost:4200`, mở `/dashboard` cạnh `docs/duobexiuuu-coaching-design.html#Admin-Dashboard` ở 1280px và 390px. Kiểm: dòng ngày 14px muted; H1 48px (38px dưới 880px); nút "Tạo hồ sơ học viên" 48px Barlow 20px; ô tìm 48px bo 14px; hai select 48px; bảng min-width 880px cuộn ngang trên 390px; avatar 36px; badge trạng thái; chấm 8px; nút thao tác 38px (review nền primary); subnav rail đúng khoảng cách, số đếm 11.5px, "Review chờ xem" nền primary. Dừng compose sau khi kiểm (máy ít RAM).
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add frontend/projects/admin/src/app/dashboard frontend/projects/admin/src/app/shell frontend/projects/admin/src/app/app.routes.ts frontend/e2e/steps/login.steps.ts frontend/e2e/steps/student-profile.steps.ts frontend/e2e/steps/session.steps.ts
