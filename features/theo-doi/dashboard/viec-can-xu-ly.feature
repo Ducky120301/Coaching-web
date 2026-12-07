@@ -266,7 +266,6 @@ Feature: Việc cần xử lý của coach
       When coach xem việc cần xử lý
       Then việc của học viên "Hoàng Yến Nhi" là "Không có việc"
 
-    @ignore @chua-lam-f08
     Scenario Outline: Học viên đã kết thúc coaching không có việc nào
       Given học viên "Ngô Đức Thịnh" đã kết thúc coaching và <tinh_trang>
       When coach xem việc cần xử lý của các học viên đã kết thúc
@@ -284,7 +283,6 @@ Feature: Việc cần xử lý của coach
   @BR-f08-dashboard-tien-do-011
   Rule: Tìm học viên khớp theo tên hoặc email, không phân biệt chữ hoa/thường và dấu tiếng Việt
 
-    @ignore @chua-lam-f08
     Scenario Outline: Tìm không phân biệt hoa thường và dấu
       Given có học viên "Hoàng Minh Đức" email "hmd@gmail.com" và học viên "Nguyễn Thu Trang" email "trang.nt@gmail.com"
       When coach tìm học viên với "<tu_khoa>"
@@ -298,14 +296,12 @@ Feature: Việc cần xử lý của coach
   @BR-f08-dashboard-tien-do-012
   Rule: Lọc theo trạng thái học viên gồm Tất cả, Đang coaching, Chờ kích hoạt, Tạm dừng, Đã kết thúc; "Tất cả" không gồm học viên Đã kết thúc
 
-    @ignore @chua-lam-f08
     Scenario: Mặc định không gồm học viên đã kết thúc
       Given có học viên đang coaching "Hoàng Minh Đức", chờ kích hoạt "Phạm Gia Huy", tạm dừng "Ngô Đức Thịnh" và đã kết thúc "Bùi Ngọc Hân"
       When coach xem việc cần xử lý với trạng thái "Tất cả"
       Then danh sách có "Hoàng Minh Đức", "Phạm Gia Huy", "Ngô Đức Thịnh"
       And danh sách không có "Bùi Ngọc Hân"
 
-    @ignore @chua-lam-f08
     Scenario: Lọc học viên đã kết thúc
       Given có học viên đang coaching "Hoàng Minh Đức" và đã kết thúc "Bùi Ngọc Hân"
       When coach xem việc cần xử lý với trạng thái "Đã kết thúc"
@@ -314,19 +310,16 @@ Feature: Việc cần xử lý của coach
   @BR-f08-dashboard-tien-do-013
   Rule: Lọc theo phase khớp theo phase hiện tại của học viên: phase đang chạy, nếu không có thì phase Nháp hoặc Đã lên lịch có ngày bắt đầu sớm nhất
 
-    @ignore @chua-lam-f08
     Scenario: Học viên có phase đang chạy và phase nháp khớp bộ lọc đang chạy
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy và phase "Phase 3" nháp
       When coach xem việc cần xử lý với phase "Đang chạy"
       Then danh sách có "Hoàng Minh Đức"
 
-    @ignore @chua-lam-f08
     Scenario: Học viên có phase đang chạy không khớp bộ lọc nháp
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy và phase "Phase 3" nháp
       When coach xem việc cần xử lý với phase "Nháp"
       Then danh sách không có "Hoàng Minh Đức"
 
-    @ignore @chua-lam-f08
     Scenario: Học viên chỉ có phase đã lên lịch khớp bộ lọc đã lên lịch
       Given học viên "Phạm Gia Huy" chỉ có phase "Phase 1" đã lên lịch
       When coach xem việc cần xử lý với phase "Đã lên lịch"
@@ -335,13 +328,11 @@ Feature: Việc cần xử lý của coach
   @BR-f08-dashboard-tien-do-014
   Rule: Số đếm của mỗi nhóm việc chỉ tính các học viên khớp tìm kiếm và bộ lọc đang áp dụng
 
-    @ignore @chua-lam-f08
     Scenario: Số đếm theo từ khoá tìm
       Given có 3 học viên có review chờ xem, trong đó chỉ "Nguyễn Thu Trang" khớp từ khoá "trang"
       When coach tìm học viên với "trang"
       Then nhóm "Review chờ xem" có 1 học viên
 
-    @ignore @chua-lam-f08
     Scenario: Bộ lọc trạng thái kết hợp với nhóm việc
       Given học viên tạm dừng "Ngô Đức Thịnh" và học viên đang coaching "Hoàng Minh Đức" cùng có phase còn 3 ngày
       When coach xem nhóm "Sắp hết phase" với trạng thái "Tạm dừng"
@@ -351,7 +342,6 @@ Feature: Việc cần xử lý của coach
   @BR-f08-dashboard-tien-do-015
   Rule: Một học viên thuộc nhiều nhóm việc được đếm ở mỗi nhóm đó và đếm một lần trong "Tất cả"
 
-    @ignore @chua-lam-f08
     Scenario: Học viên thuộc hai nhóm
       Given học viên "Nguyễn Thu Trang" là học viên duy nhất, phase đang chạy còn 4 ngày và chưa có phase kế tiếp
       When coach xem việc cần xử lý
@@ -409,7 +399,6 @@ Feature: Việc cần xử lý của coach
   @NFR-f08-dashboard-tien-do-001 @manual
   Rule: Việc cần xử lý cùng số đếm các nhóm tải xong dưới 1 giây với 1000 học viên
 
-    @ignore @chua-lam-f08
     Scenario: Dashboard với 1000 học viên
       Given coach có 1000 học viên với phase, check-in, nhật ký và review đủ các trạng thái
       When coach xem việc cần xử lý
@@ -433,7 +422,6 @@ Feature: Việc cần xử lý của coach
   @NFR-f08-dashboard-tien-do-003
   Rule: Mọi phép tính ngày, tuần, hôm nay, hôm qua theo giờ Việt Nam
 
-    @ignore @chua-lam-f08
     Scenario: Qua nửa đêm giờ Việt Nam thì phase đã quá hạn
       Given bây giờ là "08/12/2026 00:30" giờ Việt Nam (vẫn là ngày "07/12/2026" theo UTC)
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần

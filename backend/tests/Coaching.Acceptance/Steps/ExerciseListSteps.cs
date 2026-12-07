@@ -6,7 +6,7 @@ using Reqnroll;
 namespace Coaching.Acceptance.Steps;
 
 [Binding]
-public sealed class ExerciseListSteps(ExerciseApi exercises, LibrarySearch search)
+public sealed class ExerciseListSteps(ExerciseApi exercises, LibrarySearch search, DashboardApi dashboard)
 {
     private IReadOnlyList<ExerciseListItemDto> _results = [];
 
@@ -75,7 +75,14 @@ public sealed class ExerciseListSteps(ExerciseApi exercises, LibrarySearch searc
 
     // @BR-f03-thu-vien-bai-tap-016
     [Then(@"^danh sách có ""([^""]*)""$")]
-    public void ListHas(string name) => Assert.Contains(_results, r => r.Name == name && r.IsHidden);
+    public void ListHas(string name)
+    {
+        // F08 @BR-f08-dashboard-tien-do-012 @BR-f08-dashboard-tien-do-013: cùng câu "danh sách có \"X\"" cũng dùng cho danh sách việc cần xử lý của dashboard (Reqnroll không cho hai binding cùng regex)
+        if (dashboard.Last is { } view)
+            Assert.Contains(name, view.Rows.Select(r => r.FullName));
+        else
+            Assert.Contains(_results, r => r.Name == name && r.IsHidden);
+    }
 
     // @BR-f03-thu-vien-bai-tap-018 @BR-f04-thu-vien-thuc-pham-010: dùng chung cho thư viện bài tập và thực phẩm (LibrarySearch)
     [Then(@"^kết quả tìm rỗng$")]

@@ -6,7 +6,7 @@ using Coaching.Domain.Tracking;
 
 namespace Coaching.Application.Tracking.Queries;
 
-/// <summary>GET /api/admin/dashboard?q=&amp;status=&amp;phase=&amp;group= — Task 4 áp dụng tìm / lọc / nhóm.</summary>
+/// <summary>GET /api/admin/dashboard?q=&amp;status=&amp;phase=&amp;group=.</summary>
 public sealed record DashboardQuery(string? Q, string? Status, string? Phase, string? Group);
 
 /// <summary>
@@ -18,13 +18,22 @@ public sealed class GetDashboardHandler(CurrentCoach currentCoach, IDashboardSna
     public async Task<Result<DashboardDto>> HandleAsync(DashboardQuery query, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(query);
+        var filter = DashboardFilter.Parse(query);
+        if (!filter.IsSuccess)
+            return filter.Error!;
         if (await currentCoach.GetAsync(ct) is not { } coach)
             return StudentErrors.CoachNotFound;
 
         // NFR-f08-dashboard-tien-do-003: "hôm nay" = ngày giờ Việt Nam của đồng hồ hệ thống
         var today = clock.Today;
         var students = await reader.ReadAsync(coach.Id, today, ct);
-        var evaluated = students.Select(s => (Student: s, Tasks: CoachTaskRules.Evaluate(s, today))).ToList();
-        return new DashboardDto(today, DashboardViews.Groups(evaluated.Select(e => e.Tasks).ToList()), DashboardViews.Rows(evaluated));
+        var matched = students
+            .Select(s => (Student: s, Tasks: CoachTaskRules.Evaluate(s, today)))
+            .Where(e => filter.Value.Matches(e.Student, e.Tasks))
+            .ToList();
+        // @BR-f08-dashboard-tien-do-014 @BR-f08-dashboard-tien-do-015: đếm sau tìm / lọc; nhóm đang chọn chỉ lọc danh sách
+        return new DashboardDto(today,
+            DashboardViews.Groups(matched.Select(e => e.Tasks).ToList()),
+            DashboardViews.Rows(matched.Where(e => filter.Value.InGroup(e.Tasks))));
     }
 }
