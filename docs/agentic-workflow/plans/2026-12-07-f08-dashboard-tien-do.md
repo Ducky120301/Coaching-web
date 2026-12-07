@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-12-07-f08-dashboard-tien-do
-status: draft
+status: ready
 ---
 
 # F08 — Dashboard việc cần xử lý và hồ sơ tiến độ (admin): Implementation Plan
