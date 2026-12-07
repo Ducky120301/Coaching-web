@@ -4043,7 +4043,7 @@ EOF
 - NFR-001 `@manual`: đo bằng test `DashboardLoadTests` gắn `[Trait("Category", "manual")]` (filter CI `Category!=manual` bỏ qua) — chạy tay trên máy đủ RAM; kiểm tự động "số truy vấn không tăng theo số học viên" ở `DashboardAccessTests`.
 - "Mỗi coach chỉ thấy học viên của mình" (NFR-002) kiểm ở integration test (living doc ghi rõ MVP chỉ một coach).
 
-- [ ] **Step 1: Application test tìm / lọc / đếm (đỏ ở phần lọc)**
+- [x] **Step 1: Application test tìm / lọc / đếm (đỏ ở phần lọc)**
 
 `backend/tests/Coaching.Application.Tests/Tracking/TrackingFakes.cs`:
 
@@ -4224,7 +4224,7 @@ public sealed class GetDashboardHandlerTests
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~GetDashboardHandlerTests"`
 Expected: FAIL biên dịch — `The name 'TrackingErrors' does not exist in the current context` (BR011…015 sẽ đỏ vì handler Task 2 chưa lọc).
 
-- [ ] **Step 2: Application — `TrackingErrors`, `DashboardFilter`, handler lọc và đếm sau lọc**
+- [x] **Step 2: Application — `TrackingErrors`, `DashboardFilter`, handler lọc và đếm sau lọc**
 
 `backend/src/Coaching.Application/Tracking/TrackingErrors.cs`:
 
@@ -4333,7 +4333,7 @@ Thay thân `HandleAsync` trong `backend/src/Coaching.Application/Tracking/Querie
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~GetDashboardHandlerTests"`
 Expected: PASS (7 test).
 
-- [ ] **Step 3: Integration test — số truy vấn cố định, phân quyền**
+- [x] **Step 3: Integration test — số truy vấn cố định, phân quyền**
 
 `backend/tests/Coaching.Api.IntegrationTests/Tracking/DashboardAccessTests.cs`:
 
@@ -4504,7 +4504,7 @@ public sealed class DashboardLoadTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~DashboardAccessTests"`
 Expected: PASS (4 test). Ghi số lệnh SQL đo được (biến `fifty`) vào báo cáo task.
 
-- [ ] **Step 4: Acceptance — `DashboardFilterSteps`**
+- [x] **Step 4: Acceptance — `DashboardFilterSteps`**
 
 **Step binding (Reqnroll)** — file mới `DashboardFilterSteps.cs`, `Q = @"""([^""]*)"""`:
 
@@ -4772,7 +4772,7 @@ public sealed class DashboardFilterSteps(AcceptanceContext ctx, DashboardApi das
 }
 ```
 
-- [ ] **Step 5: Bỏ tag 12 scenario của Task 4 rồi chạy acceptance**
+- [x] **Step 5: Bỏ tag 12 scenario của Task 4 rồi chạy acceptance**
 
 Trong `features/theo-doi/dashboard/viec-can-xu-ly.feature`, xoá dòng `    @ignore @chua-lam-f08` ngay trên: scenario "Học viên đã kết thúc coaching không có việc nào" (Rule `-010`), mọi scenario của Rule `-011` (1), `-012` (2), `-013` (3), `-014` (2), `-015` (1), `@NFR-f08-dashboard-tien-do-001` (1), `@NFR-f08-dashboard-tien-do-003` (1). GIỮ tag của Rule `@NFR-f08-dashboard-tien-do-002` (cần endpoint tiến độ — Task 5).
 
@@ -4783,7 +4783,7 @@ dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filte
 ```
 Expected: `1`; acceptance PASS, không test nào Failed (NFR-001 bị filter `manual` loại).
 
-- [ ] **Step 6: Chạy Domain + Application rồi commit**
+- [x] **Step 6: Chạy Domain + Application rồi commit**
 
 ```bash
 dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~Tracking"
