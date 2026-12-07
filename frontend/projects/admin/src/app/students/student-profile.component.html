@@ -45,12 +45,14 @@
 
   <div role="tablist" aria-label="Phần hồ sơ" class="tabs">
     @for (t of tabs; track t.key) {
-      <button type="button" role="tab" class="tab" [attr.aria-selected]="tab() === t.key" (click)="tab.set(t.key)">{{ t.label }}</button>
+      <button type="button" role="tab" class="tab" [id]="'tab-' + t.key" [attr.aria-selected]="tab() === t.key"
+              [attr.aria-controls]="'tabpanel-' + t.key" [attr.tabindex]="tab() === t.key ? 0 : -1"
+              (click)="tab.set(t.key)" (keydown)="onTabKey($event, t.key)">{{ t.label }}</button>
     }
   </div>
 
   @if (tab() === 'tong') {
-  <div class="layout">
+  <div class="layout" role="tabpanel" id="tabpanel-tong" aria-labelledby="tab-tong">
     <div class="main-col">
       <section class="card">
         <h2>Mục bắt buộc còn thiếu</h2>
@@ -168,10 +170,10 @@
   </div>
   }
   @if (tab() === 'ss') {
-    <app-phase-compare [progress]="progress()" [status]="compareStatus()" />
+    <app-phase-compare role="tabpanel" id="tabpanel-ss" aria-labelledby="tab-ss" [progress]="progress()" [status]="compareStatus()" />
   }
   @if (tab() === 'tk') {
-    <div class="account-tab"><app-account-card [account]="d.account" /></div>
+    <div class="account-tab" role="tabpanel" id="tabpanel-tk" aria-labelledby="tab-tk"><app-account-card [account]="d.account" /></div>
   }
 } @else if (loadFailed()) {
   <p class="msg" role="status">Không tải được hồ sơ. Vui lòng tải lại trang.</p>

@@ -448,6 +448,39 @@ describe('StudentProfileComponent', () => {
     expect(el.querySelector('app-account-card')).not.toBeNull();
   });
 
+  it('wires tabs to panels (ids, aria-controls, tabpanel, roving tabindex) and moves with arrow, Home and End keys', async () => {
+    const { fixture, http, el } = await setup(detail(), []);
+    http.match(() => true);
+    await settle();
+    fixture.detectChanges();
+
+    const tabs = () => [...el.querySelectorAll('[role="tab"]')] as HTMLElement[];
+    const press = (key: string) => {
+      (document.activeElement as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+    };
+    document.body.appendChild(el);
+    tabs()[0].focus();
+    expect(tabs().map((t) => t.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+    const panel = el.querySelector('[role="tabpanel"]')!;
+    expect(panel.id).toBe(tabs()[0].getAttribute('aria-controls'));
+    expect(panel.getAttribute('aria-labelledby')).toBe(tabs()[0].id);
+
+    press('ArrowRight');
+    expect(tabs()[1].getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tabs()[1]);
+    expect(tabs().map((t) => t.getAttribute('tabindex'))).toEqual(['-1', '0', '-1']);
+    press('End');
+    expect(document.activeElement).toBe(tabs()[2]);
+    press('ArrowRight');
+    expect(document.activeElement).toBe(tabs()[0]);
+    press('ArrowLeft');
+    expect(document.activeElement).toBe(tabs()[2]);
+    press('Home');
+    expect(tabs()[0].getAttribute('aria-selected')).toBe('true');
+    el.remove();
+  });
+
   // tech-design UI: không có phase đang chạy → phase kết thúc gần nhất; chọn phase khác tải lại tiến độ
   it('falls back to the latest ended phase and reloads when another phase is picked', async () => {
     const phases: PhaseListItem[] = [

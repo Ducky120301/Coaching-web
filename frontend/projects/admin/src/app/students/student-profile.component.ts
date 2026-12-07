@@ -93,6 +93,21 @@ export class StudentProfileComponent implements OnInit {
   protected readonly phaseRange = (p: PhaseListItem) => formatDateRange(p.startDate, p.endDate);
   protected readonly tabs = TABS;
   protected readonly tab = signal<ProfileTab>('tong');
+
+  /** Bàn phím cho tablist (WAI-ARIA): ←/→ chuyển vòng, Home/End về đầu/cuối; di chuyển focus và chọn tab. */
+  protected onTabKey(event: KeyboardEvent, key: ProfileTab): void {
+    const i = TABS.findIndex((t) => t.key === key);
+    const next =
+      event.key === 'ArrowRight' ? (i + 1) % TABS.length
+      : event.key === 'ArrowLeft' ? (i - 1 + TABS.length) % TABS.length
+      : event.key === 'Home' ? 0
+      : event.key === 'End' ? TABS.length - 1
+      : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    this.tab.set(TABS[next].key);
+    (event.currentTarget as HTMLElement).parentElement?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+  }
   /** F08: tiến độ của phase đang xem (tab Tổng quan + So sánh phase). */
   protected readonly progress = signal<PhaseProgress | null>(null);
   protected readonly progressFailed = signal(false);
