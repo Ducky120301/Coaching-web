@@ -8408,7 +8408,7 @@ EOF
 - Cột "Thay đổi" giữ màu `var(--ok)` đậm 600 của prototype nhưng không có câu đánh giá (bỏ "Giữ ổn định" — spec §5); dòng buổi hoàn thành hiện "19/20 → 9/10".
 - Phase đầu tiên → "{phase} là phase đầu tiên, chưa có phase trước để so sánh." *(suy ra)*.
 
-- [ ] **Step 1: Model + API + format (spec đỏ trước)**
+- [x] **Step 1: Model + API + format (spec đỏ trước)**
 
 `frontend/projects/admin/src/app/students/progress-format.spec.ts`:
 
@@ -8673,7 +8673,7 @@ export function activityText(a: Activity): string {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/students/progress-format.spec.ts"`
 Expected: PASS (4 test).
 
-- [ ] **Step 2: Spec ba component (đỏ)**
+- [x] **Step 2: Spec ba component (đỏ)**
 
 `frontend/projects/admin/src/app/students/testing/progress.fixtures.ts` (dữ liệu dùng chung cho spec — không import vào code chạy):
 
@@ -8886,7 +8886,7 @@ describe('StudentActivitiesComponent', () => {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/students/phase-*.spec.ts" --include="**/students/student-activities.component.spec.ts"`
 Expected: FAIL — các component chưa có.
 
-- [ ] **Step 3: Ba component (giá trị nguyên văn `window.__PAGES__["AdHoSo"]`)**
+- [x] **Step 3: Ba component (giá trị nguyên văn `window.__PAGES__["AdHoSo"]`)**
 
 `frontend/projects/admin/src/app/students/phase-progress.component.ts`:
 
@@ -9180,7 +9180,7 @@ export class StudentActivitiesComponent implements OnInit {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/students/phase-*.spec.ts" --include="**/students/student-activities.component.spec.ts"`
 Expected: PASS (7 test).
 
-- [ ] **Step 4: Hồ sơ có tab (spec đỏ trước)**
+- [x] **Step 4: Hồ sơ có tab (spec đỏ trước)**
 
 Trong `frontend/projects/admin/src/app/students/student-profile.component.spec.ts`:
 
@@ -9248,7 +9248,7 @@ Trong `frontend/projects/admin/src/app/students/student-profile.component.spec.t
 Run: `cd frontend && npx ng test admin --watch=false --include="**/students/student-profile.component.spec.ts"`
 Expected: FAIL — không có `[role="tab"]`, ba test tài khoản không tìm được nút "Tài khoản".
 
-- [ ] **Step 5: Hồ sơ — tab, khối tiến độ, hoạt động, so sánh, tài khoản**
+- [x] **Step 5: Hồ sơ — tab, khối tiến độ, hoạt động, so sánh, tài khoản**
 
 Trong `frontend/projects/admin/src/app/students/student-profile.component.ts`:
 
@@ -9353,18 +9353,18 @@ Thêm vào cuối `frontend/projects/admin/src/app/students/student-profile.comp
 Run: `cd frontend && npx ng test admin --watch=false --include="**/students/student-profile.component.spec.ts"`
 Expected: PASS (mọi test cũ + 2 test mới).
 
-- [ ] **Step 6: Chạy toàn bộ test admin, kiểm kiểu, build**
+- [x] **Step 6: Chạy toàn bộ test admin, kiểm kiểu, build**
 
 ```bash
 cd frontend && npx ng test admin --watch=false && npx tsc -p projects/admin/tsconfig.app.json --noEmit && npx ng build admin
 ```
 Expected: mọi spec PASS, tsc không lỗi, build thành công.
 
-- [ ] **Step 7: So giao diện với prototype ở 390px và ≥ 1280px**
+- [x] **Step 7: So giao diện với prototype ở 390px và ≥ 1280px**
 
 Chạy compose (`docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build --wait`), mở `/hoc-vien/<id>` của một học viên có phase đang chạy cạnh `docs/duobexiuuu-coaching-design.html#AdHoSo`. Kiểm: dãy tab chip 40px bo 999px (tab chọn nền primary, chữ trắng 600); tiêu đề khối Barlow 24px 700; bảng chỉ tiêu min-width 560px (so sánh 640px) cuộn ngang ở 390px; ô tuần hiện tại đậm 600, tiêu đề tuần hiện tại màu primary; cột chỉ tiêu màu ink2; cột "Thay đổi" màu ok 600; danh sách hoạt động viền trái 2px soft, cột giờ 110px; tab Tài khoản rộng tối đa 640px; bố cục Tổng quan cũ không đổi. Dừng compose sau khi kiểm.
 
-- [ ] **Step 8: Truy vết rồi commit**
+- [x] **Step 8: Truy vết rồi commit**
 
 ```bash
 bash "D:/project/kv-engineering/kv-engineering/hooks/trace-coverage" 2026-12-07-f08-dashboard-tien-do
