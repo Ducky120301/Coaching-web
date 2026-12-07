@@ -1480,7 +1480,7 @@ EOF
 - Thứ tự dòng (spec không nêu): việc ưu tiên cao nhất trước (theo BR-010), học viên không có việc cuối; cùng mức theo `SearchKey` (tên không dấu).
 - "Phase kế tiếp sau phase đang chạy" = Nháp/Đã lên lịch có ngày bắt đầu > ngày bắt đầu của phase đang chạy, sớm nhất (cùng ngày → theo tên).
 
-- [ ] **Step 1: Domain fixture + test nhóm việc dựa trên phase (đỏ)**
+- [x] **Step 1: Domain fixture + test nhóm việc dựa trên phase (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/TrackingFixtures.cs`:
 
@@ -1672,12 +1672,12 @@ public sealed class CoachTaskRulesPhaseTests
 }
 ```
 
-- [ ] **Step 2: Chạy test để thấy đỏ**
+- [x] **Step 2: Chạy test để thấy đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~CoachTaskRulesPhaseTests"`
 Expected: FAIL biên dịch — `The type or namespace name 'StudentSnapshot' could not be found`.
 
-- [ ] **Step 3: Domain — snapshot, việc, quy tắc**
+- [x] **Step 3: Domain — snapshot, việc, quy tắc**
 
 `backend/src/Coaching.Domain/Tracking/DashboardSnapshot.cs`:
 
@@ -1907,12 +1907,12 @@ public static class CoachTaskRules
 }
 ```
 
-- [ ] **Step 4: Chạy Domain test — xanh**
+- [x] **Step 4: Chạy Domain test — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~CoachTaskRulesPhaseTests"`
 Expected: PASS (14 test — Theory BR001 bung 5).
 
-- [ ] **Step 5: Application — port, DTO, views, handler, DI**
+- [x] **Step 5: Application — port, DTO, views, handler, DI**
 
 `backend/src/Coaching.Application/Tracking/IDashboardSnapshotReader.cs`:
 
@@ -2124,7 +2124,7 @@ Trong `backend/src/Coaching.Application/DependencyInjection.cs`: thêm `using Co
         services.AddScoped<GetDashboardHandler>(); // @ADR-f08-dashboard-tien-do-004
 ```
 
-- [ ] **Step 6: Infrastructure — `DashboardSnapshotReader` (truy vấn phase) + DI**
+- [x] **Step 6: Infrastructure — `DashboardSnapshotReader` (truy vấn phase) + DI**
 
 `backend/src/Coaching.Infrastructure/Tracking/DashboardSnapshotReader.cs`:
 
@@ -2207,7 +2207,7 @@ Trong `backend/src/Coaching.Infrastructure/DependencyInjection.cs`, ngay sau dò
         services.AddScoped<IDashboardSnapshotReader, DashboardSnapshotReader>(); // @ADR-f08-dashboard-tien-do-004
 ```
 
-- [ ] **Step 7: Api — `DashboardController`**
+- [x] **Step 7: Api — `DashboardController`**
 
 `backend/src/Coaching.Api/Controllers/Admin/DashboardController.cs`:
 
@@ -2237,7 +2237,7 @@ public sealed class DashboardController : AdminControllerBase
 Run: `dotnet build backend/src/Coaching.Api/Coaching.Api.csproj`
 Expected: Build succeeded, 0 warning.
 
-- [ ] **Step 8: Integration test — mã việc, vị trí, nhóm**
+- [x] **Step 8: Integration test — mã việc, vị trí, nhóm**
 
 `backend/tests/Coaching.Api.IntegrationTests/Tracking/DashboardRequests.cs`:
 
@@ -2350,7 +2350,7 @@ public sealed class DashboardApiTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~DashboardApiTests"`
 Expected: PASS (2 test).
 
-- [ ] **Step 9: Acceptance — `DashboardApi`, `DashboardText`**
+- [x] **Step 9: Acceptance — `DashboardApi`, `DashboardText`**
 
 `backend/tests/Coaching.Acceptance/Support/DashboardApi.cs`:
 
@@ -2559,7 +2559,7 @@ public static class DashboardText
 
 Lưu ý: `$"{from:dd}"` dùng culture hiện tại nhưng "dd" chỉ là số ngày (không có dấu phân cách) nên không phụ thuộc culture.
 
-- [ ] **Step 10: Acceptance — `DashboardSteps`**
+- [x] **Step 10: Acceptance — `DashboardSteps`**
 
 **Step binding (Reqnroll)** — file mới `DashboardSteps.cs`, `Q = @"""([^""]*)"""`:
 
@@ -2787,7 +2787,7 @@ public sealed class DashboardSteps(DashboardApi dashboard, StudentApi students, 
 }
 ```
 
-- [ ] **Step 11: Bỏ tag 17 scenario của Task 2 rồi chạy acceptance**
+- [x] **Step 11: Bỏ tag 17 scenario của Task 2 rồi chạy acceptance**
 
 Trong `features/theo-doi/dashboard/viec-can-xu-ly.feature`, xoá dòng `    @ignore @chua-lam-f08` ngay trên các scenario thuộc Rule `@BR-f08-dashboard-tien-do-001` (3), `-002` (3), `-003` (2), `-004` (3), `-005` (3), `-009` (2), `-017` (1).
 
@@ -2798,7 +2798,7 @@ dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filte
 ```
 Expected: `29`; acceptance PASS, không test nào Failed (các scenario còn tag vẫn Skipped).
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking backend/src/Coaching.Application/Tracking backend/src/Coaching.Application/DependencyInjection.cs backend/src/Coaching.Infrastructure/Tracking backend/src/Coaching.Infrastructure/DependencyInjection.cs backend/src/Coaching.Api/Controllers/Admin/DashboardController.cs backend/tests/Coaching.Domain.Tests/Tracking backend/tests/Coaching.Api.IntegrationTests/Tracking backend/tests/Coaching.Acceptance/Support/DashboardApi.cs backend/tests/Coaching.Acceptance/Support/DashboardText.cs backend/tests/Coaching.Acceptance/Steps/DashboardSteps.cs features/theo-doi/dashboard/viec-can-xu-ly.feature
