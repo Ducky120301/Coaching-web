@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { PhaseListItem } from '../plans/plan.models';
 import { StudentProfileComponent } from './student-profile.component';
 import { AccountInfo, StudentDetail } from './student.models';
+import { PROGRESS } from './testing/progress.fixtures';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -309,6 +310,8 @@ describe('StudentProfileComponent', () => {
   // @BR-f01-p1-tai-khoan-hoc-vien-001 @BR-f01-p1-tai-khoan-hoc-vien-026: chưa gửi → nút "Gửi thông tin đăng nhập"; gửi xong card cập nhật
   it('sends the login details and shows the new account state and history', async () => {
     const { fixture, http, el, buttons, click } = await setup();
+    click('Tài khoản');
+    fixture.detectChanges();
     expect(el.querySelector('app-account-card .state')?.textContent?.trim()).toBe('Chưa gửi thông tin đăng nhập');
 
     click('Gửi thông tin đăng nhập');
@@ -330,6 +333,8 @@ describe('StudentProfileComponent', () => {
   // @BR-f01-p1-tai-khoan-hoc-vien-006: gửi lỗi → câu báo của server, trạng thái giữ nguyên
   it('shows the server message when the email could not be sent', async () => {
     const { fixture, http, el, click } = await setup(detail({ account: sent }));
+    click('Tài khoản');
+    fixture.detectChanges();
 
     click('Gửi lại thông tin đăng nhập');
     http.expectOne('/api/admin/students/s1/credentials').flush(
@@ -347,6 +352,8 @@ describe('StudentProfileComponent', () => {
   // @BR-f01-p1-tai-khoan-hoc-vien-017 @BR-f01-p1-tai-khoan-hoc-vien-026: đã kích hoạt → header "Kích hoạt dd/MM/yyyy", nút gửi link đặt lại
   it('shows the activation date and sends a reset link for an activated account', async () => {
     const { fixture, http, el, buttons, click } = await setup(detail({ accountStatus: 'Activated', account: activated }));
+    click('Tài khoản');
+    fixture.detectChanges();
 
     expect(el.querySelector('.meta .activated')?.textContent?.trim()).toBe('Kích hoạt 13/10/2026');
     expect(el.querySelector('.meta')?.textContent).not.toContain('Chờ kích hoạt');
@@ -410,5 +417,83 @@ describe('StudentProfileComponent', () => {
 
     const link = [...el.querySelectorAll('.head-actions a')].find((a) => a.textContent?.trim() === 'Giáo án');
     expect(link?.getAttribute('href')).toBe('/hoc-vien/s1/giao-an');
+  });
+
+  // tech-design UI AdHoSo: tab Tổng quan / So sánh phase / Tài khoản; Tổng quan mặc định có khối chỉ tiêu và thực tế của phase đang chạy
+  it('has overview, comparison and account tabs and loads the running phase progress', async () => {
+    const phases: PhaseListItem[] = [
+      { id: 'p1', name: 'Phase 1', startDate: '2026-10-13', endDate: '2026-11-09', weeks: 4, status: 'Ended', endedOn: '2026-11-09' },
+      { id: 'p2', name: 'Phase 2', startDate: '2026-11-10', endDate: '2026-12-07', weeks: 4, status: 'Running', endedOn: null },
+    ];
+    const { fixture, http, el, click } = await setup(detail(), phases);
+    http.expectOne('/api/admin/students/s1/phases/p2/progress').flush(PROGRESS);
+    await settle();
+    fixture.detectChanges();
+
+    const tabs = [...el.querySelectorAll('[role="tab"]')];
+    expect(tabs.map((t) => [t.textContent?.trim(), t.getAttribute('aria-selected')])).toEqual([
+      ['Tổng quan', 'true'], ['So sánh phase', 'false'], ['Tài khoản', 'false'],
+    ]);
+    expect(el.querySelector('app-phase-progress h2')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế phase 2');
+    expect(el.querySelector('app-student-activities')).not.toBeNull();
+    expect(el.querySelector('app-account-card')).toBeNull();
+
+    click('So sánh phase');
+    fixture.detectChanges();
+    expect(el.querySelector('app-phase-compare h2')?.textContent?.trim()).toBe('So sánh phase 1 và phase 2');
+    expect(el.querySelector('app-phase-progress')).toBeNull();
+
+    click('Tài khoản');
+    fixture.detectChanges();
+    expect(el.querySelector('app-account-card')).not.toBeNull();
+  });
+
+  // tech-design UI: không có phase đang chạy → phase kết thúc gần nhất; chọn phase khác tải lại tiến độ
+  it('falls back to the latest ended phase and reloads when another phase is picked', async () => {
+    const phases: PhaseListItem[] = [
+      { id: 'p1', name: 'Phase 1', startDate: '2026-09-14', endDate: '2026-10-11', weeks: 4, status: 'Ended', endedOn: '2026-10-11' },
+      { id: 'p2', name: 'Phase 2', startDate: '2026-10-12', endDate: '2026-11-08', weeks: 4, status: 'Ended', endedOn: '2026-11-08' },
+    ];
+    const { fixture, http, el } = await setup(detail(), phases);
+    http.expectOne('/api/admin/students/s1/phases/p2/progress').flush({ ...PROGRESS, phase: { ...PROGRESS.phase, status: 'Ended' } });
+    await settle();
+    fixture.detectChanges();
+
+    const select = el.querySelector('app-phase-progress select') as HTMLSelectElement;
+    select.value = 'p1';
+    select.dispatchEvent(new Event('change'));
+    http.expectOne('/api/admin/students/s1/phases/p1/progress').flush({ ...PROGRESS, phase: { ...PROGRESS.phase, id: 'p1', name: 'Phase 1' } });
+    await settle();
+    fixture.detectChanges();
+
+    expect(el.querySelector('app-phase-progress h2')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế phase 1');
+  });
+
+  // tech-design UI: đổi phase nhanh — phản hồi của lần chọn cũ không ghi đè lần chọn mới
+  it('ignores a stale progress response when another phase was picked meanwhile', async () => {
+    const phases: PhaseListItem[] = [
+      { id: 'p1', name: 'Phase 1', startDate: '2026-09-14', endDate: '2026-10-11', weeks: 4, status: 'Ended', endedOn: '2026-10-11' },
+      { id: 'p2', name: 'Phase 2', startDate: '2026-10-12', endDate: '2026-11-08', weeks: 4, status: 'Ended', endedOn: '2026-11-08' },
+    ];
+    const { fixture, http, el } = await setup(detail(), phases);
+    const first = http.expectOne('/api/admin/students/s1/phases/p2/progress');
+    first.flush(PROGRESS);
+    await settle();
+    fixture.detectChanges();
+
+    const select = el.querySelector('app-phase-progress select') as HTMLSelectElement;
+    select.value = 'p1';
+    select.dispatchEvent(new Event('change'));
+    const slow = http.expectOne('/api/admin/students/s1/phases/p1/progress');
+    select.value = 'p2';
+    select.dispatchEvent(new Event('change'));
+    const fast = http.expectOne('/api/admin/students/s1/phases/p2/progress');
+    fast.flush({ ...PROGRESS, phase: { ...PROGRESS.phase, id: 'p2', name: 'Phase 2' } });
+    await settle();
+    slow.flush({ ...PROGRESS, phase: { ...PROGRESS.phase, id: 'p1', name: 'Phase 1' } });
+    await settle();
+    fixture.detectChanges();
+
+    expect(el.querySelector('app-phase-progress h2')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế phase 2');
   });
 });

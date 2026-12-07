@@ -43,6 +43,13 @@
       <button type="button" class="reload" (click)="load()">Tải lại</button></p>
   }
 
+  <div role="tablist" aria-label="Phần hồ sơ" class="tabs">
+    @for (t of tabs; track t.key) {
+      <button type="button" role="tab" class="tab" [attr.aria-selected]="tab() === t.key" (click)="tab.set(t.key)">{{ t.label }}</button>
+    }
+  </div>
+
+  @if (tab() === 'tong') {
   <div class="layout">
     <div class="main-col">
       <section class="card">
@@ -115,6 +122,12 @@
           <p class="small">Không tải được danh sách phase. <button type="button" class="link-btn" (click)="loadPhases()">Thử lại</button></p>
         }
       </section>
+      @if (progress(); as p) {
+        <app-phase-progress [progress]="p" [phases]="progressPhases()" (selected)="selectPhase($event)" />
+      } @else if (progressFailed()) {
+        <p class="small">Không tải được chỉ tiêu và thực tế. <button type="button" class="link-btn" (click)="loadPhases()">Thử lại</button></p>
+      }
+      <app-student-activities [studentId]="d.id" />
     </div>
 
     <aside>
@@ -138,8 +151,6 @@
         }
       </section>
 
-      <app-account-card [account]="d.account" />
-
       <section class="card history">
         <h2 class="history-title">Lịch sử coaching</h2>
         @if (d.statusHistory.length > 0) {
@@ -154,6 +165,13 @@
       </section>
     </aside>
   </div>
+  }
+  @if (tab() === 'ss') {
+    <app-phase-compare [progress]="progress()" />
+  }
+  @if (tab() === 'tk') {
+    <div class="account-tab"><app-account-card [account]="d.account" /></div>
+  }
 } @else if (loadFailed()) {
   <p class="msg" role="status">Không tải được hồ sơ. Vui lòng tải lại trang.</p>
 }

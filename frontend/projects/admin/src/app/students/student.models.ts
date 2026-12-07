@@ -1,3 +1,4 @@
+import { PhaseStatus, TargetModel } from '../plans/plan.models';
 export type CoachingStatus = 'Active' | 'Paused' | 'Ended';
 export type AccountStatus = 'PendingActivation' | 'Activated';
 
@@ -100,4 +101,74 @@ export interface ImportResult {
   created: number;
   skipped: number;
   rows: ImportRow[];
+}
+
+// ── F08 tiến độ phase + hoạt động gần đây (@ADR-f08-dashboard-tien-do-005, @BR-f08-dashboard-tien-do-028) ─────────────────────
+
+export type MetricCode = 'weight' | 'steps' | 'sleep' | 'trainingAdherence' | 'dietAdherence' | 'waist';
+
+export interface SessionCount { planned: number; completed: number; }
+
+/** `target`: chỉ tiêu bước / ngủ; `targetText`: chỉ tiêu cân nặng nguyên văn; cả hai null = "—". `average` null = không có ngày nào có giá trị. */
+export interface ProgressMetric { code: MetricCode; target: TargetModel | null; targetText: string | null; average: number | null; days: number; }
+
+export interface ExerciseVolume { exerciseId: string; name: string; kg: number; }
+
+export interface ProgressWeek {
+  number: number;
+  from: string;
+  to: string;
+  partial: boolean;
+  daysPassed: number;
+  sessions: SessionCount;
+  metrics: ProgressMetric[];
+  volume: ExerciseVolume[];
+}
+
+export interface PhaseSummary {
+  id: string;
+  name: string;
+  weeks: number;
+  startedWeeks: number;
+  daysPassed: number;
+  sessions: SessionCount;
+  averages: ProgressMetric[];
+  volumePerWeek: ExerciseVolume[];
+}
+
+export interface ComparisonRow {
+  code: MetricCode | 'volume';
+  exerciseId: string | null;
+  name: string | null;
+  previous: number | null;
+  current: number | null;
+  change: number | null;
+  unit: 'kg' | 'steps' | 'hours' | 'cm' | '%' | null;
+}
+
+/** GET /api/admin/students/{id}/phases/{phaseId}/progress. */
+export interface PhaseProgress {
+  phase: { id: string; name: string; status: PhaseStatus; startDate: string; endDate: string; endedOn: string | null; weeks: number };
+  weeks: ProgressWeek[];
+  summary: PhaseSummary;
+  previous: PhaseSummary | null;
+  comparison: ComparisonRow[];
+}
+
+export type ActivityKind = 'reviewSubmitted' | 'reviewResponded' | 'reviewMoreInfo' | 'checkIn' | 'sessionLogged' | 'phase' | 'account';
+
+/** GET /api/admin/students/{id}/activities — mới nhất trước, `at` theo giờ Việt Nam. */
+export interface Activity {
+  at: string;
+  kind: ActivityKind;
+  actor: 'student' | 'coach' | 'system';
+  week: number | null;
+  date: string | null;
+  session: string | null;
+  sessionStatus: 'Draft' | 'Completed' | 'Skipped' | null;
+  phaseName: string | null;
+  action: string | null;
+  label: string | null;
+  to: string | null;
+  accountEvent: AccountEventType | null;
 }

@@ -8,9 +8,12 @@ import { PlansApi } from '../plans/plans.api';
 import { AccountCardComponent } from './account-card.component';
 import { CoachingStatusPanelComponent } from './coaching-status-panel.component';
 import { formatDateOnly, formatNumber, formatVnDay, formatVnDayTime, formatVnFullDate } from './format';
+import { PhaseCompareComponent } from './phase-compare.component';
+import { PhaseProgressComponent } from './phase-progress.component';
+import { StudentActivitiesComponent } from './student-activities.component';
 import { FIELD_LABEL, FORM_SECTIONS, FieldDef } from './registration-fields';
 import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, COACHING_STATUS_LABEL, COACHING_STATUS_TONE } from './student-status';
-import { AccountState, CoachingStatus, StudentDetail } from './student.models';
+import { AccountState, CoachingStatus, PhaseProgress, StudentDetail } from './student.models';
 import { StudentsApi } from './students.api';
 
 interface StatusAction {
@@ -50,9 +53,26 @@ const REGISTRATION_SECTIONS = FORM_SECTIONS.filter((s) => s.id !== 'nb')
   .map((s) => ({ ...s, fields: s.fields.filter((f) => f.key !== 'fullName' && f.key !== 'email' && !KEY_FIELDS.includes(f.key)) }))
   .filter((s) => s.fields.length > 0);
 
+type ProfileTab = 'tong' | 'ss' | 'tk';
+
+/** Tab hồ sơ — nguyên văn prototype AdHoSo. */
+const TABS: { key: ProfileTab; label: string }[] = [
+  { key: 'tong', label: 'Tổng quan' },
+  { key: 'ss', label: 'So sánh phase' },
+  { key: 'tk', label: 'Tài khoản' },
+];
+
+/** Tech-design UI: phase đang chạy, không có thì phase đã kết thúc gần nhất. */
+function defaultPhase(list: PhaseListItem[]): PhaseListItem | null {
+  return list.find((p) => p.status === 'Running')
+    ?? [...list].filter((p) => p.status === 'Ended').sort((a, b) => (b.endedOn ?? b.endDate).localeCompare(a.endedOn ?? a.endDate))[0]
+    ?? null;
+}
+
 @Component({
   selector: 'app-student-profile',
-  imports: [RouterLink, StatusBadgeComponent, CoachingStatusPanelComponent, AccountCardComponent],
+  imports: [RouterLink, StatusBadgeComponent, CoachingStatusPanelComponent, AccountCardComponent, PhaseProgressComponent, PhaseCompareComponent,
+    StudentActivitiesComponent],
   templateUrl: './student-profile.component.html',
   styleUrl: './student-profile.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,6 +91,15 @@ export class StudentProfileComponent implements OnInit {
   protected readonly phaseStatusLabel = PHASE_STATUS_LABEL;
   protected readonly phaseStatusTone = PHASE_STATUS_TONE;
   protected readonly phaseRange = (p: PhaseListItem) => formatDateRange(p.startDate, p.endDate);
+  protected readonly tabs = TABS;
+  protected readonly tab = signal<ProfileTab>('tong');
+  /** F08: tiến độ của phase đang xem (tab Tổng quan + So sánh phase). */
+  protected readonly progress = signal<PhaseProgress | null>(null);
+  protected readonly progressFailed = signal(false);
+  /** Phase chọn được trong khối tiến độ: Đang chạy / Đã kết thúc. */
+  protected readonly progressPhases = computed(() => (this.phases() ?? []).filter((p) => p.status === 'Running' || p.status === 'Ended'));
+  /** Số thứ tự lần chọn phase mới nhất — bỏ qua phản hồi cũ khi coach đổi phase nhanh. */
+  private progressRequest = 0;
   protected readonly loadFailed = signal(false);
   protected readonly conflict = signal(false);
   protected readonly busy = signal(false);
@@ -112,10 +141,25 @@ export class StudentProfileComponent implements OnInit {
 
   protected async loadPhases(): Promise<void> {
     try {
-      this.phases.set(await firstValueFrom(this.plansApi.listPhases(this.id())));
+      const list = await firstValueFrom(this.plansApi.listPhases(this.id()));
+      this.phases.set(list);
       this.phasesFailed.set(false);
+      const first = defaultPhase(list);
+      if (first) await this.selectPhase(first.id);
     } catch {
       this.phasesFailed.set(true);
+    }
+  }
+
+  protected async selectPhase(phaseId: string): Promise<void> {
+    const request = ++this.progressRequest;
+    try {
+      const result = await firstValueFrom(this.api.progress(this.id(), phaseId));
+      if (request !== this.progressRequest) return; // phản hồi cũ
+      this.progress.set(result);
+      this.progressFailed.set(false);
+    } catch {
+      if (request === this.progressRequest) this.progressFailed.set(true);
     }
   }
 

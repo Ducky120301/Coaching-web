@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from '@coaching/shared';
 import { Observable } from 'rxjs';
-import { CoachingStatus, CreateStudentBody, ImportResult, StudentDetail, StudentListItem, UpdateStudentBody } from './student.models';
+import { Activity, CoachingStatus, CreateStudentBody, ImportResult, PhaseProgress, StudentDetail, StudentListItem, UpdateStudentBody } from './student.models';
 
 @Injectable({ providedIn: 'root' })
 export class StudentsApi {
@@ -58,5 +58,15 @@ export class StudentsApi {
     const body = new FormData();
     body.append('file', file, file.name);
     return this.http.post<ImportResult>(this.url('/import'), body);
+  }
+
+  /** F08: chỉ tiêu và thực tế của một phase, phase liền trước và thay đổi (@ADR-f08-dashboard-tien-do-005). */
+  progress(id: string, phaseId: string): Observable<PhaseProgress> {
+    return this.http.get<PhaseProgress>(this.url(`/${id}/phases/${phaseId}/progress`));
+  }
+
+  /** F08: hoạt động gần đây, mới nhất trước (@BR-f08-dashboard-tien-do-028). */
+  activities(id: string, take = 20): Observable<Activity[]> {
+    return this.http.get<Activity[]>(this.url(`/${id}/activities`), { params: { take } });
   }
 }

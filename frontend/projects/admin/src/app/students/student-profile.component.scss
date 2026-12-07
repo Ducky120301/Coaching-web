@@ -67,3 +67,11 @@ dd { white-space: pre-line; }
   aside { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
 }
 @media (max-width: 879.98px) { h1 { font-size: 38px; } }
+
+// Tab hồ sơ — nguyên văn chip() của prototype AdHoSo
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tab { height: 40px; padding: 0 16px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer; background: var(--surface);
+  color: var(--ink); border: 1px solid var(--field); }
+.tab[aria-selected="true"] { background: var(--primary); color: var(--onPrimary); border: 0; font-weight: 600; }
+// Tab Tài khoản: section max-width 640px như template isTaiKhoan
+.account-tab { max-width: 640px; }
