@@ -79,6 +79,7 @@ public static class DependencyInjection
         services.AddScoped<GetPhaseVersionHandler>(); // @ADR-f06b-phien-ban-giao-an-001
         services.AddScoped<GetPhaseContentOnHandler>(); // @BR-f06b-phien-ban-giao-an-017 NFR-f06b-phien-ban-giao-an-001
         services.AddScoped<GetDashboardHandler>(); // @ADR-f08-dashboard-tien-do-004
+        services.AddScoped<GetPhaseProgressHandler>(); // @ADR-f08-dashboard-tien-do-005
         services.AddScoped<PhaseVersionGate>(); // @ADR-f06b-phien-ban-giao-an-004
         services.AddScoped<CreatePhaseVersionHandler>(); // @BR-f06b-phien-ban-giao-an-001
         services.AddScoped<UpdatePhaseVersionHandler>(); // @BR-f06b-phien-ban-giao-an-013

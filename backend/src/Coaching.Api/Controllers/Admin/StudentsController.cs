@@ -3,6 +3,8 @@ using Coaching.Application.Students;
 using Coaching.Application.Students.Commands;
 using Coaching.Application.Students.Import;
 using Coaching.Application.Students.Queries;
+using Coaching.Application.Tracking;
+using Coaching.Application.Tracking.Queries;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Coaching.Api.Controllers.Admin;
@@ -75,6 +77,13 @@ public sealed class StudentsController : AdminControllerBase
     public async Task<IActionResult> SendPasswordResetLink(Guid id, [FromServices] SendPasswordResetLinkHandler handler,
         CancellationToken cancellationToken) =>
         (await handler.HandleAsync(id, cancellationToken)).ToActionResult(this);
+
+    // @ADR-f08-dashboard-tien-do-005 NFR-f08-dashboard-tien-do-002: tiến độ một phase của học viên (AdminOnly; học viên / phase của coach khác → 404)
+    [HttpGet("{id:guid}/phases/{phaseId:guid}/progress")]
+    [ProducesResponseType<PhaseProgressDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> PhaseProgress(Guid id, Guid phaseId, [FromServices] GetPhaseProgressHandler handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, phaseId, cancellationToken)).ToActionResult(this);
 
     // @BR-f02-import-excel-012 @BR-f02-import-excel-013: AdminOnly như cả controller; hồ sơ gắn coach đang đăng nhập.
     // @ADR-f02-import-excel-007: xử lý đồng bộ; file giữ trong bộ nhớ (MemoryBufferThreshold ≥ giới hạn) — không ghi đĩa.

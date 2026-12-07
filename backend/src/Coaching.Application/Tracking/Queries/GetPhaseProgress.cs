@@ -1,0 +1,42 @@
+
+using Coaching.Application.Abstractions;
+using Coaching.Application.Coaches;
+using Coaching.Application.Common;
+using Coaching.Application.Plans;
+using Coaching.Application.Students;
+using Coaching.Domain.Plans;
+using Coaching.Domain.Students;
+using Coaching.Domain.Tracking;
+
+namespace Coaching.Application.Tracking.Queries;
+
+/// <summary>
+/// @ADR-f08-dashboard-tien-do-005: chỉ tiêu và thực tế của một phase tính khi đọc. NFR-f08-dashboard-tien-do-002: học viên / phase của coach khác (hoặc
+/// phase không thuộc học viên đó) coi như không tồn tại → 404.
+/// </summary>
+public sealed class GetPhaseProgressHandler(CurrentCoach currentCoach, IStudentRepository students, IPhaseRepository phases,
+    ITrackingRepository tracking, IClock clock)
+{
+    public async Task<Result<PhaseProgressDto>> HandleAsync(Guid studentId, Guid phaseId, CancellationToken ct = default)
+    {
+        if (await currentCoach.GetAsync(ct) is not { } coach)
+            return StudentErrors.CoachNotFound;
+        if (await students.GetAsync(studentId, coach.Id, ct) is null)
+            return StudentErrors.NotFound;
+        if (await phases.GetAsync(phaseId, coach.Id, ct) is not { } phase || phase.StudentId != studentId)
+            return PhaseErrors.NotFound;
+
+        // NFR-f08-dashboard-tien-do-003: "hôm nay" theo giờ Việt Nam
+        var today = clock.Today;
+        return PhaseProgressViews.ToDto(phase, await ProgressOfAsync(phase, today, ct));
+    }
+
+    private async Task<PhaseProgress> ProgressOfAsync(Phase phase, DateOnly today, CancellationToken ct)
+    {
+        var lastDay = PlannedSchedule.LastDayOf(phase.Status, phase.StartDate, phase.Weeks, phase.EndedOn, today);
+        var logs = await tracking.ListLogsAsync([phase.Id], ct);
+        var moves = await tracking.ListMovesAsync([phase.Id], ct);
+        var checkIns = await tracking.ListCheckInsAsync(phase.StudentId, phase.StartDate, lastDay, ct);
+        return PhaseProgressCalculator.Calculate(phase, moves, logs, checkIns, today);
+    }
+}

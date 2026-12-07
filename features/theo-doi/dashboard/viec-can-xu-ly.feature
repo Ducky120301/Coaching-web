@@ -408,7 +408,6 @@ Feature: Việc cần xử lý của coach
   Rule: Chỉ coach xem được việc cần xử lý và tiến độ, và mỗi coach chỉ thấy học viên của mình
     # "Mỗi coach chỉ thấy học viên của mình": MVP chỉ có một coach — kiểm bằng integration test (dữ liệu nhiều coach chỉ dựng được bằng seed).
 
-    @ignore @chua-lam-f08
     Scenario Outline: Học viên không xem được dữ liệu của khu vực coach
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy
       When học viên đó đăng nhập web học viên và yêu cầu xem <du_lieu>

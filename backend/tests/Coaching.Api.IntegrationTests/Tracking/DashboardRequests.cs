@@ -41,4 +41,22 @@ internal static class DashboardRequests
             .SetProperty(x => x.ActivatedAt, DateTimeOffset.UtcNow));
         Assert.Equal(1, rows);
     }
+
+    public static string ProgressUrl(Guid studentId, Guid phaseId) => $"/api/admin/students/{studentId}/phases/{phaseId}/progress";
+
+    public static async Task<PhaseProgressDto> GetProgressAsync(HttpClient client, Guid studentId, Guid phaseId)
+    {
+        var response = await client.GetAsync(ProgressUrl(studentId, phaseId));
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<PhaseProgressDto>())!;
+    }
+
+    /// <summary>Ghi thẳng dữ liệu theo dõi (nhật ký, check-in, review, dời buổi) — F12/F09/F11 chưa có API ghi.</summary>
+    public static async Task SeedAsync(ApiFactory factory, Action<AppDbContext> add)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        add(db);
+        await db.SaveChangesAsync();
+    }
 }
