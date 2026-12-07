@@ -46,8 +46,10 @@ export function metricTarget(m: ProgressMetric): string {
 /** @BR-f08-dashboard-tien-do-027: "+830", "−0,8 kg", "+10,7%" (dấu trừ U+2212); không có → "—". Không nhãn đánh giá. */
 export function changeText(change: number | null, unit: ComparisonRow['unit']): string {
   if (change === null) return '—';
+  const format = unit === 'steps' ? WHOLE : ONE;
+  const number = format.format(Math.abs(change));
+  if (number === '0') return '0'; // không dấu, không "−0"
   const sign = change < 0 ? '−' : '+';
-  const number = (unit === 'steps' ? WHOLE : ONE).format(Math.abs(change));
   const suffix = unit === 'kg' ? ' kg' : unit === 'hours' ? ' giờ' : unit === 'cm' ? ' cm' : unit === '%' ? '%' : '';
   return `${sign}${number}${suffix}`;
 }

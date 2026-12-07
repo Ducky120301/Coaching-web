@@ -96,7 +96,11 @@ export class StudentProfileComponent implements OnInit {
   /** F08: tiến độ của phase đang xem (tab Tổng quan + So sánh phase). */
   protected readonly progress = signal<PhaseProgress | null>(null);
   protected readonly progressFailed = signal(false);
+  protected readonly progressLoading = signal(false);
+  /** Phase coach đang chọn (mặc định: đang chạy / kết thúc gần nhất) — ô chọn và nút Thử lại bám theo đây. */
+  protected readonly selectedPhaseId = signal<string | null>(null);
   /** Phase chọn được trong khối tiến độ: Đang chạy / Đã kết thúc. */
+  protected readonly compareStatus = computed(() => (this.progressFailed() ? 'failed' : this.progressLoading() ? 'loading' : 'ready') as 'ready' | 'loading' | 'failed');
   protected readonly progressPhases = computed(() => (this.phases() ?? []).filter((p) => p.status === 'Running' || p.status === 'Ended'));
   /** Số thứ tự lần chọn phase mới nhất — bỏ qua phản hồi cũ khi coach đổi phase nhanh. */
   private progressRequest = 0;
@@ -153,6 +157,9 @@ export class StudentProfileComponent implements OnInit {
 
   protected async selectPhase(phaseId: string): Promise<void> {
     const request = ++this.progressRequest;
+    this.selectedPhaseId.set(phaseId);
+    this.progressLoading.set(true);
+    this.progressFailed.set(false);
     try {
       const result = await firstValueFrom(this.api.progress(this.id(), phaseId));
       if (request !== this.progressRequest) return; // phản hồi cũ
@@ -160,6 +167,8 @@ export class StudentProfileComponent implements OnInit {
       this.progressFailed.set(false);
     } catch {
       if (request === this.progressRequest) this.progressFailed.set(true);
+    } finally {
+      if (request === this.progressRequest) this.progressLoading.set(false);
     }
   }
 

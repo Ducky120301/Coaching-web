@@ -49,3 +49,18 @@ describe('PhaseCompareComponent', () => {
     expect(el.querySelector('table')).toBeNull();
   });
 });
+
+describe('PhaseCompareComponent states', () => {
+  it('distinguishes loading and failed from having nothing to compare', () => {
+    const render = (status: 'loading' | 'failed' | 'ready') => {
+      const f = TestBed.createComponent(PhaseCompareComponent);
+      f.componentRef.setInput('progress', null);
+      f.componentRef.setInput('status', status);
+      f.detectChanges();
+      return (f.nativeElement as HTMLElement).textContent ?? '';
+    };
+    expect(render('loading')).toContain('Đang tải…');
+    expect(render('failed')).toContain('Không tải được dữ liệu so sánh');
+    expect(render('ready')).toContain('Chưa có phase đang chạy');
+  });
+});

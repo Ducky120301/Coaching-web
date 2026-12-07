@@ -10,7 +10,13 @@ import { ComparisonRow, MetricCode, PhaseProgress } from './student.models';
   selector: 'app-phase-compare',
   template: `
     <section>
-      @if (progress(); as p) {
+      @if (status() === 'loading') {
+        <h2>So sánh phase</h2>
+        <p class="empty" role="status">Đang tải…</p>
+      } @else if (status() === 'failed') {
+        <h2>So sánh phase</h2>
+        <p class="empty" role="status">Không tải được dữ liệu so sánh. Chọn lại phase ở tab Tổng quan để thử lại.</p>
+      } @else if (progress(); as p) {
         @if (p.previous; as prev) {
           <h2>So sánh {{ lower(prev.name) }} và {{ lower(p.phase.name) }}</h2>
           <div class="table-wrap">
@@ -75,6 +81,7 @@ import { ComparisonRow, MetricCode, PhaseProgress } from './student.models';
 })
 export class PhaseCompareComponent {
   readonly progress = input.required<PhaseProgress | null>();
+  readonly status = input<'ready' | 'loading' | 'failed'>('ready');
 
   protected readonly value = metricValue;
   protected labelOf(code: ComparisonRow['code']): string {

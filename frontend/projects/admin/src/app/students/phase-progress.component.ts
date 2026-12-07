@@ -17,13 +17,17 @@ import { MetricCode, PhaseProgress, ProgressMetric, ProgressWeek } from './stude
           <label class="pick">Phase
             <select (change)="selected.emit($any($event.target).value)">
               @for (p of phases(); track p.id) {
-                <option [value]="p.id" [selected]="p.id === progress().phase.id">{{ p.name }}</option>
+                <option [value]="p.id" [selected]="p.id === (selectedId() ?? progress().phase.id)">{{ p.name }}</option>
               }
             </select>
           </label>
         }
       </div>
-      @if (lastWeek(); as last) {
+      @if (failed()) {
+        <p class="empty" role="status">Không tải được chỉ tiêu và thực tế. <button type="button" class="link-btn" (click)="retry.emit()">Thử lại</button></p>
+      } @else if (loading()) {
+        <p class="empty" role="status">Đang tải…</p>
+      } @else if (lastWeek(); as last) {
         <div class="table-wrap">
           <table>
             <thead>
@@ -86,6 +90,8 @@ import { MetricCode, PhaseProgress, ProgressMetric, ProgressWeek } from './stude
     td.goal { color: var(--ink2); }
     td.now { font-weight: 600; }
     .days { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+    .link-btn { border: 0; background: transparent; padding: 0; color: var(--primary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+      text-decoration: underline; }
     .empty { margin: 0; font-size: 14px; color: var(--muted); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,6 +101,11 @@ export class PhaseProgressComponent {
   /** Phase Đang chạy / Đã kết thúc của học viên — chọn phase khác. */
   readonly phases = input<PhaseListItem[]>([]);
   readonly selected = output<string>();
+  /** Phase coach đã chọn (có thể chưa tải xong / tải lỗi) — ô chọn bám theo đây, không theo progress(). */
+  readonly selectedId = input<string | null>(null);
+  readonly loading = input(false);
+  readonly failed = input(false);
+  readonly retry = output<void>();
 
   protected readonly label = METRIC_LABEL;
   protected readonly value = metricValue;

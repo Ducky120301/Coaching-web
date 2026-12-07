@@ -123,9 +123,10 @@
         }
       </section>
       @if (progress(); as p) {
-        <app-phase-progress [progress]="p" [phases]="progressPhases()" (selected)="selectPhase($event)" />
+        <app-phase-progress [progress]="p" [phases]="progressPhases()" [selectedId]="selectedPhaseId()" [loading]="progressLoading()"
+                            [failed]="progressFailed()" (selected)="selectPhase($event)" (retry)="selectPhase(selectedPhaseId()!)" />
       } @else if (progressFailed()) {
-        <p class="small">Không tải được chỉ tiêu và thực tế. <button type="button" class="link-btn" (click)="loadPhases()">Thử lại</button></p>
+        <p class="small" role="status">Không tải được chỉ tiêu và thực tế. <button type="button" class="link-btn" (click)="selectPhase(selectedPhaseId()!)">Thử lại</button></p>
       }
       <app-student-activities [studentId]="d.id" />
     </div>
@@ -167,7 +168,7 @@
   </div>
   }
   @if (tab() === 'ss') {
-    <app-phase-compare [progress]="progress()" />
+    <app-phase-compare [progress]="progress()" [status]="compareStatus()" />
   }
   @if (tab() === 'tk') {
     <div class="account-tab"><app-account-card [account]="d.account" /></div>

@@ -496,4 +496,36 @@ describe('StudentProfileComponent', () => {
 
     expect(el.querySelector('app-phase-progress h2')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế phase 2');
   });
+
+  // Đổi phase lỗi sau khi đã tải được: thấy lỗi, ô chọn giữ lựa chọn mới, bảng cũ ẩn; Thử lại tải đúng phase đã chọn
+  it('shows the error when switching phase fails and retries the chosen phase', async () => {
+    const phases: PhaseListItem[] = [
+      { id: 'p1', name: 'Phase 1', startDate: '2026-09-14', endDate: '2026-10-11', weeks: 4, status: 'Ended', endedOn: '2026-10-11' },
+      { id: 'p2', name: 'Phase 2', startDate: '2026-10-12', endDate: '2026-11-08', weeks: 4, status: 'Ended', endedOn: '2026-11-08' },
+    ];
+    const { fixture, http, el } = await setup(detail(), phases);
+    http.expectOne('/api/admin/students/s1/phases/p2/progress').flush(PROGRESS);
+    await settle();
+    fixture.detectChanges();
+
+    const select = el.querySelector('app-phase-progress select') as HTMLSelectElement;
+    select.value = 'p1';
+    select.dispatchEvent(new Event('change'));
+    http.expectOne('/api/admin/students/s1/phases/p1/progress').flush(null, { status: 500, statusText: 'err' });
+    await settle();
+    fixture.detectChanges();
+
+    expect(el.querySelector('app-phase-progress')?.textContent).toContain('Không tải được chỉ tiêu và thực tế.');
+    expect(el.querySelector('app-phase-progress table')).toBeNull();
+    expect((el.querySelector('app-phase-progress select') as HTMLSelectElement).value).toBe('p1');
+
+    ([...el.querySelectorAll('app-phase-progress button')].find((b) => b.textContent?.trim() === 'Thử lại') as HTMLButtonElement).click();
+    http.expectOne('/api/admin/students/s1/phases/p1/progress').flush({ ...PROGRESS, phase: { ...PROGRESS.phase, id: 'p1', name: 'Phase 1' } });
+    await settle();
+    fixture.detectChanges();
+
+    expect(el.querySelector('app-phase-progress h2')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế phase 1');
+    expect(el.querySelector('app-phase-progress table')).not.toBeNull();
+    expect(el.textContent).not.toContain('Không tải được chỉ tiêu và thực tế.');
+  });
 });

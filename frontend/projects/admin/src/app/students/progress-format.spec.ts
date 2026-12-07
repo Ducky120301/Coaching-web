@@ -52,4 +52,16 @@ describe('progress-format', () => {
       .toBe('Kết thúc phase Phase 1');
     expect(activityText(activity({ kind: 'account', actor: 'coach', accountEvent: 'CredentialsSent' }))).toBe('Gửi thông tin đăng nhập');
   });
+
+  it('covers the remaining activity sentences and a zero change', () => {
+    expect(activityText(activity({ kind: 'reviewMoreInfo', actor: 'coach', week: 3 }))).toBe('Coach yêu cầu bổ sung review tuần 3');
+    expect(activityText(activity({ kind: 'sessionLogged', session: 'Legs', sessionStatus: 'Skipped' }))).toBe('Bỏ buổi Legs');
+    expect(activityText(activity({ kind: 'phase', phaseName: 'Phase 3', action: 'phase.published', to: 'Running' }))).toBe('Phase 3 bắt đầu chạy');
+    expect(activityText(activity({ kind: 'account', accountEvent: 'CredentialsResent' }))).toBe('Gửi lại thông tin đăng nhập');
+    expect(activityText(activity({ kind: 'account', accountEvent: 'EmailChanged' }))).toBe('Sửa email đăng nhập');
+    expect(activityText(activity({ kind: 'account', accountEvent: 'ResetLinkSent' }))).toBe('Gửi link đặt lại mật khẩu');
+    expect(activityText(activity({ kind: 'account', accountEvent: 'Activated' }))).toBe('Học viên kích hoạt tài khoản');
+    expect(changeText(0, 'kg')).toBe('0');
+    expect(changeText(-0.04, 'kg')).toBe('0');
+  });
 });
