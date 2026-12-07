@@ -212,7 +212,7 @@ Quy ước chung: mọi ngày tính theo giờ Việt Nam. "Hôm nay" là ngày 
   - ❌ Phase đã được coach kết thúc 07/12 → ngày sau 07/12 không thuộc phase
 
 ## 4. Design Requirements / NFR + Compliance/Security
-- `NFR-f08-dashboard-tien-do-001` (Performance) — Danh sách việc cần xử lý cùng số đếm các nhóm tải xong dưới 1 giây với 1000 học viên; nhóm việc được tính bằng truy vấn tổng hợp, không lặp từng học viên ở tầng ứng dụng.
+- `NFR-f08-dashboard-tien-do-001` (Performance) — Danh sách việc cần xử lý cùng số đếm các nhóm tải xong dưới 1 giây với 1000 học viên; dữ liệu được nạp bằng một số truy vấn cố định, không truy vấn riêng từng học viên (PO chốt 07/12/2026).
 - `NFR-f08-dashboard-tien-do-002` (Security) — Chỉ coach xem được dashboard và tiến độ; mỗi coach chỉ thấy học viên của mình; học viên không gọi được các dữ liệu này.
 - `NFR-f08-dashboard-tien-do-003` (Correctness) — Mọi phép tính ngày, tuần, "hôm nay", "hôm qua" theo giờ Việt Nam (UTC+7).
 - `NFR-f08-dashboard-tien-do-004` (Consistency) — Buổi hoàn thành, buổi dự kiến, trung bình check-in và volume dùng một cách tính duy nhất ở mọi nơi hiển thị.
