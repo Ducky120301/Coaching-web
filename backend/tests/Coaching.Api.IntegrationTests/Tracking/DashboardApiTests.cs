@@ -1,7 +1,9 @@
 using Coaching.Api.IntegrationTests.Exercises;
 using Coaching.Api.IntegrationTests.Plans;
 using Coaching.Api.IntegrationTests.Students;
+using Coaching.Application.Abstractions;
 using Coaching.Domain.Plans;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Coaching.Api.IntegrationTests.Tracking;
 
@@ -50,5 +52,34 @@ public sealed class DashboardApiTests(ApiFactory factory)
         var row = Assert.Single((await DashboardRequests.GetAsync(coach)).Rows);
 
         Assert.Equal(("paused", "paused", Today), (row.Status, row.Position.Kind, row.Position.Date!.Value));
+    }
+
+    // @ADR-f08-dashboard-tien-do-003 @ADR-f08-dashboard-tien-do-004: phiên bản hiệu lực hôm nay bỏ buổi của thứ hôm qua → dashboard vẫn tính buổi hôm qua
+    // theo phiên bản cũ (nạp aggregate cho phase có phiên bản trong cửa sổ), nên thiếu nhật ký 2 buổi chứ không phải 1
+    [Fact]
+    public async Task ADR003_Missing_logs_follow_the_version_in_effect_on_each_day()
+    {
+        var (coachId, coach) = await ExerciseRequests.NewCoachAsync(factory, withCatalog: false);
+        var student = await StudentRequests.CreateAsync(coach, "Vũ Minh Tâm");
+        var draft = await PhaseRequests.CreateAsync(coach, student.Id, PhaseRequests.Command("Phase 1", new DateOnly(2030, 1, 7), 4, 7));
+        await PhaseRequests.SaveOkAsync(coach, draft, c => c with
+        {
+            Sessions = Enumerable.Range(0, 7).Select(d => new SessionDraft(null, $"Buổi {d}", null, null, null, null, d, [])).ToList(),
+            CheckInMetrics = [],
+        });
+        await DashboardRequests.SetPhaseAsync(factory, draft.Id, PhaseStatus.Running, Today.AddDays(-10));
+        var yesterdayWeekday = PhaseSession.WeekdayOf(Today.AddDays(-1));
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var phase = (await scope.ServiceProvider.GetRequiredService<IPhaseRepository>().GetAsync(draft.Id, coachId))!;
+            var content = phase.CaptureContent();
+            phase.CreateVersion(content with { Sessions = content.Sessions.Where(s => s.Weekday != yesterdayWeekday).ToList(), SessionsPerWeek = 6 },
+                Today, "Bỏ buổi", Today, Guid.NewGuid(), DateTimeOffset.UtcNow);
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+        }
+
+        var row = Assert.Single((await DashboardRequests.GetAsync(coach)).Rows);
+
+        Assert.Equal(2, row.Tasks.Single(t => t.Kind == "missingLog").Sessions);
     }
 }

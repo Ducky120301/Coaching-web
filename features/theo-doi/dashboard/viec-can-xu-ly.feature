@@ -143,7 +143,6 @@ Feature: Việc cần xử lý của coach
   @BR-f08-dashboard-tien-do-006
   Rule: Học viên Đang coaching có phase đang chạy thuộc nhóm "Thiếu log, check-in" khi hôm qua hoặc hôm kia, trong phase, không có check-in nào trong khi phase theo dõi ít nhất một chỉ số check-in hằng ngày
 
-    @ignore @chua-lam-f08
     Scenario: Không check-in hai ngày qua, kể cả ngày nghỉ tập
       Given hôm nay là "07/12/2026" theo giờ Việt Nam
       And học viên "Trần Mai Anh" có phase đang chạy từ "23/11/2026", 4 tuần, theo dõi cân nặng hằng ngày
@@ -152,7 +151,6 @@ Feature: Việc cần xử lý của coach
       When coach xem việc cần xử lý
       Then học viên "Trần Mai Anh" thuộc nhóm "Thiếu log, check-in" với việc "Thiếu check-in 2 ngày"
 
-    @ignore @chua-lam-f08
     Scenario: Phase bắt đầu hôm qua thì chỉ xét hôm qua
       Given hôm nay là "07/12/2026" theo giờ Việt Nam
       And học viên "Trần Mai Anh" có phase đang chạy từ "06/12/2026", 4 tuần, theo dõi cân nặng hằng ngày
@@ -160,7 +158,6 @@ Feature: Việc cần xử lý của coach
       When coach xem việc cần xử lý
       Then học viên "Trần Mai Anh" thuộc nhóm "Thiếu log, check-in" với việc "Thiếu check-in 1 ngày"
 
-    @ignore @chua-lam-f08
     Scenario: Hôm nay chưa check-in không bị tính thiếu
       Given hôm nay là "07/12/2026" theo giờ Việt Nam
       And học viên "Trần Mai Anh" có phase đang chạy từ "23/11/2026", 4 tuần, theo dõi cân nặng hằng ngày, không có buổi tập dự kiến trong hai ngày qua
@@ -168,7 +165,6 @@ Feature: Việc cần xử lý của coach
       When coach xem việc cần xử lý
       Then học viên "Trần Mai Anh" không thuộc nhóm "Thiếu log, check-in"
 
-    @ignore @chua-lam-f08
     Scenario: Check-in chỉ có cân nặng vẫn là đã check-in
       Given hôm nay là "07/12/2026" theo giờ Việt Nam
       And học viên "Trần Mai Anh" có phase đang chạy từ "23/11/2026", 4 tuần, theo dõi cân nặng, bước và ngủ hằng ngày, không có buổi tập dự kiến trong hai ngày qua
@@ -176,7 +172,6 @@ Feature: Việc cần xử lý của coach
       When coach xem việc cần xử lý
       Then học viên "Trần Mai Anh" không thuộc nhóm "Thiếu log, check-in"
 
-    @ignore @chua-lam-f08
     Scenario Outline: Không xét thiếu check-in
       Given hôm nay là "07/12/2026" theo giờ Việt Nam
       And <tinh_huong>
@@ -193,7 +188,6 @@ Feature: Việc cần xử lý của coach
   @BR-f08-dashboard-tien-do-007
   Rule: Học viên Đang coaching có phase đang chạy thuộc nhóm "Thiếu log, check-in" khi có buổi dự kiến vào hôm qua hoặc hôm kia, trong phase, mà chưa có nhật ký nào; buổi đã dời được xét theo ngày mới
 
-    @ignore @chua-lam-f08
     Scenario: Buổi dự kiến hôm qua chưa có nhật ký
       Given hôm nay là "07/12/2026" theo giờ Việt Nam
       And học viên "Vũ Minh Tâm" đã check-in đủ hai ngày qua
@@ -201,7 +195,6 @@ Feature: Việc cần xử lý của coach
       When coach xem việc cần xử lý
       Then học viên "Vũ Minh Tâm" thuộc nhóm "Thiếu log, check-in" với việc "Thiếu nhật ký 1 buổi"
 
-    @ignore @chua-lam-f08
     Scenario Outline: Buổi đã có nhật ký hoặc chưa tới lúc xét thì không thiếu nhật ký
       Given hôm nay là "07/12/2026" theo giờ Việt Nam
       And học viên "Vũ Minh Tâm" đã check-in đủ hai ngày qua
@@ -219,7 +212,6 @@ Feature: Việc cần xử lý của coach
   @BR-f08-dashboard-tien-do-008
   Rule: Học viên chưa kết thúc coaching thuộc nhóm "Review chờ xem" khi có ít nhất một review tuần ở trạng thái Đã nộp; mỗi học viên được tính một lần, việc nêu số review và các tuần
 
-    @ignore @chua-lam-f08
     Scenario Outline: Review đã nộp mà coach chưa mở thì học viên thuộc nhóm review chờ xem
       Given học viên "Lê Quốc Bảo" có review tuần 2 <review>
       When coach xem việc cần xử lý
@@ -231,14 +223,12 @@ Feature: Việc cần xử lý của coach
         | đã nộp trễ hạn                                 |
         | nộp lại sau khi coach yêu cầu bổ sung          |
 
-    @ignore @chua-lam-f08
     Scenario: Hai review cùng chờ xem được tính là một học viên
       Given học viên "Lê Quốc Bảo" có review tuần 2 và tuần 3 đã nộp
       When coach xem việc cần xử lý
       Then nhóm "Review chờ xem" có 1 học viên
       And việc của học viên "Lê Quốc Bảo" có "2 review chờ xem (tuần 2, 3)"
 
-    @ignore @chua-lam-f08
     Scenario Outline: Review coach đã mở hoặc đã xử lý thì không còn chờ xem
       Given học viên "Lê Quốc Bảo" chỉ có review tuần 2 ở trạng thái "<trang_thai>"
       When coach xem việc cần xử lý
@@ -266,13 +256,11 @@ Feature: Việc cần xử lý của coach
   @BR-f08-dashboard-tien-do-010
   Rule: Việc cần xử lý của một học viên liệt kê mọi việc theo thứ tự: review chờ xem, phase quá hạn, thiếu log/check-in, sắp hết phase, chưa có phase sau, chờ kích hoạt; học viên không có việc nào có việc "Không có việc"
 
-    @ignore @chua-lam-f08
     Scenario: Nhiều việc được liệt kê theo thứ tự ưu tiên
       Given học viên "Nguyễn Thu Trang" có review tuần 3 đã nộp, thiếu check-in 1 ngày, phase đang chạy còn 4 ngày và chưa có phase kế tiếp
       When coach xem việc cần xử lý
       Then việc của học viên "Nguyễn Thu Trang" lần lượt là "Review tuần 3 chờ xem", "Thiếu check-in 1 ngày", "Sắp hết phase", "Chưa có phase kế tiếp"
 
-    @ignore @chua-lam-f08
     Scenario: Học viên không thuộc nhóm nào
       Given học viên "Hoàng Yến Nhi" đang coaching, đủ check-in và nhật ký, phase đang chạy còn 20 ngày và đã có phase kế tiếp
       When coach xem việc cần xử lý
@@ -376,26 +364,22 @@ Feature: Việc cần xử lý của coach
   @BR-f08-dashboard-tien-do-016
   Rule: Hoạt động gần nhất của học viên là hành động mới nhất do chính học viên làm, tính theo thời điểm thao tác; học viên chưa kích hoạt tài khoản lấy lần gửi thông tin đăng nhập gần nhất
 
-    @ignore @chua-lam-f08
     Scenario: Hành động mới nhất của học viên
       Given học viên "Hoàng Minh Đức" check-in lúc "23/11/2026 07:10" và nộp review tuần 2 lúc "23/11/2026 07:30"
       When coach xem việc cần xử lý
       Then hoạt động gần nhất của học viên "Hoàng Minh Đức" là "Nộp review tuần 2" lúc "23/11/2026 07:30"
 
-    @ignore @chua-lam-f08
     Scenario: Sửa check-in ngày cũ là hoạt động mới
       Given học viên "Hoàng Minh Đức" nộp review tuần 2 lúc "23/11/2026 07:30"
       And học viên "Hoàng Minh Đức" sửa check-in ngày "20/11/2026" lúc "23/11/2026 09:00"
       When coach xem việc cần xử lý
       Then hoạt động gần nhất của học viên "Hoàng Minh Đức" là "Check-in" lúc "23/11/2026 09:00"
 
-    @ignore @chua-lam-f08
     Scenario: Học viên chưa kích hoạt lấy lần gửi thông tin đăng nhập
       Given học viên "Phạm Gia Huy" chưa kích hoạt tài khoản, được gửi thông tin đăng nhập lần gần nhất lúc "20/11/2026 10:00"
       When coach xem việc cần xử lý
       Then hoạt động gần nhất của học viên "Phạm Gia Huy" là "Gửi thông tin đăng nhập" lúc "20/11/2026 10:00"
 
-    @ignore @chua-lam-f08
     Scenario: Hành động của coach không phải hoạt động của học viên
       Given học viên "Hoàng Minh Đức" nộp review tuần 2 lúc "23/11/2026 07:30"
       And coach phản hồi review tuần 2 đó lúc "23/11/2026 08:00"

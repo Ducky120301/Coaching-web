@@ -240,7 +240,6 @@ Feature: Tiến độ phase của học viên
   Rule: Phase đang chạy đã quá ngày kết thúc dự kiến vẫn tính các ngày quá hạn vào phase khi tính buổi dự kiến, trung bình check-in và thiếu log/check-in
 
     # Rule cắt ngang hai nơi: scenario này kiểm qua việc cần xử lý, hai scenario sau qua tiến độ phase.
-    @ignore @chua-lam-f08
     Scenario: Ngày quá hạn vẫn được xét thiếu check-in
       Given hôm nay là "10/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, theo dõi cân nặng hằng ngày, chưa kết thúc

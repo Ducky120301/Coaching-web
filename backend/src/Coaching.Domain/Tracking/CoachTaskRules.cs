@@ -19,11 +19,16 @@ public static class CoachTaskRules
         var running = phases.FirstOrDefault(p => p.Status == PhaseStatus.Running);
         var current = CurrentPhase(phases);
         var position = PositionOf(student, current, today);
+        var lastActivity = LastActivityOf(student);
         var tasks = new List<CoachTask>();
 
         // @BR-f08-dashboard-tien-do-010: học viên đã kết thúc coaching → "Không có việc", không thuộc nhóm nào (spec OQ-04)
         if (student.CoachingStatus == CoachingStatus.Ended)
-            return new StudentTasks(current, position, tasks, null);
+            return new StudentTasks(current, position, tasks, lastActivity);
+
+        // @BR-f08-dashboard-tien-do-008: review Đã nộp — một việc cho mọi review, nêu số review và các tuần
+        if (student.SubmittedReviewWeeks.Count > 0)
+            tasks.Add(new CoachTask(CoachTaskKind.Review, Weeks: student.SubmittedReviewWeeks.Distinct().Order().ToList()));
 
         if (running is not null)
         {
@@ -38,6 +43,20 @@ public static class CoachTaskRules
             // @BR-f08-dashboard-tien-do-004: không có phase kế tiếp (kể cả khi đã quá hạn)
             if (next is null)
                 tasks.Add(new CoachTask(CoachTaskKind.NoNext));
+
+            // @BR-f08-dashboard-tien-do-006 @BR-f08-dashboard-tien-do-007: chỉ học viên Đang coaching (Tạm dừng thì không — OQ-04); xét hôm kia và hôm qua,
+            // ngày nằm trong phase (ngày quá hạn vẫn thuộc phase — BR-f08-dashboard-tien-do-029); hôm nay không xét
+            if (student.CoachingStatus == CoachingStatus.Active && student.RunningSchedule is { } schedule)
+            {
+                DateOnly[] days = [today.AddDays(-2), today.AddDays(-1)];
+                var missingCheckIns = days.Count(d => schedule.DailyMetricsOn(d) != CheckInMetric.None && !student.CheckInDays.Contains(d));
+                if (missingCheckIns > 0)
+                    tasks.Add(new CoachTask(CoachTaskKind.MissingCheckIn, Days: missingCheckIns));
+                // @ADR-f08-dashboard-tien-do-002: buổi dự kiến khớp nhật ký theo ngày (buổi dời xét theo ngày mới)
+                var missingLogs = schedule.Sessions(days[0], days[1]).Count(s => !student.LoggedDays.Contains(s.Date));
+                if (missingLogs > 0)
+                    tasks.Add(new CoachTask(CoachTaskKind.MissingLog, Sessions: missingLogs));
+            }
         }
         // @BR-f08-dashboard-tien-do-005: không phase nào đang chạy, Nháp hoặc Đã lên lịch
         else if (!phases.Any(IsUpcoming))
@@ -50,7 +69,19 @@ public static class CoachTaskRules
             tasks.Add(new CoachTask(CoachTaskKind.Pending));
 
         // @BR-f08-dashboard-tien-do-010: thứ tự ưu tiên = thứ tự khai báo CoachTaskKind (OrderBy ổn định)
-        return new StudentTasks(current, position, tasks.OrderBy(t => t.Kind).ToList(), null);
+        return new StudentTasks(current, position, tasks.OrderBy(t => t.Kind).ToList(), lastActivity);
+    }
+
+    /// <summary>
+    /// @BR-f08-dashboard-tien-do-016: tài khoản chưa kích hoạt → lần gửi thông tin đăng nhập gần nhất; còn lại → hành động mới nhất do chính học viên làm
+    /// (hành động của coach không tính). Không có → null ("Chưa có hoạt động").
+    /// </summary>
+    public static StudentAction? LastActivityOf(StudentSnapshot student)
+    {
+        ArgumentNullException.ThrowIfNull(student);
+        if (student.AccountStatus == AccountStatus.PendingActivation)
+            return student.CredentialsSentAt is { } sent ? new StudentAction(StudentActionKind.CredentialsSent, sent) : null;
+        return student.LastAction;
     }
 
     /// <summary>@BR-f08-dashboard-tien-do-017 (BR-f08-dashboard-tien-do-013): phase đang chạy, nếu không có thì Nháp/Đã lên lịch bắt đầu sớm nhất.</summary>

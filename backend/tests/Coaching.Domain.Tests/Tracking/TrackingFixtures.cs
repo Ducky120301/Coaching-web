@@ -37,4 +37,22 @@ internal static class TrackingFixtures
         };
 
     public static IReadOnlyList<CoachTaskKind> Kinds(StudentTasks tasks) => tasks.Tasks.Select(t => t.Kind).ToList();
+
+    /// <summary>Lịch cố định của <paramref name="phase"/>: buổi theo thứ, chỉ số theo dõi, dời buổi; ngày cuối theo <see cref="PlannedSchedule.LastDayOf"/>.</summary>
+    public static PlannedSchedule Fixed(PhaseSnapshot phase, CheckInMetric metrics, IReadOnlyList<(string Name, int Weekday)> sessions, DateOnly today,
+        IReadOnlyList<SessionMove>? moves = null) =>
+        PlannedSchedule.Fixed(phase.Id, phase.StartDate, PlannedSchedule.LastDayOf(phase.Status, phase.StartDate, phase.Weeks, phase.EndedOn, today),
+            new PlanContent(sessions.Select(s => new WeeklySession(s.Weekday, s.Name)).ToList(), metrics, ActivityTargets.Empty), moves ?? Array.Empty<SessionMove>());
+
+    /// <summary>Học viên có phase đang chạy <paramref name="running"/> kèm dữ liệu theo dõi hai ngày qua.</summary>
+    public static StudentSnapshot Tracked(PhaseSnapshot running, PlannedSchedule schedule, IEnumerable<DateOnly>? checkIns = null,
+        IEnumerable<DateOnly>? logged = null, IReadOnlyList<int>? reviews = null, CoachingStatus coaching = CoachingStatus.Active,
+        IReadOnlyList<PhaseSnapshot>? others = null) =>
+        Student([running, .. others ?? Array.Empty<PhaseSnapshot>()], coaching, pausedSince: coaching == CoachingStatus.Paused ? D(12, 1) : null) with
+        {
+            RunningSchedule = schedule,
+            CheckInDays = (checkIns ?? Enumerable.Empty<DateOnly>()).ToHashSet(),
+            LoggedDays = (logged ?? Enumerable.Empty<DateOnly>()).ToHashSet(),
+            SubmittedReviewWeeks = reviews ?? Array.Empty<int>(),
+        };
 }

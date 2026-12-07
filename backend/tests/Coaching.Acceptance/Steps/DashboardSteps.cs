@@ -155,10 +155,7 @@ public sealed class DashboardSteps(DashboardApi dashboard, StudentApi students, 
 
     [Then("^học viên " + Q + " không thuộc nhóm " + Q + "$")]
     public void NotInGroup(string student, string group)
-    {
-        if (dashboard.RowOf(student) is { } row)
-            Assert.DoesNotContain(DashboardText.Groups[group], DashboardText.GroupsOf(row));
-    }
+        => Assert.DoesNotContain(DashboardText.Groups[group], DashboardText.GroupsOf(dashboard.Row(student)));
 
     [Then("^học viên " + Q + " thuộc nhóm " + Q + " với việc " + Q + "$")]
     public void InGroupWithTask(string student, string group, string task)

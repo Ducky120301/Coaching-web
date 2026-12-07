@@ -47,4 +47,19 @@ public sealed record StudentSnapshot
 
     /// <summary>@BR-f08-dashboard-tien-do-016: lần gửi thông tin đăng nhập gần nhất.</summary>
     public DateTimeOffset? CredentialsSentAt { get; init; }
+
+    /// <summary>@ADR-f08-dashboard-tien-do-003: lịch dự kiến của phase đang chạy; null = không có phase chạy.</summary>
+    public PlannedSchedule? RunningSchedule { get; init; }
+
+    /// <summary>@BR-f08-dashboard-tien-do-006: ngày có check-in (bất kỳ chỉ số nào) trong hôm kia / hôm qua.</summary>
+    public IReadOnlySet<DateOnly> CheckInDays { get; init; } = new HashSet<DateOnly>();
+
+    /// <summary>@BR-f08-dashboard-tien-do-007: ngày có nhật ký (Lưu dở / Hoàn thành / Bỏ buổi) của phase đang chạy trong hôm kia / hôm qua.</summary>
+    public IReadOnlySet<DateOnly> LoggedDays { get; init; } = new HashSet<DateOnly>();
+
+    /// <summary>@BR-f08-dashboard-tien-do-008: tuần của các review đang Đã nộp.</summary>
+    public IReadOnlyList<int> SubmittedReviewWeeks { get; init; } = [];
+
+    /// <summary>@BR-f08-dashboard-tien-do-016: hành động mới nhất do học viên làm (nộp review, check-in, ghi / cập nhật nhật ký) theo thời điểm thao tác.</summary>
+    public StudentAction? LastAction { get; init; }
 }
