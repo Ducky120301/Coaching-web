@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Coaching.Application.Tracking;
 using Coaching.Domain.Plans;
@@ -72,4 +73,30 @@ public sealed class ProgressApi(AcceptanceContext ctx, StudentApi students, Phas
     /// <summary>"10.000" → 10000; "72,5" → 72.5.</summary>
     public static decimal Number(string text) =>
         decimal.Parse(text.Trim().Replace(".", "", StringComparison.Ordinal).Replace(",", ".", StringComparison.Ordinal), CultureInfo.InvariantCulture);
+
+    /// <summary>Phase 1: thứ Hai 05/10/2026, 4 tuần, kết thúc 01/11 (mọi tuần đã qua).</summary>
+    public static readonly DateOnly FirstStart = new(2026, 10, 5);
+
+    /// <summary>Phase 2: thứ Hai 02/11/2026, đang chạy; hôm nay 16/11 → đã bắt đầu 3 tuần, buổi dự kiến tới hôm qua = 2 tuần × 5 = 10.</summary>
+    public static readonly DateOnly SecondStart = new(2026, 11, 2);
+
+    public IReadOnlyList<ActivityDto>? LastActivities { get; private set; }
+
+    /// <summary>Phase 1 Đã kết thúc + Phase 2 Đang chạy (cùng lịch MonWedToSat, chỉ số mặc định), hôm nay ≥ 16/11/2026. Trả (Id phase 1, Id phase 2).</summary>
+    public async Task<(Guid First, Guid Second)> TwoPhasesAsync(string student)
+    {
+        await dashboard.StudentAsync(student);
+        var first = await dashboard.EndedAsync(student, "Phase 1", FirstStart, 4, FirstStart.AddDays(27), MonWedToSat, CheckInMetrics.Default);
+        var second = await dashboard.RunningAsync(student, "Phase 2", SecondStart, 4, MonWedToSat, CheckInMetrics.Default);
+        await EnsureTodayAsync(SecondStart.AddDays(14));
+        return (first, second);
+    }
+
+    public async Task<IReadOnlyList<ActivityDto>> ActivitiesAsync(string student)
+    {
+        var response = await ctx.GetAsync($"/api/admin/students/{students.Ids[student]}/activities", students.AdminToken);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        LastActivities = (await response.Content.ReadFromJsonAsync<List<ActivityDto>>())!;
+        return LastActivities;
+    }
 }

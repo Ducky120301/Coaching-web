@@ -5,6 +5,7 @@ using Coaching.Api.IntegrationTests.Students;
 using Coaching.Application.Plans;
 using Coaching.Domain.Plans;
 using Coaching.Domain.Tracking;
+using Coaching.Infrastructure.Audit;
 
 namespace Coaching.Api.IntegrationTests.Tracking;
 
@@ -86,5 +87,77 @@ public sealed class PhaseProgressApiTests(ApiFactory factory)
             "student.not_found");
         await PhaseRequests.AssertProblemAsync(await first.GetAsync(DashboardRequests.ProgressUrl(other.Id, phase.Id)), HttpStatusCode.NotFound,
             "phase.not_found");
+    }
+
+    // @BR-f08-dashboard-tien-do-026 @BR-f08-dashboard-tien-do-027: phase 3 đang chạy so với phase 2 (kết thúc gần nhất trước nó); thay đổi cân nặng −0,8
+    [Fact]
+    public async Task BR026_Running_phase_is_compared_with_the_latest_phase_ended_before_it()
+    {
+        var (_, coach) = await ExerciseRequests.NewCoachAsync(factory, withCatalog: false);
+        var student = await StudentRequests.CreateAsync(coach, "Hoàng Minh Đức");
+        var third = await RunningAsync(coach, student.Id, "Phase 3", Today.AddDays(-7));
+        var first = await PhaseRequests.CreateAsync(coach, student.Id, PhaseRequests.Command("Phase 1", new DateOnly(2030, 3, 4)));
+        var second = await PhaseRequests.CreateAsync(coach, student.Id, PhaseRequests.Command("Phase 2", new DateOnly(2030, 6, 3)));
+        await PhaseRequests.SaveOkAsync(coach, second, c => c with { CheckInMetrics = ["Weight"] });
+        await DashboardRequests.SetPhaseAsync(factory, first.Id, PhaseStatus.Ended, Today.AddDays(-63), Today.AddDays(-36));
+        await DashboardRequests.SetPhaseAsync(factory, second.Id, PhaseStatus.Ended, Today.AddDays(-35), Today.AddDays(-8));
+        var at = DateTimeOffset.UtcNow;
+        await DashboardRequests.SeedAsync(factory, db =>
+        {
+            db.CheckIns.Add(CheckIn.Record(student.Id, Today.AddDays(-20), new CheckInValues(73.4m, null, null, null, null, null), at));
+            db.CheckIns.Add(CheckIn.Record(student.Id, Today.AddDays(-3), new CheckInValues(72.6m, null, null, null, null, null), at));
+        });
+
+        var progress = await DashboardRequests.GetProgressAsync(coach, student.Id, third.Id);
+
+        Assert.Equal("Phase 2", progress.Previous!.Name);
+        var weight = progress.Comparison.Single(c => c.Code == "weight");
+        Assert.Equal((73.4m, 72.6m, -0.8m, "kg"), (weight.Previous!.Value, weight.Current!.Value, weight.Change!.Value, weight.Unit));
+    }
+
+    // @BR-f08-dashboard-tien-do-028: học viên + coach + hệ thống, mới nhất trước, giờ Việt Nam
+    [Fact]
+    public async Task BR028_Activities_merge_student_coach_and_system_newest_first()
+    {
+        var (_, coach) = await ExerciseRequests.NewCoachAsync(factory, withCatalog: false);
+        var student = await StudentRequests.CreateAsync(coach, "Hoàng Minh Đức");
+        var phase = await RunningAsync(coach, student.Id, "Phase 2", Today.AddDays(-14));
+        var vn = TimeSpan.FromHours(7);
+        var started = new DateTimeOffset(2026, 11, 10, 0, 0, 0, vn);
+        var responded = new DateTimeOffset(2026, 11, 17, 20, 15, 0, vn);
+        var submitted = new DateTimeOffset(2026, 11, 23, 7, 30, 0, vn);
+        await DashboardRequests.SeedAsync(factory, db =>
+        {
+            var week1 = WeeklyReview.Submit(student.Id, phase.Id, 1, responded.AddHours(-20));
+            week1.Respond(responded);
+            db.WeeklyReviews.Add(week1);
+            db.WeeklyReviews.Add(WeeklyReview.Submit(student.Id, phase.Id, 2, submitted));
+            db.AuditLogs.Add(new AuditLogEntry
+            {
+                OccurredAt = started, Action = PhaseAudit.Activated, EntityType = PhaseAudit.EntityType, EntityId = phase.Id.ToString(),
+                Details = PhaseAudit.Details(new PhaseTransition(PhaseStatus.Scheduled, PhaseStatus.Running, Today.AddDays(-14), null)),
+            });
+        });
+
+        var activities = await DashboardRequests.GetActivitiesAsync(coach, student.Id);
+
+        Assert.Equal(new[] { ("reviewSubmitted", "student"), ("reviewResponded", "coach"), ("reviewSubmitted", "student"), ("phase", "system") },
+            activities.Select(a => (a.Kind, a.Actor)));
+        Assert.Equal((2, TimeSpan.FromHours(7)), (activities[0].Week!.Value, activities[0].At.Offset));
+        Assert.Equal(("Phase 2", PhaseAudit.Activated), (activities[3].PhaseName, activities[3].Action));
+    }
+
+    // NFR-f08-dashboard-tien-do-002: học viên → 403; học viên của coach khác → 404 student.not_found
+    [Fact]
+    public async Task NFR002_Activities_are_admin_only_and_scoped_to_the_coach()
+    {
+        var (_, first) = await ExerciseRequests.NewCoachAsync(factory, withCatalog: false);
+        var (_, second) = await ExerciseRequests.NewCoachAsync(factory, withCatalog: false);
+        var own = await StudentRequests.CreateAsync(first, "Hoàng Minh Đức");
+        var student = await ExerciseRequests.StudentClientAsync(factory);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await student.GetAsync(DashboardRequests.ActivitiesUrl(own.Id))).StatusCode);
+        await PhaseRequests.AssertProblemAsync(await second.GetAsync(DashboardRequests.ActivitiesUrl(own.Id)), HttpStatusCode.NotFound,
+            "student.not_found");
     }
 }

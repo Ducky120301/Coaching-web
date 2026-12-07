@@ -25,6 +25,15 @@ public sealed record PhaseSummary(int StartedWeeks, int DaysPassed, SessionCount
 
 public sealed record PhaseProgress(IReadOnlyList<WeekProgress> Weeks, PhaseSummary Summary);
 
+/// <summary>@BR-f08-dashboard-tien-do-027: chênh lệch tuyệt đối (sau − trước); null = một bên không có trung bình.</summary>
+public sealed record MetricChange(TrackedMetric Metric, decimal? Previous, decimal? Current, decimal? Change);
+
+/// <summary>@BR-f08-dashboard-tien-do-022 @BR-f08-dashboard-tien-do-027: volume mỗi tuần hai bên; % thay đổi chỉ khi cùng bài, cả hai &gt; 0.</summary>
+public sealed record VolumeChange(Guid ExerciseId, string Name, decimal? Previous, decimal? Current, decimal? ChangePercent);
+
+/// <summary>Thay đổi giữa phase liền trước và phase đang xem — không nhãn đánh giá (spec §5).</summary>
+public sealed record PhaseComparison(IReadOnlyList<MetricChange> Metrics, IReadOnlyList<VolumeChange> Volume);
+
 /// <summary>
 /// @ADR-f08-dashboard-tien-do-005: chỉ tiêu và thực tế của một phase tính khi đọc (không lưu sẵn) — lịch dự kiến từ PlannedSchedule, mọi phép đếm /
 /// trung bình / volume từ ProgressMath (NFR-f08-dashboard-tien-do-004). "Hôm nay" là ngày giờ Việt Nam do handler truyền.
@@ -118,6 +127,38 @@ public static class PhaseProgressCalculator
             .Select(g => new ExerciseVolume(g.Key, g.First().ExerciseName, ProgressMath.Volume(g)))
             .OrderBy(v => v.Name, StringComparer.Ordinal)
             .ToList();
+
+    /// <summary>
+    /// @BR-f08-dashboard-tien-do-027: chỉ số check-in → chênh lệch tuyệt đối của trung bình phase (BR-f08-dashboard-tien-do-026); volume theo bài → % thay
+    /// đổi volume mỗi tuần, chỉ giữa cùng bài thư viện khi cả hai bên &gt; 0 (BR-f08-dashboard-tien-do-022). Buổi hoàn thành: hai tỉ lệ đọc thẳng từ hai
+    /// PhaseSummary, không tính thay đổi. Không nhãn đánh giá.
+    /// </summary>
+    public static PhaseComparison Compare(PhaseSummary previous, PhaseSummary current)
+    {
+        ArgumentNullException.ThrowIfNull(previous);
+        ArgumentNullException.ThrowIfNull(current);
+        var metrics = Enum.GetValues<TrackedMetric>()
+            .Where(m => previous.Averages.Any(a => a.Metric == m) || current.Averages.Any(a => a.Metric == m))
+            .Select(m =>
+            {
+                var before = previous.Averages.FirstOrDefault(a => a.Metric == m)?.Average;
+                var after = current.Averages.FirstOrDefault(a => a.Metric == m)?.Average;
+                return new MetricChange(m, before, after, ProgressMath.Difference(before, after));
+            })
+            .ToList();
+        var volume = previous.VolumePerWeek.Select(v => v.ExerciseId)
+            .Union(current.VolumePerWeek.Select(v => v.ExerciseId))
+            .Select(id =>
+            {
+                var before = previous.VolumePerWeek.FirstOrDefault(v => v.ExerciseId == id);
+                var after = current.VolumePerWeek.FirstOrDefault(v => v.ExerciseId == id);
+                return new VolumeChange(id, (after ?? before)!.Name, before?.Kg, after?.Kg,
+                    ProgressMath.VolumeChangePercent(before?.Kg ?? 0m, after?.Kg ?? 0m));
+            })
+            .OrderBy(v => v.Name, StringComparer.Ordinal)
+            .ToList();
+        return new PhaseComparison(metrics, volume);
+    }
 
     private static DateOnly Min(DateOnly a, DateOnly b) => a < b ? a : b;
 }

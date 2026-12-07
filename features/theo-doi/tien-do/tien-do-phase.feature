@@ -87,13 +87,11 @@ Feature: Tiến độ phase của học viên
   @BR-f08-dashboard-tien-do-022
   Rule: Thay đổi tiến triển của một bài chỉ được tính giữa các lần tập cùng một bài trong thư viện, khi cả hai bên đều có volume lớn hơn 0
 
-    @ignore @chua-lam-f08
     Scenario: Cùng một bài ở hai phase thì có thay đổi
       Given bài "Incline DB press" có volume mỗi tuần 620 kg ở phase "Phase 1" và 649 kg ở phase "Phase 2"
       When coach xem tiến độ phase "Phase 2" của học viên "Hoàng Minh Đức"
       Then thay đổi volume bài "Incline DB press" là "+4,7%"
 
-    @ignore @chua-lam-f08
     Scenario Outline: Không có thay đổi khi không cùng bài hoặc một bên không có volume
       Given <tinh_huong>
       When coach xem tiến độ phase "Phase 2" của học viên "Hoàng Minh Đức"
@@ -160,19 +158,16 @@ Feature: Tiến độ phase của học viên
   @BR-f08-dashboard-tien-do-026
   Rule: Phase được so sánh với phase liền trước của cùng học viên; trung bình phase tính trên mọi ngày có giá trị trong phase
 
-    @ignore @chua-lam-f08
     Scenario: So sánh với phase kết thúc gần nhất trước nó
       Given học viên "Hoàng Minh Đức" có "Phase 1" và "Phase 2" đã kết thúc, "Phase 3" đang chạy
       When coach xem tiến độ phase "Phase 3" của học viên "Hoàng Minh Đức"
       Then phase "Phase 3" được so sánh với phase "Phase 2"
 
-    @ignore @chua-lam-f08
     Scenario: Trung bình phase tính trên mọi ngày có giá trị
       Given phase "Phase 1" của học viên "Hoàng Minh Đức" có tuần 1 nhập cân 7 ngày đều 74 kg và tuần 2 nhập 1 ngày 70 kg
       When coach xem tiến độ phase "Phase 2" của học viên "Hoàng Minh Đức"
       Then cân nặng trung bình của phase "Phase 1" là "73,5 kg"
 
-    @ignore @chua-lam-f08
     Scenario: Phase đầu tiên không có phase để so sánh
       Given học viên "Hoàng Minh Đức" chỉ có phase "Phase 1" đang chạy
       When coach xem tiến độ phase "Phase 1" của học viên "Hoàng Minh Đức"
@@ -181,7 +176,6 @@ Feature: Tiến độ phase của học viên
   @BR-f08-dashboard-tien-do-027
   Rule: Thay đổi giữa hai phase nêu chênh lệch tuyệt đối kèm đơn vị cho chỉ số check-in, phần trăm cho volume theo bài, và hai tỉ lệ cho buổi hoàn thành; không kèm nhãn đánh giá
 
-    @ignore @chua-lam-f08
     Scenario: Thay đổi giữa phase 1 và phase 2
       Given phase "Phase 1" và "Phase 2" của học viên "Hoàng Minh Đức" có số liệu:
         | chi_so                      | phase_1   | phase_2   |
@@ -198,7 +192,6 @@ Feature: Tiến độ phase của học viên
         | Buổi hoàn thành             | 19/20 → 9/10      |
       And các thay đổi không kèm nhãn đánh giá
 
-    @ignore @chua-lam-f08
     Scenario: Một bên không có trung bình thì không có thay đổi
       Given phase "Phase 1" của học viên "Hoàng Minh Đức" không có ngày nào nhập ngủ, phase "Phase 2" có ngủ trung bình 7,0 giờ
       When coach xem tiến độ phase "Phase 2" của học viên "Hoàng Minh Đức"
@@ -209,7 +202,6 @@ Feature: Tiến độ phase của học viên
   @BR-f08-dashboard-tien-do-028
   Rule: Hoạt động gần đây của học viên gồm hành động của học viên, của coach và của hệ thống, mới nhất trước
 
-    @ignore @chua-lam-f08
     Scenario: Hoạt động của học viên, coach và hệ thống theo thứ tự mới nhất trước
       Given phase "Phase 2" của học viên "Hoàng Minh Đức" bắt đầu chạy lúc "10/11/2026 00:00"
       And coach phản hồi review tuần 1 lúc "17/11/2026 20:15"

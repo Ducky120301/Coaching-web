@@ -85,6 +85,13 @@ public sealed class StudentsController : AdminControllerBase
         CancellationToken cancellationToken) =>
         (await handler.HandleAsync(id, phaseId, cancellationToken)).ToActionResult(this);
 
+    // @BR-f08-dashboard-tien-do-028 NFR-f08-dashboard-tien-do-002: hoạt động gần đây (mới nhất trước), AdminOnly
+    [HttpGet("{id:guid}/activities")]
+    [ProducesResponseType<IReadOnlyList<ActivityDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Activities(Guid id, [FromQuery] int? take, [FromServices] ListStudentActivitiesHandler handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, take, cancellationToken)).ToActionResult(this);
+
     // @BR-f02-import-excel-012 @BR-f02-import-excel-013: AdminOnly như cả controller; hồ sơ gắn coach đang đăng nhập.
     // @ADR-f02-import-excel-007: xử lý đồng bộ; file giữ trong bộ nhớ (MemoryBufferThreshold ≥ giới hạn) — không ghi đĩa.
     [HttpPost("import")]

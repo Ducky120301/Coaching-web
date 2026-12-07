@@ -86,3 +86,24 @@ public sealed record PhaseSummaryDto(
 /// (Unit kg | steps | hours | cm | null) hoặc % (Unit "%"); null = không có thay đổi. Không có nhãn đánh giá (@BR-f08-dashboard-tien-do-027).
 /// </summary>
 public sealed record ComparisonRowDto(string Code, Guid? ExerciseId, string? Name, decimal? Previous, decimal? Current, decimal? Change, string? Unit);
+
+// ── Hoạt động gần đây (GET /api/admin/students/{id}/activities) — @BR-f08-dashboard-tien-do-028 ───────────────────────────────
+
+/// <summary>
+/// Kind: reviewSubmitted | reviewResponded | reviewMoreInfo | checkIn | sessionLogged | phase | account; Actor: student | coach | system.
+/// At theo giờ Việt Nam. Tham số theo Kind: Week (review), Date (check-in, nhật ký), Session + SessionStatus (nhật ký), PhaseName + Action + Label + To
+/// (lịch sử phase), AccountEvent (tên AccountEventType). Frontend ghép câu (@ADR-f08-dashboard-tien-do-006).
+/// </summary>
+public sealed record ActivityDto(
+    DateTimeOffset At,
+    string Kind,
+    string Actor,
+    int? Week,
+    DateOnly? Date,
+    string? Session,
+    string? SessionStatus,
+    string? PhaseName,
+    string? Action,
+    string? Label,
+    string? To,
+    string? AccountEvent);

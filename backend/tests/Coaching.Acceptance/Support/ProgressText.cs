@@ -74,4 +74,30 @@ public static class ProgressText
     }
 
     public static string Ratio(SessionCountDto sessions) => $"{sessions.Completed}/{sessions.Planned}";
+
+    /// <summary>@BR-f08-dashboard-tien-do-028: câu hoạt động như frontend (student-activities.component.ts), không kèm thời điểm.</summary>
+    public static string Activity(ActivityDto a) => a.Kind switch
+    {
+        "reviewSubmitted" => $"Nộp review tuần {a.Week}",
+        "reviewResponded" => $"Coach phản hồi review tuần {a.Week}",
+        "reviewMoreInfo" => $"Coach yêu cầu bổ sung review tuần {a.Week}",
+        "checkIn" => $"Check-in ngày {a.Date!.Value.ToString("dd'/'MM", CultureInfo.InvariantCulture)}",
+        "sessionLogged" => a.SessionStatus switch
+        {
+            "Completed" => $"Hoàn thành buổi {a.Session}",
+            "Skipped" => $"Bỏ buổi {a.Session}",
+            _ => $"Lưu dở buổi {a.Session}",
+        },
+        "phase" when a.Action == "phase.activated" || (a.Action == "phase.published" && a.To == "Running") => $"{a.PhaseName} bắt đầu chạy",
+        "phase" => $"{a.Label} {a.PhaseName}",
+        "account" => a.AccountEvent switch
+        {
+            "CredentialsSent" => "Gửi thông tin đăng nhập",
+            "CredentialsResent" => "Gửi lại thông tin đăng nhập",
+            "EmailChanged" => "Sửa email đăng nhập",
+            "ResetLinkSent" => "Gửi link đặt lại mật khẩu",
+            _ => "Học viên kích hoạt tài khoản",
+        },
+        _ => throw new ArgumentOutOfRangeException(nameof(a), a.Kind, null),
+    };
 }

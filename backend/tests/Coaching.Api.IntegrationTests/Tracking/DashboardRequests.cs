@@ -59,4 +59,13 @@ internal static class DashboardRequests
         add(db);
         await db.SaveChangesAsync();
     }
+
+    public static string ActivitiesUrl(Guid studentId) => $"/api/admin/students/{studentId}/activities";
+
+    public static async Task<List<ActivityDto>> GetActivitiesAsync(HttpClient client, Guid studentId)
+    {
+        var response = await client.GetAsync(ActivitiesUrl(studentId));
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<List<ActivityDto>>())!;
+    }
 }
