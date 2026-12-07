@@ -19,7 +19,7 @@ Given('admin đang làm việc và lượt truy cập vừa hết hạn', async 
   await loginAdmin(this);
   this.rejectedOnce = false;
   this.refreshStatus = null;
-  await this.page.route('**/api/admin/students', async (route, request) => {
+  await this.page.route('**/api/admin/dashboard*', async (route, request) => {
     if (!this.rejectedOnce) {
       this.rejectedOnce = true;
       await route.continue({ headers: { ...request.headers(), authorization: 'Bearer het-han' } });
@@ -30,7 +30,7 @@ Given('admin đang làm việc và lượt truy cập vừa hết hạn', async 
 });
 
 When('admin xem hồ sơ coach của mình', async function (this: E2EWorld) {
-  const rejected = this.page.waitForResponse((r) => r.url().includes('/api/admin/students') && r.status() === 401);
+  const rejected = this.page.waitForResponse((r) => r.url().includes('/api/admin/dashboard') && r.status() === 401);
   const refreshed = this.page.waitForResponse((r) => r.url().includes('/api/auth/refresh'));
   await Promise.all([rejected, refreshed, this.page.goto(`${ADMIN_URL}/dashboard`)]);
   this.refreshStatus = (await refreshed).status();
