@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-12-05-f06b-phien-ban-giao-an
-status: ready
+status: completed
 ---
 
 # Spec: F06b — Phiên bản giáo án
