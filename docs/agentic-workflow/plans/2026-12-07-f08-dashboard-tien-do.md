@@ -2860,7 +2860,7 @@ EOF
 - Ngày học viên chưa có check-in nhưng KHÔNG có chỉ số hằng ngày nào được theo dõi vào ngày đó thì không xét (BR-006 ❌ "chỉ theo dõi vòng eo"); chỉ số hằng ngày lấy theo phiên bản có hiệu lực vào chính ngày đó.
 - Review "nộp trễ hạn": F08 không lưu cờ trễ (tech-design §3 Data Model) — dựng dữ liệu chỉ khác thời điểm nộp.
 
-- [ ] **Step 1: Domain test `PlannedSchedule` (đỏ)**
+- [x] **Step 1: Domain test `PlannedSchedule` (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/PlannedScheduleTests.cs`:
 
@@ -2952,7 +2952,7 @@ public sealed class PlannedScheduleTests
 }
 ```
 
-- [ ] **Step 2: Domain test việc dựa trên dữ liệu học viên (đỏ)**
+- [x] **Step 2: Domain test việc dựa trên dữ liệu học viên (đỏ)**
 
 Thêm vào cuối lớp `TrackingFixtures` (`backend/tests/Coaching.Domain.Tests/Tracking/TrackingFixtures.cs`):
 
@@ -3097,12 +3097,12 @@ public sealed class CoachTaskRulesTrackingTests
 }
 ```
 
-- [ ] **Step 3: Chạy test để thấy đỏ**
+- [x] **Step 3: Chạy test để thấy đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PlannedScheduleTests|FullyQualifiedName~CoachTaskRulesTrackingTests"`
 Expected: FAIL biên dịch — `The type or namespace name 'PlannedSchedule' could not be found`.
 
-- [ ] **Step 4: Domain — `PlannedSchedule`**
+- [x] **Step 4: Domain — `PlannedSchedule`**
 
 `backend/src/Coaching.Domain/Tracking/PlannedSchedule.cs`:
 
@@ -3242,7 +3242,7 @@ public sealed class PlannedSchedule
 }
 ```
 
-- [ ] **Step 5: Domain — snapshot thêm dữ liệu, `CoachTaskRules` thêm việc theo dữ liệu**
+- [x] **Step 5: Domain — snapshot thêm dữ liệu, `CoachTaskRules` thêm việc theo dữ liệu**
 
 Trong `backend/src/Coaching.Domain/Tracking/DashboardSnapshot.cs`, thêm vào cuối record `StudentSnapshot` (sau `CredentialsSentAt`):
 
@@ -3398,12 +3398,12 @@ public static class CoachTaskRules
 }
 ```
 
-- [ ] **Step 6: Chạy Domain test — xanh**
+- [x] **Step 6: Chạy Domain test — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~Tracking"`
 Expected: PASS (TrackingEntityTests, CoachTaskRulesPhaseTests, PlannedScheduleTests 5, CoachTaskRulesTrackingTests 10).
 
-- [ ] **Step 7: Infrastructure — thay toàn bộ `DashboardSnapshotReader`**
+- [x] **Step 7: Infrastructure — thay toàn bộ `DashboardSnapshotReader`**
 
 `backend/src/Coaching.Infrastructure/Tracking/DashboardSnapshotReader.cs`:
 
@@ -3585,7 +3585,7 @@ internal sealed class DashboardSnapshotReader(AppDbContext db, IClock clock, ILo
 Run: `dotnet build backend/src/Coaching.Infrastructure/Coaching.Infrastructure.csproj`
 Expected: Build succeeded, 0 warning.
 
-- [ ] **Step 8: Integration test — phiên bản trong cửa sổ hai ngày dùng nội dung của từng ngày**
+- [x] **Step 8: Integration test — phiên bản trong cửa sổ hai ngày dùng nội dung của từng ngày**
 
 Thêm vào `backend/tests/Coaching.Api.IntegrationTests/Tracking/DashboardApiTests.cs` các using `Coaching.Application.Abstractions;`, `Coaching.Domain.Plans;` (đã có), `Microsoft.Extensions.DependencyInjection;` và test sau vào cuối lớp:
 
@@ -3623,7 +3623,7 @@ Thêm vào `backend/tests/Coaching.Api.IntegrationTests/Tracking/DashboardApiTes
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~DashboardApiTests"`
 Expected: PASS (3 test). Nếu FAIL với lỗi dịch LINQ ở truy vấn 10 → thay `new LastRow(...)` trong subquery bằng anonymous type `new { At = …, Week = (int?)…, Session = (string?)… }` rồi dựng `LastRow` sau `ToListAsync` (giữ một truy vấn).
 
-- [ ] **Step 9: Acceptance — `DashboardTrackingSteps`**
+- [x] **Step 9: Acceptance — `DashboardTrackingSteps`**
 
 **Step binding (Reqnroll)** — file mới `DashboardTrackingSteps.cs`, `Q = @"""([^""]*)"""`:
 
@@ -3984,7 +3984,7 @@ public sealed class DashboardTrackingSteps(DashboardApi dashboard, StudentApi st
 }
 ```
 
-- [ ] **Step 10: Bỏ tag 17 scenario của Task 3 rồi chạy acceptance**
+- [x] **Step 10: Bỏ tag 17 scenario của Task 3 rồi chạy acceptance**
 
 Xoá dòng `    @ignore @chua-lam-f08` ngay trên:
 - `viec-can-xu-ly.feature`: mọi scenario của Rule `@BR-f08-dashboard-tien-do-006` (5), `-007` (2), `-008` (3), `-016` (4); và hai scenario đầu của Rule `-010` ("Nhiều việc được liệt kê theo thứ tự ưu tiên", "Học viên không thuộc nhóm nào").
@@ -3997,7 +3997,7 @@ dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filte
 ```
 Expected: `viec-can-xu-ly.feature:13`, `tien-do-phase.feature:27`; acceptance PASS, không test nào Failed.
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking backend/src/Coaching.Infrastructure/Tracking/DashboardSnapshotReader.cs backend/tests/Coaching.Domain.Tests/Tracking backend/tests/Coaching.Api.IntegrationTests/Tracking/DashboardApiTests.cs backend/tests/Coaching.Acceptance/Steps/DashboardTrackingSteps.cs features/theo-doi
