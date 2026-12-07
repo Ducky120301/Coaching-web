@@ -132,9 +132,9 @@ public sealed class GetDashboardHandlerTests
         Assert.Equal(TrackingErrors.FilterInvalid, result.Error);
     }
 
-    // NFR-f08-dashboard-tien-do-003: 00:30 ngày 08/12 giờ VN (vẫn 07/12 UTC) → hôm nay là 08/12, phase kết thúc 07/12 đã quá hạn
+    // NFR-f08-dashboard-tien-do-003: handler dùng IClock.Today (ở đây 08/12) cho reader và luật quá hạn; chỉ kiểm chuyển tiếp — phép đổi UTC→giờ VN được chứng minh ở scenario acceptance nửa đêm
     [Fact]
-    public async Task NFR003_Today_is_the_vietnam_date_of_the_clock()
+    public async Task NFR003_Handler_uses_the_clock_today_for_reader_and_overdue_rule()
     {
         Add("Hoàng Minh Đức", "hmd@gmail.com", phases: [Phase(PhaseStatus.Running, new DateOnly(2026, 11, 10))]);
 

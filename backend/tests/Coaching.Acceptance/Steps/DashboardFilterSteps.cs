@@ -209,8 +209,9 @@ public sealed class DashboardFilterSteps(AcceptanceContext ctx, DashboardApi das
     public void OnlyResult(string student) => Assert.Equal(new[] { student }, Names);
 
     // @BR-f08-dashboard-tien-do-012 @BR-f08-dashboard-tien-do-013
-    // (một tên: ExerciseListSteps.ListHas — cùng regex nên dùng chung, xem chú thích ở đó)
-    [Then(@"^danh sách có (""[^""]*""(?:, ""[^""]*"")+)$")]
+    // Scope theo Feature: ưu tiên hơn ExerciseListSteps.ListHas (không scope) trong feature dashboard
+    [Scope(Feature = "Việc cần xử lý của coach")]
+    [Then(@"^danh sách có (""[^""]*""(?:, ""[^""]*"")*)$")]
     public void ListHas(string list)
     {
         foreach (var name in StepText.Quoted(list))

@@ -65,7 +65,6 @@ public sealed class DashboardAccessTests(ApiFactory factory)
         await SeedStudentsAsync(factory, coach, 45, Today);
         var fifty = await CountQueriesAsync(client, counter, 50);
 
-        Console.WriteLine($"NFR001 SQL commands: 5 students = {five}, 50 students = {fifty}");
         Assert.Equal(five, fifty);
         Assert.InRange(fifty, 1, 20);
     }
