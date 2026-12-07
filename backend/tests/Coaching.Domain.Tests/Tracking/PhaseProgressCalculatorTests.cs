@@ -221,4 +221,48 @@ public sealed class PhaseProgressCalculatorTests
         Assert.Equal(4, stopped.Weeks.Count);
         Assert.Null(stopped.Summary.Averages.Single(m => m.Metric == TrackedMetric.Weight).Average);
     }
+
+    // @BR-f08-dashboard-tien-do-022 @ADR-f08-dashboard-tien-do-005: volume mỗi tuần (dùng để so sánh) = tổng volume / số tuần ĐÃ BẮT ĐẦU, không phải / số tuần của phase
+    [Fact]
+    public void BR022_Volume_per_week_divides_by_started_weeks_not_phase_weeks()
+    {
+        var phase = Running(D(11, 10), TueToSat, D(11, 10), weeks: 4);
+        var exercise = Guid.NewGuid();
+        var logs = new[] { Log(phase, D(11, 10), SessionLogStatus.Completed, new SetEntry(exercise, "Squat", 10m, 10)) };
+
+        var summary = PhaseProgressCalculator.Calculate(phase, [], logs, [], D(11, 25)).Summary;
+
+        Assert.Equal(3, summary.StartedWeeks);
+        Assert.Equal(33.33m, Assert.Single(summary.VolumePerWeek).Kg); // 100 / 3 tuần đã bắt đầu (chia 4 tuần phase sẽ là 25)
+    }
+
+    // @BR-f08-dashboard-tien-do-018 @BR-f08-dashboard-tien-do-019: hoàn thành đếm tới hết hôm nay, dự kiến chỉ tới hôm qua → có thể 6/5
+    [Fact]
+    public void BR019_Completed_counts_through_today_while_planned_stops_yesterday()
+    {
+        var phase = Running(D(11, 10), TueToSat, D(11, 10));
+        var logs = PlannedDays(TueToSat, D(11, 10), D(11, 14)).Append(D(11, 16)).Select(d => Log(phase, d)).ToList();
+
+        var week = PhaseProgressCalculator.Calculate(phase, [], logs, [], D(11, 16)).Weeks[0];
+
+        Assert.Equal(new SessionCount(5, 6), week.Sessions);
+    }
+
+    // @BR-f08-dashboard-tien-do-023: chỉ tiêu tuần theo phiên bản hiệu lực vào ngày cuối được tính; phiên bản đổi giữa tuần (20/11 trong tuần 2: 17–23/11)
+    [Fact]
+    public void BR023_Week_target_uses_version_effective_on_last_counted_day()
+    {
+        var oldSteps = new ActivityTarget(TargetKind.Range, 8000m, 10000m);
+        var newSteps = new ActivityTarget(TargetKind.Range, 10000m, 12000m);
+        var phase = Running(D(11, 10), TueToSat, D(11, 10), weeks: 8, targets: ActivityTargets.Create(oldSteps, null, null, null, null));
+        var content = phase.CaptureContent();
+        phase.CreateVersion(content with { Targets = content.Targets with { Steps = newSteps } }, D(11, 20), "Tăng bước", D(11, 18), Coach, Vn(D(11, 18), 9));
+
+        var after = PhaseProgressCalculator.Calculate(phase, [], [], [], D(11, 25));
+        var before = PhaseProgressCalculator.Calculate(phase, [], [], [], D(11, 19));
+
+        Assert.Equal(oldSteps, Metric(after.Weeks[0], TrackedMetric.Steps).Target.Range);
+        Assert.Equal(newSteps, Metric(after.Weeks[1], TrackedMetric.Steps).Target.Range); // cả tuần 2 theo bản mới
+        Assert.Equal(oldSteps, Metric(before.Weeks[1], TrackedMetric.Steps).Target.Range); // hôm nay 19/11 chưa tới 20/11 → bản cũ
+    }
 }
