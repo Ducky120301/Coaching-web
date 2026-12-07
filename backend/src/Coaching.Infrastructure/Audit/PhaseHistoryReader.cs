@@ -38,7 +38,8 @@ internal sealed class PhaseHistoryReader(AppDbContext db, IClock clock) : IPhase
                 details?.StartDate, details?.EndedOn, bySystem,
                 bySystem ? PhaseAudit.SystemActorName : row.CoachName ?? string.Empty,
                 details?.Reason, // @BR-f06a-phat-hanh-vong-doi-023 lý do kết thúc; @BR-f06b-phien-ban-giao-an-020 lý do phiên bản
-                details?.Number, details?.EffectiveDate); // @BR-f06b-phien-ban-giao-an-020: số bản, ngày hiệu lực
+                details?.Number, details?.EffectiveDate, // @BR-f06b-phien-ban-giao-an-020: số bản, ngày hiệu lực
+                PhaseAudit.Label(row.Action)); // nhãn tiếng Việt của action
         }).ToList();
     }
 }

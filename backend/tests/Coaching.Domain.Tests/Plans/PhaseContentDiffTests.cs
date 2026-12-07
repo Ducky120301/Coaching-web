@@ -89,6 +89,28 @@ public sealed class PhaseContentDiffTests
             PhaseContentDiff.Describe(before, after));
     }
 
+    // @ADR-f06b-phien-ban-giao-an-006 @BR-f06b-phien-ban-giao-an-019: đổi thứ tự buổi / bữa / món đi kèm thay đổi khác vẫn có dòng riêng
+    [Fact]
+    public void ADR006_Lists_reordered_sessions_meals_and_items_alongside_other_changes()
+    {
+        var pull = new SessionContent(Guid.NewGuid(), "Pull", SessionType.Pull, null, 60, null, 1, []);
+        var com = new FoodSnapshot("Cơm", FoodGroup.Carb, FoodUnit.Gram, null);
+        var lunch = new MealContent(Guid.NewGuid(), "Bữa trưa", new TimeOnly(12, 0), null, null,
+            [new MealItemContent(Guid.NewGuid(), Guid.NewGuid(), UcGa, 150m, null), new MealItemContent(Guid.NewGuid(), Guid.NewGuid(), com, 100m, null)]);
+        var dinner = new MealContent(Guid.NewGuid(), "Bữa tối", new TimeOnly(19, 0), null, null, []);
+        var before = Base() with { Sessions = [Base().Sessions[0], pull], Meals = [lunch, dinner] };
+        var after = before with
+        {
+            Name = "Phase 2 — giảm tải",
+            Sessions = [before.Sessions[1], before.Sessions[0]],
+            Meals = [dinner, lunch with { Items = [lunch.Items[1], lunch.Items[0]] }],
+        };
+
+        Assert.Equal(
+            new[] { "Đổi tên phase", "Đổi thứ tự buổi", "Thực đơn: Bữa trưa đổi thứ tự món", "Thực đơn: đổi thứ tự bữa" },
+            PhaseContentDiff.Describe(before, after));
+    }
+
     // @ADR-f06b-phien-ban-giao-an-006 @BR-f06b-phien-ban-giao-an-026: không đổi gì (kể cả khác Id) → rỗng; chốt gốc → một dòng;
     // khác nhau mà không có câu riêng (chỉ lineage) → dòng chung
     [Fact]

@@ -102,4 +102,34 @@ describe('PhaseVersionsComponent', () => {
     await s.render();
     expect(s.el.querySelector('.empty')?.textContent?.trim()).toBe('Phase chưa có phiên bản nào.');
   });
+
+  // Final review F06b T7-5: lưu / huỷ phiên bản đổi rowversion của phase → khối nạp lại danh sách
+  it('reloads the list when the phase version changes after a save or cancel', async () => {
+    const s = await setup();
+    s.http.expectOne(URL).flush(ITEMS.slice(1));
+    await s.render();
+
+    s.fixture.componentRef.setInput('version', 'AAAAAAAAB+A=');
+    s.fixture.detectChanges();
+    s.http.expectOne(URL).flush(ITEMS);
+    await s.render();
+
+    expect(s.el.querySelectorAll('li')).toHaveLength(3);
+  });
+
+  // Final review F06b T7-1: hai lần nạp chồng nhau — kết quả của lần cũ về sau không ghi đè danh sách mới
+  it('ignores a stale response that arrives after a newer one', async () => {
+    const s = await setup();
+    const first = s.http.expectOne(URL);
+    s.fixture.componentRef.setInput('version', 'AAAAAAAAB+A=');
+    s.fixture.detectChanges();
+    const second = s.http.expectOne(URL);
+
+    second.flush(ITEMS);
+    await s.render();
+    first.flush(ITEMS.slice(2));
+    await s.render();
+
+    expect(s.el.querySelectorAll('li')).toHaveLength(3);
+  });
 });

@@ -1086,6 +1086,48 @@ describe('PhaseEditorComponent', () => {
       expect(s.rowValues(0)[1]).toBe('3');
     });
 
+    // Final review F06b T6-2: chỉ gõ lý do (chưa sửa nội dung) vẫn là thay đổi chưa lưu — "Huỷ" và rời màn đều hỏi
+    it('asks before dropping a typed reason, and counts it as unsaved for leaving the page', async () => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      const s = await versionMode();
+      expect(s.component.hasUnsavedChanges()).toBe(false);
+
+      s.type(reasonInput(s.el), 'vai trái mỏi');
+      expect(s.component.hasUnsavedChanges()).toBe(true);
+      s.button('Huỷ')!.click();
+      s.fixture.detectChanges();
+
+      expect(confirm).toHaveBeenCalledWith('Có thay đổi chưa lưu. Rời trang và bỏ các thay đổi này?');
+      expect(reasonInput(s.el).value).toBe('vai trái mỏi');
+    });
+
+    // @BR-f06b-phien-ban-giao-an-014: không đồng ý huỷ bản chờ → không gửi gì, bản chờ còn nguyên
+    it('keeps the pending version when the coach declines to cancel it', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(false);
+      const s = await setup(running({ pendingVersion: pending }));
+
+      s.button('Huỷ bản chờ')!.click();
+
+      s.http.expectNone({ method: 'POST', url: `${PHASE}/versions/v2/cancel` });
+      expect(s.button('Sửa bản chờ')).toBeDefined();
+    });
+
+    // NFR-f06b-phien-ban-giao-an-002: lưu phiên bản khi phase đã đổi ở nơi khác → câu xung đột + "Tải lại", vẫn ở chế độ phiên bản
+    it('reports a version conflict when saving a version', async () => {
+      const s = await versionMode();
+      s.choose(s.cell(0, 'Sets'), '4');
+      s.type(reasonInput(s.el), 'vai trái mỏi');
+
+      s.button('Lưu phiên bản')!.click();
+      s.http.expectOne({ method: 'POST', url: `${PHASE}/versions` }).flush(
+        { code: 'phase.version_conflict', title: 'Phase vừa được cập nhật ở nơi khác.' }, { status: 409, statusText: 'Conflict' });
+      await s.render();
+
+      expect(s.el.textContent).toContain('Phase vừa được cập nhật ở nơi khác.');
+      expect(s.button('Tải lại')).toBeDefined();
+      expect(s.q('.version-box')).not.toBeNull();
+    });
+
     // @BR-f06b-phien-ban-giao-an-005: học viên đã kết thúc coaching → không có nút phiên bản
     it('offers no version actions once the coaching has ended', async () => {
       const s = await setup(running({ pendingVersion: pending }), 'Ended');

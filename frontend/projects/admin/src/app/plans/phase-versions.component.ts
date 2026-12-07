@@ -82,11 +82,18 @@ export class PhaseVersionsComponent {
     });
   }
 
+  /** Lần nạp mới nhất — kết quả của lần cũ về muộn thì bỏ (final review F06b T7-1). */
+  private request = 0;
+
   protected async load(): Promise<void> {
+    const request = ++this.request;
     try {
-      this.items.set(await firstValueFrom(this.api.listVersions(this.phaseId())));
+      const items = await firstValueFrom(this.api.listVersions(this.phaseId()));
+      if (request !== this.request) return;
+      this.items.set(items);
       this.failed.set(false);
     } catch {
+      if (request !== this.request) return;
       this.items.set(null);
       this.failed.set(true);
     }

@@ -126,7 +126,8 @@ public sealed class PhaseVersionEditApiTests(ApiFactory factory)
 
         var row = (await PhaseLifecycleRequests.HistoryAsync(admin, phase.Id)).Single(r => r.Action == PhaseAudit.VersionCreated);
 
-        Assert.Equal((2, Today.AddDays(2), "vai trái mỏi", false), (row.VersionNumber, row.EffectiveDate, row.Reason, row.BySystem));
+        Assert.Equal((2, Today.AddDays(2), "vai trái mỏi", false, "Tạo phiên bản"),
+            (row.VersionNumber, row.EffectiveDate, row.Reason, row.BySystem, row.Label));
         Assert.False(string.IsNullOrEmpty(row.ActorName));
         Assert.Equal(TimeSpan.FromHours(7), row.OccurredAt.Offset);
     }
@@ -146,6 +147,23 @@ public sealed class PhaseVersionEditApiTests(ApiFactory factory)
         Assert.Equal(new[] { HttpStatusCode.Created, HttpStatusCode.Conflict }, statuses.Select(r => r.StatusCode).Order());
         Assert.Equal(1, await PhaseRequests.CountAsync(factory,
             $"SELECT COUNT(*) AS [Value] FROM [PhaseVersions] WHERE [PhaseId] = {phase.Id} AND [Status] = 'Pending'"));
+    }
+
+    // NFR-f06b-phien-ban-giao-an-002: sửa và huỷ cùng một bản chờ cùng lúc (cùng version) → một thành công, một 409; không ghi đè lẫn nhau
+    [Fact]
+    public async Task NFR002_Concurrent_update_and_cancel_of_a_pending_version_let_one_win()
+    {
+        var admin = await factory.AdminClientAsync();
+        var (phase, v2) = await PhaseVersionRequests.RunningWithPendingAsync(admin, Today, Today.AddDays(2));
+
+        var responses = await Task.WhenAll(
+            PhaseVersionRequests.UpdateAsync(admin, phase, v2, Today.AddDays(3), "đổi ngày", PhaseVersionRequests.WithSets(phase, 5)),
+            PhaseVersionRequests.CancelAsync(admin, phase, v2));
+
+        Assert.Equal(1, responses.Count(r => r.StatusCode == HttpStatusCode.Conflict));
+        Assert.Equal(1, responses.Count(r => r.IsSuccessStatusCode));
+        var version = (await PhaseVersionRequests.ListAsync(admin, phase.Id)).Single(v => v.Id == v2);
+        Assert.Equal(responses[1].IsSuccessStatusCode ? PhaseVersionStatuses.Cancelled : PhaseVersionStatuses.Pending, version.Status);
     }
 
     /// <summary>Phase Đang chạy từ hôm nay − 3 với 2 buổi (Push: bài A, B; Pull: bài C), thứ khác nhau; Bản 2 (tạo hôm nay + 2) đổi chỗ thứ của hai buổi, chuyển bài B sang Pull.</summary>

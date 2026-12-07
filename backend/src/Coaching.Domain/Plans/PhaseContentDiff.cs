@@ -65,6 +65,7 @@ public static class PhaseContentDiff
     private static void Sessions(IReadOnlyList<SessionContent> before, IReadOnlyList<SessionContent> after, List<string> lines)
     {
         var unmatched = before.ToList();
+        var order = new List<int>();
         foreach (var next in after)
         {
             var prev = unmatched.Find(s => s.Id == next.Id) ?? unmatched.Find(s => s.Name == next.Name);
@@ -75,6 +76,7 @@ public static class PhaseContentDiff
             }
 
             unmatched.Remove(prev);
+            order.Add(IndexOf(before, prev));
             if (prev.Name != next.Name)
                 lines.Add($"Đổi tên buổi {prev.Name} → {next.Name}");
             if (prev.Weekday != next.Weekday)
@@ -86,6 +88,8 @@ public static class PhaseContentDiff
         }
 
         lines.AddRange(unmatched.Select(s => $"Bỏ buổi {s.Name}"));
+        if (Reordered(order))
+            lines.Add("Đổi thứ tự buổi");
     }
 
     private static void Exercises(string session, IReadOnlyList<SessionExerciseContent> before, IReadOnlyList<SessionExerciseContent> after,
@@ -121,13 +125,14 @@ public static class PhaseContentDiff
         }
 
         lines.AddRange(unmatched.Select(x => $"Bỏ bài {x.Row.Snapshot.Name} khỏi {session}"));
-        if (!order.SequenceEqual(order.Order()))
+        if (Reordered(order))
             lines.Add($"Buổi {session}: đổi thứ tự bài");
     }
 
     private static void Menu(IReadOnlyList<MealContent> before, IReadOnlyList<MealContent> after, List<string> lines)
     {
         var unmatched = before.ToList();
+        var order = new List<int>();
         foreach (var next in after)
         {
             var prev = unmatched.Find(m => m.Id == next.Id) ?? unmatched.Find(m => m.Name == next.Name);
@@ -139,11 +144,13 @@ public static class PhaseContentDiff
             }
 
             unmatched.Remove(prev);
+            order.Add(IndexOf(before, prev));
             if (prev.Name != next.Name)
                 lines.Add($"Thực đơn: đổi tên bữa {prev.Name} → {next.Name}");
             if (prev.StartTime != next.StartTime || prev.EndTime != next.EndTime)
                 lines.Add($"Thực đơn: đổi giờ {next.Name}");
             var items = prev.Items.ToList();
+            var itemOrder = new List<int>();
             foreach (var item in next.Items)
             {
                 var old = items.Find(i => i.Id == item.Id) ?? items.Find(i => i.FoodId == item.FoodId);
@@ -154,6 +161,7 @@ public static class PhaseContentDiff
                 }
 
                 items.Remove(old);
+                itemOrder.Add(IndexOf(prev.Items, old));
                 if (old.FoodId != item.FoodId)
                     lines.Add($"Thực đơn: {old.Snapshot.Name} → {Food(item.Snapshot, item.Quantity)}");
                 else if (old.Quantity != item.Quantity)
@@ -161,9 +169,24 @@ public static class PhaseContentDiff
             }
 
             lines.AddRange(items.Select(i => $"Thực đơn: bỏ {i.Snapshot.Name}"));
+            if (Reordered(itemOrder))
+                lines.Add($"Thực đơn: {next.Name} đổi thứ tự món");
         }
 
         lines.AddRange(unmatched.Select(m => $"Thực đơn: bỏ bữa {m.Name}"));
+        if (Reordered(order))
+            lines.Add("Thực đơn: đổi thứ tự bữa");
+    }
+
+    /// <summary>Vị trí cũ của các dòng còn giữ, theo thứ tự mới — không tăng dần nghĩa là coach đã đổi thứ tự.</summary>
+    private static bool Reordered(List<int> previousIndexes) => !previousIndexes.SequenceEqual(previousIndexes.Order());
+
+    private static int IndexOf<T>(IReadOnlyList<T> list, T item) where T : class
+    {
+        for (var i = 0; i < list.Count; i++)
+            if (ReferenceEquals(list[i], item))
+                return i;
+        return -1;
     }
 
     private static bool SameOriginals(IReadOnlyList<OriginalMealContent> a, IReadOnlyList<OriginalMealContent> b) =>

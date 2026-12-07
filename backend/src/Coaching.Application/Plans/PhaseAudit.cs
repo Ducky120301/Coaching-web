@@ -27,6 +27,22 @@ public static class PhaseAudit
 
     private const string DateFormat = "yyyy-MM-dd";
 
+    private static readonly Dictionary<string, string> Labels = new()
+    {
+        [Published] = "Phát hành",
+        [Activated] = "Bắt đầu chạy",
+        [Ended] = "Kết thúc phase",
+        [Unscheduled] = "Thu hồi về nháp",
+        [ScheduledEdited] = "Sửa phase đã lên lịch",
+        [VersionCreated] = "Tạo phiên bản",
+        [VersionApplied] = "Áp dụng phiên bản",
+        [VersionUpdated] = "Sửa phiên bản",
+        [VersionCancelled] = "Huỷ phiên bản",
+    };
+
+    /// <summary>Nhãn tiếng Việt của một action lịch sử phase; action không biết → null.</summary>
+    public static string? Label(string action) => Labels.GetValueOrDefault(action);
+
     /// <summary><paramref name="reason"/> != null → thêm khoá "reason" (chỉ phase.ended — BR-f06a-phat-hanh-vong-doi-023).</summary>
     public static string Details(PhaseTransition transition, string? reason = null)
     {

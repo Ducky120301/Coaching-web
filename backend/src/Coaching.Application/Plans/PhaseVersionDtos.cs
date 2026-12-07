@@ -63,7 +63,10 @@ internal static class PhaseVersionViews
 
 internal static class PhaseVersionActors
 {
-    /// <summary>Tên người tạo phiên bản: coach đang đăng nhập, coach khác (tra theo UserId), null → "Hệ thống".</summary>
+    /// <summary>Người tạo có UserId nhưng không còn tra được coach.</summary>
+    public const string UnknownActorName = "Không rõ";
+
+    /// <summary>Tên người tạo phiên bản: coach đang đăng nhập, coach khác (tra theo UserId), null → "Hệ thống", không tra được → "Không rõ".</summary>
     public static async Task<Func<Guid?, string>> ResolveAsync(Phase phase, Coach current, ICoachRepository coaches, CancellationToken ct)
     {
         var names = new Dictionary<Guid, string> { [current.UserId] = current.DisplayName };
@@ -72,6 +75,6 @@ internal static class PhaseVersionActors
             if (!names.ContainsKey(userId) && await coaches.GetByUserIdAsync(userId, ct) is { } other)
                 names[userId] = other.DisplayName;
         }
-        return userId => userId is { } id ? names.GetValueOrDefault(id, string.Empty) : PhaseAudit.SystemActorName;
+        return userId => userId is { } id ? names.GetValueOrDefault(id, UnknownActorName) : PhaseAudit.SystemActorName;
     }
 }

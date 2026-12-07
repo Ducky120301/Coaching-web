@@ -257,4 +257,5 @@ public sealed record PhaseHistoryItemDto(
     string ActorName,
     string? Reason = null,
     int? VersionNumber = null,
-    DateOnly? EffectiveDate = null);
+    DateOnly? EffectiveDate = null,
+    string? Label = null);

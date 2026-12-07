@@ -230,6 +230,14 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
   protected readonly editing = signal<PendingVersionMeta | null>(null);
   protected readonly effectiveDate = signal('');
   protected readonly reason = signal('');
+  /** Ngày hiệu lực + lý do lúc mở chế độ phiên bản — gõ khác đi cũng là thay đổi chưa lưu (final review F06b T6-2). */
+  private readonly versionStart = signal({ effectiveDate: '', reason: '' });
+  /** Thay đổi chưa lưu: nội dung, hoặc ngày hiệu lực / lý do đang soạn phiên bản. */
+  private readonly unsaved = computed(() => {
+    if (this.dirty()) return true;
+    const start = this.versionStart();
+    return this.mode() === 'version' && (this.effectiveDate() !== start.effectiveDate || this.reason() !== start.reason);
+  });
   /** Câu báo thành công (`.msg.ok`). */
   protected readonly notice = signal<string | null>(null);
   /** NFR-f06b-phien-ban-giao-an-001: hôm nay theo giờ Việt Nam — lấy lại mỗi lần mở chế độ phiên bản. */
@@ -346,12 +354,12 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
   }
 
   hasUnsavedChanges(): boolean {
-    return this.dirty();
+    return this.unsaved();
   }
 
   /** NFR-f05a-phase-buoi-tap-003: đóng tab / tải lại trang khi còn thay đổi → trình duyệt hỏi. */
   protected onBeforeUnload(event: BeforeUnloadEvent): void {
-    if (!this.dirty()) return;
+    if (!this.unsaved()) return;
     event.preventDefault();
     event.returnValue = '';
   }
@@ -573,6 +581,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     this.editing.set(null);
     this.effectiveDate.set(effectiveDateRange(this.today(), p.endDate).initial);
     this.reason.set('');
+    this.versionStart.set({ effectiveDate: this.effectiveDate(), reason: '' });
     this.mode.set('version');
   }
 
@@ -590,6 +599,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
       this.editing.set(pending);
       this.effectiveDate.set(pending.effectiveDate);
       this.reason.set(pending.reason);
+      this.versionStart.set({ effectiveDate: pending.effectiveDate, reason: pending.reason });
       this.mode.set('version');
     } catch (error) {
       this.report(error, 'Không tải được bản chờ. Vui lòng thử lại.');
@@ -653,7 +663,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
 
   // "Huỷ" ở khung phiên bản: còn thay đổi thì hỏi cùng câu của unsavedChangesGuard, rồi về bản đang áp dụng
   protected cancelVersionMode(): void {
-    if (this.dirty() && !window.confirm(UNSAVED_CHANGES_PROMPT)) return;
+    if (this.unsaved() && !window.confirm(UNSAVED_CHANGES_PROMPT)) return;
     const p = this.phase();
     if (p) this.apply(p);
   }
