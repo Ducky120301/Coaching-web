@@ -4870,7 +4870,7 @@ Expected: Domain + Application PASS.
 - Volume "mỗi tuần" của phase (dùng cho so sánh — Task 6) = tổng volume / số tuần đã bắt đầu.
 - Hai chỉ số Tuân thủ tập / Tuân thủ ăn tách thành hai dòng (cờ `CheckInMetric.Adherence` của phase bật cả hai); vòng eo theo dõi hằng tuần nhưng trung bình vẫn theo ngày có giá trị.
 
-- [ ] **Step 1: Domain test `ProgressMath` (đỏ)**
+- [x] **Step 1: Domain test `ProgressMath` (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/ProgressMathTests.cs`:
 
@@ -4944,7 +4944,7 @@ public sealed class ProgressMathTests
 }
 ```
 
-- [ ] **Step 2: Domain test `PhaseProgressCalculator` (đỏ)**
+- [x] **Step 2: Domain test `PhaseProgressCalculator` (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/PhaseProgressCalculatorTests.cs`:
 
@@ -5175,12 +5175,12 @@ public sealed class PhaseProgressCalculatorTests
 }
 ```
 
-- [ ] **Step 3: Chạy test để thấy đỏ**
+- [x] **Step 3: Chạy test để thấy đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~ProgressMathTests|FullyQualifiedName~PhaseProgressCalculatorTests"`
 Expected: FAIL biên dịch — `The name 'ProgressMath' does not exist in the current context`.
 
-- [ ] **Step 4: Domain — `TrackedMetric`, `ProgressMath`, `PhaseProgressCalculator`**
+- [x] **Step 4: Domain — `TrackedMetric`, `ProgressMath`, `PhaseProgressCalculator`**
 
 `backend/src/Coaching.Domain/Tracking/TrackedMetric.cs`:
 
@@ -5422,12 +5422,12 @@ public static class PhaseProgressCalculator
 }
 ```
 
-- [ ] **Step 5: Chạy Domain test — xanh**
+- [x] **Step 5: Chạy Domain test — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~ProgressMathTests|FullyQualifiedName~PhaseProgressCalculatorTests"`
 Expected: PASS (17 test).
 
-- [ ] **Step 6: Application — DTO, views, handler, DI; Api — endpoint**
+- [x] **Step 6: Application — DTO, views, handler, DI; Api — endpoint**
 
 Thêm vào cuối `backend/src/Coaching.Application/Tracking/TrackingDtos.cs` (thêm `using Coaching.Application.Plans;` ở đầu file):
 
@@ -5586,7 +5586,7 @@ Trong `backend/src/Coaching.Api/Controllers/Admin/StudentsController.cs`: thêm 
 Run: `dotnet build backend/src/Coaching.Api/Coaching.Api.csproj`
 Expected: Build succeeded, 0 warning.
 
-- [ ] **Step 7: Integration test — tiến độ tính khi đọc, phân quyền**
+- [x] **Step 7: Integration test — tiến độ tính khi đọc, phân quyền**
 
 Thêm vào `backend/tests/Coaching.Api.IntegrationTests/Tracking/DashboardRequests.cs` (thêm `using Coaching.Infrastructure.Persistence;` nếu chưa có):
 
@@ -5708,7 +5708,7 @@ public sealed class PhaseProgressApiTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseProgressApiTests"`
 Expected: PASS (3 test).
 
-- [ ] **Step 8: Acceptance — `ProgressApi`, `ProgressText`**
+- [x] **Step 8: Acceptance — `ProgressApi`, `ProgressText`**
 
 `backend/tests/Coaching.Acceptance/Support/ProgressApi.cs`:
 
@@ -5871,7 +5871,7 @@ public static class ProgressText
 }
 ```
 
-- [ ] **Step 9: Acceptance — `PhaseProgressSteps`**
+- [x] **Step 9: Acceptance — `PhaseProgressSteps`**
 
 **Step binding (Reqnroll)** — file mới `PhaseProgressSteps.cs`, `Q = @"""([^""]*)"""`:
 
@@ -6366,7 +6366,7 @@ public sealed class PhaseProgressSteps(AcceptanceContext ctx, ProgressApi progre
 }
 ```
 
-- [ ] **Step 10: Bỏ tag 20 scenario của Task 5 rồi chạy acceptance**
+- [x] **Step 10: Bỏ tag 20 scenario của Task 5 rồi chạy acceptance**
 
 Xoá dòng `    @ignore @chua-lam-f08` ngay trên:
 - `tien-do-phase.feature`: mọi scenario của Rule `@BR-f08-dashboard-tien-do-018` (1), `-019` (4), `-020` (4), `-021` (2), `-023` (4), `-024` (1), `-025` (1); hai scenario cuối của Rule `-029` ("Phase quá hạn sang tuần 5 có tuần 5 trong tiến độ", "Phase đã kết thúc thì ngày sau đó không thuộc phase").
@@ -6379,7 +6379,7 @@ dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filte
 ```
 Expected: `viec-can-xu-ly.feature:0`, `tien-do-phase.feature:8`; acceptance PASS, không test nào Failed.
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking backend/src/Coaching.Application/Tracking backend/src/Coaching.Application/DependencyInjection.cs backend/src/Coaching.Api/Controllers/Admin/StudentsController.cs backend/tests/Coaching.Domain.Tests/Tracking backend/tests/Coaching.Api.IntegrationTests/Tracking backend/tests/Coaching.Acceptance/Support/ProgressApi.cs backend/tests/Coaching.Acceptance/Support/ProgressText.cs backend/tests/Coaching.Acceptance/Steps/PhaseProgressSteps.cs features/theo-doi
