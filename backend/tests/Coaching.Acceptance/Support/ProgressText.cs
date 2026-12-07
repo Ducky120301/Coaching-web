@@ -55,13 +55,15 @@ public static class ProgressText
 
     public static string Kg(decimal kg) => $"{Number(kg)} kg";
 
-    /// <summary>"+830", "−0,8 kg", "+10,7%" (dấu trừ U+2212); không có → "—".</summary>
+    /// <summary>"+830", "−0,8 kg", "+10,7%" (dấu trừ U+2212), thay đổi 0 → "0"; không có → "—".</summary>
     public static string Change(decimal? change, string? unit)
     {
         if (change is not { } c)
             return "—";
         var sign = c < 0 ? "−" : "+";
         var number = Number(Math.Abs(c), unit == "steps" ? "#,##0" : "#,##0.#");
+        if (number == "0")
+            return "0"; // như UI: không dấu, không "−0"
         var suffix = unit switch
         {
             "kg" => " kg",
