@@ -1,0 +1,21 @@
+using Coaching.Domain.Tracking;
+
+namespace Coaching.Application.Tracking;
+
+/// <summary>
+/// @ADR-f08-dashboard-tien-do-001: đọc dữ liệu theo dõi của MỘT học viên (tiến độ, hoạt động). Không kiểm quyền — handler kiểm học viên / phase
+/// thuộc coach trước khi gọi (NFR-f08-dashboard-tien-do-002). Chỉ đọc (không theo dõi thay đổi).
+/// </summary>
+public interface ITrackingRepository
+{
+    /// <summary>Nhật ký (kèm set) của các phase, theo ngày.</summary>
+    Task<IReadOnlyList<SessionLog>> ListLogsAsync(IReadOnlyCollection<Guid> phaseIds, CancellationToken ct = default);
+
+    /// <summary>Check-in của học viên có ngày trong [<paramref name="from"/>, <paramref name="to"/>], theo ngày.</summary>
+    Task<IReadOnlyList<CheckIn>> ListCheckInsAsync(Guid studentId, DateOnly from, DateOnly to, CancellationToken ct = default);
+
+    Task<IReadOnlyList<SessionMove>> ListMovesAsync(IReadOnlyCollection<Guid> phaseIds, CancellationToken ct = default);
+
+    /// <summary>Mọi review của học viên, theo thời điểm nộp.</summary>
+    Task<IReadOnlyList<WeeklyReview>> ListReviewsAsync(Guid studentId, CancellationToken ct = default);
+}

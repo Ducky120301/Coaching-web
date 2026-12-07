@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+  <!-- @ADR-f08-dashboard-tien-do-001 @ADR-f08-dashboard-tien-do-002: 5 bảng dữ liệu học viên tối thiểu F08 đọc -->
+  <changeSet id="v0.11.0-0001-tracking" author="duc.hm4@kiotviet.com">
+    <comment>F08: nhật ký buổi + set, check-in ngày, review tuần, dời buổi — chỉ cột F08 đọc; F12/F09/F11 thêm cột bằng changeset mới</comment>
+    <sqlFile path="scripts/0001-tracking.sql" relativeToChangelogFile="true" splitStatements="true" endDelimiter="\nGO" stripComments="false"/>
+    <rollback>
+      <sqlFile path="rollback/0001-tracking.rollback.sql" relativeToChangelogFile="true" splitStatements="true" endDelimiter="\nGO"/>
+    </rollback>
+  </changeSet>
+</databaseChangeLog>

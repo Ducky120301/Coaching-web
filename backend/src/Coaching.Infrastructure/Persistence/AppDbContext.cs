@@ -6,6 +6,7 @@ using Coaching.Domain.Exercises;
 using Coaching.Domain.Foods;
 using Coaching.Domain.Plans;
 using Coaching.Domain.Students;
+using Coaching.Domain.Tracking;
 using Coaching.Infrastructure.Audit;
 using Coaching.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
@@ -36,6 +37,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Program> Programs => Set<Program>();
 
     public DbSet<Phase> Phases => Set<Phase>();
+
+    // @ADR-f08-dashboard-tien-do-001: dữ liệu theo dõi tối thiểu (F08 đọc; F12/F09/F11 ghi)
+    public DbSet<SessionLog> SessionLogs => Set<SessionLog>();
+
+    public DbSet<CheckIn> CheckIns => Set<CheckIn>();
+
+    public DbSet<WeeklyReview> WeeklyReviews => Set<WeeklyReview>();
+
+    public DbSet<SessionMove> SessionMoves => Set<SessionMove>();
 
     // @ADR-f02-ho-so-hoc-vien-001: execution strategy (retry) bọc cả transaction; commit chỉ khi kết quả thành công
     public Task<Result<T>> ExecuteInTransactionAsync<T>(

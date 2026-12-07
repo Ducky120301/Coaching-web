@@ -4,6 +4,7 @@ using Coaching.Application.Auth;
 using Coaching.Application.Plans;
 using Coaching.Application.Students;
 using Coaching.Application.Students.Import;
+using Coaching.Application.Tracking;
 using Coaching.Domain.Coaches;
 using Coaching.Domain.Exercises;
 using Coaching.Domain.Foods;
@@ -18,6 +19,7 @@ using Coaching.Infrastructure.Persistence;
 using Coaching.Infrastructure.Plans;
 using Coaching.Infrastructure.Seeding;
 using Coaching.Infrastructure.Time;
+using Coaching.Infrastructure.Tracking;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -74,6 +76,7 @@ public static class DependencyInjection
         services.AddScoped<IFoodRepository, FoodRepository>(); // @ADR-f04-thu-vien-thuc-pham-001
         services.AddScoped<IProgramRepository, ProgramRepository>(); // @ADR-f05a-phase-buoi-tap-001
         services.AddScoped<IPhaseRepository, PhaseRepository>(); // @ADR-f05a-phase-buoi-tap-001
+        services.AddScoped<ITrackingRepository, TrackingRepository>(); // @ADR-f08-dashboard-tien-do-001
         services.AddScoped<IStudentAccounts, StudentAccounts>();
         services.AddScoped<IAccountCredentials, AccountCredentials>();
         services.AddScoped<SessionRevoker>();
