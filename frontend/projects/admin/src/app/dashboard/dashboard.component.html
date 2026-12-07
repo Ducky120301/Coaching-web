@@ -68,7 +68,7 @@
         </tbody>
       </table>
     } @else {
-      <p class="empty">{{ query() ? 'Không tìm thấy học viên phù hợp.' : 'Không còn việc trong nhóm này. Chọn nhóm khác để xem tiếp.' }}</p>
+      <p class="empty">{{ emptyText() }}</p>
     }
   } @else if (failed()) {
     <p class="empty" role="alert">Không tải được việc cần xử lý. Vui lòng tải lại trang.</p>

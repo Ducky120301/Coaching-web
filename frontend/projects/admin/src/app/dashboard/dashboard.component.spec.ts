@@ -129,6 +129,24 @@ describe('DashboardComponent', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Không còn việc trong nhóm này. Chọn nhóm khác để xem tiếp.');
   });
 
+  it('says there are no student profiles when the coach has none and nothing is filtered', () => {
+    const { fixture, http, el } = setup();
+    http.expectOne('/api/admin/dashboard').flush({ ...DATA, groups: DATA.groups.map((g) => ({ ...g, count: 0 })), rows: [] });
+    fixture.detectChanges();
+    expect(el.querySelector('.empty')?.textContent?.trim()).toBe('Chưa có hồ sơ học viên nào.');
+  });
+
+  it('says nobody matches when a status filter is active and nothing matches', () => {
+    const { fixture, http, el } = setup();
+    http.expectOne('/api/admin/dashboard').flush(DATA);
+    const [status] = [...el.querySelectorAll('select')] as HTMLSelectElement[];
+    status.value = 'ended';
+    status.dispatchEvent(new Event('change'));
+    http.expectOne((r) => r.params.get('status') === 'ended').flush({ ...DATA, groups: DATA.groups.map((g) => ({ ...g, count: 0 })), rows: [] });
+    fixture.detectChanges();
+    expect(el.querySelector('.empty')?.textContent?.trim()).toBe('Không tìm thấy học viên phù hợp.');
+  });
+
   it('says nobody matches the search and shows an error when loading fails', () => {
     vi.useFakeTimers();
     const { fixture, http, el } = setup();

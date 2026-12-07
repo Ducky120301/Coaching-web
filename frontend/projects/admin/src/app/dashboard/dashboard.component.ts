@@ -45,6 +45,14 @@ export class DashboardComponent {
   protected readonly failed = signal(false);
   protected readonly query = signal('');
   protected readonly group = signal<DashboardGroupKey>('all');
+  private readonly filters = signal<{ status: DashboardStatusFilter; phase: DashboardPhaseFilter }>({ status: 'all', phase: 'all' });
+  /** Câu hiển thị khi không có dòng nào: chưa có hồ sơ / tìm-lọc không khớp / nhóm đang chọn trống. */
+  protected readonly emptyText = computed(() => {
+    const f = this.filters();
+    if (this.query() || f.status !== 'all' || f.phase !== 'all') return 'Không tìm thấy học viên phù hợp.';
+    if (this.data()?.groups.find((g) => g.key === 'all')?.count === 0) return 'Chưa có hồ sơ học viên nào.';
+    return 'Không còn việc trong nhóm này. Chọn nhóm khác để xem tiếp.';
+  });
   protected readonly today = computed(() => {
     const today = this.data()?.today;
     return formatVnDate(today ? new Date(`${today}T00:00:00`) : new Date(), true);
@@ -79,10 +87,12 @@ export class DashboardComponent {
 
   protected onStatus(value: string): void {
     this.filters$.next({ ...this.filters$.value, status: value as DashboardStatusFilter });
+    this.filters.set(this.filters$.value);
   }
 
   protected onPhase(value: string): void {
     this.filters$.next({ ...this.filters$.value, phase: value as DashboardPhaseFilter });
+    this.filters.set(this.filters$.value);
   }
 
   protected last(row: DashboardRow): string {
