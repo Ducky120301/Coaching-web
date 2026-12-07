@@ -160,4 +160,71 @@ public sealed class PhaseProgressApiTests(ApiFactory factory)
         await PhaseRequests.AssertProblemAsync(await second.GetAsync(DashboardRequests.ActivitiesUrl(own.Id)), HttpStatusCode.NotFound,
             "student.not_found");
     }
+
+    private async Task<PhaseDetailDto> OtherPhaseAsync(HttpClient coach, Guid studentId, string name, PhaseStatus status, DateOnly start, DateOnly? endedOn)
+    {
+        var phase = await PhaseRequests.CreateAsync(coach, studentId, PhaseRequests.Command(name, new DateOnly(2030, 1, 7)));
+        if (status != PhaseStatus.Draft)
+            await DashboardRequests.SetPhaseAsync(factory, phase.Id, status, start, endedOn);
+        return phase;
+    }
+
+    // @BR-f08-dashboard-tien-do-026: phase kết thúc đúng ngày phase hiện tại bắt đầu (F06a cho cùng ngày) vẫn là phase liền trước
+    [Fact]
+    public async Task BR026_Phase_ended_on_the_day_the_current_one_starts_is_the_previous_phase()
+    {
+        var (_, coach) = await ExerciseRequests.NewCoachAsync(factory, withCatalog: false);
+        var student = await StudentRequests.CreateAsync(coach, "Hoàng Minh Đức");
+        var current = await RunningAsync(coach, student.Id, "Phase 2", Today.AddDays(-7));
+        await OtherPhaseAsync(coach, student.Id, "Phase 1", PhaseStatus.Ended, Today.AddDays(-35), Today.AddDays(-7));
+
+        var progress = await DashboardRequests.GetProgressAsync(coach, student.Id, current.Id);
+
+        Assert.Equal("Phase 1", progress.Previous!.Name);
+    }
+
+    // @BR-f08-dashboard-tien-do-026: phase kết thúc sau ngày bắt đầu phase hiện tại (chồng lấn, chỉ dựng được thẳng trong DB) không được chọn
+    [Fact]
+    public async Task BR026_Phase_ended_after_the_current_start_is_not_the_previous_phase()
+    {
+        var (_, coach) = await ExerciseRequests.NewCoachAsync(factory, withCatalog: false);
+        var student = await StudentRequests.CreateAsync(coach, "Hoàng Minh Đức");
+        var current = await RunningAsync(coach, student.Id, "Phase 2", Today.AddDays(-7));
+        await OtherPhaseAsync(coach, student.Id, "Phase 1", PhaseStatus.Ended, Today.AddDays(-35), Today.AddDays(-6));
+
+        var progress = await DashboardRequests.GetProgressAsync(coach, student.Id, current.Id);
+
+        Assert.Null(progress.Previous);
+        Assert.Empty(progress.Comparison);
+    }
+
+    // @BR-f08-dashboard-tien-do-026: nhiều phase đã kết thúc → phase có ngày kết thúc gần nhất
+    [Fact]
+    public async Task BR026_Latest_ended_phase_wins_among_several_candidates()
+    {
+        var (_, coach) = await ExerciseRequests.NewCoachAsync(factory, withCatalog: false);
+        var student = await StudentRequests.CreateAsync(coach, "Hoàng Minh Đức");
+        var current = await RunningAsync(coach, student.Id, "Phase 3", Today.AddDays(-7));
+        await OtherPhaseAsync(coach, student.Id, "Phase 1", PhaseStatus.Ended, Today.AddDays(-60), Today.AddDays(-33));
+        await OtherPhaseAsync(coach, student.Id, "Phase 2", PhaseStatus.Ended, Today.AddDays(-32), Today.AddDays(-9));
+
+        var progress = await DashboardRequests.GetProgressAsync(coach, student.Id, current.Id);
+
+        Assert.Equal("Phase 2", progress.Previous!.Name);
+    }
+
+    // @BR-f08-dashboard-tien-do-026: phase Nháp / Đã lên lịch (phase Đang chạy khác không thể cùng tồn tại: UX_Phases_ProgramId_Running) không bao giờ là phase liền trước
+    [Fact]
+    public async Task BR026_Phases_that_are_not_ended_are_never_the_previous_phase()
+    {
+        var (_, coach) = await ExerciseRequests.NewCoachAsync(factory, withCatalog: false);
+        var student = await StudentRequests.CreateAsync(coach, "Hoàng Minh Đức");
+        var current = await RunningAsync(coach, student.Id, "Phase 4", Today.AddDays(-7));
+        await OtherPhaseAsync(coach, student.Id, "Nháp", PhaseStatus.Draft, Today.AddDays(-40), null);
+        await OtherPhaseAsync(coach, student.Id, "Lên lịch", PhaseStatus.Scheduled, Today.AddDays(-40), null);
+
+        var progress = await DashboardRequests.GetProgressAsync(coach, student.Id, current.Id);
+
+        Assert.Null(progress.Previous);
+    }
 }
