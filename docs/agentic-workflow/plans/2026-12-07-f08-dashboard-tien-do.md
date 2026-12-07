@@ -7479,7 +7479,7 @@ Expected: ba suite PASS; `trace-coverage` báo mọi BR-f08 / ADR-f08 có annota
 
 **Files:**
 - Create: `frontend/projects/admin/src/app/dashboard/{dashboard.models.ts, dashboard.models.spec.ts, dashboard.api.ts, dashboard-groups.store.ts, dashboard.component.ts, dashboard.component.html, dashboard.component.scss, dashboard.component.spec.ts}`
-- Modify: `frontend/projects/admin/src/app/shell/admin-shell.component.ts`, `frontend/projects/admin/src/app/shell/admin-shell.component.spec.ts`, `frontend/projects/admin/src/app/app.routes.ts`
+- Modify: `frontend/projects/admin/src/app/shell/admin-shell.component.ts`, `frontend/projects/admin/src/app/shell/admin-shell.component.spec.ts`, `frontend/projects/admin/src/app/app.routes.ts`, `frontend/e2e/steps/login.steps.ts`, `frontend/e2e/steps/session.steps.ts`, `frontend/e2e/steps/student-profile.steps.ts`
 - Delete: `frontend/projects/admin/src/app/students/student-list.component.ts`, `frontend/projects/admin/src/app/students/student-list.component.spec.ts`
 
 **Interfaces:**
@@ -8341,6 +8341,13 @@ và sửa comment đầu file thành `// @ADR-f02-ho-so-hoc-vien-008: route ti�
 git rm frontend/projects/admin/src/app/students/student-list.component.ts frontend/projects/admin/src/app/students/student-list.component.spec.ts
 ```
 
+Các bước e2e @web chờ heading "Học viên" sau khi đăng nhập (trang đích `/dashboard`) — 7 chỗ: `login.steps.ts:18`, `session.steps.ts:9, 42, 58, 89`, `student-profile.steps.ts:14, 48`. Đổi tất cả sang H1 mới (ô `getByLabel('Tìm học viên')` và link tên học viên vẫn khớp template mới):
+
+```bash
+sed -i "s/getByRole('heading', { name: 'Học viên', exact: true })/getByRole('heading', { name: 'Việc cần xử lý', exact: true })/" frontend/e2e/steps/login.steps.ts frontend/e2e/steps/session.steps.ts frontend/e2e/steps/student-profile.steps.ts
+grep -rn "name: 'Học viên'" frontend/e2e   # Expected: không còn kết quả
+```
+
 - [ ] **Step 7: Chạy toàn bộ test admin, kiểm kiểu, build**
 
 ```bash
@@ -8355,7 +8362,7 @@ Chạy `docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
 - [ ] **Step 9: Commit**
 
 ```bash
-git add frontend/projects/admin/src/app/dashboard frontend/projects/admin/src/app/shell frontend/projects/admin/src/app/app.routes.ts
+git add frontend/projects/admin/src/app/dashboard frontend/projects/admin/src/app/shell frontend/projects/admin/src/app/app.routes.ts frontend/e2e/steps/login.steps.ts frontend/e2e/steps/student-profile.steps.ts frontend/e2e/steps/session.steps.ts
 git commit -m "$(cat <<'EOF'
 feat(admin-web): F08 T7 màn Dashboard việc cần xử lý (Admin-Dashboard), nhóm việc ở rail
 
