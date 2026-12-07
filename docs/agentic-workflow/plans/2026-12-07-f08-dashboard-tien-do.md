@@ -6441,7 +6441,7 @@ EOF
 - Hoạt động của coach gồm phản hồi review (`reviewResponded`), yêu cầu bổ sung (`reviewMoreInfo`), các dòng lịch sử phase do coach làm và sự kiện tài khoản do coach gửi; hệ thống = dòng lịch sử phase không có người thực hiện. Học viên = nộp review, check-in (theo thời điểm ghi/sửa), nhật ký, kích hoạt tài khoản.
 - Cùng thời điểm: thứ tự cố định theo (Kind, Key) — Key là Id dòng gốc (review, check-in, nhật ký, sự kiện) hoặc `phaseId:action:ticks`.
 
-- [ ] **Step 1: Domain test so sánh + một nguồn (đỏ)**
+- [x] **Step 1: Domain test so sánh + một nguồn (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/PhaseComparisonTests.cs`:
 
@@ -6596,7 +6596,7 @@ public sealed class SingleSourceTests
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseComparisonTests|FullyQualifiedName~SingleSourceTests"`
 Expected: FAIL biên dịch — `'PhaseProgressCalculator' does not contain a definition for 'Compare'`.
 
-- [ ] **Step 2: Domain — `Compare`**
+- [x] **Step 2: Domain — `Compare`**
 
 Trong `backend/src/Coaching.Domain/Tracking/PhaseProgressCalculator.cs`, thêm ngay trên dòng `/// <summary>` của `public static class PhaseProgressCalculator`:
 
@@ -6651,7 +6651,7 @@ và thêm method sau vào trong lớp `PhaseProgressCalculator` (ngay sau `Calcu
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~Tracking"`
 Expected: PASS (mọi test Tracking, thêm 6 test mới).
 
-- [ ] **Step 3: Application test thứ tự hoạt động (đỏ)**
+- [x] **Step 3: Application test thứ tự hoạt động (đỏ)**
 
 `backend/tests/Coaching.Application.Tests/Tracking/ActivityTimelineTests.cs`:
 
@@ -6691,7 +6691,7 @@ public sealed class ActivityTimelineTests
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~ActivityTimelineTests"`
 Expected: FAIL biên dịch — `The type or namespace name 'ActivityItem' could not be found`.
 
-- [ ] **Step 4: Application — DTO hoạt động, timeline, views, handler tiến độ có phase trước, handler hoạt động, DI, endpoint**
+- [x] **Step 4: Application — DTO hoạt động, timeline, views, handler tiến độ có phase trước, handler hoạt động, DI, endpoint**
 
 Thêm vào cuối `backend/src/Coaching.Application/Tracking/TrackingDtos.cs`:
 
@@ -6966,7 +6966,7 @@ dotnet build backend/src/Coaching.Api/Coaching.Api.csproj
 ```
 Expected: ActivityTimelineTests + GetDashboardHandlerTests PASS; build 0 warning.
 
-- [ ] **Step 5: Integration test — phase liền trước, so sánh, hoạt động, phân quyền**
+- [x] **Step 5: Integration test — phase liền trước, so sánh, hoạt động, phân quyền**
 
 Thêm vào `backend/tests/Coaching.Api.IntegrationTests/Tracking/DashboardRequests.cs`:
 
@@ -7060,7 +7060,7 @@ Thêm vào `backend/tests/Coaching.Api.IntegrationTests/Tracking/PhaseProgressAp
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseProgressApiTests"`
 Expected: PASS (6 test).
 
-- [ ] **Step 6: Acceptance — mở rộng `ProgressApi`, `ProgressText`**
+- [x] **Step 6: Acceptance — mở rộng `ProgressApi`, `ProgressText`**
 
 Thêm vào lớp `ProgressApi` (`backend/tests/Coaching.Acceptance/Support/ProgressApi.cs`; thêm `using System.Net.Http.Json;` ở đầu file):
 
@@ -7122,7 +7122,7 @@ Thêm vào lớp `ProgressText` (`backend/tests/Coaching.Acceptance/Support/Prog
     };
 ```
 
-- [ ] **Step 7: Acceptance — `PhaseCompareSteps`**
+- [x] **Step 7: Acceptance — `PhaseCompareSteps`**
 
 **Step binding (Reqnroll)** — file mới `PhaseCompareSteps.cs`, `Q = @"""([^""]*)"""`:
 
@@ -7440,7 +7440,7 @@ public sealed class PhaseCompareSteps(ProgressApi progress, DashboardApi dashboa
 
 Lưu ý: `PhaseAudit` nằm ở `Coaching.Application.Plans`; `PhaseTransition`, `PhaseStatus` ở `Coaching.Domain.Plans`; `ActivityDto` ở `Coaching.Application.Tracking` (using đã có).
 
-- [ ] **Step 8: Bỏ tag 8 scenario cuối rồi chạy acceptance**
+- [x] **Step 8: Bỏ tag 8 scenario cuối rồi chạy acceptance**
 
 Trong `features/theo-doi/tien-do/tien-do-phase.feature`, xoá dòng `    @ignore @chua-lam-f08` ngay trên mọi scenario của Rule `@BR-f08-dashboard-tien-do-022` (2), `-026` (3), `-027` (2), `-028` (1).
 
@@ -7451,7 +7451,7 @@ dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filte
 ```
 Expected: cả hai `0`; acceptance PASS, không test nào Failed hay Skipped thuộc hai file F08 (trừ NFR-001 `@manual` bị filter loại).
 
-- [ ] **Step 9: Chạy lại toàn bộ backend từng project, truy vết, commit**
+- [x] **Step 9: Chạy lại toàn bộ backend từng project, truy vết, commit**
 
 Dừng docker compose nếu đang chạy, rồi lần lượt:
 
