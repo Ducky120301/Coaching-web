@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, Routes, provideRouter } from '@angular/router';
 import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
 import { describe, expect, it } from 'vitest';
+import { DashboardGroupsStore } from '../dashboard/dashboard-groups.store';
 import { AdminShellComponent } from './admin-shell.component';
 
 @Component({ template: '' })
@@ -131,5 +132,30 @@ describe('AdminShellComponent', () => {
     await router.navigateByUrl('/dashboard');
     await fixture.whenStable();
     expect(block()).toBeNull();
+  });
+
+  // @BR-f08-dashboard-tien-do-014 @BR-f08-dashboard-tien-do-015: mục con dưới Dashboard theo prototype — nhãn, số đếm, link ?nhom=, mục đang chọn
+  it('shows the task groups with their counts under Dashboard once the dashboard has loaded', async () => {
+    const { fixture, el } = setup([{ path: 'dashboard', component: BlankPage }]);
+    TestBed.inject(DashboardGroupsStore).groups.set([
+      { key: 'all', count: 10 }, { key: 'review', count: 3 }, { key: 'overdue', count: 1 }, { key: 'missing', count: 2 },
+      { key: 'ending', count: 2 }, { key: 'noNext', count: 1 }, { key: 'pending', count: 2 },
+    ]);
+    await TestBed.inject(Router).navigateByUrl('/dashboard?nhom=review');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const subs = [...el.querySelectorAll('.subnav a.sub')];
+    expect(subs.map((a) => [a.childNodes[0].textContent?.trim(), a.querySelector('.cnt')?.textContent?.trim(), a.getAttribute('href')])).toEqual([
+      ['Tất cả', '10', '/dashboard'],
+      ['Review chờ xem', '3', '/dashboard?nhom=review'],
+      ['Phase quá hạn', '1', '/dashboard?nhom=overdue'],
+      ['Thiếu log, check-in', '2', '/dashboard?nhom=missing'],
+      ['Sắp hết phase', '2', '/dashboard?nhom=ending'],
+      ['Chưa có phase sau', '1', '/dashboard?nhom=noNext'],
+      ['Chờ kích hoạt', '2', '/dashboard?nhom=pending'],
+    ]);
+    expect(el.querySelector('.subnav a.sub[aria-current="page"]')?.childNodes[0].textContent?.trim()).toBe('Review chờ xem');
+    expect(el.querySelector('.subnav .cnt.hot')?.textContent?.trim()).toBe('3');
   });
 });

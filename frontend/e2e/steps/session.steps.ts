@@ -6,7 +6,7 @@ import { E2EWorld } from '../support/world';
 async function loginAdmin(world: E2EWorld, page = world.page) {
   await page.goto(`${ADMIN_URL}/login`);
   await world.login(page, ADMIN.email, ADMIN.password);
-  await expect(page.getByRole('heading', { name: 'Học viên', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Việc cần xử lý', exact: true })).toBeVisible();
 }
 
 async function logoutVia(page: import('playwright').Page) {
@@ -39,7 +39,7 @@ When('admin xem hồ sơ coach của mình', async function (this: E2EWorld) {
 Then('admin thấy hồ sơ coach mà không phải đăng nhập lại', async function (this: E2EWorld) {
   expect(this.rejectedOnce, 'request đầu bị trả 401').toBe(true);
   expect(this.refreshStatus, '/api/auth/refresh trả 200').toBe(200);
-  await expect(this.page.getByRole('heading', { name: 'Học viên', exact: true })).toBeVisible();
+  await expect(this.page.getByRole('heading', { name: 'Việc cần xử lý', exact: true })).toBeVisible();
   await expect(this.page).not.toHaveURL(/\/login/);
 });
 
@@ -55,7 +55,7 @@ Then('admin ở trạng thái chưa đăng nhập web quản trị', async funct
 Given('admin đang mở web quản trị ở hai tab của cùng trình duyệt', async function (this: E2EWorld) {
   await loginAdmin(this);
   const second = await this.openPage(`${ADMIN_URL}/dashboard`);
-  await expect(second.getByRole('heading', { name: 'Học viên', exact: true })).toBeVisible();
+  await expect(second.getByRole('heading', { name: 'Việc cần xử lý', exact: true })).toBeVisible();
 });
 When('admin đăng xuất ở tab thứ nhất', async function (this: E2EWorld) { await logoutVia(this.pages[0]); });
 Then('tab thứ hai cũng ở trạng thái chưa đăng nhập', async function (this: E2EWorld) {
@@ -86,7 +86,7 @@ Given('admin mở một đường dẫn đăng nhập web quản trị yêu cầ
 });
 When('admin đăng nhập web quản trị thành công', async function (this: E2EWorld) {
   await this.login(this.page, ADMIN.email, ADMIN.password);
-  await expect(this.page.getByRole('heading', { name: 'Học viên', exact: true })).toBeVisible();
+  await expect(this.page.getByRole('heading', { name: 'Việc cần xử lý', exact: true })).toBeVisible();
 });
 Then('admin được đưa về đúng trang con đó', async function (this: E2EWorld) {
   await expect(this.page).toHaveURL(this.expectedUrl);

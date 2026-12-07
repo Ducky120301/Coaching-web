@@ -11,7 +11,7 @@ const uniqueEmail = (email: string) =>
 Given('coach {string} đã đăng nhập', async function (this: E2EWorld, _coachName: string) {
   await this.page.goto(`${ADMIN_URL}/login`);
   await this.login(this.page, ADMIN.email, ADMIN.password);
-  await expect(this.page.getByRole('heading', { name: 'Học viên', exact: true })).toBeVisible();
+  await expect(this.page.getByRole('heading', { name: 'Việc cần xử lý', exact: true })).toBeVisible();
 });
 
 // @BR-f02-ho-so-hoc-vien-003
@@ -45,7 +45,7 @@ Given('có hồ sơ {string} với email {string}', async function (this: E2EWor
 
 When('coach tìm học viên với từ khóa {string}', async function (this: E2EWorld, keyword: string) {
   await this.page.goto(`${ADMIN_URL}/dashboard`);
-  await expect(this.page.getByRole('heading', { name: 'Học viên', exact: true })).toBeVisible();
+  await expect(this.page.getByRole('heading', { name: 'Việc cần xử lý', exact: true })).toBeVisible();
   await this.page.getByLabel('Tìm học viên').fill(keyword);
 });
 

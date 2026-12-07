@@ -3,7 +3,7 @@ import { LoginPageComponent, authGuard, guestGuard } from '@coaching/shared';
 import { unsavedChangesGuard } from './plans/unsaved-changes.guard';
 import { AdminShellComponent } from './shell/admin-shell.component';
 
-// @ADR-f02-ho-so-hoc-vien-008: route tiếng Việt; dashboard (danh sách tạm) là trang đích thay trang-chu
+// @ADR-f02-ho-so-hoc-vien-008: route tiếng Việt; dashboard (F08) là trang đích thay trang-chu
 export const routes: Routes = [
   { path: 'login', component: LoginPageComponent, canActivate: [guestGuard], title: 'Đăng nhập — Khu vực coach' },
   {
@@ -13,10 +13,11 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       { path: 'trang-chu', redirectTo: 'dashboard' },
+      // F08: AD02 Dashboard việc cần xử lý (prototype Admin-Dashboard) — trang đích
       {
         path: 'dashboard',
-        loadComponent: () => import('./students/student-list.component').then((m) => m.StudentListComponent),
-        title: 'Học viên — Khu vực coach',
+        loadComponent: () => import('./dashboard/dashboard.component').then((m) => m.DashboardComponent),
+        title: 'Dashboard — Khu vực coach',
       },
       {
         path: 'hoc-vien/moi',

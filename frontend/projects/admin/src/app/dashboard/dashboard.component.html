@@ -1,0 +1,76 @@
+<div class="head">
+  <div>
+    <p class="date">{{ today() }}</p>
+    <h1>Việc cần xử lý</h1>
+  </div>
+  <a class="create" routerLink="/hoc-vien/moi">
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+         stroke-linecap="round" [innerHTML]="plusIcon"></svg>Tạo hồ sơ học viên</a>
+</div>
+
+<div class="filters">
+  <div class="search">
+    <svg aria-hidden="true" class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linecap="round" [innerHTML]="searchIcon"></svg>
+    <label for="q" class="sr-only">Tìm học viên</label>
+    <input id="q" type="search" placeholder="Tìm theo tên hoặc email" (input)="onSearch($any($event.target).value)" />
+  </div>
+  <label class="pick">Trạng thái
+    <select (change)="onStatus($any($event.target).value)">
+      @for (s of statusFilters; track s.value) {
+        <option [value]="s.value">{{ s.label }}</option>
+      }
+    </select>
+  </label>
+  <label class="pick">Phase
+    <select (change)="onPhase($any($event.target).value)">
+      @for (p of phaseFilters; track p.value) {
+        <option [value]="p.value">{{ p.label }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+<div class="table-wrap">
+  @if (data(); as d) {
+    @if (d.rows.length > 0) {
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" class="first">Học viên</th>
+            <th scope="col">Trạng thái</th>
+            <th scope="col">Phase và tuần</th>
+            <th scope="col">Việc cần xử lý</th>
+            <th scope="col">Hoạt động gần nhất</th>
+            <th scope="col" class="last"><span class="sr-only">Thao tác</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of d.rows; track r.studentId) {
+            <tr>
+              <td class="first">
+                <div class="who">
+                  <span aria-hidden="true" class="ini">{{ initials(r.fullName) }}</span>
+                  <span><a class="name" [routerLink]="['/hoc-vien', r.studentId]">{{ r.fullName }}</a><span class="email">{{ r.email }}</span></span>
+                </div>
+              </td>
+              <td><dbx-status-badge [tone]="statusTone[r.status]">{{ statusLabel[r.status] }}</dbx-status-badge></td>
+              <td><span class="block">{{ r.phase?.name ?? '—' }}</span><span class="block week">{{ position(r.position) }}</span></td>
+              <td><span class="task"><span aria-hidden="true" class="dot" [style.background]="dot(r.tasks)"></span>{{ tasks(r.tasks) }}</span></td>
+              <td class="activity">{{ last(r) }}</td>
+              <td class="last act">
+                @if (action(r); as a) {
+                  <a class="action" [class.primary]="a.primary" [routerLink]="a.link">{{ a.label }}</a>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="empty">{{ query() ? 'Không tìm thấy học viên phù hợp.' : 'Không còn việc trong nhóm này. Chọn nhóm khác để xem tiếp.' }}</p>
+    }
+  } @else if (failed()) {
+    <p class="empty" role="alert">Không tải được việc cần xử lý. Vui lòng tải lại trang.</p>
+  }
+</div>

@@ -5,6 +5,8 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService, ICONS, UserMenuComponent, initialsOf } from '@coaching/shared';
 import { catchError, distinctUntilChanged, filter, map, of, startWith, switchMap } from 'rxjs';
+import { DashboardGroupsStore } from '../dashboard/dashboard-groups.store';
+import { GROUPS, asGroup } from '../dashboard/dashboard.models';
 import { StudentsApi } from '../students/students.api';
 import { viewedStudentId } from './viewed-student';
 
@@ -24,6 +26,15 @@ interface CoachProfile { id: string; displayName: string; email: string; }
           <a routerLink="/dashboard" routerLinkActive ariaCurrentWhenActive="page">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" stroke-linejoin="round" [innerHTML]="homeIcon"></svg>Dashboard</a>
+          @if (groups(); as list) {
+            <!-- Nhóm việc — nguyên văn subnav của prototype Admin-Dashboard (@BR-f08-dashboard-tien-do-014) -->
+            <div class="subnav">
+              @for (g of list; track g.key) {
+                <a class="sub" routerLink="/dashboard" [queryParams]="g.key === 'all' ? {} : { nhom: g.key }"
+                   [attr.aria-current]="currentGroup() === g.key ? 'page' : null">{{ groupLabel(g.key) }}<span class="cnt" [class.hot]="g.key === 'review'">{{ g.count }}</span></a>
+              }
+            </div>
+          }
           @if (viewed(); as v) {
             <!-- Khối "Đang xem học viên" — prototype AdSoanGiaoAn; F05a chỉ có Hồ sơ + Giáo án -->
             <div class="viewing">
@@ -72,6 +83,13 @@ interface CoachProfile { id: string; displayName: string; email: string; }
     .cap { display: block; font-size: 11px; color: var(--coverMuted); }
     .name { display: block; font-size: 14px; font-weight: 700; color: var(--coverInk); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     nav a.sub { gap: 8px; padding: 7px 10px 7px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 400; }
+    /* Subnav nhóm việc — nguyên văn prototype Admin-Dashboard (.sub màu #C9A9B8 = --coverMuted; mục chọn đậm 600) */
+    .subnav { display: flex; flex-direction: column; gap: 1px; margin: 2px 0 8px 21px; padding-left: 10px; border-left: 1px solid rgba(255, 255, 255, .14); }
+    .subnav a.sub { padding: 7px 10px 7px 12px; color: var(--coverMuted) !important; }
+    .subnav a.sub[aria-current="page"] { color: var(--onPrimary) !important; font-weight: 600; }
+    .cnt { margin-left: auto; min-width: 22px; text-align: center; border-radius: 999px; padding: 1px 7px; font-size: 11.5px; font-weight: 700;
+      background: rgba(255, 255, 255, .1); }
+    .cnt.hot { background: var(--primary); color: var(--onPrimary); }
     .user-block { margin-top: auto; }
     /* Khung thôi: padding + gap do từng trang đặt theo đúng page trong prototype (router-outlet là phần tử con, không được là flex item có gap). */
     main { flex: 999 1 560px; min-width: 0; box-sizing: border-box; }
@@ -88,6 +106,25 @@ export class AdminShellComponent {
   protected readonly dumbbellIcon = this.sanitizer.bypassSecurityTrustHtml(ICONS.dumbbell);
   protected readonly bowlIcon = this.sanitizer.bypassSecurityTrustHtml(ICONS.bowl);
   protected readonly initials = initialsOf;
+  private readonly groupStore = inject(DashboardGroupsStore);
+  protected readonly groups = this.groupStore.groups;
+  /** Nhóm đang chọn khi ở /dashboard (`?nhom=`); ở trang khác → không mục con nào được chọn. */
+  protected readonly currentGroup = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+      startWith(this.router.url),
+      map((url) => {
+        const parsed = this.router.parseUrl(url);
+        return parsed.root.children['primary']?.segments[0]?.path === 'dashboard' ? asGroup(parsed.queryParams['nhom'] ?? null) : null;
+      }),
+    ),
+    { initialValue: null },
+  );
+
+  protected groupLabel(key: string): string {
+    return GROUPS.find((g) => g.key === key)?.label ?? key;
+  }
   /** Tên coach lấy từ hệ thống (hồ sơ coach). */
   protected readonly coachName = toSignal(
     inject(HttpClient).get<CoachProfile>(this.auth.apiUrl('/api/admin/profile')).pipe(
