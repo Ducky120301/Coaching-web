@@ -263,7 +263,7 @@ Thứ tự bắt buộc 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8.
 
 **Owns:** `@ADR-f08-dashboard-tien-do-001`, `@ADR-f08-dashboard-tien-do-002`
 
-- [ ] **Step 1: Domain test entity Tracking (đỏ vì chưa có lớp)**
+- [x] **Step 1: Domain test entity Tracking (đỏ vì chưa có lớp)**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/TrackingEntityTests.cs`:
 
@@ -374,12 +374,12 @@ public sealed class TrackingEntityTests
 }
 ```
 
-- [ ] **Step 2: Chạy test để thấy đỏ**
+- [x] **Step 2: Chạy test để thấy đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~TrackingEntityTests"`
 Expected: FAIL biên dịch — `The type or namespace name 'Tracking' does not exist in the namespace 'Coaching.Domain'`.
 
-- [ ] **Step 3: Tạo 4 file entity Domain**
+- [x] **Step 3: Tạo 4 file entity Domain**
 
 `backend/src/Coaching.Domain/Tracking/SessionLog.cs`:
 
@@ -708,12 +708,12 @@ public sealed class SessionMove : AggregateRoot<Guid>
 }
 ```
 
-- [ ] **Step 4: Chạy Domain test — xanh**
+- [x] **Step 4: Chạy Domain test — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~TrackingEntityTests"`
 Expected: PASS (7 test — Theory bung 2).
 
-- [ ] **Step 5: Liquibase v0.11.0**
+- [x] **Step 5: Liquibase v0.11.0**
 
 `database/changelog/v0.11.0/changelog.xml`:
 
@@ -869,7 +869,7 @@ Trong `database/changelog/db.changelog-master.xml`, ngay sau dòng `<include fil
   <include file="v0.11.0/changelog.xml" relativeToChangelogFile="true"/>
 ```
 
-- [ ] **Step 6: EF — 5 configuration + 4 DbSet**
+- [x] **Step 6: EF — 5 configuration + 4 DbSet**
 
 `backend/src/Coaching.Infrastructure/Persistence/Configurations/SessionLogConfiguration.cs`:
 
@@ -1035,7 +1035,7 @@ Trong `backend/src/Coaching.Infrastructure/Persistence/AppDbContext.cs`: thêm `
     public DbSet<SessionMove> SessionMoves => Set<SessionMove>();
 ```
 
-- [ ] **Step 7: `ITrackingRepository` + `TrackingRepository` + DI**
+- [x] **Step 7: `ITrackingRepository` + `TrackingRepository` + DI**
 
 `backend/src/Coaching.Application/Tracking/ITrackingRepository.cs`:
 
@@ -1109,7 +1109,7 @@ Trong `backend/src/Coaching.Infrastructure/DependencyInjection.cs`: thêm `using
         services.AddScoped<ITrackingRepository, TrackingRepository>(); // @ADR-f08-dashboard-tien-do-001
 ```
 
-- [ ] **Step 8: Integration test — schema, đọc, unique index**
+- [x] **Step 8: Integration test — schema, đọc, unique index**
 
 `backend/tests/Coaching.Api.IntegrationTests/Tracking/TrackingRepositoryTests.cs`:
 
@@ -1208,7 +1208,7 @@ public sealed class TrackingRepositoryTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~TrackingRepositoryTests"`
 Expected: PASS (2 test). Nếu FAIL "Invalid object name 'SessionLogs'" → kiểm include v0.11.0 trong `db.changelog-master.xml` (DatabaseFixture chạy Liquibase vào database mẫu).
 
-- [ ] **Step 9: Acceptance — `TrackingSeeder`**
+- [x] **Step 9: Acceptance — `TrackingSeeder`**
 
 `backend/tests/Coaching.Acceptance/Support/TrackingSeeder.cs`:
 
@@ -1377,7 +1377,7 @@ public sealed class TrackingSeeder(AcceptanceContext ctx)
 Run: `dotnet build backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj`
 Expected: Build succeeded, 0 warning.
 
-- [ ] **Step 10: Gắn tag chờ cho 74 scenario của living doc**
+- [x] **Step 10: Gắn tag chờ cho 74 scenario của living doc**
 
 Chạy (Git Bash, file LF):
 
@@ -1389,7 +1389,7 @@ git diff --stat features/theo-doi
 
 Expected: `viec-can-xu-ly.feature:46`, `tien-do-phase.feature:28`; diff chỉ có dòng thêm (`46 insertions(+)` và `28 insertions(+)`), không dòng nào bị xoá.
 
-- [ ] **Step 11: Chạy lại suite để chứng minh không vỡ gì**
+- [x] **Step 11: Chạy lại suite để chứng minh không vỡ gì**
 
 Dừng docker compose nếu đang chạy, rồi lần lượt:
 
@@ -1401,7 +1401,7 @@ dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filte
 
 Expected: cả ba PASS; acceptance báo các test của hai file F08 là Skipped (74 scenario, Outline bung thêm dòng), không test nào Failed.
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add database/changelog/v0.11.0 database/changelog/db.changelog-master.xml backend/src/Coaching.Domain/Tracking backend/src/Coaching.Infrastructure/Persistence/Configurations/SessionLogConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/SetLogConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/CheckInConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/WeeklyReviewConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/SessionMoveConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/AppDbContext.cs backend/src/Coaching.Infrastructure/Tracking backend/src/Coaching.Infrastructure/DependencyInjection.cs backend/src/Coaching.Application/Tracking backend/tests/Coaching.Domain.Tests/Tracking backend/tests/Coaching.Api.IntegrationTests/Tracking backend/tests/Coaching.Acceptance/Support/TrackingSeeder.cs features/theo-doi
