@@ -26,6 +26,7 @@ const running: MyToday = {
   phase: {
     id: 'p1', name: 'Phase 1: PPL + Upper', status: 'Running', startDate: '2026-11-30', endDate: '2026-12-27', weeks: 4, sessionsPerWeek: 4,
     goal: 'Recomp', scheduleNote: 'Nghỉ Thứ 4 và Chủ nhật.', pausedSince: null, endedOn: null, weekNumber: 1,
+    weekStarts: ['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21'],
   },
   upcoming: null,
   week: { number: 1, start: '2026-11-30', end: '2026-12-06', days: days.map((date, i) => ({ date, sessionName: names[i], isToday: i === 0, isPaused: false })) },

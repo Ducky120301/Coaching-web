@@ -37,6 +37,21 @@ public sealed class GetMyWeekHandlerTests
         Assert.All(week.Days.Skip(1), d => Assert.Empty(d.Sessions));
     }
 
+    // @ADR-f11-hom-nay-lich-dinh-duong-007 @BR-f11-hom-nay-lich-dinh-duong-007: WeekStarts theo PhaseTimeline — phase tạm dừng từ 04/12, hôm nay 07/12 → tuần 2 lùi 3 ngày
+    [Fact]
+    public async Task ADR007_Week_starts_shift_by_paused_days()
+    {
+        var phase = _f.Add(LifecyclePhases.Running(_f.Program, "Phase 1", D(11, 30)));
+        phase.Pause(D(12, 4));
+
+        var starts = (await WeekAsync(phase.Id, 1, D(12, 7))).Value.Phase.WeekStarts;
+
+        Assert.Equal(4, starts.Count);
+        Assert.Equal(D(11, 30), starts[0]);
+        Assert.Equal(D(12, 10), starts[1]);
+        Assert.Equal(D(12, 17), starts[2]);
+    }
+
     // @ADR-f11-hom-nay-lich-dinh-duong-005 @BR-f11-hom-nay-lich-dinh-duong-020: học viên Đã kết thúc coaching vẫn xem lịch nhưng không có ngày dời
     [Fact]
     public async Task ADR005_Ended_coaching_has_no_move_targets()

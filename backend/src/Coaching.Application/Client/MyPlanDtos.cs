@@ -6,9 +6,9 @@ namespace Coaching.Application.Client;
 // @ADR-f11-hom-nay-lich-dinh-duong-007: DTO RIÊNG phía học viên — không có ghi chú hồ sơ, lý do và mục tiêu phase tiếp theo, thực đơn gốc, lý do / người
 // sửa / số bản của phiên bản (NFR-f11-hom-nay-lich-dinh-duong-002). Ngày nghiệp vụ là DateOnly (JSON "yyyy-MM-dd").
 
-/// <summary>Phase có nội dung (Đang chạy / Tạm dừng / Đã kết thúc). EndDate = ngày kết thúc dự kiến (PhaseTimeline); WeekNumber null khi ngoài 1…số tuần.</summary>
+/// <summary>Phase có nội dung (Đang chạy / Tạm dừng / Đã kết thúc). EndDate = ngày kết thúc dự kiến (PhaseTimeline); WeekNumber null khi ngoài 1…số tuần; WeekStarts = ngày bắt đầu từng tuần theo PhaseTimeline (đã lùi theo ngày tạm dừng).</summary>
 public sealed record MyPhaseDto(Guid Id, string Name, string Status, DateOnly StartDate, DateOnly EndDate, int Weeks, int SessionsPerWeek,
-    string? Goal, string? ScheduleNote, DateOnly? PausedSince, DateOnly? EndedOn, int? WeekNumber);
+    string? Goal, string? ScheduleNote, DateOnly? PausedSince, DateOnly? EndedOn, int? WeekNumber, IReadOnlyList<DateOnly> WeekStarts);
 
 /// <summary>@BR-f11-hom-nay-lich-dinh-duong-002: phase Đã lên lịch — chỉ tên + ngày hẹn; WaitsForCurrent = đã tới hẹn nhưng chờ phase hiện tại kết thúc.</summary>
 public sealed record MyUpcomingDto(string Name, DateOnly StartDate, bool WaitsForCurrent);
@@ -61,7 +61,8 @@ internal static class MyPlanViews
 
     public static MyPhaseDto Phase(Phase phase, PhaseContent content, StudentSchedule schedule) => new(
         phase.Id, content.Name, phase.Status.ToString(), phase.StartDate, schedule.Timeline.EndDate, phase.Weeks, content.SessionsPerWeek,
-        content.Goal, content.ScheduleNote, phase.PausedSince, phase.EndedOn, schedule.WeekOf(schedule.Today));
+        content.Goal, content.ScheduleNote, phase.PausedSince, phase.EndedOn, schedule.WeekOf(schedule.Today),
+        schedule.Timeline.WeekRanges().Select(w => w.Start).ToList());
 
     /// <summary>Dải các ngày của tuần chứa hôm nay (phase quá hạn: tuần sau tuần cuối vẫn có số); null khi hôm nay chưa tới ngày bắt đầu.</summary>
     public static MyWeekStripDto? Strip(StudentSchedule schedule)

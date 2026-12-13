@@ -1,4 +1,4 @@
-import { MyExercise, MyTarget } from './my-plan.models';
+import { MyExercise, MyTarget, MyUpcoming } from './my-plan.models';
 
 /**
  * @ADR-f11-hom-nay-lich-dinh-duong-009: định dạng riêng của web học viên (không import từ projects/admin). CLAUDE.md: ngày `dd/MM`, tuần `dd/MM–dd/MM`,
@@ -71,4 +71,9 @@ export function doseText(e: MyExercise): string {
 
 export function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/).at(-1) ?? '';
+}
+
+/** @BR-f11-hom-nay-lich-dinh-duong-002: phase Đã lên lịch chỉ lộ tên + ngày hẹn (dùng ở Hôm nay và Lịch). */
+export function upcomingText(u: MyUpcoming): string {
+  return u.waitsForCurrent ? `${u.name} bắt đầu khi phase hiện tại kết thúc.` : `${u.name} bắt đầu ${ddMM(u.startDate)}.`;
 }

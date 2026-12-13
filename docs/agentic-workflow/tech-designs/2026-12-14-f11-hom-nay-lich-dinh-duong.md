@@ -134,6 +134,7 @@ Tất cả trên `ClientControllerBase` (StudentOnly; coach gọi → 403). Khô
 
 - `MyTodayDto { today, greetingName, phase: MyPhaseDto?, upcoming: MyUpcomingDto?, week: MyWeekStripDto?, session: MySessionDto?, targets: MyTargetsDto?, menu: { kcal, protein }?, nextSession: { name, date }? }`
   - `MyPhaseDto { id, name, status, startDate, endDate (dự kiến), weeks, sessionsPerWeek, goal, scheduleNote, pausedSince?, endedOn?, weekNumber? }` — `weekNumber` null khi hôm nay ngoài phase hoặc quá ngày kết thúc dự kiến.
+  - **Bổ sung (exec-plan, PO uỷ quyền 14/12/2026)**: `MyPhaseDto.WeekStarts` — ngày bắt đầu từng tuần theo `PhaseTimeline` (đã lùi theo ngày tạm dừng) để chip tuần ở Lịch hiển thị đúng.
   - `MyUpcomingDto { name, startDate, waitsForCurrent }` — `waitsForCurrent` = ngày hẹn ≤ hôm nay và đang có phase sống (BR-f11-hom-nay-lich-dinh-duong-002).
   - `MyWeekStripDto { number, start, end, days: [{ date, sessionName?, isToday, isPaused }] }`.
   - `MyTargetsDto { steps, sleep, water, salt: { kind, from, to? }? }` theo `ContentOn(today)`.

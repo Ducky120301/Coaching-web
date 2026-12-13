@@ -20,9 +20,9 @@ export function phaseLine(p: MyPhase): string {
   return p.goal ? `${base} Mục tiêu: ${p.goal}.` : base;
 }
 
-/** Ngày đầu tuần n để gắn nhãn chip *(suy ra: nhãn chưa tính ngày tạm dừng; mốc tuần thật lấy từ API tuần)*. */
+/** Ngày đầu tuần n để gắn nhãn chip — lấy từ `weekStarts` của server (đã lùi theo ngày tạm dừng, spec §1); dự phòng khi thiếu: phaseStart + 7(n-1). */
 export function weekStartOf(p: MyPhase, n: number): string {
-  return addDays(p.startDate, 7 * (n - 1));
+  return p.weekStarts[n - 1] ?? addDays(p.startDate, 7 * (n - 1));
 }
 
 /** prototype: "Tuần 1 (30/11), hiện tại". */
@@ -88,10 +88,9 @@ export function defaultDay(days: MyDay[]): string | null {
   return (days.find((d) => d.isToday) ?? days.find((d) => d.sessions.length > 0) ?? days[0])?.date ?? null;
 }
 
-/** ?tuan= hợp lệ (1…số tuần) → tuần đó; không thì tuần của hôm nay; phase Đã kết thúc → tuần cuối; còn lại tuần 1. */
+/** ?tuan= hợp lệ (1…số tuần) → tuần đó; không thì tuần của hôm nay; phase đã bắt đầu mà hôm nay ngoài các tuần (quá hạn / đã kết thúc) → tuần cuối. */
 export function initialWeek(p: MyPhase, requested: string | undefined): number {
   const n = Number(requested);
   if (Number.isInteger(n) && n >= 1 && n <= p.weeks) return n;
-  if (p.weekNumber != null) return p.weekNumber;
-  return p.status === 'Ended' ? p.weeks : 1;
+  return p.weekNumber ?? p.weeks;
 }

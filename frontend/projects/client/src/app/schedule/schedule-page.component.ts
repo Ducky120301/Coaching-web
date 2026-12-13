@@ -1,9 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { EMPTY, Subject, catchError, switchMap, tap } from 'rxjs';
 import { MyPlanApi } from '../plan/my-plan.api';
 import { MyPhase, MySession, MyToday, MyWeek } from '../plan/my-plan.models';
-import { ddMM, doseText, weekdayLong, weekdayShort } from '../plan/plan-format';
+import { ddMM, doseText, upcomingText, weekdayLong, weekdayShort } from '../plan/plan-format';
 import {
   BADGE_TEXT, dayBadge, dayMeta, dayName, defaultDay, gearLine, initialWeek, moveOptionLabel, movedFromText, phaseLine, restDayText, sessionWhen,
   weekChipLabel,
@@ -25,6 +27,26 @@ const MOVE_ERROR = 'Không dời được buổi. Thử lại sau.'; // *(suy ra
 export class SchedulePageComponent implements OnInit {
   private readonly api = inject(MyPlanApi);
   private readonly router = inject(Router);
+  /** Mỗi lần tải tuần huỷ lần trước — phản hồi cũ không ghi đè tuần mới chọn. */
+  private readonly weekLoad = new Subject<{ phaseId: string; n: number; select?: string }>();
+
+  constructor() {
+    this.weekLoad.pipe(
+      switchMap(({ phaseId, n, select }) => this.api.week(phaseId, n).pipe(
+        tap((w) => {
+          this.week.set(w);
+          this.selected.set(select ?? defaultDay(w.days));
+          this.loaded.set(true);
+        }),
+        catchError(() => {
+          this.loaded.set(true);
+          this.error.set(LOAD_ERROR);
+          return EMPTY;
+        }),
+      )),
+      takeUntilDestroyed(inject(DestroyRef)),
+    ).subscribe();
+  }
 
   /** ?tuan= (withComponentInputBinding). */
   readonly tuan = input<string | undefined>();
@@ -49,11 +71,14 @@ export class SchedulePageComponent implements OnInit {
     return restDayText(t?.steps ?? null, t?.water ?? null);
   });
 
-  /** @BR-f11-hom-nay-lich-dinh-duong-002 @BR-f11-hom-nay-lich-dinh-duong-004 *(suy ra)*: câu khi chưa có phase xem được giáo án. */
+  /**
+   * @BR-f11-hom-nay-lich-dinh-duong-002 @BR-f11-hom-nay-lich-dinh-duong-004: server không gửi phase Đã lên lịch ở `phase` (GetMyToday: phase null + upcoming) —
+   * có upcoming thì báo tên + ngày hẹn; chỉ khi không có cả hai mới "đang chuẩn bị". Lỗi tải today → không hiện câu này (đã có thông báo lỗi).
+   */
   protected readonly emptyText = computed(() => {
-    const p = this.todayData()?.phase;
-    if (!p) return 'Coach đang chuẩn bị giáo án cho bạn.';
-    return p.status === 'Scheduled' ? `${p.name} bắt đầu ${ddMM(p.startDate)}.` : null;
+    const d = this.todayData();
+    if (!d || d.phase) return null;
+    return d.upcoming ? upcomingText(d.upcoming) : 'Coach đang chuẩn bị giáo án cho bạn.';
   });
 
   protected readonly badgeText = BADGE_TEXT;
@@ -62,6 +87,7 @@ export class SchedulePageComponent implements OnInit {
   protected readonly dayMeta = dayMeta;
   protected readonly ddMM = ddMM;
   protected readonly weekdayShort = weekdayShort;
+  protected readonly weekdayLong = weekdayLong;
   protected readonly doseText = doseText;
   protected readonly gearLine = gearLine;
   protected readonly movedFromText = movedFromText;
@@ -75,7 +101,7 @@ export class SchedulePageComponent implements OnInit {
       next: (today) => {
         this.todayData.set(today);
         const p = today.phase;
-        if (!p || p.status === 'Scheduled') {
+        if (!p) {
           this.loaded.set(true);
           return;
         }
@@ -126,16 +152,6 @@ export class SchedulePageComponent implements OnInit {
   }
 
   private load(phaseId: string, n: number, select?: string): void {
-    this.api.week(phaseId, n).subscribe({
-      next: (w) => {
-        this.week.set(w);
-        this.selected.set(select ?? defaultDay(w.days));
-        this.loaded.set(true);
-      },
-      error: () => {
-        this.loaded.set(true);
-        this.error.set(LOAD_ERROR);
-      },
-    });
+    this.weekLoad.next({ phaseId, n, select });
   }
 }

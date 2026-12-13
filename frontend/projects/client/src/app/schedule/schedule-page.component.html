@@ -37,7 +37,7 @@
           @if (d.sessions.length === 0) {
             <div class="top">
               <div>
-                <p class="when">{{ d.isPaused ? 'Tạm dừng' : 'Nghỉ' }}, {{ ddMM(d.date) }}</p>
+                <p class="when">{{ weekdayLong(d.date) }} {{ ddMM(d.date) }}, tuần {{ w.number }}</p>
                 <h2 id="h-buoi">{{ d.isPaused ? 'Phase tạm dừng' : 'Ngày nghỉ' }}</h2>
               </div>
             </div>
@@ -45,7 +45,7 @@
               <p class="rest">{{ restText() }}</p>
             }
           }
-          @for (s of d.sessions; track s.origin; let first = $first) {
+          @for (s of d.sessions; track s.origin; let first = $first; let i = $index) {
             <div class="top">
               <div>
                 <p class="when">{{ sessionWhen(s, w.number) }}</p>
@@ -79,8 +79,8 @@
               </ol>
               @if (s.canMove && s.moveTargets.length > 0) {
                 <div class="move">
-                  <label for="move">Dời buổi sang</label>
-                  <select id="move" [disabled]="moving()" (change)="move(s, $event)">
+                  <label [attr.for]="'move-' + i">Dời buổi sang</label>
+                  <select [id]="'move-' + i" [disabled]="moving()" (change)="move(s, $event)">
                     <option value="">Giữ nguyên</option>
                     @for (t of s.moveTargets; track t) {
                       <option [value]="t">{{ moveOptionLabel(t) }}</option>

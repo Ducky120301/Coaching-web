@@ -7,6 +7,7 @@ import {
 export const PHASE: MyPhase = {
   id: 'p1', name: 'Phase 1: PPL + Upper', status: 'Running', startDate: '2026-11-30', endDate: '2026-12-27', weeks: 4, sessionsPerWeek: 4,
   goal: 'Recomp · giảm mỡ, tăng cơ', scheduleNote: 'Nghỉ Thứ 4 và Chủ nhật.', pausedSince: null, endedOn: null, weekNumber: 1,
+  weekStarts: ['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21'],
 };
 
 export const PUSH: MySession = {
@@ -35,6 +36,8 @@ describe('schedule.models', () => {
   it('labels week chips with their start date and marks the current week', () => {
     expect(weekChipLabel(PHASE, 1, 1)).toBe('Tuần 1 (30/11), hiện tại');
     expect(weekChipLabel(PHASE, 2, 1)).toBe('Tuần 2 (07/12)');
+    // phase từng tạm dừng 3 ngày: tuần 2 lùi theo server (không tự cộng 7 ngày)
+    expect(weekChipLabel({ ...PHASE, weekStarts: ['2026-11-30', '2026-12-10', '2026-12-17', '2026-12-24'] }, 2, 1)).toBe('Tuần 2 (10/12)');
   });
 
   // prototype: nhãn Hôm nay / Chưa tập / Nghỉ; *(suy ra)* Tạm dừng cho ngày dừng (@BR-f11-hom-nay-lich-dinh-duong-007)
@@ -74,10 +77,11 @@ describe('schedule.models', () => {
     expect(defaultDay([])).toBeNull();
   });
 
-  it('starts on the requested week, else the current week, else week 1 (ended phase: last week)', () => {
+  it('starts on the requested week, else the current week, else the last week (overdue / ended phase)', () => {
     expect(initialWeek(PHASE, '3')).toBe(3);
     expect(initialWeek(PHASE, '9')).toBe(1);
     expect(initialWeek({ ...PHASE, weekNumber: 2 }, undefined)).toBe(2);
     expect(initialWeek({ ...PHASE, weekNumber: null, status: 'Ended' }, undefined)).toBe(4);
+    expect(initialWeek({ ...PHASE, weekNumber: null }, undefined)).toBe(4); // quá hạn (đang chạy, hôm nay sau ngày kết thúc dự kiến)
   });
 });

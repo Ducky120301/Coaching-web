@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { MyPlanApi } from '../plan/my-plan.api';
 import { MyToday } from '../plan/my-plan.models';
-import { TargetField, ddMM, formatNumber, targetText, weekRange, weekdayLong, weekdayShort } from '../plan/plan-format';
+import { TargetField, ddMM, formatNumber, targetText, upcomingText, weekRange, weekdayLong, weekdayShort } from '../plan/plan-format';
 
 interface TargetCard {
   title: string;
@@ -75,8 +75,7 @@ export class ClientHomeComponent implements OnInit {
   /** Phase Đã lên lịch (phase hiện tại hoặc phase tiếp theo) — chỉ tên + ngày hẹn (BR-f11-hom-nay-lich-dinh-duong-002). */
   protected readonly upcoming = computed(() => {
     const u = this.data()?.upcoming;
-    if (!u) return null;
-    return u.waitsForCurrent ? `${u.name} bắt đầu khi phase hiện tại kết thúc.` : `${u.name} bắt đầu ${ddMM(u.startDate)}.`;
+    return u ? upcomingText(u) : null;
   });
 
   /** "Mở đầu bằng A, B, C." khi buổi không có ghi chú (prototype dùng 3 bài đầu). */

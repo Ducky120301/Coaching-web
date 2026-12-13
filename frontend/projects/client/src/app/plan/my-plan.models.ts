@@ -35,6 +35,8 @@ export interface MyPhase {
   endedOn: string | null;
   /** null khi hôm nay ngoài phase hoặc đã qua ngày kết thúc dự kiến. */
   weekNumber: number | null;
+  /** Ngày bắt đầu từng tuần theo PhaseTimeline (đã lùi theo ngày tạm dừng); phần tử n-1 = tuần n. */
+  weekStarts: string[];
 }
 
 export interface MyUpcoming {
