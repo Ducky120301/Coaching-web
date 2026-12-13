@@ -857,7 +857,7 @@ EOF
 
 **Owns:** @BR-f11-hom-nay-lich-dinh-duong-001, @BR-f11-hom-nay-lich-dinh-duong-002, @BR-f11-hom-nay-lich-dinh-duong-003, @BR-f11-hom-nay-lich-dinh-duong-004 | @ADR-f11-hom-nay-lich-dinh-duong-002
 
-- [ ] **Step 1: Domain test (đỏ — chưa có lớp)**
+- [x] **Step 1: Domain test (đỏ — chưa có lớp)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/StudentPhasesTests.cs`:
 
@@ -1008,12 +1008,12 @@ public sealed class StudentPhasesTests
 }
 ```
 
-- [ ] **Step 2: Chạy — đỏ**
+- [x] **Step 2: Chạy — đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~StudentPhasesTests"`
 Expected: FAIL build — `The name 'StudentPhases' does not exist in the current context`.
 
-- [ ] **Step 3: `StudentPhases`**
+- [x] **Step 3: `StudentPhases`**
 
 `backend/src/Coaching.Domain/Plans/StudentPhases.cs`:
 
@@ -1075,17 +1075,17 @@ public static class StudentPhases
 }
 ```
 
-- [ ] **Step 4: Chạy — xanh**
+- [x] **Step 4: Chạy — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~StudentPhasesTests"`
 Expected: PASS (9 test).
 
-- [ ] **Step 5: Cả project Domain.Tests**
+- [x] **Step 5: Cả project Domain.Tests**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
 Expected: PASS toàn bộ.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/StudentPhases.cs backend/tests/Coaching.Domain.Tests/Plans/StudentPhasesTests.cs
