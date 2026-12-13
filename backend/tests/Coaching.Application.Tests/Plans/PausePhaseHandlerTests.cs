@@ -3,6 +3,7 @@ using Coaching.Application.Plans;
 using Coaching.Application.Plans.Commands;
 using Coaching.Domain.Plans;
 using Coaching.Domain.Students;
+using Coaching.Domain.Tracking;
 
 namespace Coaching.Application.Tests.Plans;
 
@@ -15,6 +16,7 @@ public sealed class PausePhaseHandlerTests
     private readonly FakeProgramRepository _programs = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeAuditLog _audit = new();
+    private readonly FakeSessionMoveRepository _moves = new();
     private readonly Coaching.Application.Coaches.CurrentCoach _coach;
     private readonly Student _student;
     private readonly Program _program;
@@ -39,7 +41,7 @@ public sealed class PausePhaseHandlerTests
     {
         var clock = new FakeClock(today);
         var activation = new PhaseActivation(clock, _unitOfWork, _programs, _students, _phases, _audit);
-        return new PausePhaseHandler(_coach, _students, _phases, _unitOfWork, _audit, clock, activation)
+        return new PausePhaseHandler(_coach, _students, _phases, _unitOfWork, _audit, clock, activation, _moves)
             .HandleAsync(phase.Id, new PausePhaseCommand(AnyVersion, reason));
     }
 
@@ -118,5 +120,37 @@ public sealed class PausePhaseHandlerTests
         Assert.Equal(("phase.reason_too_long", ErrorKind.Validation), (result.Error!.Code, result.Error.Kind));
         Assert.Equal(0, _phases.LockCalls);
         AssertNothingSaved();
+    }
+
+    // @BR-f11-hom-nay-lich-dinh-duong-021 @ADR-f11-hom-nay-lich-dinh-duong-006: tạm dừng hôm nay 08/12 → huỷ lần dời có ngày gốc hoặc ngày mới từ 08/12;
+    // lần dời đã qua (30/11 → 02/12) giữ nguyên
+    [Fact]
+    public async Task BR021_Pausing_cancels_moves_from_the_pause_day()
+    {
+        var phase1 = Add(LifecyclePhases.Running(_program, "Phase 1", D(11, 30)));
+        _moves.Moves.Add(SessionMove.Create(phase1.Id, D(11, 30), D(12, 2)));
+        _moves.Moves.Add(SessionMove.Create(phase1.Id, D(12, 7), D(12, 9)));
+
+        var result = await PauseAsync(phase1, D(12, 8));
+
+        Assert.True(result.IsSuccess, result.Error?.Code);
+        Assert.Equal([(phase1.Id, D(12, 8))], _moves.RemovedFrom);
+        var kept = Assert.Single(_moves.Moves);
+        Assert.Equal((D(11, 30), D(12, 2)), (kept.FromDate, kept.ToDate));
+    }
+
+    // @BR-f11-hom-nay-lich-dinh-duong-021: tạm dừng bị từ chối → không huỷ lần dời nào
+    [Fact]
+    public async Task BR021_A_rejected_pause_keeps_every_move()
+    {
+        var phase1 = Add(LifecyclePhases.Running(_program, "Phase 1", D(11, 30)));
+        phase1.Pause(D(12, 1));
+        _moves.Moves.Add(SessionMove.Create(phase1.Id, D(12, 7), D(12, 9)));
+
+        var result = await PauseAsync(phase1, D(12, 8));
+
+        Assert.False(result.IsSuccess);
+        Assert.Empty(_moves.RemovedFrom);
+        Assert.Single(_moves.Moves);
     }
 }

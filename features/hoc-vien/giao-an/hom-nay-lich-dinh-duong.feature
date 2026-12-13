@@ -377,7 +377,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-021
   Rule: Khi coach tạm dừng phase, mọi lần dời buổi có ngày gốc hoặc ngày mới từ ngày tạm dừng trở đi bị huỷ
 
-    @ignore @chua-lam-f11
     @api
     Scenario: Tạm dừng huỷ lần dời chưa tới
       Given hôm nay là "07/12/2026" theo giờ Việt Nam
@@ -387,7 +386,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       When coach tạm dừng phase "Phase 1"
       Then buổi "Push" trở về thứ Hai "07/12/2026" và thứ Tư "09/12/2026" không có buổi
 
-    @ignore @chua-lam-f11
     @api
     Scenario: Tạm dừng giữ lần dời đã qua
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push"

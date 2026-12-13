@@ -127,6 +127,27 @@ public sealed class SessionMoveSteps(AcceptanceContext ctx, MyPlanApi myPlan, Ph
         Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
     }
 
+    // @BR-f11-hom-nay-lich-dinh-duong-021: lần dời huỷ → buổi về ngày gốc, ngày mới không còn buổi (lịch học viên)
+    [Then("^buổi " + Q + " trở về " + W + " " + Q + " và " + W + " " + Q + " không có buổi$")]
+    public async Task SessionBackToOrigin(string session, string originDay, string origin, string movedDay, string moved)
+    {
+        var phaseId = PhaseOfStudent();
+        Assert.Contains((await myPlan.DayAsync(phaseId, StepText.ParseDate(origin))).Sessions, s => s.Name == session);
+        Assert.Empty((await myPlan.DayAsync(phaseId, StepText.ParseDate(moved))).Sessions);
+    }
+
+    // @BR-f11-hom-nay-lich-dinh-duong-021: lần dời đã qua (trước ngày tạm dừng) giữ nguyên
+    [Then("^buổi " + Q + " của tuần (\\d+) vẫn vào " + W + " " + Q + "$")]
+    public async Task SessionStillMoved(string session, int weekNumber, string weekday, string date)
+    {
+        var view = await myPlan.WeekAsync(PhaseOfStudent(), weekNumber);
+        var days = view.Days.Where(d => d.Sessions.Any(s => s.Name == session)).Select(d => d.Date).ToList();
+        Assert.Equal([StepText.ParseDate(date)], days);
+    }
+
+    /// <summary>Hai scenario chỉ có lần dời dựng sẵn (Given Task 4) — LastPhaseId null nên lấy "phase đó" của PhaseApi.</summary>
+    private Guid PhaseOfStudent() => LastPhaseId ?? phases.IdOf(phases.Phase);
+
     /// <summary>
     /// @BR-f11-hom-nay-lich-dinh-duong-019: coach thấy buổi ở ngày mới qua tiến độ phase (API admin) — tiến độ đếm buổi dự kiến tới HÔM QUA nên số buổi
     /// dự kiến khi hôm nay là ngày sau <paramref name="date"/> lớn hơn khi hôm nay là <paramref name="date"/> đúng 1 ⇔ có một buổi dự kiến vào

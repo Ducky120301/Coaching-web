@@ -4,6 +4,7 @@ using Coaching.Application.Common;
 using Coaching.Application.Students;
 using Coaching.Domain.Plans;
 using Coaching.Domain.Students;
+using Coaching.Domain.Tracking;
 
 namespace Coaching.Application.Plans.Commands;
 
@@ -21,7 +22,8 @@ public sealed class PausePhaseHandler(
     IUnitOfWork unitOfWork,
     IAuditLog audit,
     IClock clock,
-    PhaseActivation activation)
+    PhaseActivation activation,
+    ISessionMoveRepository sessionMoves)
 {
     public async Task<Result<PhaseDetailDto>> HandleAsync(Guid id, PausePhaseCommand command, CancellationToken ct = default)
     {
@@ -51,6 +53,9 @@ public sealed class PausePhaseHandler(
                 var paused = PhaseLifecycle.Try(() => phase.Pause(today));
                 if (!paused.IsSuccess)
                     return paused.Error!;
+                // @BR-f11-hom-nay-lich-dinh-duong-021 @ADR-f11-hom-nay-lich-dinh-duong-006: tạm dừng làm lùi "ngày theo lịch gốc" — huỷ lần dời có ngày gốc
+                // hoặc ngày mới từ ngày tạm dừng (cùng transaction: lệnh bị từ chối về sau thì rollback)
+                await sessionMoves.RemoveFromAsync(phase.Id, today, token);
                 // @BR-f10-chuyen-phase-029 @ADR-f10-chuyen-phase-005: một dòng lịch sử kèm ngày kết thúc dự kiến sau thao tác
                 PhaseAudit.RecordChange(audit, PhaseAudit.Paused, phase.Id,
                     new PhaseChange(PhaseStatus.Running, PhaseStatus.Paused, phase.StartDate, reason, NewEnd: phase.EndDate));
