@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Coaching.Api.IntegrationTests.Students;
 using Coaching.Application.Auth;
 using Coaching.Application.Common;
@@ -45,6 +46,15 @@ internal static class PhaseChangeRequests
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE [Phases] SET [Status] = 'Paused' WHERE [Id] = {phaseId}");
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"INSERT INTO [PhasePauses] ([Id], [PhaseId], [PausedOn], [ResumedOn]) VALUES ({Guid.NewGuid()}, {phaseId}, {pausedOn.ToDateTime(TimeOnly.MinValue)}, NULL)");
+    }
+
+    /// <summary>@ADR-f10-chuyen-phase-003: extension "shifts" của ProblemDetails phase.shift_confirmation_required / phase.shift_stale.</summary>
+    public static async Task<List<ShiftItemDto>> ShiftsAsync(HttpResponseMessage response)
+    {
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return json.RootElement.TryGetProperty("shifts", out var shifts)
+            ? shifts.Deserialize<List<ShiftItemDto>>(JsonSerializerOptions.Web)!
+            : [];
     }
 
     /// <summary>POST …/resume { version, scheduleConfirmed, shifts }.</summary>

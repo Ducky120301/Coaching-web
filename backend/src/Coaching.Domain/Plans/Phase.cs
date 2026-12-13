@@ -655,6 +655,19 @@ public sealed class Phase : AggregateRoot<Guid>
         return new PhaseResume(new PhaseTransition(PhaseStatus.Paused, PhaseStatus.Running, StartDate, null), days, previousEnd, EndDate);
     }
 
+    /// <summary>
+    /// @BR-f10-chuyen-phase-013 @ADR-f10-chuyen-phase-003: lùi ngày bắt đầu của phase Đã lên lịch theo đề xuất coach đã xác nhận — số tuần giữ nguyên;
+    /// chỉ lùi về sau. Trả ngày bắt đầu cũ (cho dòng lịch sử phase.shifted).
+    /// </summary>
+    public DateOnly ShiftStart(DateOnly newStart)
+    {
+        if (Status != PhaseStatus.Scheduled || newStart <= StartDate)
+            throw new DomainException(PhaseStateCodes.ShiftNotScheduled, "Chỉ lùi được ngày bắt đầu của phase đã lên lịch về sau.");
+        var previous = StartDate;
+        StartDate = newStart;
+        return previous;
+    }
+
     // @BR-f10-chuyen-phase-018: chỉ phase Tạm dừng tiếp tục được
     private DateOnly EnsurePausedSince() =>
         Status == PhaseStatus.Paused && PausedSince is { } since

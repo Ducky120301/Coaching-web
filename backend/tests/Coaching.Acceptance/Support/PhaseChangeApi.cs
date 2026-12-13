@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Coaching.Application.Abstractions;
 using Coaching.Domain.Plans;
 using Coaching.Application.Plans;
@@ -45,6 +47,34 @@ public sealed class PhaseChangeApi(AcceptanceContext ctx, PhaseLifecycleApi life
             : [];
         return await lifecycle.PostAsync(phase, "resume",
             new Dictionary<string, object?> { ["scheduleConfirmed"] = scheduleConfirmed, ["shifts"] = shifts });
+    }
+
+    /// <summary>NFR-f10-chuyen-phase-002: mã HTTP của các lệnh song song gần nhất.</summary>
+    public IReadOnlyList<HttpStatusCode> ConcurrentStatuses { get; private set; } = [];
+
+    /// <summary>NFR-f10-chuyen-phase-002: hai lệnh tiếp tục song song cùng version (đã xác nhận lịch, không lùi phase nào).</summary>
+    public async Task ResumeConcurrentlyAsync(string phase)
+    {
+        var current = await phases.GetAsync(phase);
+        ConcurrentStatuses = await Task.WhenAll(Enumerable.Range(0, 2).Select(async _ =>
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"{PhaseApi.Url}/{current.Id}/resume")
+            {
+                Content = JsonContent.Create(new { version = current.Version, scheduleConfirmed = true, shifts = Array.Empty<object>() }),
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", students.AdminToken);
+            using var response = await ctx.Client().SendAsync(request);
+            return response.StatusCode;
+        }));
+    }
+
+    /// <summary>@ADR-f10-chuyen-phase-003: extension "shifts" của ProblemDetails (đề xuất lùi).</summary>
+    public static async Task<IReadOnlyList<ShiftItemDto>> ShiftsAsync(HttpResponseMessage response)
+    {
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return json.RootElement.TryGetProperty("shifts", out var shifts)
+            ? shifts.Deserialize<List<ShiftItemDto>>(JsonSerializerOptions.Web)!
+            : [];
     }
 
     /// <summary>@BR-f10-chuyen-phase-021: ngày có buổi của phase theo Phase.SessionOn (đọc aggregate qua repository của host, không qua API).</summary>

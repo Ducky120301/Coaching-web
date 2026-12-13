@@ -21,7 +21,10 @@ public sealed class PreviewResumeHandler(CurrentCoach currentCoach, IPhaseReposi
         var plan = PhaseLifecycle.Attempt(() => phase.PlanResume(clock.Today));
         if (!plan.IsSuccess)
             return plan.Error!;
+        // @BR-f10-chuyen-phase-024 @ADR-f10-chuyen-phase-003: đề xuất lùi các phase Đã lên lịch bị chồng (không lưu — lệnh ghi tính lại dưới khoá)
+        var programPhases = await phases.ListByStudentAsync(phase.StudentId, coach.Id, ct);
+        var shifts = PhaseChangeViews.Shifts(ScheduleShift.Plan(programPhases, phase.Id, plan.Value.NewEndDate), programPhases);
         return new ResumePreviewDto(plan.Value.ResumeOn, plan.Value.PausedDays, plan.Value.NewEndDate,
-            plan.Value.Sessions.Select(s => new ResumeSessionDto(s.Date, s.Name)).ToList(), []);
+            plan.Value.Sessions.Select(s => new ResumeSessionDto(s.Date, s.Name)).ToList(), shifts);
     }
 }

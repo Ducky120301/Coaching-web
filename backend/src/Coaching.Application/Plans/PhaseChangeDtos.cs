@@ -15,3 +15,6 @@ public sealed record ResumePreviewDto(DateOnly ResumeOn, int PausedDays, DateOnl
 
 /// <summary>@ADR-f10-chuyen-phase-002: một khoảng tạm dừng của phase (ResumedOn null = đang dừng).</summary>
 public sealed record PausePeriodDto(DateOnly PausedOn, DateOnly? ResumedOn);
+
+/// <summary>@ADR-f10-chuyen-phase-003: một dòng của đề xuất lùi coach đã xem và xác nhận (gửi lại trong lệnh gia hạn / tiếp tục).</summary>
+public sealed record ConfirmedShiftDto(Guid PhaseId, DateOnly NewStart);

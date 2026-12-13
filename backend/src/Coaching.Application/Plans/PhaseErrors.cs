@@ -127,6 +127,17 @@ public static class PhaseErrors
     public static readonly Error ResumeScheduleUnconfirmed =
         new("phase.resume_schedule_unconfirmed", "Xem và xác nhận lịch sau khi lùi trước khi tiếp tục phase.");
 
+    // @BR-f10-chuyen-phase-012 @BR-f10-chuyen-phase-024 @ADR-f10-chuyen-phase-003: thao tác chồng phase Đã lên lịch — chỉ thực hiện khi coach xác nhận
+    public static Error ShiftConfirmationRequired(IReadOnlyList<ShiftItemDto> shifts) =>
+        new("phase.shift_confirmation_required",
+            "Thao tác làm chồng ngày phase đã lên lịch. Xem và xác nhận đề xuất lùi các phase đó.", ErrorKind.Conflict,
+            new Dictionary<string, object?> { ["shifts"] = shifts });
+
+    // NFR-f10-chuyen-phase-003: các phase Đã lên lịch đã đổi so với đề xuất coach thấy
+    public static Error ShiftStale(IReadOnlyList<ShiftItemDto> shifts) =>
+        new("phase.shift_stale", "Lịch các phase đã lên lịch vừa thay đổi. Xem đề xuất lùi mới rồi xác nhận lại.", ErrorKind.Conflict,
+            new Dictionary<string, object?> { ["shifts"] = shifts });
+
     // @ADR-f06a-phat-hanh-vong-doi-001: mã Domain "sai trạng thái" PhaseLifecycle map 409 — thêm mã mới thì thêm ở đây
     public static readonly IReadOnlySet<string> StateConflictCodes = new HashSet<string>(StringComparer.Ordinal)
     {

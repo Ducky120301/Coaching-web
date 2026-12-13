@@ -260,7 +260,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-013
   Rule: Phase Đã lên lịch được lùi do phase đứng trước bị kéo dài thì ngày bắt đầu lùi đúng số ngày cần để không chồng, số tuần giữ nguyên, và mọi phase Đã lên lịch phía sau bị chồng theo cũng lùi trong cùng đề xuất
 
-    @ignore @chua-lam-f10
     Scenario: Phase kế tiếp chỉ lùi đúng số ngày bị chồng
       Given hôm nay là "09/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -460,7 +459,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-024
   Rule: Tiếp tục phase làm khoảng ngày của phase chồng lên phase Đã lên lịch trong chương trình chỉ được thực hiện khi coach xác nhận đề xuất lùi các phase bị chồng; không xác nhận thì phase vẫn Tạm dừng
 
-    @ignore @chua-lam-f10
     Scenario: Coach xác nhận đề xuất lùi khi tiếp tục
       Given hôm nay là "09/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -470,7 +468,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       Then phase "Phase 2" đang chạy
       And phase "Phase 3" đã lên lịch bắt đầu "13/12/2026"
 
-    @ignore @chua-lam-f10
     Scenario: Coach không xác nhận đề xuất lùi thì phase vẫn tạm dừng
       Given hôm nay là "09/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -603,7 +600,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       Then lịch sử phase "Phase 3" có thêm đúng một dòng lùi ngày bắt đầu "08/12/2026" → "15/12/2026", người xác nhận "Coach Duobexiuuu"
       And lịch sử phase "Phase 4" có thêm đúng một dòng lùi ngày bắt đầu "05/01/2027" → "12/01/2027", người xác nhận "Coach Duobexiuuu"
 
-    @ignore @chua-lam-f10
     Scenario: Phase bị lùi khi tiếp tục có dòng lịch sử
       Given hôm nay là "09/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -633,7 +629,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @NFR-f10-chuyen-phase-002 @integration
   Rule: Mỗi thao tác là một đơn vị trọn vẹn, và hai thao tác đồng thời không tạo ra hai phase chồng ngày hay hai phase Đang chạy hoặc Tạm dừng
 
-    @ignore @chua-lam-f10
     Scenario: Hai lần tiếp tục đồng thời chỉ một lần thành công
       Given hôm nay là "09/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần

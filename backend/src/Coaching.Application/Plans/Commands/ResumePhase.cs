@@ -11,7 +11,8 @@ namespace Coaching.Application.Plans.Commands;
 /// @BR-f10-chuyen-phase-019: thân POST …/resume — <see cref="ScheduleConfirmed"/> phải là true (coach đã xem lịch sau khi lùi — GET …/resume-preview);
 /// lý do tuỳ chọn (@BR-f10-chuyen-phase-029).
 /// </summary>
-public sealed record ResumePhaseCommand(string? Version, bool? ScheduleConfirmed, string? Reason = null);
+public sealed record ResumePhaseCommand(string? Version, bool? ScheduleConfirmed, string? Reason = null,
+    IReadOnlyList<ConfirmedShiftDto>? Shifts = null); // @BR-f10-chuyen-phase-024: đề xuất lùi coach đã xác nhận (rỗng = chưa / không cần)
 
 /// <summary>
 /// @BR-f10-chuyen-phase-018 @BR-f10-chuyen-phase-020: tiếp tục phase Tạm dừng từ hôm nay — một transaction dưới khoá chương trình; bị từ chối thì không
@@ -47,14 +48,23 @@ public sealed class ResumePhaseHandler(
                 var loaded = await LivePhaseLoader.LoadAsync(phases, students, coach.Id, id, version, token);
                 if (!loaded.IsSuccess)
                     return loaded.Error!;
-                var (phase, student, _) = loaded.Value;
+                var (phase, student, programPhases) = loaded.Value;
                 if (LivePhaseLoader.RejectEndedCoaching(student) is { } ended)
                     return ended;
                 // @BR-f10-chuyen-phase-018: ngày tiếp tục = hôm nay theo giờ Việt Nam (IClock)
                 var today = clock.Today;
+                // @BR-f10-chuyen-phase-024 NFR-f10-chuyen-phase-003 @ADR-f10-chuyen-phase-003: đề xuất lùi tính lại dưới khoá từ ngày kết thúc mới
+                var plan = PhaseLifecycle.Attempt(() => phase.PlanResume(today));
+                if (!plan.IsSuccess)
+                    return plan.Error!;
+                var shifts = ScheduleShift.Plan(programPhases, phase.Id, plan.Value.NewEndDate);
+                if (ShiftConfirmation.Verify(shifts, command.Shifts, programPhases) is { } unconfirmed)
+                    return unconfirmed;
                 var resumed = PhaseLifecycle.Attempt(() => phase.Resume(today));
                 if (!resumed.IsSuccess)
                     return resumed.Error!;
+                // @BR-f10-chuyen-phase-013 @BR-f10-chuyen-phase-030: lùi các phase đã xác nhận (xa → gần), mỗi phase một dòng lịch sử
+                ShiftConfirmation.Apply(audit, shifts, programPhases);
                 // @ADR-f10-chuyen-phase-008: bản chờ (đã lùi) tới hạn hôm nay → áp dụng ngay, Hệ thống ghi lịch sử phiên bản
                 activation.ApplyDueVersion(phase, today);
                 // @BR-f10-chuyen-phase-029: một dòng "Tạm dừng → Đang chạy", số ngày dừng, ngày kết thúc dự kiến trước / sau
