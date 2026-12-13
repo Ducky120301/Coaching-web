@@ -1302,7 +1302,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** @BR-f12-nhat-ky-checkin-006, @BR-f12-nhat-ky-checkin-028, @BR-f12-nhat-ky-checkin-030, @BR-f12-nhat-ky-checkin-031, @BR-f12-nhat-ky-checkin-032, @BR-f12-nhat-ky-checkin-033, @BR-f12-nhat-ky-checkin-034, @BR-f12-nhat-ky-checkin-035
 
-- [ ] **Step 1: Test đỏ**
+- [x] **Step 1: Test đỏ**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/CheckInRulesTests.cs`:
 
@@ -1436,12 +1436,12 @@ public sealed class CheckInRulesTests
 }
 ```
 
-- [ ] **Step 2: Chạy — đỏ**
+- [x] **Step 2: Chạy — đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~CheckInRulesTests"`
 Expected: build FAIL — `CheckInValues` không nhận 7 tham số / chưa có `CheckCheckIn`.
 
-- [ ] **Step 3: Cài đặt `CheckIn`**
+- [x] **Step 3: Cài đặt `CheckIn`**
 
 Trong `backend/src/Coaching.Domain/Tracking/CheckIn.cs`: đổi record và phần kiểm (giữ `Record`/`Correct`/`Apply` cũ, thêm `Note`):
 
@@ -1524,18 +1524,18 @@ Trong `TrainingLogPolicy` thêm:
     }
 ```
 
-- [ ] **Step 4: Sửa test F08 vỡ**
+- [x] **Step 4: Sửa test F08 vỡ**
 
 Mở `backend/tests/Coaching.Domain.Tests/Tracking/SingleSourceTests.cs`, dòng 51: `weights = [73.1m, 72.9m, 0m]` → `[73.1m, 72.9m, 72.0m]`; tính lại mọi giá trị kỳ vọng dùng mảng đó bằng `ProgressMath.Average` (vd. trung bình 72,67). Quét thêm: `grep -rn "CheckInValues(\|CheckIn.Record(" backend/tests` — mọi chỗ dựng check-in phải có ít nhất một chỉ số, tuân thủ 1–10, cân 20–300 (tech-design reviewer đã xác nhận chỉ `SingleSourceTests` vỡ; nếu thấy chỗ khác, sửa giá trị cho hợp lệ, giữ ý đồ test).
 
-- [ ] **Step 5: Chạy — xanh**
+- [x] **Step 5: Chạy — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
 Expected: PASS toàn project.
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj`
 Expected: PASS (không có test Application dựng check-in ngoài giới hạn; nếu có, sửa như Step 4).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/CheckIn.cs backend/src/Coaching.Domain/Tracking/TrainingLogPolicy.cs backend/tests/Coaching.Domain.Tests/Tracking/CheckInRulesTests.cs backend/tests/Coaching.Domain.Tests/Tracking/SingleSourceTests.cs
