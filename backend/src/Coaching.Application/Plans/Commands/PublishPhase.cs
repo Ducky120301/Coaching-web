@@ -86,7 +86,8 @@ public sealed class PublishPhaseHandler(
 
         // @BR-f06a-phat-hanh-vong-doi-012 @BR-f06a-phat-hanh-vong-doi-013 @BR-f06a-phat-hanh-vong-doi-014: trạng thái theo ngày bắt đầu và
         // việc chương trình đang có phase Đang chạy (đọc sau khoá)
-        var running = programPhases.FirstOrDefault(p => p.Id != phase.Id && p.Status == PhaseStatus.Running);
+        // @ADR-f10-chuyen-phase-001 @BR-f10-chuyen-phase-017: phase SỐNG khác (Đang chạy hoặc Tạm dừng)
+        var running = programPhases.FirstOrDefault(p => p.Id != phase.Id && p.Status.IsLive());
         var hasRunning = running is not null;
 
         // @BR-f06a-phat-hanh-vong-doi-013 (OQ-05): ngày bắt đầu (sau "Phát hành ngay") từ hôm nay trở về trước mà chương trình còn phase
@@ -94,7 +95,10 @@ public sealed class PublishPhaseHandler(
         // trước, so trên khoảng ngày phase sẽ có) và TRƯỚC Phase.Publish (Domain ném phase.publish_running_exists cùng điều kiện — phòng thủ)
         var start = phase.StartDateOnPublish(today, startToday);
         if (running is not null && start <= today)
-            return PhaseOverlap.Find(phase, programPhases, start: start) ?? PhaseErrors.RunningExists(running.Name);
+            // @BR-f10-chuyen-phase-017: phase Tạm dừng → luôn báo "đang tạm dừng" (trước cả chồng ngày); phase Đang chạy giữ thứ tự F06a
+            return running.Status == PhaseStatus.Paused
+                ? PhaseErrors.LiveExists(running)
+                : PhaseOverlap.Find(phase, programPhases, start: start) ?? PhaseErrors.LiveExists(running);
 
         // @BR-f06b-phien-ban-giao-an-021: chạy ngay → Bản 1 do coach phát hành, thời điểm theo đồng hồ hệ thống
         var transition = PhaseLifecycle.Try(() => phase.Publish(today, hasRunning, startToday, clock.UtcNow, actorUserId));
@@ -119,7 +123,7 @@ public sealed class PublishPhaseHandler(
         }
         catch (UniqueConstraintException)
         {
-            return PhaseErrors.Conflict; // NFR-f06a-phat-hanh-vong-doi-002: UX_Phases_ProgramId_Running
+            return PhaseErrors.Conflict; // NFR-f06a-phat-hanh-vong-doi-002: UX_Phases_ProgramId_Live (@ADR-f10-chuyen-phase-001)
         }
 
         return PhaseDetailDto.From(phase);

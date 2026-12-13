@@ -14,8 +14,9 @@ public static class PhaseSchedule
     {
         ArgumentNullException.ThrowIfNull(programPhases);
 
-        // @BR-f06a-phat-hanh-vong-doi-016: chương trình đang có phase chạy → không phase nào tự chạy, kể cả đã quá hẹn
-        if (programPhases.Any(p => p.Status == PhaseStatus.Running))
+        // @BR-f06a-phat-hanh-vong-doi-016 @BR-f10-chuyen-phase-016 @ADR-f10-chuyen-phase-001: chương trình đang có phase sống (Đang chạy hoặc Tạm
+        // dừng) → không phase nào tự chạy, kể cả đã quá hẹn
+        if (programPhases.Any(p => p.Status.IsLive()))
             return null;
 
         // @BR-f06a-phat-hanh-vong-doi-015 @BR-f06a-phat-hanh-vong-doi-017: phase Đã lên lịch đã tới hẹn, hẹn sớm nhất (rồi theo Id) —

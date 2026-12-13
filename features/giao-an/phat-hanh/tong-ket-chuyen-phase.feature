@@ -283,13 +283,11 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-014
   Rule: Chỉ phase Đang chạy tạm dừng được
 
-    @ignore @chua-lam-f10
     Scenario: Tạm dừng phase đang chạy
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach tạm dừng phase "Phase 2"
       Then phase "Phase 2" đang tạm dừng
 
-    @ignore @chua-lam-f10
     Scenario: Không tạm dừng lại phase đang tạm dừng
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And phase "Phase 2" đã tạm dừng từ "01/12/2026"
@@ -297,7 +295,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       Then việc tạm dừng bị từ chối vì phase không đang chạy
       And phase "Phase 2" vẫn tạm dừng từ "01/12/2026"
 
-    @ignore @chua-lam-f10
     Scenario Outline: Không tạm dừng được phase chưa chạy hoặc đã kết thúc
       Given học viên "Hoàng Minh Đức" có phase "Phase 3" <trang_thai>
       When coach tạm dừng phase "Phase 3"
@@ -313,7 +310,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-015
   Rule: Ngày tạm dừng của phase là hôm nay
 
-    @ignore @chua-lam-f10
     Scenario: Phase tạm dừng từ hôm nay
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach tạm dừng phase "Phase 2"
@@ -322,7 +318,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-016
   Rule: Phase Đã lên lịch không tự chuyển sang Đang chạy khi chương trình có phase Tạm dừng, kể cả khi đã tới ngày bắt đầu
 
-    @ignore @chua-lam-f10
     Scenario: Phase đã lên lịch không tự chạy khi phase trước đang tạm dừng
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And phase "Phase 2" đã tạm dừng từ "01/12/2026"
@@ -342,7 +337,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-017
   Rule: Phase có ngày bắt đầu từ hôm nay trở về trước không phát hành được khi chương trình có phase Tạm dừng
 
-    @ignore @chua-lam-f10
     Scenario: Không phát hành phase bắt đầu hôm nay khi có phase tạm dừng
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And phase "Phase 2" đã tạm dừng từ "01/12/2026"
@@ -351,7 +345,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       Then việc phát hành bị từ chối vì chương trình đang có phase tạm dừng
       And phase "Phase 3" vẫn là nháp
 
-    @ignore @chua-lam-f10
     Scenario: Phát hành phase bắt đầu sau ngày kết thúc dự kiến khi có phase tạm dừng
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And phase "Phase 2" đã tạm dừng từ "01/12/2026"
@@ -528,7 +521,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       Then việc gia hạn bị từ chối vì học viên đã kết thúc coaching
       And phase "Phase 2" vẫn có 4 tuần
 
-    @ignore @chua-lam-f10
     Scenario: Không tạm dừng phase của học viên đã kết thúc coaching
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And học viên đó đã kết thúc coaching
@@ -548,13 +540,11 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-026
   Rule: Đổi trạng thái coaching của học viên không làm đổi trạng thái phase, và đổi trạng thái phase không làm đổi trạng thái coaching
 
-    @ignore @chua-lam-f10
     Scenario: Tạm dừng coaching không tạm dừng phase
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach đổi trạng thái coaching của học viên đó sang "Tạm dừng" với lý do "Đi công tác"
       Then phase "Phase 2" vẫn đang chạy
 
-    @ignore @chua-lam-f10
     Scenario: Tạm dừng phase không đổi trạng thái coaching
       Given học viên "Hoàng Minh Đức" đang coaching, có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach tạm dừng phase "Phase 2"
@@ -647,7 +637,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       Then việc gia hạn bị từ chối vì không có quyền
       And phase "Phase 2" vẫn có 4 tuần
 
-    @ignore @chua-lam-f10
     Scenario: Coach khác không tạm dừng được phase của học viên
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When một coach không phụ trách học viên đó tạm dừng phase "Phase 2"

@@ -51,7 +51,7 @@ internal sealed class LifecyclePhaseRepository : IPhaseRepository
 
     public Task<IReadOnlyList<Phase>> ListPublishedInProgramAsync(Guid programId, Guid exceptPhaseId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Phase>>(Program.Where(p => p.ProgramId == programId && p.Id != exceptPhaseId
-            && p.Status is PhaseStatus.Scheduled or PhaseStatus.Running).ToList());
+            && p.Status is PhaseStatus.Scheduled or PhaseStatus.Running or PhaseStatus.Paused).ToList());
 
     public Task<IReadOnlyList<Guid>> ListProgramsWithDueScheduledAsync(DateOnly today, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Guid>>(Program.Where(p => p.Status == PhaseStatus.Scheduled && p.StartDate <= today)

@@ -19,6 +19,7 @@ public sealed class Phase : AggregateRoot<Guid>
 
     private readonly List<PhaseSession> _sessions = [];
     private readonly List<Meal> _meals = [];
+    private readonly List<PhasePause> _pauses = [];
 
     public Guid ProgramId { get; private set; }
 
@@ -92,6 +93,12 @@ public sealed class Phase : AggregateRoot<Guid>
 
     /// <summary>@BR-f06b-phien-ban-giao-an-012: bản chờ hiệu lực (tối đa một).</summary>
     public PhaseVersion? PendingVersion => _versions.FirstOrDefault(v => v.Status == PhaseVersionStatus.Pending);
+
+    /// <summary>@ADR-f10-chuyen-phase-002: các khoảng tạm dừng theo ngày dừng; khoảng mở (ResumedOn null) = phase đang Tạm dừng.</summary>
+    public IReadOnlyList<PhasePause> Pauses => _pauses.OrderBy(p => p.PausedOn).ToList();
+
+    /// <summary>@BR-f10-chuyen-phase-015: ngày tạm dừng của khoảng đang mở; null = phase không tạm dừng.</summary>
+    public DateOnly? PausedSince => _pauses.FirstOrDefault(p => p.IsOpen)?.PausedOn;
 
     private Phase() { }
 
@@ -455,8 +462,9 @@ public sealed class Phase : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// @ADR-f06a-phat-hanh-vong-doi-001: phát hành phase Nháp. <paramref name="programHasRunning"/> = chương trình đang có phase Đang
-    /// chạy khác (handler đọc sau khi khoá chương trình — ADR-f06a-phat-hanh-vong-doi-003). <paramref name="startToday"/> = lựa chọn
+    /// @ADR-f06a-phat-hanh-vong-doi-001: phát hành phase Nháp. <paramref name="programHasRunning"/> = chương trình đang có phase SỐNG khác
+    /// (Đang chạy hoặc Tạm dừng — @BR-f10-chuyen-phase-017 @ADR-f10-chuyen-phase-001), handler đọc sau khi khoá chương trình
+    /// (ADR-f06a-phat-hanh-vong-doi-003). <paramref name="startToday"/> = lựa chọn
     /// "Phát hành ngay" của web (ADR-f06a-phat-hanh-vong-doi-013, OQ-T4).
     /// </summary>
     public PhaseTransition Publish(DateOnly today, bool programHasRunning, bool startToday, DateTimeOffset? now = null,
@@ -507,6 +515,9 @@ public sealed class Phase : AggregateRoot<Guid>
     {
         if (Status == PhaseStatus.Running)
             throw new DomainException(PhaseStateCodes.NotEditable, "Phase đang chạy chỉ xem được, chưa sửa được.");
+        // @ADR-f10-chuyen-phase-001: phase Tạm dừng khoá như phase Đang chạy (chỉnh bằng phiên bản sau khi tiếp tục — spec §5)
+        if (Status == PhaseStatus.Paused)
+            throw new DomainException(PhaseStateCodes.NotEditable, "Phase đang tạm dừng chỉ xem được, chưa sửa được.");
         if (Status == PhaseStatus.Ended)
             throw new DomainException(PhaseStateCodes.NotEditable, "Phase đã kết thúc, không sửa được.");
     }
@@ -584,6 +595,19 @@ public sealed class Phase : AggregateRoot<Guid>
         foreach (var pending in _versions.Where(v => v.Status == PhaseVersionStatus.Pending))
             pending.MarkNotApplied();
         return new PhaseTransition(PhaseStatus.Running, PhaseStatus.Ended, StartDate, today);
+    }
+
+    /// <summary>
+    /// @BR-f10-chuyen-phase-014 @BR-f10-chuyen-phase-015 @ADR-f10-chuyen-phase-002: tạm dừng phase Đang chạy từ <paramref name="today"/> (IClock.Today,
+    /// giờ VN) — mở một khoảng dừng. Không đổi trạng thái coaching của học viên (@BR-f10-chuyen-phase-026). Kiểm rồi mới ghi.
+    /// </summary>
+    public PhaseTransition Pause(DateOnly today)
+    {
+        if (Status != PhaseStatus.Running)
+            throw new DomainException(PhaseStateCodes.PauseNotRunning, "Chỉ tạm dừng được phase đang chạy.");
+        _pauses.Add(PhasePause.Start(Id, today));
+        Status = PhaseStatus.Paused;
+        return new PhaseTransition(PhaseStatus.Running, PhaseStatus.Paused, StartDate, null);
     }
 
     /// <summary>@ADR-f06b-phien-ban-giao-an-001: bản chụp nội dung hiện tại (trừ ngày bắt đầu, số tuần — @BR-f06b-phien-ban-giao-an-003).</summary>

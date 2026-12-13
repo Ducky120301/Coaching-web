@@ -136,7 +136,8 @@ public sealed record PhaseDetailDto(
     IReadOnlyList<CheckInMetricDto> CheckInMetrics,
     DateOnly? EndedOn = null, // @BR-f06a-phat-hanh-vong-doi-020 @ADR-f06a-phat-hanh-vong-doi-011
     PhaseVersionMetaDto? CurrentVersion = null, // @BR-f06b-phien-ban-giao-an-023: bản đang áp dụng (bảng nội dung = bản này — ADR-002)
-    PendingVersionDto? PendingVersion = null) // @BR-f06b-phien-ban-giao-an-012
+    PendingVersionDto? PendingVersion = null, // @BR-f06b-phien-ban-giao-an-012
+    DateOnly? PausedSince = null) // @BR-f10-chuyen-phase-015: ngày tạm dừng (null = không tạm dừng)
 {
     public static PhaseDetailDto From(Phase p) => new(
         p.Id, p.StudentId, p.Name, p.StartDate, p.EndDate, p.Weeks, p.SessionsPerWeek, p.Goal, p.ScheduleNote, p.Status.ToString(),
@@ -150,7 +151,8 @@ public sealed record PhaseDetailDto(
         CheckInMetricDto.ListFrom(p.CheckInMetrics), // @ADR-f05b-thuc-don-chi-tieu-010
         p.EndedOn,
         p.CurrentVersion is { } current ? new PhaseVersionMetaDto(current.Number, current.EffectiveDate) : null,
-        p.PendingVersion is { } pending ? new PendingVersionDto(pending.Id, pending.Number, pending.EffectiveDate, pending.Reason) : null);
+        p.PendingVersion is { } pending ? new PendingVersionDto(pending.Id, pending.Number, pending.EffectiveDate, pending.Reason) : null,
+        p.PausedSince);
 }
 
 /// <summary>@ADR-f05b-thuc-don-chi-tieu-009: một chỉ tiêu — Kind "Exact" | "Range" | "AtLeast"; To null khi không phải khoảng.</summary>
@@ -243,8 +245,10 @@ public sealed record PublishCheckDto(
 /// <summary>
 /// @ADR-f06a-phat-hanh-vong-doi-007 @BR-f06a-phat-hanh-vong-doi-034: một dòng lịch sử phase (cũ → mới). <see cref="OccurredAt"/> theo giờ VN
 /// (+07:00); <see cref="ActorName"/> = tên hiển thị coach, hoặc "Hệ thống" khi <see cref="BySystem"/>. Không có email.
-/// @BR-f06a-phat-hanh-vong-doi-023: <see cref="Reason"/> = lý do kết thúc (phase.ended) hoặc lý do phiên bản.
+/// @BR-f06a-phat-hanh-vong-doi-023: <see cref="Reason"/> = lý do kết thúc (phase.ended), lý do phiên bản hoặc lý do F10.
 /// @BR-f06b-phien-ban-giao-an-020: <see cref="VersionNumber"/> / <see cref="EffectiveDate"/> chỉ ở dòng phase.version_*.
+/// @ADR-f10-chuyen-phase-005 @BR-f10-chuyen-phase-029 @BR-f10-chuyen-phase-030: số tuần gia hạn, ngày kết thúc dự kiến trước / sau, số ngày dừng,
+/// ngày bắt đầu cũ / mới (phase.paused / resumed / extended / shifted).
 /// </summary>
 public sealed record PhaseHistoryItemDto(
     DateTimeOffset OccurredAt,
@@ -258,4 +262,10 @@ public sealed record PhaseHistoryItemDto(
     string? Reason = null,
     int? VersionNumber = null,
     DateOnly? EffectiveDate = null,
-    string? Label = null);
+    string? Label = null,
+    int? WeeksAdded = null,
+    DateOnly? PreviousEnd = null,
+    DateOnly? NewEnd = null,
+    int? PausedDays = null,
+    DateOnly? PreviousStart = null,
+    DateOnly? NewStart = null);

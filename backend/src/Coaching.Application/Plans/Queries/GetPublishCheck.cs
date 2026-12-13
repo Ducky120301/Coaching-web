@@ -32,7 +32,7 @@ public sealed class GetPublishCheckHandler(
 
         var today = clock.Today; // NFR-f06a-phat-hanh-vong-doi-004
         var published = await phases.ListPublishedInProgramAsync(phase.ProgramId, phase.Id, ct);
-        var running = published.FirstOrDefault(p => p.Status == PhaseStatus.Running);
+        var running = published.FirstOrDefault(p => p.Status.IsLive()); // @ADR-f10-chuyen-phase-001 @BR-f10-chuyen-phase-017
 
         var items = new List<PublishCheckItemDto>();
         // @BR-f06a-phat-hanh-vong-doi-001
@@ -50,7 +50,7 @@ public sealed class GetPublishCheckHandler(
         // @BR-f06a-phat-hanh-vong-doi-013 (OQ-05): ngày bắt đầu từ hôm nay trở về trước mà chương trình còn phase Đang chạy — cùng câu chữ
         // với 409 phase.running_exists của POST …/publish
         if (running is not null && phase.StartDate <= today)
-            items.Add(Block(PublishCheckCodes.RunningExists, PhaseErrors.RunningExists(running.Name).Message));
+            items.Add(Block(PublishCheckCodes.RunningExists, PhaseErrors.LiveExists(running).Message));
 
         // @BR-f06a-phat-hanh-vong-doi-008 @BR-f06a-phat-hanh-vong-doi-009 @BR-f06a-phat-hanh-vong-doi-010 @BR-f06a-phat-hanh-vong-doi-011
         // @ADR-f06a-phat-hanh-vong-doi-006: mục đạt + cảnh báo — không ảnh hưởng CanPublish

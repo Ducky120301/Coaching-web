@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+  <!-- @ADR-f10-chuyen-phase-001 @ADR-f10-chuyen-phase-002 @ADR-f10-chuyen-phase-004: kết luận, khoảng tạm dừng, index phase sống -->
+  <changeSet id="v0.12.0-0001-phase-pause-conclusion" author="duc.hm4@kiotviet.com">
+    <comment>F10: Phases.Conclusion/NextPhaseNote/ConclusionUpdatedAt/ConclusionUpdatedByUserId, bảng PhasePauses, UX_Phases_ProgramId_Live thay UX_Phases_ProgramId_Running</comment>
+    <sqlFile path="scripts/0001-phase-pause-conclusion.sql" relativeToChangelogFile="true" splitStatements="true" endDelimiter="\nGO" stripComments="false"/>
+    <rollback>
+      <sqlFile path="rollback/0001-phase-pause-conclusion.rollback.sql" relativeToChangelogFile="true" splitStatements="true" endDelimiter="\nGO"/>
+    </rollback>
+  </changeSet>
+</databaseChangeLog>

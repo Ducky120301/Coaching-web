@@ -65,7 +65,7 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
             .. phase.Sessions.SelectMany(s => s.Exercises), .. phase.Sessions,
             .. phase.Meals.SelectMany(m => m.Items), .. phase.Meals,
             .. phase.OriginalMeals.SelectMany(m => m.Items), .. phase.OriginalMeals,
-            .. phase.Versions,
+            .. phase.Versions, .. phase.Pauses,
             .. phase.Supplements, phase,
         ];
         foreach (var entity in graph)
@@ -91,7 +91,7 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
         CancellationToken ct = default) =>
         await db.Phases.AsNoTracking()
             .Where(p => p.ProgramId == programId && p.Id != exceptPhaseId
-                && (p.Status == PhaseStatus.Scheduled || p.Status == PhaseStatus.Running))
+                && (p.Status == PhaseStatus.Scheduled || p.Status == PhaseStatus.Running || p.Status == PhaseStatus.Paused)) // @ADR-f10-chuyen-phase-001
             .OrderBy(p => p.StartDate).ThenBy(p => p.Id)
             .ToListAsync(ct);
 

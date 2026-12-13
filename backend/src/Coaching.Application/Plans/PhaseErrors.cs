@@ -102,6 +102,23 @@ public static class PhaseErrors
         new("phase.running_exists",
             $"Phase {runningPhaseName} đang chạy. Kết thúc phase đó trước, hoặc đặt ngày bắt đầu sau hôm nay.", ErrorKind.Conflict);
 
+    // @BR-f10-chuyen-phase-017 @ADR-f10-chuyen-phase-001: phase sống khác đang chiếm chương trình — câu theo trạng thái (cùng mã phase.running_exists)
+    public static Error LiveExists(Phase live)
+    {
+        ArgumentNullException.ThrowIfNull(live);
+        return live.Status == PhaseStatus.Paused
+            ? new Error("phase.running_exists",
+                $"Phase {live.Name} đang tạm dừng. Kết thúc phase đó trước, hoặc đặt ngày bắt đầu sau hôm nay.", ErrorKind.Conflict)
+            : RunningExists(live.Name);
+    }
+
+    // @BR-f10-chuyen-phase-014
+    public static readonly Error PauseNotRunning =
+        new(PhaseStateCodes.PauseNotRunning, "Chỉ tạm dừng được phase đang chạy.", ErrorKind.Conflict);
+
+    // @BR-f10-chuyen-phase-029 (suy ra như lý do kết thúc F06a): lý do tạm dừng / tiếp tục / gia hạn tuỳ chọn, tối đa 500 ký tự sau trim
+    public static readonly Error ReasonTooLong = new("phase.reason_too_long", "Lý do tối đa 500 ký tự.");
+
     // @ADR-f06a-phat-hanh-vong-doi-001: mã Domain "sai trạng thái" PhaseLifecycle map 409 — thêm mã mới thì thêm ở đây
     public static readonly IReadOnlySet<string> StateConflictCodes = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -114,5 +131,6 @@ public static class PhaseErrors
         PhaseStateCodes.VersionDateTaken, // @BR-f06b-phien-ban-giao-an-011
         PhaseStateCodes.VersionPendingExists, // @BR-f06b-phien-ban-giao-an-012
         PhaseStateCodes.VersionLocked, // @BR-f06b-phien-ban-giao-an-015
+        PhaseStateCodes.PauseNotRunning, // @BR-f10-chuyen-phase-014
     };
 }

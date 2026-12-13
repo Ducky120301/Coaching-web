@@ -47,7 +47,7 @@ internal static class PhaseOverlap
         var to = start is null ? phase.EndDate : PhaseTimeline.Of(from, phase.Weeks).EndDate;
         return programPhases
             .Where(p => p.Id != phase.Id && !exceptIds.Contains(p.Id)
-                && p.Status is PhaseStatus.Scheduled or PhaseStatus.Running)
+                && (p.Status == PhaseStatus.Scheduled || p.Status.IsLive())) // @ADR-f10-chuyen-phase-001: phase Tạm dừng vẫn chiếm ngày
             .OrderBy(p => p.StartDate).ThenBy(p => p.Id)
             .FirstOrDefault(p => p.OverlapsWith(from, to)); // chồng ngày đối xứng
     }

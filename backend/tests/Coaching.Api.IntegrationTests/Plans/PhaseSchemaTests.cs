@@ -123,12 +123,10 @@ public sealed class PhaseSchemaTests(ApiFactory factory)
                 $"SELECT COUNT(*) AS [Value] FROM sys.check_constraints WHERE [name] = 'CK_Phases_EndedOn' AND [parent_object_id] = OBJECT_ID(N'Phases')")
             .SingleAsync());
 
-        var running = await db.Database.SqlQuery<string>(
-                $"SELECT CONCAT(CAST([is_unique] AS int), ':', CAST([has_filter] AS int), ':', [filter_definition]) AS [Value] FROM sys.indexes WHERE [object_id] = OBJECT_ID(N'Phases') AND [name] = 'UX_Phases_ProgramId_Running'")
-            .SingleAsync();
-        Assert.StartsWith("1:1:", running);                    // unique + có filter
-        Assert.Contains("[Status]", running);
-        Assert.Contains("'Running'", running);                  // SQL Server lưu dạng ([Status]='Running') hoặc ([Status]=N'Running')
+        // @ADR-f10-chuyen-phase-001: v0.12.0-0001 thay UX_Phases_ProgramId_Running bằng UX_Phases_ProgramId_Live (kiểm ở PhasePauseApiTests)
+        Assert.Equal(0, await db.Database.SqlQuery<int>(
+                $"SELECT COUNT(*) AS [Value] FROM sys.indexes WHERE [object_id] = OBJECT_ID(N'Phases') AND [name] = 'UX_Phases_ProgramId_Running'")
+            .SingleAsync());
 
         Assert.Equal(1, await db.Database.SqlQuery<int>(
                 $"SELECT COUNT(*) AS [Value] FROM sys.indexes WHERE [object_id] = OBJECT_ID(N'Phases') AND [name] = 'IX_Phases_Status_StartDate'")

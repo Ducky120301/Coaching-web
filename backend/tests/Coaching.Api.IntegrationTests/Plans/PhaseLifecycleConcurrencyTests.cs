@@ -36,7 +36,7 @@ public sealed class PhaseLifecycleConcurrencyTests(ApiFactory factory)
     }
 
     // NFR-f06a-phat-hanh-vong-doi-002 @ADR-f06a-phat-hanh-vong-doi-012: ghi tay phase Running thứ hai của cùng chương trình → SQL 2601 trên
-    // UX_Phases_ProgramId_Running (lưới an toàn kể cả đường ghi quên khoá)
+    // UX_Phases_ProgramId_Live (lưới an toàn kể cả đường ghi quên khoá)
     [Fact]
     public async Task NFR002_Unique_index_rejects_a_second_running_phase()
     {
@@ -49,7 +49,7 @@ public sealed class PhaseLifecycleConcurrencyTests(ApiFactory factory)
         var error = await Assert.ThrowsAsync<SqlException>(() => PhaseRequests.SetStatusAsync(factory, second.Id, "Running"));
 
         Assert.Contains(error.Number, new[] { 2601, 2627 });
-        Assert.Contains("UX_Phases_ProgramId_Running", error.Message);
+        Assert.Contains("UX_Phases_ProgramId_Live", error.Message); // @ADR-f10-chuyen-phase-001
     }
 
     // @ADR-f06a-phat-hanh-vong-doi-003: khoá chương trình chỉ có nghĩa trong transaction — gọi ngoài transaction → InvalidOperationException

@@ -62,6 +62,11 @@ internal sealed class PhaseConfiguration : IEntityTypeConfiguration<Phase>
         builder.Navigation(p => p.Versions).UsePropertyAccessMode(PropertyAccessMode.Field); // field _versions
         builder.Ignore(p => p.CurrentVersion);
         builder.Ignore(p => p.PendingVersion);
+        // @ADR-f10-chuyen-phase-002: khoảng tạm dừng là entity con (bảng PhasePauses, FK PhaseId, xoá theo phase). Luôn nạp cùng phase (AutoInclude)
+        // vì mọi phép tính ngày kết thúc / tuần / buổi cần chúng — kể cả danh sách chỉ dòng Phases
+        builder.HasMany(p => p.Pauses).WithOne().HasForeignKey(x => x.PhaseId).IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(p => p.Pauses).UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude(); // field _pauses
+        builder.Ignore(p => p.PausedSince);
         builder.Ignore(p => p.DomainEvents);
     }
 

@@ -23,6 +23,11 @@ public static class PhaseAudit
     public const string VersionApplied = "phase.version_applied";
     public const string VersionUpdated = "phase.version_updated";
     public const string VersionCancelled = "phase.version_cancelled";
+    // @ADR-f10-chuyen-phase-005 @BR-f10-chuyen-phase-029 @BR-f10-chuyen-phase-030: tạm dừng / tiếp tục / gia hạn / lùi ngày bắt đầu
+    public const string Paused = "phase.paused";
+    public const string Resumed = "phase.resumed";
+    public const string Extended = "phase.extended";
+    public const string Shifted = "phase.shifted";
     public const string SystemActorName = "Hệ thống";
 
     private const string DateFormat = "yyyy-MM-dd";
@@ -38,6 +43,10 @@ public static class PhaseAudit
         [VersionApplied] = "Áp dụng phiên bản",
         [VersionUpdated] = "Sửa phiên bản",
         [VersionCancelled] = "Huỷ phiên bản",
+        [Paused] = "Tạm dừng phase",
+        [Resumed] = "Tiếp tục phase",
+        [Extended] = "Gia hạn phase",
+        [Shifted] = "Lùi ngày bắt đầu",
     };
 
     /// <summary>Nhãn tiếng Việt của một action lịch sử phase; action không biết → null.</summary>
@@ -71,7 +80,10 @@ public static class PhaseAudit
             return root.ValueKind != JsonValueKind.Object
                 ? null
                 : new PhaseAuditDetails(Text(root, "from"), Text(root, "to"), Date(root, "startDate"), Date(root, "endedOn"),
-                    Text(root, "reason"), Int(root, "number"), Date(root, "effectiveDate"));
+                    Text(root, "reason"), Int(root, "number"), Date(root, "effectiveDate"),
+                    // @ADR-f10-chuyen-phase-005
+                    Int(root, "weeksAdded"), Date(root, "previousEnd"), Date(root, "newEnd"), Int(root, "pausedDays"),
+                    Date(root, "previousStart"), Date(root, "newStart"));
         }
         catch (JsonException)
         {
@@ -113,6 +125,39 @@ public static class PhaseAudit
     public static void RecordVersionSystem(IAuditLog audit, string action, Phase phase, PhaseVersion version) =>
         audit.RecordSystem(action, EntityType, phase.Id.ToString(), VersionDetails(version));
 
+    /// <summary>
+    /// @ADR-f10-chuyen-phase-005: Details của dòng F10 — chỉ ghi khoá có giá trị: from/to (tên PhaseStatus), startDate, reason, weeksAdded, previousEnd,
+    /// newEnd, pausedDays, previousStart, newStart (ngày yyyy-MM-dd).
+    /// </summary>
+    public static string ChangeDetails(PhaseChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        var details = new Dictionary<string, object?>();
+        void Put(string key, object? value)
+        {
+            if (value is not null)
+                details[key] = value;
+        }
+
+        Put("from", change.From?.ToString());
+        Put("to", change.To?.ToString());
+        Put("startDate", Format(change.StartDate));
+        Put("reason", change.Reason);
+        Put("weeksAdded", change.WeeksAdded);
+        Put("previousEnd", Format(change.PreviousEnd));
+        Put("newEnd", Format(change.NewEnd));
+        Put("pausedDays", change.PausedDays);
+        Put("previousStart", Format(change.PreviousStart));
+        Put("newStart", Format(change.NewStart));
+        return JsonSerializer.Serialize(details);
+    }
+
+    // @BR-f10-chuyen-phase-029 @BR-f10-chuyen-phase-030: người thực hiện = coach đang đăng nhập (IAuditLog lấy từ ICurrentUser), thời điểm = IClock
+    public static void RecordChange(IAuditLog audit, string action, Guid phaseId, PhaseChange change) =>
+        audit.Record(action, EntityType, phaseId.ToString(), ChangeDetails(change));
+
+    private static string? Format(DateOnly? day) => day?.ToString(DateFormat, CultureInfo.InvariantCulture);
+
     private static int? Int(JsonElement root, string name) =>
         root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number)
             ? number
@@ -133,4 +178,10 @@ public static class PhaseAudit
 /// Number/EffectiveDate chỉ ở dòng phiên bản (@BR-f06b-phien-ban-giao-an-020).
 /// </summary>
 public sealed record PhaseAuditDetails(string? From, string? To, DateOnly? StartDate, DateOnly? EndedOn, string? Reason = null,
-    int? Number = null, DateOnly? EffectiveDate = null);
+    int? Number = null, DateOnly? EffectiveDate = null, int? WeeksAdded = null, DateOnly? PreviousEnd = null, DateOnly? NewEnd = null,
+    int? PausedDays = null, DateOnly? PreviousStart = null, DateOnly? NewStart = null);
+
+/// <summary>@ADR-f10-chuyen-phase-005: nội dung một dòng lịch sử F10 (mọi trường tuỳ chọn — chỉ trường có giá trị vào Details).</summary>
+public sealed record PhaseChange(PhaseStatus? From = null, PhaseStatus? To = null, DateOnly? StartDate = null, string? Reason = null,
+    int? WeeksAdded = null, DateOnly? PreviousEnd = null, DateOnly? NewEnd = null, int? PausedDays = null, DateOnly? PreviousStart = null,
+    DateOnly? NewStart = null);

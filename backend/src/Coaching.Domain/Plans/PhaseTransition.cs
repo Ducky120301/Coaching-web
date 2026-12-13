@@ -20,6 +20,9 @@ public static class PhaseStateCodes
     public const string NotPublishable = "phase.not_publishable";
     public const string NextStartInvalid = "phase.next_start_invalid";
 
+    // F10 — tổng kết, gia hạn, tạm dừng (tech-design §3 API Contracts)
+    public const string PauseNotRunning = "phase.pause_not_running"; // @BR-f10-chuyen-phase-014 — 409
+
     // F06b — phiên bản giáo án (tech-design §3 API Contracts)
     public const string VersionNotRunning = "phase.version_not_running"; // @BR-f06b-phien-ban-giao-an-004 — 409
     public const string VersionReasonRequired = "phase.version_reason_required"; // @BR-f06b-phien-ban-giao-an-006
