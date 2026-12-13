@@ -683,7 +683,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** @BR-f12-nhat-ky-checkin-015, @BR-f12-nhat-ky-checkin-016, @BR-f12-nhat-ky-checkin-017, @BR-f12-nhat-ky-checkin-019, @BR-f12-nhat-ky-checkin-020, @BR-f12-nhat-ky-checkin-021, @BR-f12-nhat-ky-checkin-022, @BR-f12-nhat-ky-checkin-023, @BR-f12-nhat-ky-checkin-024, @BR-f12-nhat-ky-checkin-027
 
-- [ ] **Step 1: Test đỏ**
+- [x] **Step 1: Test đỏ**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/SessionLogStatusTests.cs`:
 
@@ -858,12 +858,12 @@ public sealed class SessionLogStatusTests
 }
 ```
 
-- [ ] **Step 2: Chạy — đỏ**
+- [x] **Step 2: Chạy — đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~SessionLogStatusTests"`
 Expected: build FAIL — `ActualRir` chưa có.
 
-- [ ] **Step 3: `ActualRir`**
+- [x] **Step 3: `ActualRir`**
 
 `backend/src/Coaching.Domain/Tracking/ActualRir.cs`:
 
@@ -905,7 +905,7 @@ public static class ActualRirText
 }
 ```
 
-- [ ] **Step 4: `ExerciseLog` + `SessionLog`**
+- [x] **Step 4: `ExerciseLog` + `SessionLog`**
 
 Thêm vào `ExerciseLog`:
 
@@ -988,12 +988,12 @@ Thêm vào `SessionLog` (thay `OnSetsChanged` rỗng của Task 1):
     }
 ```
 
-- [ ] **Step 5: Chạy — xanh**
+- [x] **Step 5: Chạy — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~SessionLog"`
 Expected: PASS (SessionLogStartTests + SessionLogStatusTests).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/ActualRir.cs backend/src/Coaching.Domain/Tracking/ExerciseLog.cs backend/src/Coaching.Domain/Tracking/SessionLog.cs backend/tests/Coaching.Domain.Tests/Tracking/SessionLogStatusTests.cs
