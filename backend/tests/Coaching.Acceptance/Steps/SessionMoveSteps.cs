@@ -33,7 +33,7 @@ public sealed class SessionMoveSteps(AcceptanceContext ctx, MyPlanApi myPlan, Ph
         };
 
     private HttpResponseMessage? _last;
-    private IReadOnlyList<(HttpStatusCode Status, string? Code)> _concurrent = [];
+    private IReadOnlyList<(HttpStatusCode Status, string? Code, string Body)> _concurrent = [];
 
     /// <summary>Phase của lần dời gần nhất (Task 7 dùng để xem lại lịch).</summary>
     public Guid? LastPhaseId { get; private set; }
@@ -87,12 +87,21 @@ public sealed class SessionMoveSteps(AcceptanceContext ctx, MyPlanApi myPlan, Ph
         var target = StepText.ParseDate(to);
         var phaseId = await CurrentPhaseIdAsync();
         await myPlan.SnapshotMovesAsync(phaseId);
+        // token lấy MỘT lần trước khi gửi song song — không đăng nhập (ghi ctx.Tokens / ctx.LastResponse dùng chung) trong từng task
+        var token = await myPlan.TokenAsync();
+        LastPhaseId = phaseId;
+        LastStudent = null;
+        var url = $"/api/client/me/phases/{phaseId}/session-moves";
         var responses = await Task.WhenAll(
-            PostMoveAsync(phaseId, DayOfSameWeek(target, firstDay), target, null),
-            PostMoveAsync(phaseId, DayOfSameWeek(target, secondDay), target, null));
-        var results = new List<(HttpStatusCode, string?)>();
+            myPlan.SendWithTokenAsync(HttpMethod.Post, url, MoveBody(DayOfSameWeek(target, firstDay), target), token),
+            myPlan.SendWithTokenAsync(HttpMethod.Post, url, MoveBody(DayOfSameWeek(target, secondDay), target), token));
+        ctx.LastResponse = responses[^1]; // xác định sau khi cả hai xong
+        var results = new List<(HttpStatusCode, string?, string)>();
         foreach (var response in responses)
-            results.Add((response.StatusCode, response.IsSuccessStatusCode ? null : await StudentApi.ErrorCodeAsync(response)));
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            results.Add((response.StatusCode, response.IsSuccessStatusCode ? null : await StudentApi.ErrorCodeAsync(response), body));
+        }
         _concurrent = results;
     }
 
@@ -113,9 +122,10 @@ public sealed class SessionMoveSteps(AcceptanceContext ctx, MyPlanApi myPlan, Ph
     [Then("^đúng một lần dời thành công, lần còn lại bị từ chối vì ngày đó đã có buổi$")]
     public void ExactlyOneMoved()
     {
-        Assert.Equal(2, _concurrent.Count);
-        Assert.Single(_concurrent, r => r.Status == HttpStatusCode.NoContent);
-        Assert.Single(_concurrent, r => r.Status == HttpStatusCode.Conflict && r.Code == "session_move.day_taken");
+        var detail = string.Join(" | ", _concurrent.Select(r => $"{(int)r.Status}: {r.Body}"));
+        Assert.True(_concurrent.Count == 2, detail);
+        Assert.True(_concurrent.Count(r => r.Status == HttpStatusCode.NoContent) == 1, detail);
+        Assert.True(_concurrent.Count(r => r.Status == HttpStatusCode.Conflict && r.Code == "session_move.day_taken") == 1, detail);
     }
 
     // @BR-f11-hom-nay-lich-dinh-duong-020: học viên Đã kết thúc coaching vẫn xem được giáo án (GET lịch tuần 1 → 200)
@@ -173,12 +183,14 @@ public sealed class SessionMoveSteps(AcceptanceContext ctx, MyPlanApi myPlan, Ph
         return today.Phase!.Id;
     }
 
+    private static Dictionary<string, object?> MoveBody(DateOnly from, DateOnly to) => new() { ["from"] = from, ["to"] = to };
+
     private async Task<HttpResponseMessage> PostMoveAsync(Guid phaseId, DateOnly from, DateOnly to, string? student)
     {
         LastPhaseId = phaseId;
         LastStudent = student;
         var response = await myPlan.SendAsync(HttpMethod.Post, $"/api/client/me/phases/{phaseId}/session-moves",
-            new Dictionary<string, object?> { ["from"] = from, ["to"] = to }, student);
+            MoveBody(from, to), student);
         ctx.LastResponse = response;
         return response;
     }

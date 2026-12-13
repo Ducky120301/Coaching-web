@@ -107,8 +107,10 @@ public sealed class AcceptanceContext : IDisposable
         using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
         if (ip is not null)
             request.Headers.Add("X-Forwarded-For", ip);
-        LastResponse = await Client().SendAsync(request);
-        return LastResponse;
+        // trả biến cục bộ, không đọc lại LastResponse: request chạy song song (Task.WhenAll) ghi đè trường dùng chung của scenario
+        var response = await Client().SendAsync(request);
+        LastResponse = response;
+        return response;
     }
 
     /// <summary>Gửi request có body JSON (tùy chọn) và Bearer token (tùy chọn).</summary>
@@ -119,8 +121,10 @@ public sealed class AcceptanceContext : IDisposable
             request.Content = JsonContent.Create(body);
         if (accessToken is not null)
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        LastResponse = await Client().SendAsync(request);
-        return LastResponse;
+        // trả biến cục bộ, không đọc lại LastResponse: request chạy song song (Task.WhenAll) ghi đè trường dùng chung của scenario
+        var response = await Client().SendAsync(request);
+        LastResponse = response;
+        return response;
     }
 
     public Task<HttpResponseMessage> LoginAsync(string email, string password, string app, string? ip = null) =>
@@ -130,8 +134,9 @@ public sealed class AcceptanceContext : IDisposable
     {
         var response = await LoginAsync(email, password, app);
         response.EnsureSuccessStatusCode();
-        Tokens = (await response.Content.ReadFromJsonAsync<AuthTokens>())!;
-        return Tokens;
+        var tokens = (await response.Content.ReadFromJsonAsync<AuthTokens>())!;
+        Tokens = tokens;
+        return tokens;
     }
 
     public async Task<HttpResponseMessage> GetAsync(string url, string? accessToken)
@@ -139,8 +144,10 @@ public sealed class AcceptanceContext : IDisposable
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         if (accessToken is not null)
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        LastResponse = await Client().SendAsync(request);
-        return LastResponse;
+        // trả biến cục bộ, không đọc lại LastResponse: request chạy song song (Task.WhenAll) ghi đè trường dùng chung của scenario
+        var response = await Client().SendAsync(request);
+        LastResponse = response;
+        return response;
     }
 
     /// <summary>

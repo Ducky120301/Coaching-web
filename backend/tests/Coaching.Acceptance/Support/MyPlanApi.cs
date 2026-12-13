@@ -94,6 +94,10 @@ public sealed class MyPlanApi(AcceptanceContext ctx, StudentApi students, PhaseA
     public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, object? body, string? fullName = null) =>
         await ctx.SendJsonAsync(method, url, body, await TokenAsync(fullName));
 
+    /// <summary>Gửi lệnh bằng token đã lấy sẵn — request song song (NFR-f11-hom-nay-lich-dinh-duong-003) không đăng nhập trong từng task.</summary>
+    public Task<HttpResponseMessage> SendWithTokenAsync(HttpMethod method, string url, object? body, string accessToken) =>
+        ctx.SendJsonAsync(method, url, body, accessToken);
+
     public async Task<MyTodayDto> TodayAsync()
     {
         var response = await GetAsync(TodayUrl);

@@ -128,9 +128,13 @@ public sealed class StudentApi(AcceptanceContext ctx)
     /// <summary>Email ngẫu nhiên chỉ gồm chữ số hex → không khớp từ khóa tìm kiếm trong living doc.</summary>
     public static string NewEmail() => $"s{Guid.NewGuid():N}@acceptance.local";
 
+    /// <summary>Mã lỗi ("code") của ProblemDetails; body rỗng (vd. 204) → null thay vì JsonException khó chẩn đoán.</summary>
     public static async Task<string?> ErrorCodeAsync(HttpResponseMessage response)
     {
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var body = await response.Content.ReadAsStringAsync();
+        if (string.IsNullOrWhiteSpace(body))
+            return null;
+        using var json = JsonDocument.Parse(body);
         return json.RootElement.TryGetProperty("code", out var code) ? code.GetString() : null;
     }
 
