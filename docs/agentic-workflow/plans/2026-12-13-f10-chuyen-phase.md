@@ -6565,7 +6565,7 @@ MSG
 
 **Owns:** `@BR-f10-chuyen-phase-027`, `@BR-f10-chuyen-phase-028`, `@ADR-f10-chuyen-phase-006`
 
-- [ ] **Step 1: Domain test đánh giá kết quả (đỏ)**
+- [x] **Step 1: Domain test đánh giá kết quả (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/PhaseResultEvaluatorTests.cs`:
 
@@ -6651,12 +6651,12 @@ public sealed class PhaseResultEvaluatorTests
 }
 ```
 
-- [ ] **Step 2: Chạy — FAIL**
+- [x] **Step 2: Chạy — FAIL**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseResultEvaluatorTests"`
 Expected: FAIL — biên dịch: `PhaseResultEvaluator`, `PhaseVerdict`, `ActivityTarget.IsMetBy` chưa có.
 
-- [ ] **Step 3: Domain — `IsMetBy`, `PhaseResultEvaluator`**
+- [x] **Step 3: Domain — `IsMetBy`, `PhaseResultEvaluator`**
 
 `backend/src/Coaching.Domain/Plans/ActivityTarget.cs` — thêm vào thân record (sau method `Create`):
 
@@ -6741,12 +6741,12 @@ public static class PhaseResultEvaluator
 }
 ```
 
-- [ ] **Step 4: Chạy Domain test — PASS**
+- [x] **Step 4: Chạy Domain test — PASS**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseResultEvaluatorTests"`
 Expected: PASS.
 
-- [ ] **Step 5: Integration test `GET …/summary` (đỏ)**
+- [x] **Step 5: Integration test `GET …/summary` (đỏ)**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseSummaryApiTests.cs`:
 
@@ -6818,7 +6818,7 @@ public sealed class PhaseSummaryApiTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseSummaryApiTests"`
 Expected: FAIL — biên dịch `PhaseSummaryDto` (namespace `Coaching.Application.Plans`) chưa có.
 
-- [ ] **Step 6: Application — nạp tiến độ dùng chung, DTO, handler tổng kết; API**
+- [x] **Step 6: Application — nạp tiến độ dùng chung, DTO, handler tổng kết; API**
 
 `backend/src/Coaching.Application/Tracking/PhaseProgressLoader.cs`:
 
@@ -6991,7 +6991,7 @@ public sealed class GetPhaseSummaryHandler(
         (await handler.HandleAsync(id, cancellationToken)).ToActionResult(this);
 ```
 
-- [ ] **Step 7: Chạy — PASS**
+- [x] **Step 7: Chạy — PASS**
 
 Run lần lượt:
 - `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseSummaryApiTests|FullyQualifiedName~PhaseProgressApiTests"`
@@ -6999,7 +6999,7 @@ Run lần lượt:
 
 Expected: PASS (tab tiến độ F08 không đổi kết quả).
 
-- [ ] **Step 8: Acceptance — seeder chỉ tiêu, `SummaryAsync`, `PhaseSummarySteps`, bước "coach xem tổng kết" đọc `…/summary`**
+- [x] **Step 8: Acceptance — seeder chỉ tiêu, `SummaryAsync`, `PhaseSummarySteps`, bước "coach xem tổng kết" đọc `…/summary`**
 
 `backend/tests/Coaching.Acceptance/Support/PhaseStateSeeder.cs` — thêm:
 
@@ -7175,7 +7175,7 @@ public sealed class PhaseSummarySteps(PhaseApi phases, StudentApi students, Phas
 }
 ```
 
-- [ ] **Step 9: Gỡ 3 tag cuối**
+- [x] **Step 9: Gỡ 3 tag cuối**
 
 ```bash
 f=features/giao-an/phat-hanh/tong-ket-chuyen-phase.feature
@@ -7184,7 +7184,7 @@ grep -rc "@chua-lam-f10" features
 ```
 Expected: mọi file `:0`.
 
-- [ ] **Step 10: Chạy toàn bộ backend (từng project một) + truy vết — PASS**
+- [x] **Step 10: Chạy toàn bộ backend (từng project một) + truy vết — PASS**
 
 Run lần lượt:
 - `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
@@ -7195,7 +7195,7 @@ Run lần lượt:
 
 Expected: PASS; trace-coverage báo đủ BR-f10-chuyen-phase-001…032 và ADR-f10-chuyen-phase-001…008 có ở code + test.
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/ActivityTarget.cs backend/src/Coaching.Domain/Tracking/PhaseResultEvaluator.cs \
