@@ -7249,7 +7249,7 @@ MSG
 
 **Owns:** — (UI)
 
-- [ ] **Step 1: Test hàm định dạng màn tổng kết (đỏ)**
+- [x] **Step 1: Test hàm định dạng màn tổng kết (đỏ)**
 
 `frontend/projects/admin/src/app/plans/phase-summary.models.spec.ts`:
 
@@ -7327,7 +7327,7 @@ describe('phase-summary.models', () => {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-summary.models.spec.ts"`
 Expected: FAIL — `Cannot find module './phase-summary.models'`.
 
-- [ ] **Step 2: Model + API**
+- [x] **Step 2: Model + API**
 
 `frontend/projects/admin/src/app/plans/plan.models.ts`:
 - Thay `export type PhaseStatus = 'Draft' | 'Scheduled' | 'Running' | 'Ended';` bằng `export type PhaseStatus = 'Draft' | 'Scheduled' | 'Running' | 'Paused' | 'Ended'; // @ADR-f10-chuyen-phase-001`
@@ -7573,7 +7573,7 @@ export function historyText(h: PhaseHistoryItem): string {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-summary.models.spec.ts"`
 Expected: PASS.
 
-- [ ] **Step 3: Test component AD07 (đỏ)**
+- [x] **Step 3: Test component AD07 (đỏ)**
 
 `frontend/projects/admin/src/app/plans/phase-summary.component.spec.ts`:
 
@@ -7734,7 +7734,7 @@ describe('PhaseSummaryComponent', () => {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-summary.component.spec.ts"`
 Expected: FAIL — `Cannot find module './phase-summary.component'`.
 
-- [ ] **Step 4: Component AD07**
+- [x] **Step 4: Component AD07**
 
 `frontend/projects/admin/src/app/plans/phase-summary.component.ts`:
 
@@ -8126,7 +8126,7 @@ legend { margin: 0; font-size: 16px; font-weight: 600; padding: 0 6px; }
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-summary.component.spec.ts"`
 Expected: PASS.
 
-- [ ] **Step 5: Route, màn Giáo án bỏ panel kết thúc, rail "Tổng kết và chuyển phase"**
+- [x] **Step 5: Route, màn Giáo án bỏ panel kết thúc, rail "Tổng kết và chuyển phase"**
 
 `frontend/projects/admin/src/app/app.routes.ts` — sau route `hoc-vien/:id/giao-an/:phaseId/phat-hanh` thêm:
 
@@ -8347,16 +8347,16 @@ bằng
   });
 ```
 
-- [ ] **Step 6: Chạy toàn bộ FE admin + kiểu + build — PASS**
+- [x] **Step 6: Chạy toàn bộ FE admin + kiểu + build — PASS**
 
 Run: `cd frontend && npx ng test admin --watch=false && npx tsc -p projects/admin/tsconfig.app.json --noEmit && npx ng build admin`
 Expected: PASS (test cũ của shell vẫn chỉ thấy Hồ sơ + Giáo án vì request danh sách phase không được trả lời).
 
-- [ ] **Step 7: So trực quan với prototype ở 390px và 1280px**
+- [x] **Step 7: So trực quan với prototype ở 390px và 1280px**
 
 Chạy hệ thống local (`docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build --wait`), dựng một học viên có phase Đang chạy (API như e2e Task 10), mở `http://localhost:4200/hoc-vien/<id>/giao-an/<phaseId>/tong-ket` cạnh trang `AdChuyenPhase` của `docs/duobexiuuu-coaching-design.html` ở độ rộng 390px và 1280px. Kiểm: cỡ h1 43px (38px dưới 880px), bảng 5 cột cuộn ngang trong khung bo 12px, ô kết luận bo 14px chữ 15px, thẻ "Phase kế tiếp" nền `--soft`, nhãn lựa chọn đang chọn viền 1.5px primary, nút CTA cao 50px chữ Barlow 20px, khối lịch sử chữ 13px. Chỉnh SCSS cho khớp nếu lệch; ghi giá trị đã chỉnh vào comment `// prototype`.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add frontend/projects/admin/src/app/plans/phase-summary.models.ts frontend/projects/admin/src/app/plans/phase-summary.models.spec.ts \
