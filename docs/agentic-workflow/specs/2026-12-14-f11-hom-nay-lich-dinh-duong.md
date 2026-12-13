@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-12-14-f11-hom-nay-lich-dinh-duong
-status: ready
+status: completed
 ---
 
 # Spec: F11 — Hôm nay, Lịch và giáo án, Dinh dưỡng, Thuật ngữ (web học viên)
