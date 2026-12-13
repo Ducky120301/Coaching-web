@@ -4586,7 +4586,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** `@BR-f11-hom-nay-lich-dinh-duong-021` | `@ADR-f11-hom-nay-lich-dinh-duong-006`
 
-- [ ] **Step 1: Application test (đỏ)**
+- [x] **Step 1: Application test (đỏ)**
 
 `backend/tests/Coaching.Application.Tests/Plans/PausePhaseHandlerTests.cs`:
 1. Thêm field `private readonly FakeSessionMoveRepository _moves = new();` cạnh `_audit`.
@@ -4635,12 +4635,12 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 Trước khi viết: `grep -rn "new PausePhaseHandler" backend/tests backend/src` — chỉ `PausePhaseHandlerTests.cs:42` (DI tự dựng ở Api). Có chỗ khác thì thêm `new FakeSessionMoveRepository()` làm tham số cuối.
 
-- [ ] **Step 2: Chạy — đỏ**
+- [x] **Step 2: Chạy — đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~PausePhaseHandlerTests"`
 Expected: build FAIL — `CS1729` `PausePhaseHandler` không có constructor 8 tham số.
 
-- [ ] **Step 3: Sửa `PausePhaseHandler`**
+- [x] **Step 3: Sửa `PausePhaseHandler`**
 
 `backend/src/Coaching.Application/Plans/Commands/PausePhase.cs`:
 1. Thêm `using Coaching.Domain.Tracking;`.
@@ -4674,12 +4674,12 @@ thêm:
                 await sessionMoves.RemoveFromAsync(phase.Id, today, token);
 ```
 
-- [ ] **Step 4: Chạy — xanh**
+- [x] **Step 4: Chạy — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~PausePhaseHandlerTests"`
 Expected: PASS (test F10 cũ + 2 test mới).
 
-- [ ] **Step 5: Integration test**
+- [x] **Step 5: Integration test**
 
 `backend/tests/Coaching.Api.IntegrationTests/Client/PauseCancelsMovesApiTests.cs`:
 
@@ -4714,7 +4714,7 @@ public sealed class PauseCancelsMovesApiTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PauseCancelsMovesApiTests|FullyQualifiedName~PhasePause"`
 Expected: PASS (test F10 tạm dừng vẫn xanh).
 
-- [ ] **Step 6: Acceptance — Then sau khi tạm dừng**
+- [x] **Step 6: Acceptance — Then sau khi tạm dừng**
 
 Grep trước: `grep -rn "trở về\|vẫn vào" backend/tests/Coaching.Acceptance/Steps` — chưa có. Câu When `coach tạm dừng phase "…"` dùng binding F10 (`PhasePauseSteps.Pause`); coach đã đăng nhập từ Given dựng phase của Task 4 (`StudentApi.AdminToken`).
 
@@ -4745,7 +4745,7 @@ Thêm vào `SessionMoveSteps` (cuối vùng Then; `using Coaching.Application.Cl
 
 (`MyPlanApi.DayAsync` của Task 5 đọc lại các tuần tới khi gặp ngày được hỏi.)
 
-- [ ] **Step 7: Gỡ tag + acceptance**
+- [x] **Step 7: Gỡ tag + acceptance**
 
 ```bash
 F=features/hoc-vien/giao-an/hom-nay-lich-dinh-duong.feature
@@ -4759,7 +4759,7 @@ Expected: `6`.
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"`
 Expected: PASS toàn bộ (kể cả scenario F10 tạm dừng).
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Plans/Commands/PausePhase.cs \
