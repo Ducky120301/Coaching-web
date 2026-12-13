@@ -1,0 +1,89 @@
+@if (loadFailed()) {
+  <p class="state" role="alert">Không tải được trang hôm nay. Thử tải lại trang.</p>
+}
+@if (data(); as d) {
+  <header class="head">
+    <div>
+      <p class="date">{{ dateLine() }}</p>
+      <h1>{{ greeting() }}</h1>
+    </div>
+    @if (phaseLine(); as line) {
+      <p class="phase-line"><strong>{{ line.name }}</strong>{{ line.rest }}</p>
+    }
+  </header>
+
+  @if (state(); as message) {
+    <p class="state">{{ message }}</p>
+  }
+  @if (upcoming(); as message) {
+    <p class="upcoming">{{ message }}</p>
+  }
+
+  @if (d.phase && d.phase.status !== 'Scheduled') {
+    <div class="cols">
+      <div class="main-col">
+        @if (d.week; as week) {
+          <section aria-labelledby="h-lt" class="week">
+            <div class="week-head">
+              <h2 id="h-lt">Lịch tuần {{ week.number }}</h2>
+              <a routerLink="/lich-tap">Xem giáo án</a>
+            </div>
+            <ol class="strip" [style.grid-template-columns]="stripColumns()">
+              @for (day of week.days; track day.date) {
+                <li [class.today]="day.isToday">
+                  <span class="dow">{{ weekdayShort(day.date) }}</span>
+                  <span class="num">{{ ddMM(day.date).slice(0, 2) }}</span>
+                  <span class="label">{{ day.sessionName ?? (day.isPaused ? 'Tạm dừng' : 'Nghỉ') }}</span>
+                  <span aria-hidden="true" class="dot"></span>
+                </li>
+              }
+            </ol>
+          </section>
+        }
+
+        @if (d.session; as s) {
+          <section class="hero" aria-label="Buổi hôm nay">
+            <span class="count">Buổi hôm nay, {{ s.exercises.length }} bài</span>
+            <span class="name">{{ s.name }}</span>
+            @if (sessionText()) {
+              <span class="desc">{{ sessionText() }}</span>
+            }
+          </section>
+        }
+
+        @if (d.phase.scheduleNote) {
+          <div class="coach-note">
+            <span class="label">Lời dặn của coach cho {{ d.phase.name }}</span>
+            <span class="body">{{ d.phase.scheduleNote }}</span>
+            <a routerLink="/lich-tap">Xem lịch cả phase</a>
+          </div>
+        }
+      </div>
+
+      <div class="aside">
+        @if (targets().length) {
+          <!-- (suy ra) prototype "Việc còn thiếu" để F12; F11 chỉ có chỉ tiêu hôm nay -->
+          <h2>Chỉ tiêu hôm nay</h2>
+          @for (t of targets(); track t.title) {
+            <div class="target">
+              <span class="t-title">{{ t.title }}</span><span class="t-target">{{ t.text }}</span>
+            </div>
+          }
+        }
+        @if (menuText(); as menu) {
+          <a class="menu" routerLink="/dinh-duong">
+            <span class="grow"><span class="small">Thực đơn mỗi ngày</span><span class="strong">{{ menu }}</span></span>
+            <span class="chev"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></span>
+          </a>
+        }
+        @if (nextText(); as next) {
+          <a class="next" routerLink="/lich-tap">
+            <span class="small">Buổi kế tiếp</span>
+            <span class="strong">{{ next }}</span>
+          </a>
+        }
+      </div>
+    </div>
+  }
+}

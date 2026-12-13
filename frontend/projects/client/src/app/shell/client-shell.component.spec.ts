@@ -1,0 +1,35 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
+import { describe, expect, it } from 'vitest';
+import { ClientShellComponent } from './client-shell.component';
+
+describe('ClientShellComponent', () => {
+  // @ADR-f11-hom-nay-lich-dinh-duong-009: rail và tab bar có 4 mục theo thứ tự prototype (không "Tiến độ" tới F12), route tiếng Việt
+  it('shows the four student sections in rail and tab bar', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: APP_CONFIG, useValue: { apiBaseUrl: '' } },
+        { provide: CLIENT_APP, useValue: 'client' },
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    const fixture = TestBed.createComponent(ClientShellComponent);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const links = (selector: string) =>
+      [...el.querySelectorAll<HTMLAnchorElement>(`${selector} a`)].map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
+
+    const expected = [['Hôm nay', '/hom-nay'], ['Lịch tập', '/lich-tap'], ['Dinh dưỡng', '/dinh-duong'], ['Thuật ngữ', '/thuat-ngu']];
+    expect(links('.rail nav')).toEqual(expected);
+    expect(links('.tabbar')).toEqual(expected);
+    expect(el.querySelectorAll('nav[aria-label="Điều hướng chính"]').length).toBe(2);
+    expect(el.querySelector('.rail svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(el.textContent).not.toContain('Tiến độ');
+    expect(el.textContent).not.toContain('Check-in hôm nay');
+  });
+});

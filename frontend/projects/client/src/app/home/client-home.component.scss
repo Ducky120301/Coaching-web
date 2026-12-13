@@ -1,0 +1,59 @@
+:host { display: contents; }
+
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.date { margin: 0; font-size: 14px; color: var(--muted); }
+h1 { margin: 0; font-family: var(--font-head); font-weight: 800; line-height: 1; letter-spacing: -.01em; font-size: 38px; }
+.phase-line { margin: 0; font-size: 14px; color: var(--ink2); }
+.phase-line strong { color: var(--ink); }
+
+// (suy ra) câu trạng thái / phase sắp tới
+.state, .upcoming { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px;
+  font-size: 15px; line-height: 1.55; color: var(--ink); }
+
+.cols { display: grid; align-items: start; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.main-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+.week { display: flex; flex-direction: column; gap: 10px; }
+.week-head { display: flex; justify-content: space-between; align-items: baseline; }
+.week-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.week-head a { font-size: 14px; }
+.strip { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.strip li { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 2px; border-radius: 14px;
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.strip li.today { background: var(--primary); color: var(--onPrimary); box-shadow: none; }
+.strip .dow { font-size: 11px; color: var(--muted); }
+.strip .num { font-family: var(--font-head); font-weight: 700; font-size: 23px; line-height: 1; font-variant-numeric: tabular-nums; }
+.strip .label { font-size: 11px; line-height: 1.2; text-align: center; }
+.strip .dot { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+
+.hero { background: var(--primary); color: var(--onPrimary); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+.hero .count { font-size: 14px; font-weight: 600; }
+.hero .name { font-family: var(--font-head); font-weight: 800; font-size: 41px; line-height: 1; }
+.hero .desc { font-size: 15px; line-height: 1.55; max-width: 52ch; }
+
+.coach-note { background: var(--soft); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+.coach-note .label { font-size: 13px; color: var(--navInk); font-weight: 600; }
+.coach-note .body { font-size: 15px; line-height: 1.55; }
+.coach-note a { font-size: 14px; font-weight: 600; margin-top: 4px; }
+
+.aside { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.aside h2 { margin: 0; font-family: var(--font-head); font-weight: 700; font-size: 24px; }
+.target { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex;
+  justify-content: space-between; align-items: baseline; gap: 8px; }
+.t-title { font-weight: 600; font-size: 15px; }
+.t-target { font-size: 13px; color: var(--muted); }
+
+.menu { text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: 16px 18px; display: flex; align-items: center; gap: 12px; }
+.menu .grow { flex: 1; }
+.small { display: block; font-size: 13px; color: var(--muted); }
+.strong { display: block; font-weight: 600; font-size: 15px; }
+.chev { color: var(--muted); display: inline-flex; }
+
+.next { text-decoration: none; color: var(--ink); border: 1px dashed var(--dashed); border-radius: 12px; padding: 14px 18px;
+  display: flex; flex-direction: column; gap: 2px; }
+
+@media (min-width: 880px) {
+  h1 { font-size: 54px; }
+  .cols { gap: 28px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+}

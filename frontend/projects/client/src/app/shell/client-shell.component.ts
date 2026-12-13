@@ -1,8 +1,18 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { DomSanitizer } from '@angular/platform-browser';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService, ICONS, UserMenuComponent } from '@coaching/shared';
 
+interface NavItem {
+  path: string;
+  label: string;
+  icon: SafeHtml;
+}
+
+/**
+ * @ADR-f11-hom-nay-lich-dinh-duong-009: shell web học viên — prototype HvHomNay (rail ≥ 880px, tab bar < 880px). 4 mục theo thứ tự prototype
+ * (Hôm nay, Lịch tập, Dinh dưỡng, Thuật ngữ); "Tiến độ" và nút "Check-in hôm nay" chờ F12. Tab bar giữ 5 cột: 4 mục + menu người dùng.
+ */
 @Component({
   selector: 'app-client-shell',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, UserMenuComponent],
@@ -11,9 +21,11 @@ import { AuthService, ICONS, UserMenuComponent } from '@coaching/shared';
       <aside class="rail">
         <p class="sig">duobexiuuu</p>
         <nav aria-label="Điều hướng chính">
-          <a routerLink="/hom-nay" routerLinkActive #r1="routerLinkActive" [attr.aria-current]="r1.isActive ? 'page' : null">
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                 stroke-linecap="round" stroke-linejoin="round" [innerHTML]="todayIcon"></svg>Hôm nay</a>
+          @for (item of items; track item.path) {
+            <a [routerLink]="item.path" routerLinkActive #r="routerLinkActive" [attr.aria-current]="r.isActive ? 'page' : null">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round" [innerHTML]="item.icon"></svg>{{ item.label }}</a>
+          }
         </nav>
         <div class="user-block">
           <dbx-user-menu [name]="auth.user()?.fullName ?? ''" roleLabel="Học viên" />
@@ -21,9 +33,11 @@ import { AuthService, ICONS, UserMenuComponent } from '@coaching/shared';
       </aside>
       <main><router-outlet /></main>
       <nav class="tabbar" aria-label="Điều hướng chính">
-        <a routerLink="/hom-nay" routerLinkActive #r2="routerLinkActive" [attr.aria-current]="r2.isActive ? 'page' : null">
-          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-               stroke-linecap="round" stroke-linejoin="round" [innerHTML]="todayIcon"></svg>Hôm nay</a>
+        @for (item of items; track item.path) {
+          <a [routerLink]="item.path" routerLinkActive #t="routerLinkActive" [attr.aria-current]="t.isActive ? 'page' : null">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" [innerHTML]="item.icon"></svg>{{ item.label }}</a>
+        }
         <dbx-user-menu class="tab-user" [name]="auth.user()?.fullName ?? ''" roleLabel="Học viên" variant="tab" />
       </nav>
     </div>
@@ -35,7 +49,7 @@ import { AuthService, ICONS, UserMenuComponent } from '@coaching/shared';
     main { flex: 1; min-width: 0; width: 100%; max-width: 1160px; box-sizing: border-box; display: flex; flex-direction: column;
       gap: 20px; padding: 16px 20px 24px; }
     .tabbar { position: sticky; bottom: 0; margin-top: auto; border-top: 1px solid var(--line); background: var(--chrome);
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 6px 4px 14px; z-index: 2; }
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px 14px; z-index: 2; }
     .tabbar a { text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0;
       font-size: 12px; color: var(--muted); }
     .tabbar a[aria-current='page'] { color: var(--primary); font-weight: 600; }
@@ -49,11 +63,21 @@ import { AuthService, ICONS, UserMenuComponent } from '@coaching/shared';
     .sig { margin: 0 8px; font-family: var(--font-sig); font-size: 34px; color: var(--sig); line-height: 1; }
     .rail nav { display: flex; flex-direction: column; gap: 4px; }
     .rail nav a { text-decoration: none; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; font-size: 15px; }
+    .rail nav a[aria-current='page'] { font-weight: 600; }
     .user-block { margin-top: auto; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClientShellComponent {
   protected readonly auth = inject(AuthService);
-  protected readonly todayIcon = inject(DomSanitizer).bypassSecurityTrustHtml(ICONS.today);
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly icon = (svg: string) => this.sanitizer.bypassSecurityTrustHtml(svg);
+
+  // @ADR-f11-hom-nay-lich-dinh-duong-009: route tiếng Việt (ADR-f01-p1-tai-khoan-hoc-vien-010)
+  protected readonly items: NavItem[] = [
+    { path: '/hom-nay', label: 'Hôm nay', icon: this.icon(ICONS.today) },
+    { path: '/lich-tap', label: 'Lịch tập', icon: this.icon(ICONS.calendar) },
+    { path: '/dinh-duong', label: 'Dinh dưỡng', icon: this.icon(ICONS.bowl) },
+    { path: '/thuat-ngu', label: 'Thuật ngữ', icon: this.icon(ICONS.book) },
+  ];
 }
