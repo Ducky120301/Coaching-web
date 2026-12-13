@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-12-13-f10-chuyen-phase
-status: ready
+status: completed
 ---
 
 # Spec: F10 — Tổng kết, gia hạn, tạm dừng và chuyển phase (admin)
