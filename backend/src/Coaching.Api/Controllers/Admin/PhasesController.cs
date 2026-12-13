@@ -148,6 +148,19 @@ public sealed class PhasesController : AdminControllerBase
         CancellationToken cancellationToken) =>
         (await handler.HandleAsync(id, command, cancellationToken)).ToActionResult(this);
 
+    // @BR-f10-chuyen-phase-019 NFR-f10-chuyen-phase-001: lịch sau khi lùi nếu tiếp tục hôm nay (không ghi gì)
+    [HttpGet("{id:guid}/resume-preview")]
+    [ProducesResponseType<ResumePreviewDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ResumePreview(Guid id, [FromServices] PreviewResumeHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, cancellationToken)).ToActionResult(this);
+
+    // @BR-f10-chuyen-phase-018 @BR-f10-chuyen-phase-019 NFR-f10-chuyen-phase-001: tiếp tục phase Tạm dừng (cần scheduleConfirmed = true)
+    [HttpPost("{id:guid}/resume")]
+    [ProducesResponseType<PhaseDetailDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Resume(Guid id, [FromBody] ResumePhaseCommand command, [FromServices] ResumePhaseHandler handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, command, cancellationToken)).ToActionResult(this);
+
     // @BR-f06a-phat-hanh-vong-doi-028 @ADR-f06a-phat-hanh-vong-doi-011: thu hồi phase Đã lên lịch về Nháp (AdminOnly — NFR-f06a-phat-hanh-vong-doi-005)
     [HttpPost("{id:guid}/unschedule")]
     [ProducesResponseType<PhaseDetailDto>(StatusCodes.Status200OK)]

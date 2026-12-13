@@ -56,8 +56,18 @@ public sealed class Phase : AggregateRoot<Guid>
     /// <summary>@ADR-f05b-thuc-don-chi-tieu-010 @BR-f05b-thuc-don-chi-tieu-043: chỉ số học viên phải check-in.</summary>
     public CheckInMetric CheckInMetrics { get; private set; }
 
-    /// <summary>@ADR-f10-chuyen-phase-002: lịch của phase (ngày kết thúc dự kiến, tuần, ngày tập) — một nguồn cho mọi phép tính ngày.</summary>
-    public PhaseTimeline Timeline => PhaseTimeline.Of(StartDate, Weeks);
+    /// <summary>@ADR-f10-chuyen-phase-002: khoảng tạm dừng dạng giá trị (theo ngày dừng) cho <see cref="PhaseTimeline"/>.</summary>
+    public IReadOnlyList<PausePeriod> PausePeriods =>
+        _pauses.OrderBy(p => p.PausedOn).Select(p => new PausePeriod(p.PausedOn, p.ResumedOn)).ToList();
+
+    /// <summary>
+    /// @ADR-f10-chuyen-phase-002: lịch của phase — một nguồn cho mọi phép tính ngày. Khoảng đang mở chưa tính ngày nào (ngày kết thúc dự kiến như thể
+    /// tiếp tục ngay ngày dừng); cần "tới hôm qua" thì dùng <see cref="TimelineOn"/>.
+    /// </summary>
+    public PhaseTimeline Timeline => PhaseTimeline.Of(StartDate, Weeks, PausePeriods);
+
+    /// <summary>@ADR-f10-chuyen-phase-002: khoảng đang mở tính tới hôm qua khi cần ngày kết thúc dự kiến tạm thời — <paramref name="today"/> = IClock.Today.</summary>
+    public PhaseTimeline TimelineOn(DateOnly today) => PhaseTimeline.Of(StartDate, Weeks, PausePeriods, today);
 
     // @BR-f05a-phase-buoi-tap-007
     public DateOnly EndDate => Timeline.EndDate;
@@ -610,6 +620,47 @@ public sealed class Phase : AggregateRoot<Guid>
         return new PhaseTransition(PhaseStatus.Running, PhaseStatus.Paused, StartDate, null);
     }
 
+    /// <summary>
+    /// @BR-f10-chuyen-phase-019 @BR-f10-chuyen-phase-020 @BR-f10-chuyen-phase-021: lịch nếu tiếp tục hôm nay — ngày kết thúc dự kiến mới và các buổi còn
+    /// lại (từ hôm nay tới ngày kết thúc mới, theo nội dung đang áp dụng). Không đổi gì: dùng để coach xác nhận và để tính đề xuất lùi.
+    /// </summary>
+    public ResumePlan PlanResume(DateOnly today)
+    {
+        var since = EnsurePausedSince();
+        var timeline = TimelineOn(today);
+        var sessions = new List<ResumeSession>();
+        for (var day = today; day <= timeline.EndDate; day = day.AddDays(1))
+        {
+            if (timeline.ScheduleDateOf(day) is { } scheduleDate
+                && _sessions.SingleOrDefault(s => s.Weekday == PhaseSession.WeekdayOf(scheduleDate)) is { } session)
+                sessions.Add(new ResumeSession(day, session.Name));
+        }
+        return new ResumePlan(today, today.DayNumber - since.DayNumber, timeline.EndDate, sessions);
+    }
+
+    /// <summary>
+    /// @BR-f10-chuyen-phase-018 @BR-f10-chuyen-phase-020 @BR-f10-chuyen-phase-022 @ADR-f10-chuyen-phase-008: tiếp tục phase Tạm dừng từ
+    /// <paramref name="today"/> — đóng khoảng dừng (số ngày dừng = hôm nay − ngày tạm dừng), ngày kết thúc dự kiến và mốc tuần còn lại lùi theo; bản chờ
+    /// có ngày hiệu lực từ ngày tạm dừng trở đi lùi đúng số ngày đã dừng. Xác nhận lịch (BR-019) và đề xuất lùi (BR-024) do handler kiểm trước.
+    /// </summary>
+    public PhaseResume Resume(DateOnly today)
+    {
+        EnsurePausedSince();
+        var previousEnd = EndDate;
+        var open = _pauses.Single(p => p.IsOpen);
+        var days = open.Close(today);
+        foreach (var pending in _versions.Where(v => v.Status == PhaseVersionStatus.Pending && v.EffectiveDate >= open.PausedOn))
+            pending.ShiftEffectiveDate(days);
+        Status = PhaseStatus.Running;
+        return new PhaseResume(new PhaseTransition(PhaseStatus.Paused, PhaseStatus.Running, StartDate, null), days, previousEnd, EndDate);
+    }
+
+    // @BR-f10-chuyen-phase-018: chỉ phase Tạm dừng tiếp tục được
+    private DateOnly EnsurePausedSince() =>
+        Status == PhaseStatus.Paused && PausedSince is { } since
+            ? since
+            : throw new DomainException(PhaseStateCodes.ResumeNotPaused, "Chỉ tiếp tục được phase đang tạm dừng.");
+
     /// <summary>@ADR-f06b-phien-ban-giao-an-001: bản chụp nội dung hiện tại (trừ ngày bắt đầu, số tuần — @BR-f06b-phien-ban-giao-an-003).</summary>
     public PhaseContent CaptureContent() => new(
         Name, Goal, ScheduleNote, SessionsPerWeek,
@@ -722,6 +773,7 @@ public sealed class Phase : AggregateRoot<Guid>
             Version = Version,
             Name = Name,
         };
+        copy._pauses.AddRange(_pauses.Select(p => p.CopyFor(Id))); // @ADR-f10-chuyen-phase-002: bản làm việc cùng lịch (ngày dừng) với phase thật
         copy.ApplyContent(content ?? CaptureContent());
         return copy;
     }
@@ -939,12 +991,12 @@ public sealed class Phase : AggregateRoot<Guid>
         id is { } key && map.TryGetValue(key, out var mapped) ? mapped : (Guid?)null;
 
     /// <summary>
-    /// @BR-f05a-phase-buoi-tap-013 @ADR-f10-chuyen-phase-002: lịch tuần mẫu áp y hệt mọi tuần — buổi của một ngày là buổi xếp vào thứ của ngày
-    /// "theo lịch gốc" (<see cref="PhaseTimeline.ScheduleDateOf"/>); ngoài phase → null.
+    /// @BR-f05a-phase-buoi-tap-013 @BR-f10-chuyen-phase-021: buổi của một ngày là buổi xếp vào thứ của ngày "theo lịch gốc"; ngày dừng (khoảng đang mở
+    /// tính tới hết ngày được hỏi) và ngày ngoài phase → null.
     /// </summary>
     public PhaseSession? SessionOn(DateOnly date)
     {
-        var timeline = Timeline;
+        var timeline = TimelineOn(date.AddDays(1));
         if (date > timeline.EndDate || timeline.ScheduleDateOf(date) is not { } scheduleDate)
             return null;
         return _sessions.SingleOrDefault(s => s.Weekday == PhaseSession.WeekdayOf(scheduleDate));

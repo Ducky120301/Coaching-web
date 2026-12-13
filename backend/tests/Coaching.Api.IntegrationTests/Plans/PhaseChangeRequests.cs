@@ -10,6 +10,7 @@ using Coaching.Domain.Common;
 using Coaching.Infrastructure.Identity;
 using Coaching.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Coaching.Api.IntegrationTests.Plans;
@@ -35,6 +36,21 @@ internal static class PhaseChangeRequests
         Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         return (await response.Content.ReadFromJsonAsync<PhaseDetailDto>())!;
     }
+
+    /// <summary>@ADR-f10-chuyen-phase-002: phase Đang chạy → Tạm dừng từ <paramref name="pausedOn"/> (ngày dừng ở quá khứ) thẳng DB.</summary>
+    public static async Task PausedSinceAsync(ApiFactory factory, Guid phaseId, DateOnly pausedOn)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE [Phases] SET [Status] = 'Paused' WHERE [Id] = {phaseId}");
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"INSERT INTO [PhasePauses] ([Id], [PhaseId], [PausedOn], [ResumedOn]) VALUES ({Guid.NewGuid()}, {phaseId}, {pausedOn.ToDateTime(TimeOnly.MinValue)}, NULL)");
+    }
+
+    /// <summary>POST …/resume { version, scheduleConfirmed, shifts }.</summary>
+    public static Task<HttpResponseMessage> ResumeAsync(HttpClient admin, PhaseDetailDto phase, bool scheduleConfirmed = true,
+        object[]? shifts = null) =>
+        admin.PostAsJsonAsync(Url(phase.Id, "resume"), new { version = phase.Version, scheduleConfirmed, shifts = shifts ?? [] });
 
     /// <summary>NFR-f10-chuyen-phase-001: phiên học viên (role Student) đăng nhập web học viên.</summary>
     public static async Task<HttpClient> StudentClientAsync(ApiFactory factory)

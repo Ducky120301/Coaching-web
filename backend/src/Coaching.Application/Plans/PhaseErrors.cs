@@ -119,6 +119,14 @@ public static class PhaseErrors
     // @BR-f10-chuyen-phase-029 (suy ra như lý do kết thúc F06a): lý do tạm dừng / tiếp tục / gia hạn tuỳ chọn, tối đa 500 ký tự sau trim
     public static readonly Error ReasonTooLong = new("phase.reason_too_long", "Lý do tối đa 500 ký tự.");
 
+    // @BR-f10-chuyen-phase-018
+    public static readonly Error ResumeNotPaused =
+        new(PhaseStateCodes.ResumeNotPaused, "Chỉ tiếp tục được phase đang tạm dừng.", ErrorKind.Conflict);
+
+    // @BR-f10-chuyen-phase-019
+    public static readonly Error ResumeScheduleUnconfirmed =
+        new("phase.resume_schedule_unconfirmed", "Xem và xác nhận lịch sau khi lùi trước khi tiếp tục phase.");
+
     // @ADR-f06a-phat-hanh-vong-doi-001: mã Domain "sai trạng thái" PhaseLifecycle map 409 — thêm mã mới thì thêm ở đây
     public static readonly IReadOnlySet<string> StateConflictCodes = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -132,5 +140,6 @@ public static class PhaseErrors
         PhaseStateCodes.VersionPendingExists, // @BR-f06b-phien-ban-giao-an-012
         PhaseStateCodes.VersionLocked, // @BR-f06b-phien-ban-giao-an-015
         PhaseStateCodes.PauseNotRunning, // @BR-f10-chuyen-phase-014
+        PhaseStateCodes.ResumeNotPaused, // @BR-f10-chuyen-phase-018
     };
 }

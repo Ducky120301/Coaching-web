@@ -1,10 +1,19 @@
+using System.Net;
+using System.Net.Http.Json;
+using Coaching.Application.Abstractions;
+using Coaching.Domain.Plans;
+using Coaching.Application.Plans;
+using Coaching.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
 namespace Coaching.Acceptance.Support;
 
 /// <summary>
 /// F10: lệnh tạm dừng / tiếp tục / gia hạn / kết thúc kèm kết luận bằng phiên coach (hoặc token khác). Lệnh ghi ctx.LastResponse (qua
 /// PhaseLifecycleApi.PostAsync); trước lệnh nhớ số dòng lịch sử của phase để Then "không có dòng mới".
 /// </summary>
-public sealed class PhaseChangeApi(AcceptanceContext ctx, PhaseLifecycleApi lifecycle, AccountApi accounts)
+public sealed class PhaseChangeApi(AcceptanceContext ctx, PhaseLifecycleApi lifecycle, AccountApi accounts, PhaseApi phases, StudentApi students)
 {
     private string? _otherCoachToken;
 
@@ -12,6 +21,49 @@ public sealed class PhaseChangeApi(AcceptanceContext ctx, PhaseLifecycleApi life
     public int HistoryBefore { get; private set; }
 
     public async Task RememberHistoryAsync(string phase) => HistoryBefore = (await lifecycle.HistoryAsync(phase)).Count;
+
+    /// <summary>@BR-f10-chuyen-phase-019: lịch xem trước của lần tiếp tục gần nhất (null nếu phase không tạm dừng).</summary>
+    public ResumePreviewDto? LastResumePreview { get; private set; }
+
+    /// <summary>GET …/resume-preview bằng phiên coach; phase không tạm dừng (409) → null.</summary>
+    public async Task<ResumePreviewDto?> ResumePreviewAsync(string phase)
+    {
+        var response = await ctx.GetAsync($"{PhaseApi.Url}/{phases.IdOf(phase)}/resume-preview", students.AdminToken);
+        return response.StatusCode == HttpStatusCode.OK ? await response.Content.ReadFromJsonAsync<ResumePreviewDto>() : null;
+    }
+
+    /// <summary>
+    /// @BR-f10-chuyen-phase-019 @BR-f10-chuyen-phase-024: xem trước lịch rồi POST …/resume { scheduleConfirmed, shifts } — shifts = đề xuất lùi vừa
+    /// xem khi <paramref name="confirmShifts"/>, ngược lại rỗng. Ghi ctx.LastResponse.
+    /// </summary>
+    public async Task<HttpResponseMessage> ResumeAsync(string phase, bool scheduleConfirmed, bool confirmShifts = false)
+    {
+        LastResumePreview = await ResumePreviewAsync(phase);
+        await RememberHistoryAsync(phase);
+        var shifts = confirmShifts && LastResumePreview is not null
+            ? LastResumePreview.Shifts.Select(s => (object)new { phaseId = s.PhaseId, newStart = s.NewStart }).ToList()
+            : [];
+        return await lifecycle.PostAsync(phase, "resume",
+            new Dictionary<string, object?> { ["scheduleConfirmed"] = scheduleConfirmed, ["shifts"] = shifts });
+    }
+
+    /// <summary>@BR-f10-chuyen-phase-021: ngày có buổi của phase theo Phase.SessionOn (đọc aggregate qua repository của host, không qua API).</summary>
+    public async Task<IReadOnlyList<DateOnly>> SessionDatesAsync(string phase)
+    {
+        await using var scope = ctx.Host.Services.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var id = phases.IdOf(phase);
+        var coachId = await sp.GetRequiredService<AppDbContext>().Phases.Where(p => p.Id == id).Select(p => p.CoachId).SingleAsync();
+        var loaded = await sp.GetRequiredService<IPhaseRepository>().GetAsync(id, coachId)
+            ?? throw new InvalidOperationException($"Không có phase {phase}.");
+        var days = new List<DateOnly>();
+        for (var day = loaded.StartDate; day <= loaded.EndDate; day = day.AddDays(1))
+        {
+            if (loaded.SessionOn(day) is not null)
+                days.Add(day);
+        }
+        return days;
+    }
 
     // @BR-f10-chuyen-phase-014: POST …/pause { version, reason }
     public async Task<HttpResponseMessage> PauseAsync(string phase, string? reason = null, string? accessToken = null)

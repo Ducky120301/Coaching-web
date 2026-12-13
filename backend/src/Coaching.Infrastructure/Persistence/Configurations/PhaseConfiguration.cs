@@ -67,6 +67,7 @@ internal sealed class PhaseConfiguration : IEntityTypeConfiguration<Phase>
         builder.HasMany(p => p.Pauses).WithOne().HasForeignKey(x => x.PhaseId).IsRequired().OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(p => p.Pauses).UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude(); // field _pauses
         builder.Ignore(p => p.PausedSince);
+        builder.Ignore(p => p.PausePeriods);
         builder.Ignore(p => p.DomainEvents);
     }
 

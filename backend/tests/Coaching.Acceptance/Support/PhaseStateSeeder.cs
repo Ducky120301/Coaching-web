@@ -1,3 +1,4 @@
+using Coaching.Application.Abstractions;
 using Coaching.Domain.Plans;
 using Coaching.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -41,6 +42,36 @@ public sealed class PhaseStateSeeder(AcceptanceContext ctx)
         Assert.Equal(1, rows);
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"INSERT INTO [PhasePauses] ([Id], [PhaseId], [PausedOn], [ResumedOn]) VALUES ({Guid.NewGuid()}, {phaseId}, {pausedOn.ToDateTime(TimeOnly.MinValue)}, NULL)");
+    }
+
+    /// <summary>
+    /// F10 @BR-f10-chuyen-phase-020: một khoảng dừng ĐÃ ĐÓNG [<paramref name="pausedOn"/>, <paramref name="pausedOn"/> + <paramref name="days"/>) của phase
+    /// (giữ trạng thái phase). Không ghi lịch sử.
+    /// </summary>
+    public async Task PastPauseAsync(Guid phaseId, DateOnly pausedOn, int days)
+    {
+        await using var scope = ctx.Host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"INSERT INTO [PhasePauses] ([Id], [PhaseId], [PausedOn], [ResumedOn]) VALUES ({Guid.NewGuid()}, {phaseId}, {pausedOn.ToDateTime(TimeOnly.MinValue)}, {pausedOn.AddDays(days).ToDateTime(TimeOnly.MinValue)})");
+    }
+
+    /// <summary>
+    /// F10 @BR-f10-chuyen-phase-022: phiên bản (đổi mục tiêu) của phase Đang chạy hiệu lực <paramref name="effectiveDate"/>, tạo ngày
+    /// <paramref name="createdOn"/> qua Phase.CreateVersion — sau ngày tạo → Chờ; cùng ngày → Áp dụng ngay. Phase dựng bằng DB chưa có Bản 1 thì Domain tự
+    /// dựng Bản 1 (OQ-T3 F06b). Không ghi lịch sử.
+    /// </summary>
+    public async Task VersionAsync(Guid phaseId, DateOnly effectiveDate, DateOnly createdOn)
+    {
+        await using var scope = ctx.Host.Services.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var db = sp.GetRequiredService<AppDbContext>();
+        var coachId = await db.Phases.Where(p => p.Id == phaseId).Select(p => p.CoachId).SingleAsync();
+        var phase = await sp.GetRequiredService<IPhaseRepository>().GetAsync(phaseId, coachId)
+            ?? throw new InvalidOperationException($"Không có phase {phaseId}.");
+        phase.CreateVersion(phase.CaptureContent() with { Goal = $"Bản hiệu lực {effectiveDate:dd/MM}" }, effectiveDate, "Kịch bản F10", createdOn,
+            Guid.NewGuid(), TrackingSeeder.Vn(createdOn, 8));
+        await sp.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
     }
 
     /// <summary>Số phase Đang chạy của học viên, đọc thẳng DB (không qua API → không kích hoạt khi đọc).</summary>

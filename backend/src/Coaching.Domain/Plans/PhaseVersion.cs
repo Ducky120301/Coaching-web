@@ -88,6 +88,9 @@ public sealed class PhaseVersion : Entity<Guid>
     /// <summary>@BR-f06b-phien-ban-giao-an-016: phase kết thúc trước ngày hiệu lực.</summary>
     internal void MarkNotApplied() => Status = PhaseVersionStatus.NotApplied;
 
+    /// <summary>@BR-f10-chuyen-phase-022 @ADR-f10-chuyen-phase-008: bản chờ lùi ngày hiệu lực đúng số ngày phase đã dừng.</summary>
+    internal void ShiftEffectiveDate(int days) => EffectiveDate = EffectiveDate.AddDays(days);
+
     /// <summary>00:00 giờ Việt Nam của <paramref name="day"/> — thời điểm mặc định khi lệnh không truyền thời điểm.</summary>
     internal static DateTimeOffset StartOfDay(DateOnly day) => new(day.ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(7));
 }

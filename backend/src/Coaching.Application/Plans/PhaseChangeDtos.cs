@@ -1,0 +1,17 @@
+namespace Coaching.Application.Plans;
+
+/// <summary>@ADR-f10-chuyen-phase-003: một phase Đã lên lịch bị lùi trong đề xuất (tên để coach đọc).</summary>
+public sealed record ShiftItemDto(Guid PhaseId, string Name, DateOnly PreviousStart, DateOnly NewStart);
+
+/// <summary>@BR-f10-chuyen-phase-019: một buổi còn lại sau khi lùi lịch.</summary>
+public sealed record ResumeSessionDto(DateOnly Date, string Name);
+
+/// <summary>
+/// @BR-f10-chuyen-phase-019 @BR-f10-chuyen-phase-020 @BR-f10-chuyen-phase-021: GET …/resume-preview — lịch nếu tiếp tục hôm nay (giờ VN). Shifts: đề
+/// xuất lùi các phase Đã lên lịch bị chồng (Task 4 điền; Task 3 luôn rỗng).
+/// </summary>
+public sealed record ResumePreviewDto(DateOnly ResumeOn, int PausedDays, DateOnly NewEndDate, IReadOnlyList<ResumeSessionDto> RemainingSessions,
+    IReadOnlyList<ShiftItemDto> Shifts);
+
+/// <summary>@ADR-f10-chuyen-phase-002: một khoảng tạm dừng của phase (ResumedOn null = đang dừng).</summary>
+public sealed record PausePeriodDto(DateOnly PausedOn, DateOnly? ResumedOn);

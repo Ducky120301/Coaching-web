@@ -57,7 +57,7 @@ public sealed class PhaseLifecycleMappingTests
     }
 
     // @ADR-f06a-phat-hanh-vong-doi-001: mã Domain map 409 — 5 mã vòng đời F06a + 4 mã phiên bản F06b (@BR-f06b-phien-ban-giao-an-004, @BR-f06b-phien-ban-giao-an-015,
-    // @BR-f06b-phien-ban-giao-an-011, @BR-f06b-phien-ban-giao-an-012); thêm mã trạng thái mới phải thêm vào đây; F10 @BR-f10-chuyen-phase-014 thêm phase.pause_not_running
+    // @BR-f06b-phien-ban-giao-an-011, @BR-f06b-phien-ban-giao-an-012); thêm mã trạng thái mới phải thêm vào đây; F10 @BR-f10-chuyen-phase-014 thêm phase.pause_not_running, @BR-f10-chuyen-phase-018 thêm phase.resume_not_paused
     [Fact]
     public void ADR001_State_conflict_codes_are_the_lifecycle_and_version_state_codes()
     {
@@ -65,7 +65,7 @@ public sealed class PhaseLifecycleMappingTests
             new[]
             {
                 PhaseStateCodes.EndNotRunning, PhaseStateCodes.NotEditable, PhaseStateCodes.PauseNotRunning, PhaseStateCodes.PublishNotDraft,
-                PhaseStateCodes.PublishRunningExists, PhaseStateCodes.UnscheduleNotScheduled, PhaseStateCodes.VersionDateTaken, PhaseStateCodes.VersionLocked,
+                PhaseStateCodes.PublishRunningExists, PhaseStateCodes.ResumeNotPaused, PhaseStateCodes.UnscheduleNotScheduled, PhaseStateCodes.VersionDateTaken, PhaseStateCodes.VersionLocked,
                 PhaseStateCodes.VersionNotRunning, PhaseStateCodes.VersionPendingExists,
             },
             PhaseErrors.StateConflictCodes.Order(StringComparer.Ordinal));

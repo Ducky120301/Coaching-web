@@ -19,7 +19,7 @@ public sealed record PhaseSearchItemDto(Guid PhaseId, string PhaseName, string S
     Guid StudentId, string StudentName);
 
 /// <summary>@BR-f05a-phase-buoi-tap-006: tuần n của phase.</summary>
-public sealed record WeekRangeDto(int Number, DateOnly Start, DateOnly End);
+public sealed record WeekRangeDto(int Number, DateOnly Start, DateOnly End, int PausedDays = 0); // @BR-f10-chuyen-phase-021: tuần vẫn đủ 7 ngày tập
 
 /// <summary>
 /// Bài trong buổi: bản chụp + liều. Reps/Rir/Rpe là mã gạch nối ("8-10"); web hiển thị "–". Dựng
@@ -137,11 +137,12 @@ public sealed record PhaseDetailDto(
     DateOnly? EndedOn = null, // @BR-f06a-phat-hanh-vong-doi-020 @ADR-f06a-phat-hanh-vong-doi-011
     PhaseVersionMetaDto? CurrentVersion = null, // @BR-f06b-phien-ban-giao-an-023: bản đang áp dụng (bảng nội dung = bản này — ADR-002)
     PendingVersionDto? PendingVersion = null, // @BR-f06b-phien-ban-giao-an-012
-    DateOnly? PausedSince = null) // @BR-f10-chuyen-phase-015: ngày tạm dừng (null = không tạm dừng)
+    DateOnly? PausedSince = null, // @BR-f10-chuyen-phase-015: ngày tạm dừng (null = không tạm dừng)
+    IReadOnlyList<PausePeriodDto>? Pauses = null) // @ADR-f10-chuyen-phase-002: các khoảng tạm dừng theo ngày dừng
 {
     public static PhaseDetailDto From(Phase p) => new(
         p.Id, p.StudentId, p.Name, p.StartDate, p.EndDate, p.Weeks, p.SessionsPerWeek, p.Goal, p.ScheduleNote, p.Status.ToString(),
-        p.Timeline.WeekRanges().Select(w => new WeekRangeDto(w.Number, w.Start, w.End)).ToList(), // @BR-f05a-phase-buoi-tap-006 @ADR-f10-chuyen-phase-002
+        p.Timeline.WeekRanges().Select(w => new WeekRangeDto(w.Number, w.Start, w.End, w.PausedDays)).ToList(), // @BR-f05a-phase-buoi-tap-006 @BR-f10-chuyen-phase-021
         p.Sessions.OrderBy(s => s.Position).Select(PhaseSessionDto.From).ToList(), // @ADR-f05a-phase-buoi-tap-002
         StudentVersion.Format(p.Version), // cùng định dạng version base64 với hồ sơ (ADR-f02-ho-so-hoc-vien-004)
         MenuMapping.ToMenu(p), // @ADR-f05b-thuc-don-chi-tieu-002
@@ -152,7 +153,8 @@ public sealed record PhaseDetailDto(
         p.EndedOn,
         p.CurrentVersion is { } current ? new PhaseVersionMetaDto(current.Number, current.EffectiveDate) : null,
         p.PendingVersion is { } pending ? new PendingVersionDto(pending.Id, pending.Number, pending.EffectiveDate, pending.Reason) : null,
-        p.PausedSince);
+        p.PausedSince,
+        p.Pauses.Select(x => new PausePeriodDto(x.PausedOn, x.ResumedOn)).ToList());
 }
 
 /// <summary>@ADR-f05b-thuc-don-chi-tieu-009: một chỉ tiêu — Kind "Exact" | "Range" | "AtLeast"; To null khi không phải khoảng.</summary>

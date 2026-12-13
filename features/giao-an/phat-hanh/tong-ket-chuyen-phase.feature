@@ -355,7 +355,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-018
   Rule: Chỉ phase Tạm dừng tiếp tục được, và ngày tiếp tục là hôm nay
 
-    @ignore @chua-lam-f10
     Scenario: Tiếp tục phase đang tạm dừng từ hôm nay
       Given hôm nay là "09/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -363,14 +362,12 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       When coach tiếp tục phase "Phase 2" và xác nhận lịch
       Then phase "Phase 2" đang chạy, tiếp tục từ "09/12/2026"
 
-    @ignore @chua-lam-f10
     Scenario: Không tiếp tục được phase đang chạy
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach tiếp tục phase "Phase 2" và xác nhận lịch
       Then việc tiếp tục bị từ chối vì phase không tạm dừng
       And phase "Phase 2" vẫn đang chạy
 
-    @ignore @chua-lam-f10
     Scenario: Không tiếp tục được phase đã kết thúc
       Given học viên "Hoàng Minh Đức" có phase "Phase 1" đã kết thúc ngày "01/12/2026"
       When coach tiếp tục phase "Phase 1" và xác nhận lịch
@@ -380,7 +377,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-019
   Rule: Phase Tạm dừng chỉ tiếp tục được khi coach xác nhận lịch sau khi lùi, gồm ngày kết thúc dự kiến mới và các buổi còn lại
 
-    @ignore @chua-lam-f10
     Scenario: Không tiếp tục khi coach chưa xác nhận lịch
       Given hôm nay là "09/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -392,7 +388,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-020
   Rule: Tiếp tục phase làm ngày kết thúc dự kiến lùi đúng số ngày đã dừng, bằng ngày tiếp tục trừ ngày tạm dừng
 
-    @ignore @chua-lam-f10
     Scenario Outline: Ngày kết thúc dự kiến lùi theo số ngày dừng
       Given hôm nay là "<ngay_tiep_tuc>" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -405,7 +400,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
         | 09/12/2026    | 12/12/2026   |
         | 04/12/2026    | 07/12/2026   |
 
-    @ignore @chua-lam-f10
     Scenario: Nhiều lần tạm dừng cộng dồn số ngày lùi
       Given hôm nay là "10/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -417,7 +411,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-021
   Rule: Tiếp tục phase làm các buổi chưa tới ngày tại lúc tạm dừng và mốc bắt đầu các tuần còn lại lùi đúng số ngày đã dừng; mỗi tuần vẫn gồm đủ 7 ngày tập
 
-    @ignore @chua-lam-f10
     Scenario: Buổi và mốc tuần còn lại lùi theo số ngày dừng
       Given hôm nay là "09/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, có buổi tập thứ Sáu
@@ -426,7 +419,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       Then buổi tập hẹn "04/12/2026" của phase "Phase 2" chuyển sang "09/12/2026"
       And các buổi tập sau đó của phase "Phase 2" lùi 5 ngày
 
-    @ignore @chua-lam-f10
     Scenario: Tạm dừng giữa tuần 2 thì tuần 2 vẫn đủ 7 ngày tập
       Given hôm nay là "25/11/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -438,7 +430,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-022
   Rule: Tiếp tục phase làm ngày hiệu lực của phiên bản giáo án đang chờ áp dụng, nếu ngày đó từ ngày tạm dừng trở đi, lùi đúng số ngày đã dừng
 
-    @ignore @chua-lam-f10
     Scenario: Bản giáo án chờ áp dụng lùi theo số ngày dừng
       Given hôm nay là "09/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -447,7 +438,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       When coach tiếp tục phase "Phase 2" và xác nhận lịch
       Then bản giáo án chờ của phase "Phase 2" có hiệu lực từ "11/12/2026"
 
-    @ignore @chua-lam-f10
     Scenario: Bản giáo án đã áp dụng trước khi dừng không đổi
       Given hôm nay là "09/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -491,7 +481,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       And phase "Phase 2" vẫn đang tạm dừng
       And phase "Phase 3" vẫn đã lên lịch bắt đầu "08/12/2026"
 
-    @ignore @chua-lam-f10
     Scenario: Tiếp tục không chồng phase sau thì không cần xác nhận lùi
       Given hôm nay là "06/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -528,7 +517,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       Then việc tạm dừng bị từ chối vì học viên đã kết thúc coaching
       And phase "Phase 2" vẫn đang chạy
 
-    @ignore @chua-lam-f10
     Scenario: Không tiếp tục phase của học viên đã kết thúc coaching
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And phase "Phase 2" đã tạm dừng từ "01/12/2026"
@@ -589,7 +577,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       When coach gia hạn phase "Phase 2" thêm "1" tuần với lý do "Chấn thương nhẹ"
       Then lịch sử phase "Phase 2" có thêm đúng một dòng gia hạn 1 tuần, kết thúc "07/12/2026" → "14/12/2026", lý do "Chấn thương nhẹ", người thực hiện "Coach Duobexiuuu"
 
-    @ignore @chua-lam-f10
     Scenario: Tiếp tục ghi một dòng lịch sử
       Given hôm nay là "09/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
