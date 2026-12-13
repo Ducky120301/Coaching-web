@@ -1,0 +1,54 @@
+// prototype HvDinhDuong — giá trị chép từ inline style (.kv/sdd/f11-prototype-HvDinhDuong.txt)
+:host { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
+h1 { margin: 0; font-family: var(--font-head); font-weight: 800; line-height: 1; letter-spacing: -.01em; font-size: 38px; }
+.head p { margin: 6px 0 0; font-size: 14px; color: var(--ink2); }
+.empty, .no-menu, .no-supp { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink2); } // *(suy ra)*
+.err { margin: 0; font-size: 13px; color: var(--alert); } // *(suy ra)*
+
+.cols { display: grid; align-items: start; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+.macro { background: var(--primary); color: var(--onPrimary); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 16px; }
+.macro h2 { margin: 0; font-size: 14px; font-weight: 600; }
+.kcal { margin: 4px 0 0; font-family: var(--font-head); font-weight: 800; font-size: 48px; line-height: 1; font-variant-numeric: tabular-nums; }
+.macros { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.macros > div { background: var(--onPrimary); color: var(--ink); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.macros dt { font-size: 12px; color: var(--muted); }
+.macros .g { margin: 0; font-weight: 700; font-size: 18px; }
+.macros .track { margin: 0; height: 6px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.macros .track span { display: block; height: 100%; border-radius: 999px; background: var(--primary); }
+
+.sec { margin: 0; font-family: var(--font-head); font-weight: 700; font-size: 24px; }
+
+.meal { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column;
+  gap: 10px; }
+.mhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.mhead h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.time { font-size: 13px; color: var(--muted); }
+.meal ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.meal li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.meal .q { color: var(--ink2); white-space: nowrap; }
+.mnote { margin: 0; font-size: 13px; color: var(--navInk); background: var(--soft); border-radius: 10px; padding: 8px 10px; }
+
+.supps { display: flex; flex-direction: column; gap: 12px; }
+.supp { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column;
+  gap: 6px; }
+.shead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.shead h3 { margin: 0; font-size: 17px; font-weight: 700; }
+// prototype "{when}, {days}"; dữ liệu chỉ có thời điểm theo từng dòng nên chip chỉ ghi ngày dùng *(suy ra)*
+.when { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600;
+  background: var(--soft); color: var(--navInk); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th:first-child { padding: 6px 8px 6px 0; }
+th:last-child { padding: 6px 0 6px 8px; }
+td { padding: 9px 8px; border-bottom: 1px solid var(--rowLine); white-space: nowrap; }
+td:first-child { padding: 9px 8px 9px 0; font-weight: 600; white-space: normal; }
+td:last-child { padding: 9px 0 9px 8px; color: var(--ink2); white-space: normal; }
+
+@media (min-width: 880px) {
+  h1 { font-size: 54px; } // S.h1 của HvDinhDuong
+  .cols { gap: 28px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+}

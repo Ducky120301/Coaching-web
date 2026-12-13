@@ -1,0 +1,29 @@
+<!-- prototype HvThuatNgu -->
+<header class="head">
+  <h1>Thuật ngữ</h1>
+  <p>Các từ coach dùng trong giáo án của bạn. Bấm vào một nhóm để xem nhanh.</p>
+</header>
+<div role="tablist" aria-label="Nhóm thuật ngữ" class="cats">
+  @for (c of cats; track c.key) {
+    <button type="button" role="tab" class="chip" [class.on]="cat() === c.key" [attr.aria-selected]="cat() === c.key"
+            (click)="cat.set(c.key)">{{ c.label }}</button>
+  }
+</div>
+<div class="grid">
+  @for (g of groups(); track g.cat) {
+    <section class="group">
+      <h2>{{ g.cat }}</h2>
+      <dl>
+        @for (t of g.terms; track t[0]) {
+          <div class="term">
+            <dt>{{ t[0] }}</dt>
+            <dd class="v">{{ t[1] }}</dd>
+            @if (t[2]) {
+              <dd class="ex">{{ t[2] }}</dd>
+            }
+          </div>
+        }
+      </dl>
+    </section>
+  }
+</div>

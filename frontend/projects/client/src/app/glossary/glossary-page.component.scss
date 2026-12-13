@@ -1,0 +1,26 @@
+// prototype HvThuatNgu — giá trị chép từ inline style + S.grid (.kv/sdd/f11-prototype-HvThuatNgu.txt)
+:host { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+.head { display: flex; flex-direction: column; gap: 6px; }
+h1 { margin: 0; font-family: var(--font-head); font-weight: 800; line-height: 1; letter-spacing: -.01em; font-size: 38px; }
+.head p { margin: 0; font-size: 14px; color: var(--ink2); max-width: 62ch; }
+
+.cats { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { height: 44px; padding: 0 16px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--field); }
+.chip.on { background: var(--primary); color: var(--onPrimary); border: 0; font-weight: 600; }
+
+.grid { column-count: 1; }
+.group { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column;
+  gap: 4px; break-inside: avoid; margin-bottom: 16px; }
+.group h2 { margin: 0 0 4px; font-family: var(--font-head); font-weight: 700; font-size: 26px; }
+dl { margin: 0; }
+.term { padding: 12px 0; border-top: 1px solid var(--rowLine); display: flex; flex-direction: column; gap: 4px; }
+dt { font-family: var(--font-head); font-weight: 700; font-size: 21px; color: var(--navInk); line-height: 1.1; } // prototype 21px
+.v { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink); }
+.ex { margin: 2px 0 0; font-size: 14px; line-height: 1.6; color: var(--ink2); background: var(--bg); border-radius: 10px; padding: 8px 12px; }
+
+@media (min-width: 880px) {
+  h1 { font-size: 54px; } // S.h1 của HvThuatNgu
+  .grid { column-count: 2; column-gap: 16px; } // S.grid
+}

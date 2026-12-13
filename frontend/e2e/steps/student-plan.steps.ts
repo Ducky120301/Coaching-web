@@ -134,3 +134,22 @@ Then('hôm nay học viên nghỉ và buổi kế tiếp là {string} vào ngày
   await expect(next).toContainText(sessionName);
   await expect(next).toContainText(ddMM(tomorrow));
 });
+
+// ---- Thuật ngữ (prototype HvThuatNgu) ----
+
+// @BR-f11-hom-nay-lich-dinh-duong-024: học viên vừa tạo ở Background chưa có phase nào (coach chưa soạn) — không cần dựng gì thêm
+Given('học viên đó chưa có phase nào', function (this: E2EWorld) {
+  expect(this.studentPlan).toBeNull();
+});
+
+When('học viên xem thuật ngữ', async function (this: E2EWorld) {
+  await this.page.getByRole('link', { name: 'Thuật ngữ' }).first().click();
+  await expect(this.page.getByRole('heading', { level: 1, name: 'Thuật ngữ', exact: true })).toBeVisible();
+});
+
+// @BR-f11-hom-nay-lich-dinh-duong-024 @ADR-f11-hom-nay-lich-dinh-duong-008: thuật ngữ tĩnh hiện kèm giải thích
+Then('học viên thấy thuật ngữ {string} kèm giải thích', async function (this: E2EWorld, term: string) {
+  const dt = this.page.locator('dt', { hasText: new RegExp(`^\s*${term}\s*$`) });
+  await expect(dt).toHaveCount(1);
+  await expect(dt.locator('xpath=following-sibling::dd[1]')).not.toBeEmpty();
+});

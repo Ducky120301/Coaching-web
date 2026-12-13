@@ -450,7 +450,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-024
   Rule: Thuật ngữ là bộ nội dung chung cố định theo nhóm, học viên xem được kể cả khi chưa có phase
 
-    @ignore @chua-lam-f11
     @web
     Scenario: Học viên chưa có phase vẫn xem được thuật ngữ
       Given học viên đó chưa có phase nào

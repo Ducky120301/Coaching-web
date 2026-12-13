@@ -1,0 +1,80 @@
+<!-- prototype HvDinhDuong -->
+<header class="head">
+  <div>
+    <h1>Dinh dưỡng</h1>
+    @if (lead(); as text) {
+      <p>{{ text }}</p>
+    }
+  </div>
+</header>
+
+@if (error(); as msg) {
+  <p role="alert" class="err">{{ msg }}</p>
+}
+
+@if (data(); as d) {
+  @if (!d.phase) {
+    <p class="empty">Coach đang chuẩn bị giáo án cho bạn.</p>
+  } @else {
+    <div class="cols">
+      <div class="col">
+        @if (d.totals) {
+          <section aria-labelledby="h-macro" class="macro">
+            <div>
+              <h2 id="h-macro">Mục tiêu mỗi ngày</h2>
+              <p class="kcal">{{ kcal() }} kcal</p>
+            </div>
+            <dl class="macros">
+              @for (m of bars(); track m.label) {
+                <div>
+                  <dt>{{ m.label }}</dt>
+                  <dd class="g">{{ m.grams }}</dd>
+                  <dd class="track"><span [style.width.%]="m.width"></span></dd>
+                </div>
+              }
+            </dl>
+          </section>
+        }
+        <h2 class="sec">Thực đơn theo bữa</h2>
+        @for (ml of d.meals; track $index) {
+          <section class="meal">
+            <div class="mhead"><h3>{{ ml.name }}</h3><span class="time">{{ mealTime(ml) }}</span></div>
+            <ul>
+              @for (it of ml.items; track $index) {
+                <li><span>{{ it.name }}</span><span class="q">{{ quantityText(it) }}</span></li>
+              }
+            </ul>
+            <p class="mnote">{{ mealNote(ml) }}</p>
+          </section>
+        } @empty {
+          <p class="no-menu">Coach chưa thêm thực đơn cho phase này.</p>
+        }
+      </div>
+      <div class="col">
+        <section aria-labelledby="h-bs" class="supps">
+          <h2 id="h-bs" class="sec">Thực phẩm bổ sung</h2>
+          @for (g of groups(); track g.title) {
+            <section class="supp">
+              <div class="shead">
+                <h3>{{ g.title }}</h3>
+                <span class="when"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path
+                  d="M12 7v5l3 2"></path></svg>{{ g.days }}</span>
+              </div>
+              <table>
+                <thead><tr><th scope="col">Sản phẩm</th><th scope="col">Liều</th><th scope="col">Dùng lúc</th></tr></thead>
+                <tbody>
+                  @for (it of g.items; track $index) {
+                    <tr><td>{{ it.name }}</td><td>{{ it.dose }}</td><td>{{ it.timing }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </section>
+          } @empty {
+            <p class="no-supp">Phase này không có thực phẩm bổ sung.</p>
+          }
+        </section>
+      </div>
+    </div>
+  }
+}

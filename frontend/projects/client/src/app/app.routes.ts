@@ -29,6 +29,16 @@ export const routes: Routes = [
         loadComponent: () => import('./schedule/schedule-page.component').then((m) => m.SchedulePageComponent),
         title: 'Lịch tập — Duobexiuuu Coaching',
       },
+      {
+        path: 'dinh-duong',
+        loadComponent: () => import('./nutrition/nutrition-page.component').then((m) => m.NutritionPageComponent),
+        title: 'Dinh dưỡng — Duobexiuuu Coaching',
+      },
+      {
+        path: 'thuat-ngu',
+        loadComponent: () => import('./glossary/glossary-page.component').then((m) => m.GlossaryPageComponent),
+        title: 'Thuật ngữ — Duobexiuuu Coaching',
+      },
     ],
   },
   { path: '**', redirectTo: '' },
