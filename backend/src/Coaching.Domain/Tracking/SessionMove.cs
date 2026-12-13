@@ -24,7 +24,18 @@ public sealed class SessionMove : AggregateRoot<Guid>
         if (phaseId == Guid.Empty)
             throw new DomainException("session_move.phase_required", "Dời buổi phải thuộc một phase.");
         if (from == to)
-            throw new DomainException("session_move.same_day", "Ngày mới phải khác ngày dự kiến.");
+            throw new DomainException(SessionMoveCodes.SameDay, "Ngày mới phải khác ngày dự kiến.");
         return new SessionMove(Guid.CreateVersion7()) { PhaseId = phaseId, FromDate = from, ToDate = to };
+    }
+
+    /// <summary>
+    /// @BR-f11-hom-nay-lich-dinh-duong-017 @ADR-f11-hom-nay-lich-dinh-duong-003: dời tiếp buổi đã dời — sửa ngày mới, giữ ngày gốc (một dòng mỗi ngày gốc).
+    /// Ngày mới trùng ngày gốc là huỷ dời (xoá dòng — BR-f11-hom-nay-lich-dinh-duong-018), không đi qua đây.
+    /// </summary>
+    public void Retarget(DateOnly to)
+    {
+        if (to == FromDate)
+            throw new DomainException(SessionMoveCodes.SameDay, "Ngày mới phải khác ngày dự kiến.");
+        ToDate = to;
     }
 }
