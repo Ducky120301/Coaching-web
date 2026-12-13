@@ -5430,7 +5430,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Ghi chú task:** Shell có đủ 4 mục `Hôm nay`, `Lịch tập`, `Dinh dưỡng`, `Thuật ngữ` ngay từ task này, nhưng route `lich-tap` (Task 10), `dinh-duong`, `thuat-ngu` (Task 11) chưa có — bấm vào trước khi hai task đó xong rơi vào `'**'` và về `/hom-nay`. Chấp nhận tạm (không e2e nào bấm các mục đó trước Task 10). Các link "Xem giáo án", "Xem lịch cả phase", "Thực đơn mỗi ngày", "Buổi kế tiếp" trên trang Hôm nay cũng vậy. Không có nút "Bắt đầu ghi buổi tập", nút "Check-in hôm nay" ở rail và mục "Tiến độ" (F12 — ADR-009).
 
-- [ ] **Step 1: Test định dạng (đỏ)**
+- [x] **Step 1: Test định dạng (đỏ)**
 
 `frontend/projects/client/src/app/plan/plan-format.spec.ts`:
 
@@ -5489,7 +5489,7 @@ describe('plan-format', () => {
 Run: `cd frontend && npx ng test client --watch=false --include="**/plan/plan-format.spec.ts"`
 Expected: FAIL — `Cannot find module './plan-format'` (và `./my-plan.models`).
 
-- [ ] **Step 2: Model + định dạng**
+- [x] **Step 2: Model + định dạng**
 
 `frontend/projects/client/src/app/plan/my-plan.models.ts`:
 
@@ -5754,7 +5754,7 @@ export function firstName(fullName: string): string {
 Run: `cd frontend && npx ng test client --watch=false --include="**/plan/plan-format.spec.ts"`
 Expected: PASS (5 test).
 
-- [ ] **Step 3: Test API (đỏ)**
+- [x] **Step 3: Test API (đỏ)**
 
 `frontend/projects/client/src/app/plan/my-plan.api.spec.ts`:
 
@@ -5809,7 +5809,7 @@ describe('MyPlanApi', () => {
 Run: `cd frontend && npx ng test client --watch=false --include="**/plan/my-plan.api.spec.ts"`
 Expected: FAIL — `Cannot find module './my-plan.api'`.
 
-- [ ] **Step 4: API**
+- [x] **Step 4: API**
 
 `frontend/projects/client/src/app/plan/my-plan.api.ts`:
 
@@ -5850,7 +5850,7 @@ export class MyPlanApi {
 Run: `cd frontend && npx ng test client --watch=false --include="**/plan/my-plan.api.spec.ts"`
 Expected: PASS.
 
-- [ ] **Step 5: Test shell 4 mục (đỏ)**
+- [x] **Step 5: Test shell 4 mục (đỏ)**
 
 `frontend/projects/client/src/app/shell/client-shell.component.spec.ts`:
 
@@ -5895,7 +5895,7 @@ describe('ClientShellComponent', () => {
 Run: `cd frontend && npx ng test client --watch=false --include="**/shell/client-shell.component.spec.ts"`
 Expected: FAIL — chỉ có mục "Hôm nay".
 
-- [ ] **Step 6: Icon + shell**
+- [x] **Step 6: Icon + shell**
 
 `frontend/projects/shared/src/lib/ui/icons.ts` — thêm hai khoá vào cuối object `ICONS` (path nguyên văn HvHomNay "Lịch tập", "Thuật ngữ"; "Dinh dưỡng" dùng `bowl` đã có — trùng nguyên văn):
 
@@ -5997,7 +5997,7 @@ export class ClientShellComponent {
 Run: `cd frontend && npx ng test client --watch=false --include="**/shell/client-shell.component.spec.ts"`
 Expected: PASS.
 
-- [ ] **Step 7: Test màn Hôm nay (đỏ)**
+- [x] **Step 7: Test màn Hôm nay (đỏ)**
 
 `frontend/projects/client/src/app/home/client-home.component.spec.ts` (thay toàn bộ):
 
@@ -6151,7 +6151,7 @@ describe('ClientHomeComponent', () => {
 Run: `cd frontend && npx ng test client --watch=false --include="**/home/client-home.component.spec.ts"`
 Expected: FAIL — component cũ không gọi API, không có `.date` đúng định dạng / `.strip`.
 
-- [ ] **Step 8: Màn Hôm nay**
+- [x] **Step 8: Màn Hôm nay**
 
 `frontend/projects/client/src/app/home/client-home.component.ts` (thay toàn bộ):
 
@@ -6478,16 +6478,16 @@ export const routes: Routes = [
 Run: `cd frontend && npx ng test client --watch=false --include="**/home/client-home.component.spec.ts"`
 Expected: PASS (4 test).
 
-- [ ] **Step 9: Chạy toàn bộ client + build**
+- [x] **Step 9: Chạy toàn bộ client + build**
 
 Run: `cd frontend && npx ng test client --watch=false && npx tsc -p projects/client/tsconfig.app.json --noEmit && npx ng build client && npx ng test admin --watch=false --include="**/shell/*.spec.ts"`
 Expected: PASS, build xanh (admin shell vẫn xanh sau khi thêm icon vào `shared`).
 
-- [ ] **Step 10: So trực quan với prototype (390px và 1280px)**
+- [x] **Step 10: So trực quan với prototype (390px và 1280px)**
 
 Trên compose (`docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build --wait`), đăng nhập học viên có phase Đang chạy bắt đầu thứ Hai tuần này (dựng bằng web admin: tạo hồ sơ, soạn phase lịch Push/Pull/Legs/Upper như `__CLIENT__` của prototype, phát hành ngay). Mở `http://localhost:4300/hom-nay` cạnh `docs/duobexiuuu-coaching-design.html` (trang "Hôm nay") ở 390px và 1280px; so: lời chào 38px/54px, dòng phase, dải 7 ngày (ô hôm nay nền primary, bo 14px), thẻ buổi hôm nay (padding 24px, tên 41px), thẻ lời dặn nền `--soft`, cột phải (tiêu đề 24px, thẻ bo 12px, thẻ "Buổi kế tiếp" viền dashed), rail tối 240px / tab bar 5 cột. Khác biệt có chủ đích: không có nút "Bắt đầu ghi buổi tập", "Check-in hôm nay", mục "Tiến độ", nhóm "Việc còn thiếu" (F12); tiêu đề cột phải "Chỉ tiêu hôm nay" (tech-design OQ-01). Sửa SCSS tới khi khớp phần còn lại.
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add frontend/projects/shared/src/lib/ui/icons.ts \
