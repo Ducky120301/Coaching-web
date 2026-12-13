@@ -1,4 +1,5 @@
 using Coaching.Domain.Common;
+using Coaching.Domain.Plans;
 
 namespace Coaching.Domain.Tracking;
 
@@ -22,6 +23,86 @@ public sealed class SessionLog : AggregateRoot<Guid>
     public const int SessionNameMaxLength = 100;
 
     private readonly List<SetLog> _sets = [];
+
+    public const int MaxSetsPerExercise = 10;
+    public const decimal MaxKg = 500m;
+    public const int MaxReps = 100;
+
+    private readonly List<ExerciseLog> _exercises = [];
+
+    /// <summary>@ADR-f12-nhat-ky-checkin-001: ngày gốc của buổi (buổi dời: ngày trước khi dời); null = nhật ký F08 cũ.</summary>
+    public DateOnly? OriginDate { get; private set; }
+
+    public IReadOnlyList<ExerciseLog> Exercises => _exercises.OrderBy(e => e.Slot).ToList();
+
+    /// <summary>@ADR-f12-nhat-ky-checkin-001: nhật ký F08 cũ không có bản chụp → học viên chỉ xem.</summary>
+    public bool HasSnapshot => _exercises.Count > 0;
+
+    /// <summary>
+    /// @ADR-f12-nhat-ky-checkin-001 @BR-f12-nhat-ky-checkin-007: tạo nhật ký Lưu dở cho buổi <paramref name="content"/> (nội dung theo phiên bản ngày gốc —
+    /// StudentSession.Content), chụp chỉ tiêu từng bài theo thứ tự (Slot 1…n). Kiểm "tạo được" ở TrainingLogPolicy.CheckStart (Task 3).
+    /// </summary>
+    public static SessionLog Start(Guid studentId, Guid phaseId, DateOnly date, DateOnly origin, SessionContent content, DateTimeOffset at)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        var log = Record(studentId, phaseId, date, content.Name, SessionLogStatus.Draft, [], at);
+        log.OriginDate = origin;
+        log._exercises.AddRange(content.Exercises.Select((e, i) => ExerciseLog.Snapshot(i + 1, e)));
+        return log;
+    }
+
+    /// <summary>@BR-f12-nhat-ky-checkin-014: chỉ bài có trong bản chụp.</summary>
+    public ExerciseLog ExerciseAt(int slot) =>
+        _exercises.FirstOrDefault(e => e.Slot == slot)
+        ?? throw new DomainException("training_log.exercise_not_found", "Bài không có trong buổi này.");
+
+    public IReadOnlyList<SetLog> SetsOf(ExerciseLog exercise)
+    {
+        ArgumentNullException.ThrowIfNull(exercise);
+        return _sets.Where(s => s.ExerciseLogId == exercise.Id).OrderBy(s => s.SetNumber).ToList();
+    }
+
+    /// <summary>
+    /// @ADR-f12-nhat-ky-checkin-002 @BR-f12-nhat-ky-checkin-011: lưu một set theo khoá (bài, số set) — đã có thì sửa tại chỗ (lần lưu sau thắng), chưa có thì
+    /// thêm. @BR-f12-nhat-ky-checkin-018 nhật ký vừa Start đã Lưu dở; @BR-f12-nhat-ky-checkin-021 (Task 2) buổi Bỏ buổi về Lưu dở.
+    /// </summary>
+    public void RecordSet(int slot, int setNumber, decimal? kg, int? reps, DateTimeOffset at)
+    {
+        var exercise = ExerciseAt(slot);
+        // @BR-f12-nhat-ky-checkin-012
+        if (setNumber < 1 || setNumber > MaxSetsPerExercise)
+            throw new DomainException("set_log.too_many", "Mỗi bài tối đa 10 set.");
+        // @BR-f12-nhat-ky-checkin-010
+        if (reps is not { } repsValue)
+            throw new DomainException("set_log.reps_required", "Nhập số reps của set.");
+        // @BR-f12-nhat-ky-checkin-009
+        if (repsValue < 0 || repsValue > MaxReps)
+            throw new DomainException("set_log.reps_invalid", "Reps là số nguyên từ 0 đến 100.");
+        // @BR-f12-nhat-ky-checkin-008
+        if (kg is { } k && (k < 0m || k > MaxKg || decimal.Round(k, 2) != k))
+            throw new DomainException("set_log.kg_invalid", "Kg là số từ 0 đến 500, tối đa 2 chữ số thập phân.");
+
+        if (_sets.FirstOrDefault(s => s.ExerciseLogId == exercise.Id && s.SetNumber == setNumber) is { } existing)
+            existing.Update(kg, repsValue);
+        else
+            _sets.Add(SetLog.ForExercise(exercise, setNumber, kg, repsValue));
+        OnSetsChanged();
+        UpdatedAt = at;
+    }
+
+    /// <summary>@BR-f12-nhat-ky-checkin-013: xoá set (gỡ khỏi _sets — EF xoá dòng); set không tồn tại → không làm gì.</summary>
+    public void RemoveSet(int slot, int setNumber, DateTimeOffset at)
+    {
+        var exercise = ExerciseAt(slot);
+        if (_sets.FirstOrDefault(s => s.ExerciseLogId == exercise.Id && s.SetNumber == setNumber) is not { } set)
+            return;
+        _sets.Remove(set);
+        OnSetsChanged();
+        UpdatedAt = at;
+    }
+
+    // Task 2 điền luật tự chuyển trạng thái (BR-021, BR-023)
+    private void OnSetsChanged() { }
 
     public Guid StudentId { get; private set; }
 
@@ -87,9 +168,33 @@ public sealed class SetLog : Entity<Guid>
 
     public int? Reps { get; private set; }
 
+    /// <summary>@ADR-f12-nhat-ky-checkin-002: bài của nhật ký (null = set F08 cũ).</summary>
+    public Guid? ExerciseLogId { get; private set; }
+
+    /// <summary>@ADR-f12-nhat-ky-checkin-002: số set 1…10 trong bài (null = set F08 cũ).</summary>
+    public int? SetNumber { get; private set; }
+
     private SetLog() { }
 
     private SetLog(Guid id) : base(id) { }
+
+    // Position = (Slot − 1) × 10 + SetNumber để F08 (Sets theo Position) vẫn sắp theo bài rồi số set
+    internal static SetLog ForExercise(ExerciseLog exercise, int setNumber, decimal? kg, int reps) => new(Guid.CreateVersion7())
+    {
+        Position = (exercise.Slot - 1) * 10 + setNumber,
+        ExerciseLogId = exercise.Id,
+        SetNumber = setNumber,
+        ExerciseId = exercise.ExerciseId,
+        ExerciseName = exercise.ExerciseName,
+        Kg = kg,
+        Reps = reps,
+    };
+
+    internal void Update(decimal? kg, int reps)
+    {
+        Kg = kg;
+        Reps = reps;
+    }
 
     internal static SetLog Create(SetEntry entry, int position)
     {
