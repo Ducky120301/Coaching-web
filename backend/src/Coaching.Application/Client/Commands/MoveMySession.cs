@@ -52,10 +52,12 @@ public sealed class MoveMySessionHandler(
                 if (await phases.GetAsync(phaseId, student.CoachId, token) is not { } phase || phase.StudentId != student.Id)
                     return PhaseErrors.NotFound;
                 var current = await moves.ListForUpdateAsync(phaseId, token);
+                // @ADR-f11-hom-nay-lich-dinh-duong-004: ngày có nhật ký đọc LẠI sau khoá (không dùng bản đọc trước khoá)
+                var loggedDays = await reader.LoggedDaysAsync(phaseId, token);
                 SessionMoveChange change;
                 try
                 {
-                    change = SessionRescheduler.Plan(StudentSchedule.Of(phase, current, today), current, view.Value.LoggedDays,
+                    change = SessionRescheduler.Plan(StudentSchedule.Of(phase, current, today), current, loggedDays,
                         student.CoachingStatus, from, to);
                     Apply(change);
                 }

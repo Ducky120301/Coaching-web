@@ -29,6 +29,8 @@ public sealed class MyPlanController(GetMyTodayHandler today, GetMyWeekHandler w
     /// </summary>
     [HttpPost("~/api/client/me/phases/{phaseId:guid}/session-moves")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)] // lỗi dời → ProblemDetails (ClientDtoTests cần ít nhất một kiểu để quét)
     public async Task<IActionResult> MoveSession(Guid phaseId, [FromBody] MoveSessionCommand command, CancellationToken cancellationToken)
     {

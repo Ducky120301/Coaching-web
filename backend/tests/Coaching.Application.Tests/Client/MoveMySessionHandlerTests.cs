@@ -50,4 +50,21 @@ public sealed class MoveMySessionHandlerTests
         Assert.Equal((code, "câu báo", kind), (error.Code, error.Message, error.Kind));
     }
 
+    // @ADR-f11-hom-nay-lich-dinh-duong-004: ngày có nhật ký lấy từ lần đọc SAU khoá — nhật ký chỉ xuất hiện ở lần đọc thứ hai vẫn chặn việc dời
+    [Fact]
+    public async Task ADR004_Logged_days_are_read_after_the_program_lock()
+    {
+        var phase = _f.Add(LifecyclePhases.Running(_f.Program, "Phase 1", ClientFixture.D(11, 30)));
+        _f.Tracking.OnListLogs = call =>
+        {
+            if (call == 2)
+                _f.Tracking.Logs.Add(SessionLog.Record(_f.Student.Id, phase.Id, new DateOnly(2026, 12, 1), "Push", SessionLogStatus.Completed, [], DateTimeOffset.UtcNow));
+        };
+
+        var result = await Handler().HandleAsync(phase.Id, new MoveSessionCommand(new DateOnly(2026, 11, 30), new DateOnly(2026, 12, 1)));
+
+        Assert.Equal(("session_move.day_logged", ErrorKind.Conflict), (result.Error!.Code, result.Error.Kind));
+        Assert.Equal(1, _f.Phases.LockCalls);
+        Assert.Empty(_moves.Added);
+    }
 }

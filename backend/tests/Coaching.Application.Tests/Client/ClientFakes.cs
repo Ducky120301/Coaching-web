@@ -15,8 +15,16 @@ internal sealed class FakeTrackingRepository : ITrackingRepository
 
     public List<SessionMove> Moves { get; } = [];
 
-    public Task<IReadOnlyList<SessionLog>> ListLogsAsync(IReadOnlyCollection<Guid> phaseIds, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<SessionLog>>(Logs.Where(l => phaseIds.Contains(l.PhaseId)).OrderBy(l => l.Date).ToList());
+    /// <summary>Gọi với số lần ListLogsAsync đã chạy (1 = lần đầu) TRƯỚC khi trả — để dựng nhật ký chỉ xuất hiện ở lần đọc sau.</summary>
+    public Action<int>? OnListLogs { get; set; }
+
+    private int _listLogsCalls;
+
+    public Task<IReadOnlyList<SessionLog>> ListLogsAsync(IReadOnlyCollection<Guid> phaseIds, CancellationToken ct = default)
+    {
+        OnListLogs?.Invoke(++_listLogsCalls);
+        return Task.FromResult<IReadOnlyList<SessionLog>>(Logs.Where(l => phaseIds.Contains(l.PhaseId)).OrderBy(l => l.Date).ToList());
+    }
 
     public Task<IReadOnlyList<CheckIn>> ListCheckInsAsync(Guid studentId, DateOnly from, DateOnly to, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<CheckIn>>([]);

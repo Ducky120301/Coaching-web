@@ -64,6 +64,10 @@ public sealed class StudentPlanReader(ICurrentUser currentUser, IStudentReposito
         return new StudentPhaseView(phase, StudentSchedule.Of(phase, moves, context.Today), moves, logs.Select(l => l.Date).ToHashSet());
     }
 
+    /// <summary>@ADR-f11-hom-nay-lich-dinh-duong-004: các ngày đã có nhật ký (mọi trạng thái) của phase — lệnh dời gọi lại SAU khi khoá chương trình.</summary>
+    public async Task<IReadOnlySet<DateOnly>> LoggedDaysAsync(Guid phaseId, CancellationToken ct = default) =>
+        (await tracking.ListLogsAsync([phaseId], ct)).Select(l => l.Date).ToHashSet();
+
     public async Task<StudentPhaseView?> LoadCurrentAsync(StudentContext context, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(context);
