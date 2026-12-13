@@ -119,7 +119,8 @@ internal sealed class FakeStudentRepository : IStudentRepository
     public Task<Student?> GetForUpdateAsync(Guid id, Guid coachId, byte[] expectedVersion, CancellationToken cancellationToken = default) =>
         throw new NotImplementedException();
 
-    public Task<Student?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+    public Task<Student?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Students.SingleOrDefault(s => s.UserId == userId));
 
     public Task<Student?> GetTrackedByUserIdAsync(Guid userId, CancellationToken cancellationToken = default) =>
         throw new NotImplementedException();

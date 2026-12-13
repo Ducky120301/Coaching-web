@@ -12,7 +12,7 @@ namespace Coaching.Acceptance.Steps;
 /// </summary>
 [Binding]
 public sealed class PhaseLifecycleSteps(AcceptanceContext ctx, PhaseLifecycleApi lifecycle, PhaseApi phases, StudentApi students,
-    PhaseStateSeeder seeder)
+    PhaseStateSeeder seeder, MyPlanApi myPlan)
 {
     private const string Q = @"""([^""]*)""";
 
@@ -158,10 +158,12 @@ public sealed class PhaseLifecycleSteps(AcceptanceContext ctx, PhaseLifecycleApi
 
     // ---------- NFR-f06a-phat-hanh-vong-doi-005: học viên không gọi được thao tác của coach ----------
 
+    // Dùng chung F06a (học viên đăng nhập web học viên) và F11 (Background: học viên có tài khoản đăng nhập được, tên do scenario đặt): MyPlanApi.SignUpAsync
+    // dựng học viên Đã kích hoạt có mật khẩu riêng thay cho EnsureAsync; mỗi câu step chỉ một binding (trùng → Ambiguous).
     [Given("^học viên " + Q + " đã đăng nhập$")]
     public async Task StudentLoggedIn(string student)
     {
-        await students.EnsureAsync(student);
+        await myPlan.SignUpAsync(student);
         await lifecycle.LoginStudentAsync();
     }
 

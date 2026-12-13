@@ -10,6 +10,10 @@ namespace Coaching.Api.IntegrationTests.Architecture;
 /// </summary>
 public sealed class ClientDtoTests
 {
+    // @ADR-f11-hom-nay-lich-dinh-duong-007: ghi chú của CHÍNH giáo án (lưu ý lịch tập, ghi chú buổi / bài) coach soạn cho học viên đọc — không phải ghi chú nội bộ
+    // của coach (ghi chú hồ sơ, lý do và mục tiêu phase tiếp theo, lý do sửa phiên bản không có trong DTO nào — NFR-f11-hom-nay-lich-dinh-duong-002).
+    private static readonly HashSet<string> PlanNotesForStudent = ["MyPhaseDto.ScheduleNote", "MySessionDto.Note", "MyExerciseDto.Note"];
+
     [Fact]
     public void Client_api_dtos_never_expose_a_note()
     {
@@ -54,7 +58,7 @@ public sealed class ClientDtoTests
 
         foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
-            if (property.Name.Contains("Note", StringComparison.OrdinalIgnoreCase))
+            if (property.Name.Contains("Note", StringComparison.OrdinalIgnoreCase) && !PlanNotesForStudent.Contains($"{type.Name}.{property.Name}"))
                 offenders.Add($"{path}: {type.Name}.{property.Name}");
             Collect(property.PropertyType, $"{path} > {type.Name}.{property.Name}", offenders, seen);
         }

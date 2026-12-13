@@ -1,4 +1,3 @@
-@ignore @chua-lam-f11
 Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của học viên
   # spec: docs/agentic-workflow/specs/2026-12-14-f11-hom-nay-lich-dinh-duong.md
   Là học viên của Duobexiuuu Coaching
@@ -14,6 +13,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-001
   Rule: Học viên xem được nội dung giáo án của phase Đang chạy, Tạm dừng hoặc Đã kết thúc của chính mình
 
+    @ignore @chua-lam-f11
     @api
     Scenario Outline: Học viên xem được giáo án của phase đã phát hành
       Given học viên đó có phase "Phase 1" <trang_thai> với buổi "Push" có bài "Incline Chest Press"
@@ -29,6 +29,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-002
   Rule: Với phase Đã lên lịch, học viên chỉ biết tên phase và ngày bắt đầu đã hẹn, không thấy nội dung giáo án
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Phase đã lên lịch chỉ cho biết ngày bắt đầu
       Given học viên đó có phase "Phase 1" đã lên lịch bắt đầu "08/12/2026" với buổi "Push" có bài "Incline Chest Press"
@@ -95,6 +96,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       When học viên xem trang hôm nay
       Then chỉ tiêu bước hôm nay là "8.000–10.000"
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Lịch tuần đổi theo bản chờ từ ngày hiệu lực
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Ba tập "Pull", thứ Năm tập "Legs"
@@ -102,6 +104,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       When học viên xem lịch tuần 1 của phase "Phase 1"
       Then thứ Ba "01/12/2026" có buổi "Pull" và thứ Năm "03/12/2026" có buổi "Lower"
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Bản đã huỷ không làm đổi lịch
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Năm tập "Legs"
@@ -112,6 +115,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-006
   Rule: Buổi đã được dời giữ nội dung (bài, liều, ghi chú) của buổi theo phiên bản có hiệu lực ở ngày gốc
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Buổi dời sang ngày của phiên bản khác giữ bài của ngày gốc
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, buổi "Push" thứ Hai có bài "Incline Chest Press"
@@ -132,6 +136,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       Then hôm nay học viên không có buổi tập
       And học viên biết phase "Phase 1" đang tạm dừng từ "04/12/2026"
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Những ngày đã dừng không có buổi trong lịch
       Given hôm nay là "10/12/2026" theo giờ Việt Nam
@@ -188,12 +193,14 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-011
   Rule: Chỉ dời được buổi của phase Đang chạy
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Dời buổi của phase đang chạy
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push"
       When học viên dời buổi "Push" thứ Hai "30/11/2026" sang thứ Tư "02/12/2026"
       Then thứ Tư "02/12/2026" có buổi "Push"
 
+    @ignore @chua-lam-f11
     @api
     Scenario Outline: Không dời được buổi của phase không đang chạy
       Given học viên đó có phase "Phase 1" bắt đầu "23/11/2026", 4 tuần, thứ Hai tập "Push", <trang_thai>
@@ -209,6 +216,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-012
   Rule: Buổi đã có nhật ký ở bất kỳ trạng thái nào không dời được
 
+    @ignore @chua-lam-f11
     @api
     Scenario Outline: Không dời được buổi đã có nhật ký
       Given hôm nay là "01/12/2026" theo giờ Việt Nam
@@ -227,12 +235,14 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-013
   Rule: Ngày mới của buổi phải thuộc cùng tuần phase với buổi
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Dời sang ngày cuối cùng của tuần
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push"
       When học viên dời buổi "Push" thứ Hai "30/11/2026" sang Chủ nhật "06/12/2026"
       Then Chủ nhật "06/12/2026" có buổi "Push"
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Không dời sang tuần sau
       Given hôm nay là "05/12/2026" theo giờ Việt Nam
@@ -241,6 +251,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       Then việc dời bị từ chối vì ngày mới khác tuần, cần liên hệ coach
       And lịch tuần của phase "Phase 1" giữ nguyên
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Tuần của phase bắt đầu giữa tuần lịch
       Given hôm nay là "04/12/2026" theo giờ Việt Nam
@@ -251,6 +262,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-014
   Rule: Ngày mới của buổi không được trước hôm nay
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Dời buổi đã lỡ sang hôm nay
       Given hôm nay là "02/12/2026" theo giờ Việt Nam
@@ -259,6 +271,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       When học viên dời buổi "Push" thứ Hai "30/11/2026" sang thứ Tư "02/12/2026"
       Then buổi hôm nay của học viên là "Push"
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Không dời vào ngày đã qua
       Given hôm nay là "02/12/2026" theo giờ Việt Nam
@@ -270,6 +283,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-015
   Rule: Ngày mới của buổi không được sau ngày kết thúc dự kiến của phase
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Dời trong tuần cuối tới ngày kết thúc dự kiến
       Given hôm nay là "26/12/2026" theo giờ Việt Nam
@@ -277,6 +291,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       When học viên dời buổi "Upper" thứ Bảy "26/12/2026" sang Chủ nhật "27/12/2026"
       Then Chủ nhật "27/12/2026" có buổi "Upper"
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Không dời khi phase đã quá ngày kết thúc dự kiến
       Given hôm nay là "28/12/2026" theo giờ Việt Nam
@@ -288,6 +303,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-016
   Rule: Chỉ dời buổi vào ngày chưa có buổi tập và chưa có nhật ký
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Dời vào ngày vừa được để trống
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push", thứ Ba tập "Pull"
@@ -295,6 +311,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       When học viên dời buổi "Pull" thứ Ba "01/12/2026" sang thứ Hai "30/11/2026"
       Then thứ Hai "30/11/2026" có buổi "Pull"
 
+    @ignore @chua-lam-f11
     @api
     Scenario Outline: Không dời vào ngày đã có buổi
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push", thứ Ba tập "Pull"
@@ -308,6 +325,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
         | thứ Năm "03/12/2026" có buổi "Legs" theo lịch                         | thứ Năm "03/12/2026"    |
         | buổi "Push" thứ Hai "30/11/2026" đã được dời sang thứ Tư "02/12/2026" | thứ Tư "02/12/2026"     |
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Không dời vào ngày nghỉ đã có nhật ký
       Given hôm nay là "02/12/2026" theo giờ Việt Nam
@@ -320,6 +338,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-017
   Rule: Dời buổi không làm tăng hay giảm số buổi của tuần: buổi chuyển khỏi ngày cũ và có ở ngày mới
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Dời buổi giữ nguyên số buổi của tuần
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, 4 buổi mỗi tuần, thứ Hai tập "Push"
@@ -327,6 +346,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       Then tuần 1 của phase "Phase 1" vẫn có 4 buổi
       And thứ Hai "30/11/2026" là ngày nghỉ
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Dời tiếp một buổi đã dời vẫn chỉ có một buổi
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push"
@@ -338,6 +358,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-018
   Rule: Dời buổi về đúng ngày gốc trả buổi về lịch ban đầu
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Dời buổi về ngày gốc
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push"
@@ -349,6 +370,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-019
   Rule: Buổi dời có hiệu lực ngay, không cần coach duyệt, và coach thấy buổi ở ngày mới
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Coach thấy buổi ở ngày học viên đã dời tới
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push"
@@ -358,6 +380,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-020
   Rule: Học viên có trạng thái coaching Đã kết thúc không dời được buổi
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Học viên tạm dừng coaching vẫn dời được buổi
       Given học viên đó có trạng thái coaching Tạm dừng
@@ -365,6 +388,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       When học viên dời buổi "Push" thứ Hai "30/11/2026" sang thứ Tư "02/12/2026"
       Then thứ Tư "02/12/2026" có buổi "Push"
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Học viên đã kết thúc coaching không dời được buổi
       Given học viên đó có trạng thái coaching Đã kết thúc
@@ -378,6 +402,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-021
   Rule: Khi coach tạm dừng phase, mọi lần dời buổi có ngày gốc hoặc ngày mới từ ngày tạm dừng trở đi bị huỷ
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Tạm dừng huỷ lần dời chưa tới
       Given hôm nay là "07/12/2026" theo giờ Việt Nam
@@ -387,6 +412,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       When coach tạm dừng phase "Phase 1"
       Then buổi "Push" trở về thứ Hai "07/12/2026" và thứ Tư "09/12/2026" không có buổi
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Tạm dừng giữ lần dời đã qua
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push"
@@ -400,12 +426,14 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-022
   Rule: Mục tiêu kcal và macro hằng ngày học viên thấy bằng tổng các món tính được macro trong thực đơn đang hiệu lực
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Mục tiêu mỗi ngày là tổng thực đơn
       Given học viên đó có phase "Phase 1" đang chạy với thực đơn tổng "2.204" kcal, protein "166" g
       When học viên xem dinh dưỡng
       Then mục tiêu mỗi ngày là "2.204" kcal, protein "166" g
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Món không tính được macro vẫn hiện nhưng không cộng vào mục tiêu
       Given học viên đó có phase "Phase 1" đang chạy với thực đơn tổng "2.204" kcal
@@ -414,6 +442,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       Then bữa "Bữa sáng" có món "Cà phê đen" kèm lượng
       And mục tiêu mỗi ngày vẫn là "2.204" kcal
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Phase chưa có thực đơn
       Given học viên đó có phase "Phase 1" đang chạy chưa có thực đơn
@@ -423,6 +452,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-023
   Rule: Mỗi thực phẩm bổ sung học viên thấy kèm ngày dùng theo nhóm: Pre-workout và Post-workout dùng ngày tập, Vitamin và Vi chất dùng mỗi ngày
 
+    @ignore @chua-lam-f11
     @api
     Scenario Outline: Ngày dùng của thực phẩm bổ sung theo nhóm
       Given học viên đó có phase "Phase 1" đang chạy với thực phẩm bổ sung "<san_pham>" nhóm "<nhom>"
@@ -434,6 +464,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
         | Creatine  | Post-workout | ngày tập  |
         | Vitamin D | Vitamin      | mỗi ngày  |
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Phase không có thực phẩm bổ sung
       Given học viên đó có phase "Phase 1" đang chạy không có thực phẩm bổ sung
@@ -445,6 +476,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-024
   Rule: Thuật ngữ là bộ nội dung chung cố định theo nhóm, học viên xem được kể cả khi chưa có phase
 
+    @ignore @chua-lam-f11
     @web
     Scenario: Học viên chưa có phase vẫn xem được thuật ngữ
       Given học viên đó chưa có phase nào
@@ -456,12 +488,14 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @NFR-f11-hom-nay-lich-dinh-duong-001
   Rule: Học viên chỉ xem và chỉ dời buổi trong giáo án của chính mình
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Học viên không xem được giáo án của học viên khác
       Given học viên "Hoàng Minh Đức" có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần
       When học viên "Phạm Hoàng Quân" xem giáo án phase "Phase 1" của học viên "Hoàng Minh Đức"
       Then phase đó coi như không tồn tại với học viên "Phạm Hoàng Quân"
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Học viên không dời được buổi của học viên khác
       Given học viên "Hoàng Minh Đức" có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push"
@@ -478,6 +512,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @NFR-f11-hom-nay-lich-dinh-duong-002
   Rule: Dữ liệu trả cho học viên không bao giờ chứa ghi chú nội bộ của coach
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Giáo án học viên nhận không có ghi chú nội bộ
       Given học viên đó có phase "Phase 1" đã kết thúc với lý do và mục tiêu phase tiếp theo "Chuyển sang Lean bulk"
@@ -489,6 +524,7 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @NFR-f11-hom-nay-lich-dinh-duong-003
   Rule: Hai lần dời buổi đồng thời trên cùng phase không bao giờ tạo ra một ngày có hai buổi hay một buổi xuất hiện hai lần
 
+    @ignore @chua-lam-f11
     @api
     Scenario: Hai lần dời cùng lúc vào một ngày nghỉ
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push", thứ Ba tập "Pull"
