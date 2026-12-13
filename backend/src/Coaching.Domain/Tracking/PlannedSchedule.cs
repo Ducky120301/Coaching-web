@@ -39,13 +39,16 @@ public sealed class PlannedSchedule
 {
     private readonly Func<DateOnly, PlanContent> _contentOn;
     private readonly IReadOnlyList<SessionMove> _moves;
+    private readonly PhaseTimeline? _timeline;
 
-    private PlannedSchedule(DateOnly start, DateOnly lastDay, Func<DateOnly, PlanContent> contentOn, IEnumerable<SessionMove> moves)
+    private PlannedSchedule(DateOnly start, DateOnly lastDay, Func<DateOnly, PlanContent> contentOn, IEnumerable<SessionMove> moves,
+        PhaseTimeline? timeline)
     {
         Start = start;
         LastDay = lastDay;
         _contentOn = contentOn;
         _moves = moves.ToList();
+        _timeline = timeline; // @ADR-f10-chuyen-phase-002: null = không có ngày dừng (ngày tập = ngày lịch)
     }
 
     public DateOnly Start { get; }
@@ -68,40 +71,49 @@ public sealed class PlannedSchedule
         return status switch
         {
             PhaseStatus.Ended => endedOn ?? planned,
-            PhaseStatus.Running => today > planned ? today : planned,
+            // @BR-f10-chuyen-phase-023: phase Tạm dừng giữ các ngày tới hôm nay như phase Đang chạy (ngày dừng bị loại ở SessionOn)
+            PhaseStatus.Running or PhaseStatus.Paused => today > planned ? today : planned,
             _ => planned,
         };
     }
 
-    /// <summary>@BR-f08-dashboard-tien-do-019: lịch theo phiên bản có hiệu lực từng ngày; phase chưa có phiên bản → nội dung hiện tại.</summary>
+    /// <summary>
+    /// @BR-f08-dashboard-tien-do-019: lịch theo phiên bản có hiệu lực từng ngày; phase chưa có phiên bản → nội dung hiện tại. @ADR-f10-chuyen-phase-002: ngày
+    /// dừng (khoảng đang mở tính tới hôm qua) không có buổi, buổi theo thứ của ngày "theo lịch gốc".
+    /// </summary>
     public static PlannedSchedule Of(Phase phase, IEnumerable<SessionMove> moves, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(phase);
         ArgumentNullException.ThrowIfNull(moves);
         var current = PlanContent.Of(phase);
-        return new PlannedSchedule(phase.StartDate, LastDayOf(phase.Status, phase.Timeline, phase.EndedOn, today),
+        var timeline = phase.TimelineOn(today);
+        return new PlannedSchedule(phase.StartDate, LastDayOf(phase.Status, timeline, phase.EndedOn, today),
             day => phase.VersionOn(day) is { } version ? PlanContent.Of(version.Content) : current,
-            moves.Where(m => m.PhaseId == phase.Id));
+            moves.Where(m => m.PhaseId == phase.Id), timeline);
     }
 
     /// <summary>
     /// @ADR-f08-dashboard-tien-do-004: một nội dung cho mọi ngày — dashboard dùng khi không có phiên bản nào hiệu lực trong (hôm kia, hôm nay] (bảng nội
-    /// dung = nội dung của mọi ngày được xét).
+    /// dung = nội dung của mọi ngày được xét). @ADR-f10-chuyen-phase-002: <paramref name="timeline"/> có khoảng dừng của phase (null = không có).
     /// </summary>
-    public static PlannedSchedule Fixed(Guid phaseId, DateOnly start, DateOnly lastDay, PlanContent content, IEnumerable<SessionMove> moves)
+    public static PlannedSchedule Fixed(Guid phaseId, DateOnly start, DateOnly lastDay, PlanContent content, IEnumerable<SessionMove> moves,
+        PhaseTimeline? timeline = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(moves);
-        return new PlannedSchedule(start, lastDay, _ => content, moves.Where(m => m.PhaseId == phaseId));
+        return new PlannedSchedule(start, lastDay, _ => content, moves.Where(m => m.PhaseId == phaseId), timeline);
     }
+
+    /// <summary>@BR-f10-chuyen-phase-023: ngày phase đang / đã tạm dừng — không có buổi dự kiến, không theo dõi chỉ số.</summary>
+    public bool IsPausedOn(DateOnly day) => _timeline?.IsPausedOn(day) ?? false;
 
     public bool Contains(DateOnly day) => day >= Start && day <= LastDay;
 
     public PlanContent ContentOn(DateOnly day) => _contentOn(day);
 
-    /// <summary>@BR-f08-dashboard-tien-do-006: chỉ số hằng ngày (trừ vòng eo — hằng tuần) theo dõi vào ngày đó; ngày ngoài phase → None.</summary>
+    /// <summary>@BR-f08-dashboard-tien-do-006: chỉ số hằng ngày (trừ vòng eo — hằng tuần) theo dõi vào ngày đó; ngày ngoài phase hoặc ngày dừng → None.</summary>
     public CheckInMetric DailyMetricsOn(DateOnly day) =>
-        Contains(day)
+        Contains(day) && !IsPausedOn(day)
             ? CheckInMetrics.Order
                 .Where(m => ContentOn(day).Metrics.HasFlag(m) && CheckInMetrics.FrequencyOf(m) == CheckInFrequency.Daily)
                 .Aggregate(CheckInMetric.None, (all, m) => all | m)
@@ -130,9 +142,12 @@ public sealed class PlannedSchedule
         return result.OrderBy(s => s.Date).ToList();
     }
 
+    // @BR-f10-chuyen-phase-021 @BR-f10-chuyen-phase-023: ngày dừng không có buổi; buổi theo thứ của ngày "theo lịch gốc" (lùi theo số ngày đã dừng)
     private string? SessionOn(DateOnly day)
     {
-        var weekday = PhaseSession.WeekdayOf(day);
+        if (IsPausedOn(day))
+            return null;
+        var weekday = PhaseSession.WeekdayOf(_timeline?.ScheduleDateOf(day) ?? day);
         return ContentOn(day).Sessions.FirstOrDefault(s => s.Weekday == weekday)?.Name;
     }
 }

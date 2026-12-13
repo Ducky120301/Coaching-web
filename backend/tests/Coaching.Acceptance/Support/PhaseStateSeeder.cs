@@ -44,6 +44,15 @@ public sealed class PhaseStateSeeder(AcceptanceContext ctx)
             $"INSERT INTO [PhasePauses] ([Id], [PhaseId], [PausedOn], [ResumedOn]) VALUES ({Guid.NewGuid()}, {phaseId}, {pausedOn.ToDateTime(TimeOnly.MinValue)}, NULL)");
     }
 
+    /// <summary>F10 @BR-f10-chuyen-phase-032: phase đã được gia hạn <paramref name="added"/> tuần (ghi thẳng Weeks, không ghi lịch sử).</summary>
+    public async Task WeeksAsync(Guid phaseId, int added)
+    {
+        await using var scope = ctx.Host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var rows = await db.Phases.Where(p => p.Id == phaseId).ExecuteUpdateAsync(s => s.SetProperty(p => p.Weeks, p => p.Weeks + added));
+        Assert.Equal(1, rows);
+    }
+
     /// <summary>
     /// F10 @BR-f10-chuyen-phase-020: một khoảng dừng ĐÃ ĐÓNG [<paramref name="pausedOn"/>, <paramref name="pausedOn"/> + <paramref name="days"/>) của phase
     /// (giữ trạng thái phase). Không ghi lịch sử.

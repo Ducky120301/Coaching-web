@@ -418,7 +418,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-023
   Rule: Buổi dự kiến rơi vào những ngày phase đang tạm dừng không được tính là bỏ lỡ trong tiến độ phase
 
-    @ignore @chua-lam-f10
     Scenario: Tiến độ không đếm buổi trong lúc tạm dừng là bỏ lỡ
       Given hôm nay là "09/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, có buổi tập thứ Sáu

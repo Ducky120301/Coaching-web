@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace Coaching.Infrastructure.Tracking;
 
 /// <summary>
-/// @ADR-f08-dashboard-tien-do-004 NFR-f08-dashboard-tien-do-001: snapshot mọi học viên của coach bằng 10 truy vấn cố định (+2 truy vấn tách khi có phase
+/// @ADR-f08-dashboard-tien-do-004 NFR-f08-dashboard-tien-do-001: snapshot mọi học viên của coach bằng 11 truy vấn cố định (+2 truy vấn tách khi có phase
 /// đang chạy mang phiên bản hiệu lực trong (hôm kia, hôm nay]) — không truy vấn riêng từng học viên. NFR-f08-dashboard-tien-do-002: mọi truy vấn lọc
 /// CoachId. Log thời gian để so NFR-001 trên staging.
 /// </summary>
@@ -40,6 +40,14 @@ internal sealed class DashboardSnapshotReader(AppDbContext db, IClock clock, ILo
             .Where(p => p.CoachId == coachId)
             .Select(p => new PhaseRow(p.Id, p.StudentId, p.Name, p.Status, p.StartDate, p.Weeks, p.EndedOn, p.CheckInMetrics))
             .ToListAsync(ct);
+
+        // 3b. @ADR-f10-chuyen-phase-002 @BR-f10-chuyen-phase-032: khoảng tạm dừng của phase sống — MỘT truy vấn cho mọi học viên (NFR-f08-dashboard-tien-do-001)
+        var phasePauses = (await (from pause in db.Set<PhasePause>().AsNoTracking()
+                                  join p in db.Phases on pause.PhaseId equals p.Id
+                                  where p.CoachId == coachId && (p.Status == PhaseStatus.Running || p.Status == PhaseStatus.Paused)
+                                  select new { pause.PhaseId, pause.PausedOn, pause.ResumedOn })
+                .ToListAsync(ct))
+            .ToLookup(x => x.PhaseId, x => new PausePeriod(x.PausedOn, x.ResumedOn));
 
         // 4. lịch tuần mẫu của phase đang chạy (bảng nội dung = phiên bản áp dụng hôm nay — ADR-f06b-phien-ban-giao-an-002)
         var templates = (await db.Phases.AsNoTracking()
@@ -126,8 +134,8 @@ internal sealed class DashboardSnapshotReader(AppDbContext db, IClock clock, ILo
                     AccountStatus = s.AccountStatus,
                     CredentialsSentAt = s.CredentialsSentAt,
                     PausedSince = pausedSince.TryGetValue(s.Id, out var since) ? since : null,
-                    Phases = own.Select(p => p.ToSnapshot()).ToList(),
-                    RunningSchedule = running is null ? null : ScheduleOf(running, templates, versioned, moves, today),
+                    Phases = own.Select(p => p.ToSnapshot(phasePauses[p.Id].ToList())).ToList(),
+                    RunningSchedule = running is null ? null : ScheduleOf(running, templates, versioned, moves, phasePauses[running.Id].ToList(), today),
                     CheckInDays = checkInDays[s.Id].ToHashSet(),
                     LoggedDays = running is null ? new HashSet<DateOnly>() : loggedDays[running.Id].ToHashSet(),
                     SubmittedReviewWeeks = reviewWeeks[s.Id].ToList(),
@@ -141,14 +149,20 @@ internal sealed class DashboardSnapshotReader(AppDbContext db, IClock clock, ILo
         return result;
     }
 
-    /// <summary>@ADR-f08-dashboard-tien-do-003 @ADR-f08-dashboard-tien-do-004: aggregate (phiên bản từng ngày) khi có phiên bản mới trong cửa sổ, ngược lại lịch cố định từ bảng.</summary>
+    /// <summary>
+    /// @ADR-f08-dashboard-tien-do-003 @ADR-f08-dashboard-tien-do-004: aggregate (phiên bản từng ngày) khi có phiên bản mới trong cửa sổ, ngược lại lịch cố định
+    /// từ bảng. @ADR-f10-chuyen-phase-002: lịch cố định mang khoảng dừng của phase (ngày dừng không có buổi).
+    /// </summary>
     private static PlannedSchedule ScheduleOf(PhaseRow running, ILookup<Guid, WeeklySession> templates, IReadOnlyDictionary<Guid, Phase> versioned,
-        ILookup<Guid, SessionMove> moves, DateOnly today) =>
-        versioned.TryGetValue(running.Id, out var aggregate)
-            ? PlannedSchedule.Of(aggregate, moves[running.Id], today)
-            : PlannedSchedule.Fixed(running.Id, running.StartDate,
-                PlannedSchedule.LastDayOf(running.Status, PhaseTimeline.Of(running.StartDate, running.Weeks), running.EndedOn, today),
-                new PlanContent(templates[running.Id].ToList(), running.CheckInMetrics, ActivityTargets.Empty), moves[running.Id]);
+        ILookup<Guid, SessionMove> moves, IReadOnlyList<PausePeriod> pauses, DateOnly today)
+    {
+        if (versioned.TryGetValue(running.Id, out var aggregate))
+            return PlannedSchedule.Of(aggregate, moves[running.Id], today);
+        var timeline = PhaseTimeline.Of(running.StartDate, running.Weeks, pauses, today);
+        return PlannedSchedule.Fixed(running.Id, running.StartDate,
+            PlannedSchedule.LastDayOf(running.Status, timeline, running.EndedOn, today),
+            new PlanContent(templates[running.Id].ToList(), running.CheckInMetrics, ActivityTargets.Empty), moves[running.Id], timeline);
+    }
 
     private static StudentAction? Latest(LastRow? review, LastRow? checkIn, LastRow? log)
     {
@@ -167,6 +181,6 @@ internal sealed class DashboardSnapshotReader(AppDbContext db, IClock clock, ILo
     private sealed record PhaseRow(Guid Id, Guid StudentId, string Name, PhaseStatus Status, DateOnly StartDate, int Weeks, DateOnly? EndedOn,
         CheckInMetric CheckInMetrics)
     {
-        public PhaseSnapshot ToSnapshot() => new(Id, Name, Status, StartDate, Weeks, EndedOn);
+        public PhaseSnapshot ToSnapshot(IReadOnlyList<PausePeriod> pauses) => new(Id, Name, Status, StartDate, Weeks, EndedOn, pauses);
     }
 }

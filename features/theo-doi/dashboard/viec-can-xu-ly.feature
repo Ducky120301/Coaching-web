@@ -400,7 +400,6 @@ Feature: Việc cần xử lý của coach
   @BR-f10-chuyen-phase-031
   Rule: Phase Tạm dừng không được xếp vào nhóm việc "Sắp hết phase" hay "Phase quá hạn"
 
-    @ignore @chua-lam-f10
     Scenario: Phase đang tạm dừng không thuộc nhóm sắp hết phase
       Given hôm nay là "04/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase đang chạy từ "10/11/2026", 4 tuần
@@ -408,7 +407,6 @@ Feature: Việc cần xử lý của coach
       When coach xem việc cần xử lý
       Then học viên "Hoàng Minh Đức" không thuộc nhóm "Sắp hết phase"
 
-    @ignore @chua-lam-f10
     Scenario: Phase tạm dừng qua ngày kết thúc dự kiến gốc không thuộc nhóm phase quá hạn
       Given hôm nay là "10/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase đang chạy từ "10/11/2026", 4 tuần
@@ -416,7 +414,6 @@ Feature: Việc cần xử lý của coach
       When coach xem việc cần xử lý
       Then học viên "Hoàng Minh Đức" không thuộc nhóm "Phase quá hạn"
 
-    @ignore @chua-lam-f10
     Scenario: Phase đã tiếp tục và còn 5 ngày thuộc nhóm sắp hết phase
       Given hôm nay là "07/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase đang chạy từ "10/11/2026", 4 tuần
@@ -427,7 +424,6 @@ Feature: Việc cần xử lý của coach
   @BR-f10-chuyen-phase-032
   Rule: Số ngày còn lại và số ngày quá hạn của phase tính theo ngày kết thúc dự kiến sau mọi lần gia hạn và tạm dừng
 
-    @ignore @chua-lam-f10
     Scenario: Phase đã gia hạn tính ngày còn lại theo ngày kết thúc mới
       Given hôm nay là "08/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase đang chạy từ "10/11/2026", 4 tuần
@@ -435,7 +431,6 @@ Feature: Việc cần xử lý của coach
       When coach xem việc cần xử lý
       Then việc sắp hết phase của học viên "Hoàng Minh Đức" nêu còn "6" ngày
 
-    @ignore @chua-lam-f10
     Scenario: Phase đã tạm dừng chưa bị coi là quá hạn trước ngày kết thúc đã lùi
       Given hôm nay là "10/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase đang chạy từ "10/11/2026", 4 tuần

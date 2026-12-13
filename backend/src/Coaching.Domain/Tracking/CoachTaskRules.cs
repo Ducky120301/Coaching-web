@@ -16,6 +16,7 @@ public static class CoachTaskRules
     {
         ArgumentNullException.ThrowIfNull(student);
         var phases = student.Phases;
+        // @BR-f10-chuyen-phase-031: "Sắp hết phase" / "Phase quá hạn" / thiếu log chỉ xét phase Đang chạy — phase Tạm dừng không vào các nhóm này
         var running = phases.FirstOrDefault(p => p.Status == PhaseStatus.Running);
         var current = CurrentPhase(phases);
         var position = PositionOf(student, current, today);
@@ -37,9 +38,10 @@ public static class CoachTaskRules
             // @BR-f08-dashboard-tien-do-002 @BR-f08-dashboard-tien-do-003: qua ngày kết thúc dự kiến, coach chưa kết thúc → số ngày quá hạn + phase kế tiếp
             if (daysLeft < 0)
                 tasks.Add(new CoachTask(CoachTaskKind.Overdue, Days: -daysLeft, NextPhase: next));
-            // @BR-f08-dashboard-tien-do-001: còn 0…7 ngày (kể cả học viên Tạm dừng)
+            // @BR-f08-dashboard-tien-do-001: còn 0…7 ngày (kể cả học viên Tạm dừng). @BR-f10-chuyen-phase-032: số ngày còn lại theo ngày kết thúc dự kiến
+            // sau mọi lần gia hạn và tạm dừng (PhaseSnapshot.EndDate)
             else if (daysLeft <= EndingWindowDays)
-                tasks.Add(new CoachTask(CoachTaskKind.Ending));
+                tasks.Add(new CoachTask(CoachTaskKind.Ending, Days: daysLeft));
             // @BR-f08-dashboard-tien-do-004: không có phase kế tiếp (kể cả khi đã quá hạn)
             if (next is null)
                 tasks.Add(new CoachTask(CoachTaskKind.NoNext));
@@ -84,11 +86,14 @@ public static class CoachTaskRules
         return student.LastAction;
     }
 
-    /// <summary>@BR-f08-dashboard-tien-do-017 (BR-f08-dashboard-tien-do-013): phase đang chạy, nếu không có thì Nháp/Đã lên lịch bắt đầu sớm nhất.</summary>
+    /// <summary>
+    /// @BR-f08-dashboard-tien-do-017 (BR-f08-dashboard-tien-do-013) @BR-f10-chuyen-phase-031: phase sống (Đang chạy hoặc Tạm dừng), nếu không có thì Nháp/Đã
+    /// lên lịch bắt đầu sớm nhất.
+    /// </summary>
     public static PhaseSnapshot? CurrentPhase(IReadOnlyList<PhaseSnapshot> phases)
     {
         ArgumentNullException.ThrowIfNull(phases);
-        return phases.FirstOrDefault(p => p.Status == PhaseStatus.Running)
+        return phases.FirstOrDefault(p => p.Status.IsLive())
             ?? phases.Where(IsUpcoming).OrderBy(p => p.StartDate).ThenBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault();
     }
 
@@ -113,6 +118,9 @@ public static class CoachTaskRules
             return new PhasePosition(PositionKind.Paused, Date: since);
         if (current is null)
             return new PhasePosition(PositionKind.None);
+        // @BR-f10-chuyen-phase-031: phase Tạm dừng → "Tạm dừng từ dd/MM" (ngày tạm dừng phase — cùng câu với học viên tạm dừng coaching); không tính tuần
+        if (current.Status == PhaseStatus.Paused)
+            return new PhasePosition(PositionKind.Paused, Date: current.PausedSince);
         if (current.Status != PhaseStatus.Running)
             return new PhasePosition(PositionKind.StartsOn, Date: current.StartDate);
         if (today > current.EndDate)

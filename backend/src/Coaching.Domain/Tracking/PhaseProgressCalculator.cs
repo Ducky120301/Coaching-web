@@ -58,9 +58,9 @@ public static class PhaseProgressCalculator
         var phaseLogs = logs.Where(l => l.PhaseId == phase.Id && schedule.Contains(l.Date)).ToList();
 
         var weeks = new List<WeekProgress>();
-        if (phase.Status is PhaseStatus.Running or PhaseStatus.Ended)
+        if (phase.Status is PhaseStatus.Running or PhaseStatus.Paused or PhaseStatus.Ended) // @BR-f10-chuyen-phase-023
         {
-            var timeline = phase.Timeline; // @ADR-f10-chuyen-phase-002
+            var timeline = phase.TimelineOn(today); // @ADR-f10-chuyen-phase-002 @BR-f10-chuyen-phase-021: tuần có ngày dừng vẫn đủ 7 ngày tập
             for (var number = 1; ; number++)
             {
                 var range = timeline.WeekRange(number);
