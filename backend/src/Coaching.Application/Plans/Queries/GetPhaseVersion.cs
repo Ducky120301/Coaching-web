@@ -24,6 +24,6 @@ public sealed class GetPhaseVersionHandler(CurrentCoach currentCoach, ICoachRepo
 
         var names = await PhaseVersionActors.ResolveAsync(phase, coach, coaches, ct);
         return new PhaseVersionDetailDto(PhaseVersionDto.From(version, phase.CurrentVersion, names, clock.ToVietnamTime),
-            PhaseVersionViews.FromContent(phase, version.Content));
+            PhaseVersionViews.FromContent(phase, version.Content, clock));
     }
 }

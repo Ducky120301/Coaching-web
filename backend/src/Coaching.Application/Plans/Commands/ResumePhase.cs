@@ -72,7 +72,7 @@ public sealed class ResumePhaseHandler(
                     new PhaseChange(PhaseStatus.Paused, PhaseStatus.Running, phase.StartDate, reason,
                         PreviousEnd: resumed.Value.PreviousEnd, NewEnd: resumed.Value.NewEnd, PausedDays: resumed.Value.PausedDays));
                 await unitOfWork.SaveChangesAsync(token);
-                return PhaseDetailDto.From(phase);
+                return PhaseDetailDto.From(phase, clock);
             }, ct);
         }
         catch (ConcurrencyConflictException)

@@ -55,7 +55,7 @@ public sealed class PausePhaseHandler(
                 PhaseAudit.RecordChange(audit, PhaseAudit.Paused, phase.Id,
                     new PhaseChange(PhaseStatus.Running, PhaseStatus.Paused, phase.StartDate, reason, NewEnd: phase.EndDate));
                 await unitOfWork.SaveChangesAsync(token);
-                return PhaseDetailDto.From(phase);
+                return PhaseDetailDto.From(phase, clock);
             }, ct);
         }
         catch (ConcurrencyConflictException)

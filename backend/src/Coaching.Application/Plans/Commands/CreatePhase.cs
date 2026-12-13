@@ -24,7 +24,8 @@ public sealed class CreatePhaseHandler(
     IStudentRepository students,
     IProgramRepository programs,
     IPhaseRepository phases,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    IClock clock)
 {
     public async Task<Result<PhaseDetailDto>> HandleAsync(Guid studentId, CreatePhaseCommand command, CancellationToken ct = default)
     {
@@ -57,6 +58,6 @@ public sealed class CreatePhaseHandler(
         phases.Add(phase);
         await unitOfWork.SaveChangesAsync(ct);
 
-        return PhaseDetailDto.From(phase);
+        return PhaseDetailDto.From(phase, clock);
     }
 }

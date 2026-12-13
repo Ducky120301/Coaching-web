@@ -208,6 +208,8 @@ export interface PhaseDetail {
   status: PhaseStatus;
   /** @BR-f06a-phat-hanh-vong-doi-020: ngày kết thúc thực tế (giờ Việt Nam) — chỉ có khi Kết thúc. */
   endedOn?: string | null;
+  /** @BR-f10-chuyen-phase-015: ngày tạm dừng (null = không tạm dừng). */
+  pausedSince?: string | null;
   weekRanges: WeekRange[];
   sessions: PhaseSession[];
   version: string;
@@ -500,7 +502,7 @@ export function vietnamTodayIso(now: number = Date.now()): string {
  * @ADR-f06a-phat-hanh-vong-doi-013 @BR-f06a-phat-hanh-vong-doi-030 @BR-f06a-phat-hanh-vong-doi-032 @BR-f06a-phat-hanh-vong-doi-033:
  * câu trạng thái trên màn Soạn (*suy ra*); Nháp → null.
  */
-export function phaseStatusNotice(p: { status: PhaseStatus; startDate: string; endedOn?: string | null; currentVersion?: PhaseVersionMeta | null }): string | null {
+export function phaseStatusNotice(p: { status: PhaseStatus; startDate: string; endedOn?: string | null; pausedSince?: string | null; currentVersion?: PhaseVersionMeta | null }): string | null {
   switch (p.status) {
     case 'Scheduled':
       return `Phase đã lên lịch, bắt đầu ${formatDateOnly(p.startDate)}. Thay đổi được lưu ngay, phase vẫn đã lên lịch.`;
@@ -509,6 +511,9 @@ export function phaseStatusNotice(p: { status: PhaseStatus; startDate: string; e
       return p.currentVersion
         ? `Phase đang chạy, đang áp dụng Bản ${p.currentVersion.number} từ ${formatDayMonth(p.currentVersion.effectiveDate)}. Chỉnh giáo án bằng phiên bản mới có ngày hiệu lực.`
         : 'Phase đang chạy. Chỉnh giáo án bằng phiên bản mới có ngày hiệu lực.';
+    case 'Paused':
+      // @BR-f10-chuyen-phase-015: phase tạm dừng chỉ xem (không phiên bản)
+      return p.pausedSince ? `Phase đang tạm dừng từ ${formatDateOnly(p.pausedSince)}. Chỉ xem được.` : 'Phase đang tạm dừng. Chỉ xem được.';
     case 'Ended':
       return p.endedOn ? `Phase đã kết thúc ngày ${formatDateOnly(p.endedOn)}. Chỉ xem được.` : 'Phase đã kết thúc. Chỉ xem được.';
     default:

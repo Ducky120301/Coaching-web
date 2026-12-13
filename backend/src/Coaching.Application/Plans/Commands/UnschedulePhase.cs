@@ -19,7 +19,8 @@ public sealed class UnschedulePhaseHandler(
     IStudentRepository students,
     IPhaseRepository phases,
     IAuditLog audit,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    IClock clock)
 {
     public async Task<Result<PhaseDetailDto>> HandleAsync(Guid id, UnschedulePhaseCommand command, CancellationToken ct = default)
     {
@@ -67,6 +68,6 @@ public sealed class UnschedulePhaseHandler(
             return PhaseErrors.VersionConflict;
         }
 
-        return PhaseDetailDto.From(phase);
+        return PhaseDetailDto.From(phase, clock);
     }
 }

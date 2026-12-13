@@ -42,7 +42,7 @@ public sealed class CancelPhaseVersionHandler(
 
                 PhaseAudit.RecordVersion(audit, PhaseAudit.VersionCancelled, phase, cancelled.Value); // @BR-f06b-phien-ban-giao-an-020
                 await unitOfWork.SaveChangesAsync(token);
-                return PhaseDetailDto.From(phase);
+                return PhaseDetailDto.From(phase, clock);
             }, ct);
         }
         catch (ConcurrencyConflictException)

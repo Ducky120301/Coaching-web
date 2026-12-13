@@ -126,6 +126,6 @@ public sealed class PublishPhaseHandler(
             return PhaseErrors.Conflict; // NFR-f06a-phat-hanh-vong-doi-002: UX_Phases_ProgramId_Live (@ADR-f10-chuyen-phase-001)
         }
 
-        return PhaseDetailDto.From(phase);
+        return PhaseDetailDto.From(phase, clock);
     }
 }

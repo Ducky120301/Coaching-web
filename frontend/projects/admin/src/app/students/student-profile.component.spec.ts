@@ -419,6 +419,21 @@ describe('StudentProfileComponent', () => {
     expect(link?.getAttribute('href')).toBe('/hoc-vien/s1/giao-an');
   });
 
+  // @BR-f10-chuyen-phase-015: phase Tạm dừng vẫn là phase hiện tại — khối tiến độ tải nó và cho chọn nó
+  it('loads the progress of a paused phase by default and lists it in the selector', async () => {
+    const phases: PhaseListItem[] = [
+      { id: 'p1', name: 'Phase 1', startDate: '2026-10-13', endDate: '2026-11-09', weeks: 4, status: 'Ended', endedOn: '2026-11-09' },
+      { id: 'p2', name: 'Phase 2', startDate: '2026-11-10', endDate: '2026-12-07', weeks: 4, status: 'Paused', endedOn: null },
+    ];
+    const { fixture, http, el } = await setup(detail(), phases);
+    http.expectOne('/api/admin/students/s1/phases/p2/progress').flush({ ...PROGRESS, phase: { ...PROGRESS.phase, status: 'Paused' } });
+    await settle();
+    fixture.detectChanges();
+
+    expect(el.querySelector('app-phase-progress h2')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế phase 2');
+    expect(el.querySelectorAll('app-phase-progress select option').length).toBe(2);
+  });
+
   // tech-design UI AdHoSo: tab Tổng quan / So sánh phase / Tài khoản; Tổng quan mặc định có khối chỉ tiêu và thực tế của phase đang chạy
   it('has overview, comparison and account tabs and loads the running phase progress', async () => {
     const phases: PhaseListItem[] = [

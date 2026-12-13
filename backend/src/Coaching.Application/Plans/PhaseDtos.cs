@@ -1,3 +1,4 @@
+using Coaching.Application.Abstractions;
 using Coaching.Application.Students;
 using Coaching.Domain.Plans;
 
@@ -143,7 +144,8 @@ public sealed record PhaseDetailDto(
     string? NextPhaseNote = null, // @BR-f10-chuyen-phase-005: chỉ coach
     DateTimeOffset? ConclusionUpdatedAt = null) // @BR-f10-chuyen-phase-006
 {
-    public static PhaseDetailDto From(Phase p) => new(
+    /// <param name="clock">@BR-f10-chuyen-phase-006: ConclusionUpdatedAt trả theo giờ Việt Nam, cùng PUT …/conclusion và /summary.</param>
+    public static PhaseDetailDto From(Phase p, IClock clock) => new(
         p.Id, p.StudentId, p.Name, p.StartDate, p.EndDate, p.Weeks, p.SessionsPerWeek, p.Goal, p.ScheduleNote, p.Status.ToString(),
         p.Timeline.WeekRanges().Select(w => new WeekRangeDto(w.Number, w.Start, w.End, w.PausedDays)).ToList(), // @BR-f05a-phase-buoi-tap-006 @BR-f10-chuyen-phase-021
         p.Sessions.OrderBy(s => s.Position).Select(PhaseSessionDto.From).ToList(), // @ADR-f05a-phase-buoi-tap-002
@@ -160,7 +162,7 @@ public sealed record PhaseDetailDto(
         p.Pauses.Select(x => new PausePeriodDto(x.PausedOn, x.ResumedOn)).ToList(),
         p.Conclusion,
         p.NextPhaseNote,
-        p.ConclusionUpdatedAt);
+        p.ConclusionUpdatedAt is { } at ? clock.ToVietnamTime(at) : null);
 }
 
 /// <summary>@ADR-f05b-thuc-don-chi-tieu-009: một chỉ tiêu — Kind "Exact" | "Range" | "AtLeast"; To null khi không phải khoảng.</summary>

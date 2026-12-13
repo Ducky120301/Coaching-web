@@ -39,6 +39,24 @@ internal static class PhaseLifecycle
         }
     }
 
+    /// <summary>
+    /// @BR-f10-chuyen-phase-003: chạy hàm kiểm đầu vào của Domain (vd. Phase.ConclusionText) TRƯỚC khoá / transaction — DomainException trả về
+    /// thành lỗi Validation (400) cùng mã và câu chữ với Domain; null = hợp lệ.
+    /// </summary>
+    public static Error? Validate(Action action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        try
+        {
+            action();
+            return null;
+        }
+        catch (DomainException e)
+        {
+            return new Error(e.Code, e.Message);
+        }
+    }
+
     /// <summary>F06b: như <see cref="Try"/> cho method nghiệp vụ trả giá trị khác PhaseTransition (vd. Phase.CreateVersion).</summary>
     public static Result<T> Attempt<T>(Func<T> action)
     {

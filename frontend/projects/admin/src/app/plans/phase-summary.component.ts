@@ -228,7 +228,7 @@ export class PhaseSummaryComponent implements OnInit {
     const s = this.summary();
     if (!s) return;
     this.resumePreview.set(null);
-    // @NFR-f10-chuyen-phase-003: đề xuất mới → coach phải xác nhận lại lịch
+    // NFR-f10-chuyen-phase-003: đề xuất mới → coach phải xác nhận lại lịch
     this.scheduleConfirmed.set(false);
     try {
       this.resumePreview.set(await firstValueFrom(this.plans.resumePreview(s.id)));

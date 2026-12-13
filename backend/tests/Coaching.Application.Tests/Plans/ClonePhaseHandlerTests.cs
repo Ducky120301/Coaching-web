@@ -21,7 +21,7 @@ public sealed class ClonePhaseHandlerTests
     {
         var (coach, coachId) = PlanFakes.CurrentCoach();
         _coachId = coachId;
-        _handler = new ClonePhaseHandler(coach, _students, _programs, _phases, _unitOfWork);
+        _handler = new ClonePhaseHandler(coach, _students, _programs, _phases, _unitOfWork, new FakeClock(new DateOnly(2026, 12, 1)));
     }
 
     private Student Target()

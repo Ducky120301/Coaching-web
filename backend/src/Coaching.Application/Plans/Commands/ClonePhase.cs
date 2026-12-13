@@ -22,7 +22,8 @@ public sealed class ClonePhaseHandler(
     IStudentRepository students,
     IProgramRepository programs,
     IPhaseRepository phases,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    IClock clock)
 {
     // @ADR-f05c-nhan-ban-phase-003: cùng thứ tự kiểm với CreatePhaseHandler, thêm bước nạp nguồn; một SaveChanges
     public async Task<Result<PhaseDetailDto>> HandleAsync(Guid studentId, ClonePhaseCommand command, CancellationToken ct = default)
@@ -82,7 +83,7 @@ public sealed class ClonePhaseHandler(
             return PhaseWriteErrors.FromReferenceConstraint(e); // @ADR-f05c-nhan-ban-phase-006
         }
 
-        return PhaseDetailDto.From(clone);
+        return PhaseDetailDto.From(clone, clock);
     }
 
     /// <summary>

@@ -50,6 +50,8 @@ public sealed class EndPhaseConclusionHandlerTests
         Assert.True(result.IsSuccess, result.Error?.Code);
         Assert.Equal(("Ended", "Đạt mục tiêu", "Chuyển sang Lean bulk 6 tuần, +150 kcal"),
             (result.Value.Phase.Status, result.Value.Phase.Conclusion, result.Value.Phase.NextPhaseNote));
+        // @BR-f10-chuyen-phase-006: thời điểm kết luận trả theo giờ Việt Nam như PUT …/conclusion và /summary
+        Assert.Equal(TimeSpan.FromHours(7), result.Value.Phase.ConclusionUpdatedAt!.Value.Offset);
     }
 
     // @BR-f10-chuyen-phase-002: thiếu kết luận → 400 phase.conclusion_required trước khi khoá; phase vẫn Đang chạy

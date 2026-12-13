@@ -94,6 +94,16 @@ public sealed class GetDashboardHandlerTests
         Assert.Equal(new[] { "Phạm Gia Huy" }, (await ViewAsync(phase: "scheduled")).Rows.Select(r => r.FullName));
     }
 
+    // @BR-f08-dashboard-tien-do-013 @BR-f10-chuyen-phase-031: bộ lọc "Đang chạy" gồm cả phase Tạm dừng — học viên có phase tạm dừng không biến mất
+    [Fact]
+    public async Task BR013_Running_filter_includes_students_whose_current_phase_is_paused()
+    {
+        Add("Hoàng Minh Đức", "a@x.vn", phases: [Phase(PhaseStatus.Paused, new DateOnly(2026, 11, 10))]);
+        Add("Phạm Gia Huy", "b@x.vn", phases: [Phase(PhaseStatus.Scheduled, new DateOnly(2026, 12, 14), "Phase 1")]);
+
+        Assert.Equal(new[] { "Hoàng Minh Đức" }, (await ViewAsync(phase: "running")).Rows.Select(r => r.FullName));
+    }
+
     // @BR-f08-dashboard-tien-do-014: số đếm chỉ tính học viên khớp tìm / lọc; nhóm đang chọn chỉ lọc danh sách
     [Fact]
     public async Task BR014_Group_counts_follow_search_and_filters()

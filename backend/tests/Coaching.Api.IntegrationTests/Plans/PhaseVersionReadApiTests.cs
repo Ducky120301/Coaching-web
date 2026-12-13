@@ -94,6 +94,22 @@ public sealed class PhaseVersionReadApiTests(ApiFactory factory)
         Assert.Equal(JsonSerializer.Serialize(phase.Sessions), JsonSerializer.Serialize(onStart.Phase!.Sessions));
     }
 
+    // @BR-f06b-phien-ban-giao-an-017 @BR-f10-chuyen-phase-015: phase Tạm dừng (live) không có phiên bản (chạy từ trước F06b), ngày trước ngày bắt đầu → không có nội dung
+    [Fact]
+    public async Task BR017_A_paused_phase_without_versions_has_no_content_before_its_start()
+    {
+        var admin = await factory.AdminClientAsync();
+        var student = await StudentRequests.CreateAsync(admin, "Học viên Tạm dừng Cũ");
+        var draft = await PhaseLifecycleRequests.PublishableDraftAsync(admin, student.Id, Today.AddDays(-3), weeks: 2);
+        await PhaseRequests.SetStatusAsync(factory, draft.Id, "Paused");
+
+        var before = await PhaseVersionRequests.ContentOnAsync(admin, draft.Id, Today.AddDays(-4));
+        var onStart = await PhaseVersionRequests.ContentOnAsync(admin, draft.Id, Today.AddDays(-3));
+
+        Assert.Null(before.Phase);
+        Assert.NotNull(onStart.Phase);
+    }
+
     // NFR-f06b-phien-ban-giao-an-003 (Task 3 sở hữu): phase của coach khác → 404; học viên → 403; phiên bản lạ → 404 phase.version_not_found
     [Fact]
     public async Task NFR003_Versions_are_only_visible_to_the_owning_coach()

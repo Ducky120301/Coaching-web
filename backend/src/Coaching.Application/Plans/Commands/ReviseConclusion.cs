@@ -20,11 +20,10 @@ public sealed class ReviseConclusionHandler(CurrentCoach currentCoach, IPhaseRep
         ArgumentNullException.ThrowIfNull(command);
         if (await currentCoach.GetAsync(ct) is not { } coach)
             return StudentErrors.CoachNotFound;
-        var conclusion = command.Conclusion?.Trim();
-        if (string.IsNullOrEmpty(conclusion))
-            return PhaseErrors.ConclusionRequired;
-        if (conclusion.Length > Phase.ConclusionMaxLength)
-            return PhaseErrors.ConclusionTooLong;
+        // @BR-f10-chuyen-phase-006: dùng hàm kiểm của Domain, kiểm trước khi nạp / ghi
+        var conclusion = "";
+        if (PhaseLifecycle.Validate(() => conclusion = Phase.ConclusionText(command.Conclusion)) is { } invalid)
+            return invalid;
         if (await phases.GetAsync(id, coach.Id, ct) is not { } phase)
             return PhaseErrors.NotFound;
 

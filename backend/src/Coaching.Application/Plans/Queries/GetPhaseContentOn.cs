@@ -1,3 +1,4 @@
+using Coaching.Application.Abstractions;
 using Coaching.Application.Coaches;
 using Coaching.Application.Common;
 using Coaching.Application.Students;
@@ -9,7 +10,7 @@ namespace Coaching.Application.Plans.Queries;
 /// @BR-f06b-phien-ban-giao-an-017 @BR-f06b-phien-ban-giao-an-023 NFR-f06b-phien-ban-giao-an-001: nội dung phase tại ngày <c>date</c> — phiên bản áp dụng
 /// lấy từ nguồn duy nhất Phase.VersionOn (F11/F12 dùng lại). Phase chưa từng chạy (hoặc chạy từ trước F06b — OQ-T3): nội dung hiện tại, không số bản.
 /// </summary>
-public sealed class GetPhaseContentOnHandler(CurrentCoach currentCoach, IPhaseRepository phases, PhaseActivation activation)
+public sealed class GetPhaseContentOnHandler(CurrentCoach currentCoach, IPhaseRepository phases, PhaseActivation activation, IClock clock)
 {
     public async Task<Result<PhaseContentOnDto>> HandleAsync(Guid id, DateOnly? date, CancellationToken ct = default)
     {
@@ -24,10 +25,10 @@ public sealed class GetPhaseContentOnHandler(CurrentCoach currentCoach, IPhaseRe
 
         if (phase.Versions.Count == 0)
             return new PhaseContentOnDto(day, null,
-                phase.Status is PhaseStatus.Running or PhaseStatus.Ended && day < phase.StartDate ? null : PhaseDetailDto.From(phase));
+                (phase.Status.IsLive() || phase.Status == PhaseStatus.Ended) && day < phase.StartDate ? null : PhaseDetailDto.From(phase, clock));
 
         return phase.VersionOn(day) is { } version
-            ? new PhaseContentOnDto(day, version.Number, PhaseVersionViews.FromContent(phase, version.Content))
+            ? new PhaseContentOnDto(day, version.Number, PhaseVersionViews.FromContent(phase, version.Content, clock))
             : new PhaseContentOnDto(day, null, null);
     }
 }

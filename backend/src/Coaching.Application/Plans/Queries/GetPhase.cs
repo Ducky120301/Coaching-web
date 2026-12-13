@@ -1,3 +1,4 @@
+using Coaching.Application.Abstractions;
 using Coaching.Application.Coaches;
 using Coaching.Application.Common;
 using Coaching.Application.Students;
@@ -5,7 +6,7 @@ using Coaching.Domain.Plans;
 
 namespace Coaching.Application.Plans.Queries;
 
-public sealed class GetPhaseHandler(CurrentCoach currentCoach, IPhaseRepository phases, PhaseActivation activation)
+public sealed class GetPhaseHandler(CurrentCoach currentCoach, IPhaseRepository phases, PhaseActivation activation, IClock clock)
 {
     public async Task<Result<PhaseDetailDto>> HandleAsync(Guid id, CancellationToken ct = default)
     {
@@ -21,6 +22,6 @@ public sealed class GetPhaseHandler(CurrentCoach currentCoach, IPhaseRepository 
         if (await activation.CatchUpAsync(loaded, token => phases.GetAsync(id, coach.Id, token), ct) is not { } phase)
             return PhaseErrors.NotFound;
 
-        return PhaseDetailDto.From(phase);
+        return PhaseDetailDto.From(phase, clock);
     }
 }

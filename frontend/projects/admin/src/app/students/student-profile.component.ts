@@ -62,9 +62,10 @@ const TABS: { key: ProfileTab; label: string }[] = [
   { key: 'tk', label: 'Tài khoản' },
 ];
 
-/** Tech-design UI: phase đang chạy, không có thì phase đã kết thúc gần nhất. */
+/** Tech-design UI: phase đang chạy (hoặc tạm dừng), không có thì phase đã kết thúc gần nhất. */
 function defaultPhase(list: PhaseListItem[]): PhaseListItem | null {
   return list.find((p) => p.status === 'Running')
+    ?? list.find((p) => p.status === 'Paused')
     ?? [...list].filter((p) => p.status === 'Ended').sort((a, b) => (b.endedOn ?? b.endDate).localeCompare(a.endedOn ?? a.endDate))[0]
     ?? null;
 }
@@ -114,9 +115,9 @@ export class StudentProfileComponent implements OnInit {
   protected readonly progressLoading = signal(false);
   /** Phase coach đang chọn (mặc định: đang chạy / kết thúc gần nhất) — ô chọn và nút Thử lại bám theo đây. */
   protected readonly selectedPhaseId = signal<string | null>(null);
-  /** Phase chọn được trong khối tiến độ: Đang chạy / Đã kết thúc. */
+  /** Phase chọn được trong khối tiến độ: Đang chạy / Tạm dừng / Đã kết thúc. */
   protected readonly compareStatus = computed(() => (this.progressFailed() ? 'failed' : this.progressLoading() ? 'loading' : 'ready') as 'ready' | 'loading' | 'failed');
-  protected readonly progressPhases = computed(() => (this.phases() ?? []).filter((p) => p.status === 'Running' || p.status === 'Ended'));
+  protected readonly progressPhases = computed(() => (this.phases() ?? []).filter((p) => p.status === 'Running' || p.status === 'Paused' || p.status === 'Ended'));
   /** Số thứ tự lần chọn phase mới nhất — bỏ qua phản hồi cũ khi coach đổi phase nhanh. */
   private progressRequest = 0;
   protected readonly loadFailed = signal(false);

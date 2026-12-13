@@ -265,7 +265,8 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
   // (lưu trực tiếp vẫn 409 phase.not_editable — @BR-f06a-phat-hanh-vong-doi-032)
   protected readonly locked = computed(() => {
     const status = this.phase()?.status;
-    return status === 'Ended' || (status === 'Running' && this.mode() !== 'version');
+    // @BR-f10-chuyen-phase-015: phase Tạm dừng chỉ xem (không có chế độ phiên bản)
+    return status === 'Ended' || status === 'Paused' || (status === 'Running' && this.mode() !== 'version');
   });
   /** Lưu trực tiếp (Lưu nháp / Lưu thay đổi) chỉ cho Nháp và Đã lên lịch — phase Đang chạy lưu bằng phiên bản. */
   protected readonly canSaveDirect = computed(() => {
@@ -273,7 +274,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     return status === 'Draft' || status === 'Scheduled';
   });
   /** @BR-f06b-phien-ban-giao-an-003: phiên bản không đổi ngày bắt đầu và số tuần. */
-  protected readonly datesLocked = computed(() => this.phase()?.status === 'Running');
+  protected readonly datesLocked = computed(() => this.phase()?.status === 'Running' || this.phase()?.status === 'Paused');
   /** @ADR-f06b-phien-ban-giao-an-007 @BR-f06b-phien-ban-giao-an-005: nút phiên bản ở chế độ xem; học viên đã kết thúc coaching → không có. */
   protected readonly versionActions = computed(() =>
     this.phase()?.status === 'Running' && this.mode() === 'view' && this.student()?.coachingStatus !== 'Ended');

@@ -88,4 +88,16 @@ public sealed class PhasePauseTrackingTests
         Assert.Equal(new[] { 1, 1, 1, 0 }, progress.Weeks.Select(w => w.Sessions.Planned));
         Assert.Equal((D(12, 1), D(12, 12)), (progress.Weeks[3].From, progress.Weeks[3].To));
     }
+
+    // @BR-f10-chuyen-phase-023: buổi thứ Sáu 27/11 (đang chạy) dời sang 05/12 (đang dừng) — buổi dời TỚI một ngày nằm trong khoảng dừng không được tính là buổi dự kiến (không thành "bỏ lỡ")
+    [Fact]
+    public void BR023_Session_moved_into_pause_window_is_not_planned()
+    {
+        var phase = PausedFridayPhase();
+        var moves = new[] { SessionMove.Create(phase.Id, D(11, 27), D(12, 5)) };
+
+        var schedule = PlannedSchedule.Of(phase, moves, D(12, 9));
+
+        Assert.Empty(schedule.Sessions(D(12, 4), D(12, 8)));
+    }
 }

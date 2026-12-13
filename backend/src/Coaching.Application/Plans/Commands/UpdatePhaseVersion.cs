@@ -65,7 +65,7 @@ public sealed class UpdatePhaseVersionHandler(
                     PhaseAudit.RecordVersion(audit, PhaseAudit.VersionApplied, phase, updated.Value);
 
                 await unitOfWork.SaveChangesAsync(token);
-                return PhaseDetailDto.From(phase);
+                return PhaseDetailDto.From(phase, clock);
             }, ct);
         }
         catch (ConcurrencyConflictException)

@@ -93,7 +93,7 @@ public static class PhaseErrors
                 ["issues"] = blockers.Select(b => new PublishIssueDto(b.Code, b.Message, b.Sessions)).ToList(),
             });
 
-    // @ADR-f06a-phat-hanh-vong-doi-003 NFR-f06a-phat-hanh-vong-doi-002: lần ghi vi phạm UX_Phases_ProgramId_Running (lưới an toàn dưới khoá)
+    // @ADR-f06a-phat-hanh-vong-doi-003 NFR-f06a-phat-hanh-vong-doi-002: lần ghi vi phạm UX_Phases_ProgramId_Live (lưới an toàn dưới khoá)
     public static readonly Error Conflict =
         new("phase.conflict", "Trạng thái phase của học viên vừa thay đổi ở nơi khác. Tải lại rồi thử lại.", ErrorKind.Conflict);
 

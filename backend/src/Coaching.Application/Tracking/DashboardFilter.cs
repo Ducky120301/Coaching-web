@@ -46,7 +46,8 @@ public sealed record DashboardFilter(string Keyword, string Status, PhaseStatus?
         if (Status == "all" ? status == "ended" : status != Status)
             return false;
         // @BR-f08-dashboard-tien-do-013: phase hiện tại = đang chạy, nếu không có thì Nháp / Đã lên lịch sớm nhất
-        return Phase is null || tasks.CurrentPhase?.Status == Phase;
+        // "Đang chạy" gồm cả phase Tạm dừng (live) — học viên có phase tạm dừng không biến mất khỏi bộ lọc
+        return Phase is null || (tasks.CurrentPhase?.Status is { } current && (current == Phase || (Phase == PhaseStatus.Running && current.IsLive())));
     }
 
     /// <summary>@BR-f08-dashboard-tien-do-014: chọn nhóm chỉ lọc danh sách, không đổi số đếm.</summary>

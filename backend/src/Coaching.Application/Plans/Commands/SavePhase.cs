@@ -157,7 +157,7 @@ public sealed class SavePhaseHandler(
         }
         catch (UniqueConstraintException)
         {
-            return PhaseErrors.Conflict; // NFR-f06a-phat-hanh-vong-doi-002: UX_Phases_ProgramId_Running
+            return PhaseErrors.Conflict; // NFR-f06a-phat-hanh-vong-doi-002: UX_Phases_ProgramId_Live
         }
         catch (ReferenceConstraintException e)
         {
@@ -165,6 +165,6 @@ public sealed class SavePhaseHandler(
             return PhaseWriteErrors.FromReferenceConstraint(e);
         }
 
-        return PhaseDetailDto.From(phase);
+        return PhaseDetailDto.From(phase, clock);
     }
 }

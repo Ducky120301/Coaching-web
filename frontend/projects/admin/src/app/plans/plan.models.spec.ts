@@ -112,6 +112,10 @@ describe('F06a phase status helpers', () => {
     // @ADR-f06b-phien-ban-giao-an-007
     expect(phaseStatusNotice({ status: 'Running', startDate: '2026-11-10', currentVersion: { number: 2, effectiveDate: '2026-11-24' } }))
       .toBe('Phase đang chạy, đang áp dụng Bản 2 từ 24/11. Chỉnh giáo án bằng phiên bản mới có ngày hiệu lực.');
+    // @BR-f10-chuyen-phase-015
+    expect(phaseStatusNotice({ status: 'Paused', startDate: '2026-11-10', pausedSince: '2026-12-01' }))
+      .toBe('Phase đang tạm dừng từ 01/12/2026. Chỉ xem được.');
+    expect(phaseStatusNotice({ status: 'Paused', startDate: '2026-11-10' })).toBe('Phase đang tạm dừng. Chỉ xem được.');
     expect(phaseStatusNotice({ status: 'Ended', startDate: '2026-11-10', endedOn: '2026-12-01' }))
       .toBe('Phase đã kết thúc ngày 01/12/2026. Chỉ xem được.');
   });

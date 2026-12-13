@@ -189,7 +189,7 @@ describe('PhaseSummaryComponent', () => {
     expect(text('[role="status"]')).toBe('Đã lưu kết luận.');
   });
 
-  // @BR-f10-chuyen-phase-029: dòng "Sửa lần cuối" theo giờ Việt Nam
+  // @BR-f10-chuyen-phase-006: dòng "Sửa lần cuối" theo giờ Việt Nam
   it('shows who last edited the conclusion and when', async () => {
     const { text } = await setup({ ...running, status: 'Ended', endedOn: '2026-11-25', weekOf: null,
       conclusion: { conclusion: 'Đạt', updatedAt: '2026-12-10T01:30:00+00:00', updatedBy: 'Coach' } });
@@ -277,7 +277,7 @@ describe('PhaseSummaryComponent', () => {
     expect(text('[role="status"]')).toBe('Đã tiếp tục Phase 2, kết thúc 29/11.');
   });
 
-  // @NFR-f10-chuyen-phase-003: đề xuất cũ → xem lại đề xuất mới, câu báo server giữ, phải xác nhận lại
+  // NFR-f10-chuyen-phase-003: đề xuất cũ → xem lại đề xuất mới, câu báo server giữ, phải xác nhận lại
   it('clears the resume confirmation when the proposal is stale', async () => {
     const { el, http, render, text } = await setup({ ...running, status: 'Paused', pausedSince: '2026-11-20' });
     const preview = { resumeOn: '2026-11-23', pausedDays: 3, newEndDate: '2026-11-29', remainingSessions: [{ date: '2026-11-24', name: 'Push' }], shifts: [] };

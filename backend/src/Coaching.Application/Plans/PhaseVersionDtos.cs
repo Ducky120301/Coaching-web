@@ -1,3 +1,4 @@
+using Coaching.Application.Abstractions;
 using Coaching.Domain.Coaches;
 using Coaching.Domain.Plans;
 
@@ -57,8 +58,8 @@ public sealed record PhaseContentOnDto(DateOnly Date, int? VersionNumber, PhaseD
 internal static class PhaseVersionViews
 {
     /// <summary>@ADR-f06b-phien-ban-giao-an-001: PhaseDetailDto của bản chụp — dựng trên bản làm việc, giữ trạng thái / ngày kết thúc thật của phase.</summary>
-    public static PhaseDetailDto FromContent(Phase phase, PhaseContent content) =>
-        PhaseDetailDto.From(phase.CreateWorkingCopy(content)) with { Status = phase.Status.ToString(), EndedOn = phase.EndedOn };
+    public static PhaseDetailDto FromContent(Phase phase, PhaseContent content, IClock clock) =>
+        PhaseDetailDto.From(phase.CreateWorkingCopy(content), clock) with { Status = phase.Status.ToString(), EndedOn = phase.EndedOn };
 }
 
 internal static class PhaseVersionActors

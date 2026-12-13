@@ -124,7 +124,7 @@ public sealed class PhaseActivation(
         }
         catch (Exception ex) when (ex is UniqueConstraintException or ConcurrencyConflictException)
         {
-            // NFR-f06a-phat-hanh-vong-doi-002: lệnh khác vừa đổi chương trình (UX_Phases_ProgramId_Running / rowversion) — bỏ lượt này,
+            // NFR-f06a-phat-hanh-vong-doi-002: lệnh khác vừa đổi chương trình (UX_Phases_ProgramId_Live / rowversion) — bỏ lượt này,
             // lần đọc/vòng worker sau tính lại
             return false;
         }

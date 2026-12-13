@@ -65,14 +65,15 @@ public sealed class EndPhaseHandler(
             return PhaseErrors.EndReasonTooLong;
 
         // @BR-f10-chuyen-phase-002 @BR-f10-chuyen-phase-007 @BR-f10-chuyen-phase-003: kết luận bắt buộc, lý do / mục tiêu tuỳ chọn — kiểm trước khi khoá
-        var conclusion = command.Conclusion?.Trim();
-        if (string.IsNullOrEmpty(conclusion))
-            return PhaseErrors.ConclusionRequired;
-        if (conclusion.Length > Phase.ConclusionMaxLength)
-            return PhaseErrors.ConclusionTooLong;
-        var nextPhaseNote = string.IsNullOrWhiteSpace(command.NextPhaseNote) ? null : command.NextPhaseNote.Trim();
-        if (nextPhaseNote is { Length: > Phase.ConclusionMaxLength })
-            return PhaseErrors.NextNoteTooLong;
+        // Dùng đúng hàm kiểm của Domain (Phase.ConclusionText / NextPhaseNoteText) — không lặp lại quy tắc ở handler
+        string conclusion = "";
+        string? nextPhaseNote = null;
+        if (PhaseLifecycle.Validate(() =>
+            {
+                conclusion = Phase.ConclusionText(command.Conclusion);
+                nextPhaseNote = Phase.NextPhaseNoteText(command.NextPhaseNote);
+            }) is { } invalid)
+            return invalid;
 
         try
         {
@@ -134,7 +135,7 @@ public sealed class EndPhaseHandler(
 
                 if (started is not null)
                     await unitOfWork.SaveChangesAsync(token); // lần lưu thứ hai: kích hoạt phase kế tiếp (lần đầu đã lưu phase vừa End)
-                return new EndPhaseResultDto(PhaseDetailDto.From(phase), started is { } s
+                return new EndPhaseResultDto(PhaseDetailDto.From(phase, clock), started is { } s
                     ? new EndPhaseNextDto(s.Phase.Id, s.Phase.Name, s.Phase.StartDate, s.OverlapsName is not null, s.OverlapsName)
                     : null);
             }, ct);

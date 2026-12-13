@@ -836,8 +836,10 @@ describe('PhaseEditorComponent', () => {
     it.each([
       ['Running', null, 'Phase đang chạy. Chỉnh giáo án bằng phiên bản mới có ngày hiệu lực.'],
       ['Ended', '2026-12-01', 'Phase đã kết thúc ngày 01/12/2026. Chỉ xem được.'],
+      // @BR-f10-chuyen-phase-015: Tạm dừng chỉ xem, không có phiên bản
+      ['Paused', null, 'Phase đang tạm dừng từ 01/12/2026. Chỉ xem được.'],
     ] as const)('is read-only for a %s phase', async (status, endedOn, text) => {
-      const s = await setup(phase({ status, endedOn }));
+      const s = await setup(phase({ status, endedOn, pausedSince: status === 'Paused' ? '2026-12-01' : null }));
 
       expect(notice(s.el)).toBe(text);
       expect(s.button('Lưu nháp')).toBeUndefined();

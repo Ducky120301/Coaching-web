@@ -68,7 +68,7 @@ public sealed class ExtendPhaseHandler(
                     new PhaseChange(StartDate: phase.StartDate, Reason: reason, WeeksAdded: extension.WeeksAdded,
                         PreviousEnd: extension.PreviousEnd, NewEnd: extension.NewEnd));
                 await unitOfWork.SaveChangesAsync(token);
-                return PhaseDetailDto.From(phase);
+                return PhaseDetailDto.From(phase, clock);
             }, ct);
         }
         catch (ConcurrencyConflictException)

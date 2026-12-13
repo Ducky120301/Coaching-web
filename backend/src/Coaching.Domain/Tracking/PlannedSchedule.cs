@@ -136,7 +136,7 @@ public sealed class PlannedSchedule
         }
         foreach (var move in _moves)
         {
-            if (move.ToDate >= lo && move.ToDate <= hi && Contains(move.FromDate) && SessionOn(move.FromDate) is { } name)
+            if (move.ToDate >= lo && move.ToDate <= hi && !IsPausedOn(move.ToDate) && Contains(move.FromDate) && SessionOn(move.FromDate) is { } name)
                 result.Add(new PlannedSession(move.ToDate, name));
         }
         return result.OrderBy(s => s.Date).ToList();
