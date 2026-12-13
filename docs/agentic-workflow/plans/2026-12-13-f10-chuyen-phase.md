@@ -254,7 +254,7 @@ Thứ tự bắt buộc 1 → 2 → … → 10.
 
 **Owns:** — (prefactor giữ nguyên hành vi)
 
-- [ ] **Step 1: Domain test `PhaseTimeline` (đỏ — chưa có lớp)**
+- [x] **Step 1: Domain test `PhaseTimeline` (đỏ — chưa có lớp)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseTimelineTests.cs`:
 
@@ -335,12 +335,12 @@ public sealed class PhaseTimelineTests
 }
 ```
 
-- [ ] **Step 2: Chạy — FAIL (biên dịch: `PhaseTimeline`, `PhaseWeek`, `Phase.Timeline` chưa có)**
+- [x] **Step 2: Chạy — FAIL (biên dịch: `PhaseTimeline`, `PhaseWeek`, `Phase.Timeline` chưa có)**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseTimelineTests"`
 Expected: FAIL — `error CS0246: The type or namespace name 'PhaseTimeline' could not be found`.
 
-- [ ] **Step 3: Tạo `PhaseTimeline`, `Phase.Timeline`, `PhaseCalendar` uỷ quyền**
+- [x] **Step 3: Tạo `PhaseTimeline`, `Phase.Timeline`, `PhaseCalendar` uỷ quyền**
 
 `backend/src/Coaching.Domain/Plans/PhaseTimeline.cs`:
 
@@ -463,12 +463,12 @@ bằng
         builder.Ignore(p => p.Timeline); // @ADR-f10-chuyen-phase-002: tính từ StartDate/Weeks (+ khoảng dừng từ Task 2), không lưu
 ```
 
-- [ ] **Step 4: Chạy test mới — PASS**
+- [x] **Step 4: Chạy test mới — PASS**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseTimelineTests"`
 Expected: PASS.
 
-- [ ] **Step 5: Đưa mọi phép tính ngày còn lại qua `PhaseTimeline` (không đổi hành vi)**
+- [x] **Step 5: Đưa mọi phép tính ngày còn lại qua `PhaseTimeline` (không đổi hành vi)**
 
 `backend/src/Coaching.Application/Plans/PhaseOverlap.cs` — trong `FirstClash` thay
 
@@ -602,7 +602,7 @@ Kiểm không còn chỗ nào trong `backend/src` tự tính số tuần × 7:
 Run: `grep -rn "PhaseCalendar\.\|7 \* (number\|7 \* (week\|7 \* weeks\|7 \* Weeks" backend/src --include=*.cs`
 Expected: chỉ còn dòng trong `backend/src/Coaching.Domain/Plans/PhaseTimeline.cs` và `PhaseCalendar.cs`.
 
-- [ ] **Step 6: Dời tag chờ của living doc xuống từng scenario**
+- [x] **Step 6: Dời tag chờ của living doc xuống từng scenario**
 
 ```bash
 f=features/giao-an/phat-hanh/tong-ket-chuyen-phase.feature
@@ -612,7 +612,7 @@ head -1 "$f"; grep -c "^    @ignore @chua-lam-f10$" "$f"
 ```
 Expected: dòng 1 là `@api`; đếm được `71`.
 
-- [ ] **Step 7: Chạy lại toàn bộ — không đổi hành vi (từng project một)**
+- [x] **Step 7: Chạy lại toàn bộ — không đổi hành vi (từng project một)**
 
 Run lần lượt:
 - `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
@@ -622,7 +622,7 @@ Run lần lượt:
 
 Expected: tất cả PASS (scenario F10 bị `@ignore`).
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/PhaseTimeline.cs backend/src/Coaching.Domain/Plans/PhaseCalendar.cs backend/src/Coaching.Domain/Plans/Phase.cs \
