@@ -2137,7 +2137,7 @@ MSG
 
 **Owns:** `@BR-f10-chuyen-phase-018`, `@BR-f10-chuyen-phase-019`, `@BR-f10-chuyen-phase-020`, `@BR-f10-chuyen-phase-021`, `@BR-f10-chuyen-phase-022`, `@ADR-f10-chuyen-phase-008`
 
-- [ ] **Step 1: Domain test tiếp tục (đỏ)**
+- [x] **Step 1: Domain test tiếp tục (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseResumeTests.cs`:
 
@@ -2316,12 +2316,12 @@ public sealed class PhaseResumeTests
 }
 ```
 
-- [ ] **Step 2: Chạy — FAIL**
+- [x] **Step 2: Chạy — FAIL**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseResumeTests"`
 Expected: FAIL — biên dịch: `Phase.Resume`, `PlanResume`, `TimelineOn`, `ResumeSession`, `PhaseWeek` 4 tham số, `PhaseTimeline.PausedDays/IsPausedOn` chưa có.
 
-- [ ] **Step 3: Domain — lịch có khoảng dừng, tiếp tục, lùi bản chờ**
+- [x] **Step 3: Domain — lịch có khoảng dừng, tiếp tục, lùi bản chờ**
 
 `backend/src/Coaching.Domain/Plans/PhaseTimeline.cs` — thay toàn bộ file:
 
@@ -2565,12 +2565,12 @@ bằng
 
 `backend/src/Coaching.Infrastructure/Persistence/Configurations/PhaseConfiguration.cs` — sau `builder.Ignore(p => p.PausedSince);` thêm `builder.Ignore(p => p.PausePeriods);`.
 
-- [ ] **Step 4: Chạy Domain test — PASS (cả bộ Domain vẫn xanh)**
+- [x] **Step 4: Chạy Domain test — PASS (cả bộ Domain vẫn xanh)**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
 Expected: PASS (`PhaseTimelineTests` của Task 1 vẫn đúng vì không có khoảng dừng; `PhaseWeek` 3 tham số dùng giá trị mặc định `PausedDays = 0`).
 
-- [ ] **Step 5: Application test tiếp tục (đỏ)**
+- [x] **Step 5: Application test tiếp tục (đỏ)**
 
 `backend/tests/Coaching.Application.Tests/Plans/ResumePhaseHandlerTests.cs`:
 
@@ -2710,12 +2710,12 @@ public sealed class ResumePhaseHandlerTests
 }
 ```
 
-- [ ] **Step 6: Chạy — FAIL**
+- [x] **Step 6: Chạy — FAIL**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~ResumePhaseHandlerTests"`
 Expected: FAIL — biên dịch: `ResumePhaseHandler`, `ResumePhaseCommand` chưa có.
 
-- [ ] **Step 7: Application — lệnh tiếp tục, xem trước, DTO, lỗi; API**
+- [x] **Step 7: Application — lệnh tiếp tục, xem trước, DTO, lỗi; API**
 
 `backend/src/Coaching.Application/Plans/PhaseChangeDtos.cs`:
 
@@ -2920,12 +2920,12 @@ public sealed class PreviewResumeHandler(CurrentCoach currentCoach, IPhaseReposi
         (await handler.HandleAsync(id, command, cancellationToken)).ToActionResult(this);
 ```
 
-- [ ] **Step 8: Chạy Application test — PASS**
+- [x] **Step 8: Chạy Application test — PASS**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~ResumePhaseHandlerTests"`
 Expected: PASS.
 
-- [ ] **Step 9: Integration test tiếp tục (đỏ → xanh)**
+- [x] **Step 9: Integration test tiếp tục (đỏ → xanh)**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseChangeRequests.cs` — thêm `using Microsoft.EntityFrameworkCore;` vào đầu file và thêm hai method:
 
@@ -3009,7 +3009,7 @@ public sealed class PhaseResumeApiTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseResumeApiTests"`
 Expected: PASS (chạy trước Step 7 thì FAIL — route chưa có, 404/405).
 
-- [ ] **Step 10: Acceptance — seeder, `PhaseChangeApi`, `PhaseResumeSteps`**
+- [x] **Step 10: Acceptance — seeder, `PhaseChangeApi`, `PhaseResumeSteps`**
 
 `backend/tests/Coaching.Acceptance/Support/PhaseStateSeeder.cs` — thêm `using Coaching.Application.Abstractions;` và hai method:
 
@@ -3274,7 +3274,7 @@ public sealed class PhaseResumeSteps(PhaseApi phases, PhaseLifecycleApi lifecycl
 }
 ```
 
-- [ ] **Step 11: Gỡ tag 13 scenario chạy được**
+- [x] **Step 11: Gỡ tag 13 scenario chạy được**
 
 ```bash
 f=features/giao-an/phat-hanh/tong-ket-chuyen-phase.feature
@@ -3288,7 +3288,7 @@ grep -c "@chua-lam-f10" "$f"
 ```
 Expected: `47`.
 
-- [ ] **Step 12: Chạy toàn bộ (từng project một) — PASS**
+- [x] **Step 12: Chạy toàn bộ (từng project một) — PASS**
 
 Run lần lượt:
 - `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
@@ -3298,7 +3298,7 @@ Run lần lượt:
 
 Expected: PASS.
 
-- [ ] **Step 13: Commit**
+- [x] **Step 13: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/PhaseTimeline.cs backend/src/Coaching.Domain/Plans/PhaseResume.cs backend/src/Coaching.Domain/Plans/Phase.cs \
