@@ -4071,7 +4071,7 @@ MSG
 
 **Owns:** `@BR-f10-chuyen-phase-008`, `@BR-f10-chuyen-phase-009`, `@BR-f10-chuyen-phase-010`, `@BR-f10-chuyen-phase-011`, `@BR-f10-chuyen-phase-012`
 
-- [ ] **Step 1: Domain test gia hạn (đỏ)**
+- [x] **Step 1: Domain test gia hạn (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseExtendTests.cs`:
 
@@ -4156,12 +4156,12 @@ public sealed class PhaseExtendTests
 }
 ```
 
-- [ ] **Step 2: Chạy — FAIL**
+- [x] **Step 2: Chạy — FAIL**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseExtendTests"`
 Expected: FAIL — biên dịch: `Phase.Extend`, `PhaseExtension` chưa có.
 
-- [ ] **Step 3: Domain — gia hạn**
+- [x] **Step 3: Domain — gia hạn**
 
 `backend/src/Coaching.Domain/Plans/PhaseExtension.cs`:
 
@@ -4216,12 +4216,12 @@ public sealed record PhaseExtension(int WeeksAdded, DateOnly PreviousEnd, DateOn
     }
 ```
 
-- [ ] **Step 4: Chạy Domain test — PASS**
+- [x] **Step 4: Chạy Domain test — PASS**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseExtendTests"`
 Expected: PASS.
 
-- [ ] **Step 5: Application test gia hạn (đỏ)**
+- [x] **Step 5: Application test gia hạn (đỏ)**
 
 `backend/tests/Coaching.Application.Tests/Plans/ExtendPhaseHandlerTests.cs`:
 
@@ -4376,12 +4376,12 @@ public sealed class ExtendPhaseHandlerTests
 }
 ```
 
-- [ ] **Step 6: Chạy — FAIL**
+- [x] **Step 6: Chạy — FAIL**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~ExtendPhaseHandlerTests"`
 Expected: FAIL — biên dịch: `ExtendPhaseHandler`, `ExtendPhaseCommand` chưa có.
 
-- [ ] **Step 7: Application — lệnh gia hạn, xem trước; API**
+- [x] **Step 7: Application — lệnh gia hạn, xem trước; API**
 
 `backend/src/Coaching.Application/Plans/PhaseChangeDtos.cs` — thêm:
 
@@ -4569,12 +4569,12 @@ public sealed class PreviewExtendHandler(CurrentCoach currentCoach, IPhaseReposi
         (await handler.HandleAsync(id, command, cancellationToken)).ToActionResult(this);
 ```
 
-- [ ] **Step 8: Chạy Application test — PASS**
+- [x] **Step 8: Chạy Application test — PASS**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~ExtendPhaseHandlerTests"`
 Expected: PASS.
 
-- [ ] **Step 9: Integration — xem trước + xác nhận gia hạn, gia hạn đồng thời với phát hành**
+- [x] **Step 9: Integration — xem trước + xác nhận gia hạn, gia hạn đồng thời với phát hành**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseExtendApiTests.cs`:
 
@@ -4656,7 +4656,7 @@ public sealed class PhaseExtendApiTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseExtendApiTests"`
 Expected: PASS.
 
-- [ ] **Step 10: Acceptance — `PhaseChangeApi` gia hạn + `PhaseExtendSteps`**
+- [x] **Step 10: Acceptance — `PhaseChangeApi` gia hạn + `PhaseExtendSteps`**
 
 `backend/tests/Coaching.Acceptance/Support/PhaseChangeApi.cs` — thêm vào thân lớp:
 
@@ -4847,7 +4847,7 @@ public sealed class PhaseExtendSteps(AcceptanceContext ctx, PhaseApi phases, Pha
 
 > `StudentExtends` nhận tên học viên trong câu nhưng dùng một phiên học viên mới (`PhaseLifecycleApi.LoginStudentAsync`) — role Student bị chặn ở `AdminOnly` như nhau (NFR-f06a-phat-hanh-vong-doi-005 đã làm vậy).
 
-- [ ] **Step 11: Gỡ tag 21 scenario**
+- [x] **Step 11: Gỡ tag 21 scenario**
 
 ```bash
 f=features/giao-an/phat-hanh/tong-ket-chuyen-phase.feature
@@ -4863,7 +4863,7 @@ grep -c "@chua-lam-f10" "$f"
 ```
 Expected: `21`.
 
-- [ ] **Step 12: Chạy toàn bộ (từng project một) — PASS**
+- [x] **Step 12: Chạy toàn bộ (từng project một) — PASS**
 
 Run lần lượt:
 - `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
@@ -4873,7 +4873,7 @@ Run lần lượt:
 
 Expected: PASS.
 
-- [ ] **Step 13: Commit**
+- [x] **Step 13: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/PhaseExtension.cs backend/src/Coaching.Domain/Plans/Phase.cs backend/src/Coaching.Domain/Plans/PhaseTransition.cs \
