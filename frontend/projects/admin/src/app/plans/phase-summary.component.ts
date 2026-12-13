@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, si
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { problemCode, problemTitle } from '../exercises/exercises.api';
-import { addDays, formatDayMonth } from './plan.models';
+import { formatDayMonth } from './plan.models';
 import {
   PhaseSummaryView, RESULT_LABEL, ResumePreview, ShiftPreview, VERDICT_LABEL, conclusionEditText, historyText, nextPhaseText, resultEnd, resultStart, resultTarget,
   shiftText, summaryBadge, summaryLead,
@@ -212,9 +212,12 @@ export class PhaseSummaryComponent implements OnInit {
   private async loadExtendPreview(): Promise<void> {
     const s = this.summary();
     if (!s) return;
+    const weeks = this.extendWeeks();
     this.extendPreview.set(null);
     try {
-      this.extendPreview.set(await firstValueFrom(this.plans.extendPreview(s.id, this.extendWeeks())));
+      const preview = await firstValueFrom(this.plans.extendPreview(s.id, weeks));
+      // bỏ qua phản hồi đến muộn của số tuần đã đổi
+      if (this.extendWeeks() === weeks) this.extendPreview.set(preview);
     } catch (error) {
       this.error.set(problemTitle(error, 'Không xem trước được gia hạn. Vui lòng thử lại.'));
     }
@@ -225,6 +228,8 @@ export class PhaseSummaryComponent implements OnInit {
     const s = this.summary();
     if (!s) return;
     this.resumePreview.set(null);
+    // @NFR-f10-chuyen-phase-003: đề xuất mới → coach phải xác nhận lại lịch
+    this.scheduleConfirmed.set(false);
     try {
       this.resumePreview.set(await firstValueFrom(this.plans.resumePreview(s.id)));
     } catch (error) {
@@ -265,7 +270,7 @@ export class PhaseSummaryComponent implements OnInit {
     const preview = this.extendPreview();
     const description = preview
       ? `Kết thúc ${formatDayMonth(preview.newEndDate)}.${shiftText(preview.shifts)}`
-      : `Kết thúc ${formatDayMonth(addDays(s.endDate, 7 * weeks))}.`;
+      : 'Đang tính ngày kết thúc…';
     return { key: 'gia', title: `Gia hạn thêm ${weeks} tuần`, description };
   }
 

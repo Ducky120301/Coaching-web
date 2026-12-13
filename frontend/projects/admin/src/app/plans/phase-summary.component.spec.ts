@@ -276,4 +276,39 @@ describe('PhaseSummaryComponent', () => {
 
     expect(text('[role="status"]')).toBe('Đã tiếp tục Phase 2, kết thúc 29/11.');
   });
+
+  // @NFR-f10-chuyen-phase-003: đề xuất cũ → xem lại đề xuất mới, câu báo server giữ, phải xác nhận lại
+  it('clears the resume confirmation when the proposal is stale', async () => {
+    const { el, http, render, text } = await setup({ ...running, status: 'Paused', pausedSince: '2026-11-20' });
+    const preview = { resumeOn: '2026-11-23', pausedDays: 3, newEndDate: '2026-11-29', remainingSessions: [{ date: '2026-11-24', name: 'Push' }], shifts: [] };
+
+    (option(el, 'Tiếp tục').querySelector('input') as HTMLInputElement).click();
+    await render();
+    http.expectOne('/api/admin/phases/p2/resume-preview').flush(preview);
+    await render();
+    (el.querySelector('label.confirm input') as HTMLInputElement).click();
+    await render();
+    (el.querySelector('button.cta') as HTMLButtonElement).click();
+    http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/resume' })
+      .flush({ title: 'Đề xuất đã cũ.', code: 'phase.shift_stale' }, { status: 409, statusText: 'Conflict' });
+    await render();
+    http.expectOne('/api/admin/phases/p2/resume-preview').flush(preview);
+    await render();
+
+    expect(text('[role="alert"]')).toBe('Đề xuất đã cũ.');
+    expect((el.querySelector('label.confirm input') as HTMLInputElement).checked).toBe(false);
+    expect((el.querySelector('button.cta') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('disables extend until the server preview arrives and drops out-of-order previews', async () => {
+    const { el, http, render } = await setup();
+
+    (option(el, 'Gia hạn').querySelector('input') as HTMLInputElement).click();
+    await render();
+    const first = http.expectOne('/api/admin/phases/p2/extend-preview?weeks=1');
+    expect((el.querySelector('button.cta') as HTMLButtonElement).disabled).toBe(true);
+    first.flush({ newEndDate: '2026-12-03', shifts: [] });
+    await render();
+    expect((el.querySelector('button.cta') as HTMLButtonElement).disabled).toBe(false);
+  });
 });

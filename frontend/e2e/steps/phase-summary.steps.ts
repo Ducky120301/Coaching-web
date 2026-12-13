@@ -116,6 +116,6 @@ Then('màn tổng kết phase {string} báo đã kết thúc với kết luận 
     await expect(this.page.getByLabel('Kết luận phase', { exact: true })).toHaveValue(conclusion);
     const history = this.page.locator('.history li');
     await expect(history.first()).toContainText('Đã kết thúc');
-    await expect(history.filter({ hasText: /\d\d:\d\d Tạm dừng$/ })).toHaveCount(1);
+    await expect(history.filter({ hasText: /\d\d:\d\d Tạm dừng · /})).toHaveCount(1);
     await expect(history.filter({ hasText: 'Đang chạy lại sau 0 ngày tạm dừng' })).toHaveCount(1);
   });
