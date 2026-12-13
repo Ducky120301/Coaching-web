@@ -146,7 +146,7 @@ public sealed class PhaseVersionEditTests
         var phase = Running();
         var v2 = Pending(phase, D(11, 28));
 
-        phase.End(D(11, 26));
+        phase.End(D(11, 26), "Hoàn thành phase");
 
         Assert.Equal(PhaseVersionStatus.NotApplied, v2.Status);
         Assert.Equal(1, phase.VersionOn(D(11, 28))!.Number);
@@ -160,7 +160,7 @@ public sealed class PhaseVersionEditTests
         var phase = Running();
         var v2 = Pending(phase, D(11, 24));
 
-        phase.End(D(11, 26));
+        phase.End(D(11, 26), "Hoàn thành phase");
 
         Assert.Equal((PhaseVersionStatus.Applied, 4), (v2.Status, SetsOf(phase)));
     }

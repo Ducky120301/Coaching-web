@@ -59,7 +59,7 @@ public sealed class PhaseLatestContentTests
         var phase = Running();
         Create(phase, D(11, 24), 4, D(11, 24));
         Create(phase, D(11, 25), 5, D(11, 25));
-        phase.End(D(11, 26));
+        phase.End(D(11, 26), "Hoàn thành phase");
 
         var clone = phase.CreateWorkingCopy(phase.LatestContent()).CloneTo(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), D(12, 7));
 
@@ -76,7 +76,7 @@ public sealed class PhaseLatestContentTests
         Create(phase, D(11, 24), 4, D(11, 24));
         var v3 = Create(phase, D(11, 28), 5, D(11, 26));
 
-        phase.End(D(11, 26));
+        phase.End(D(11, 26), "Hoàn thành phase");
 
         Assert.Equal((4, 2, 2, PhaseVersionStatus.NotApplied),
             (phase.Sessions[0].Exercises[0].Dose.Sets, phase.VersionOn(D(11, 26))!.Number, phase.VersionOn(D(11, 30))!.Number, v3.Status));

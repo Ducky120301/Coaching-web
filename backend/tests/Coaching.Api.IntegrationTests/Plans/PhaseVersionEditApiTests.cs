@@ -110,7 +110,7 @@ public sealed class PhaseVersionEditApiTests(ApiFactory factory)
         var admin = await factory.AdminClientAsync();
         var (phase, _) = await PhaseVersionRequests.RunningWithPendingAsync(admin, Today, Today.AddDays(2));
 
-        var response = await admin.PostAsJsonAsync($"{PhaseRequests.PhaseUrl(phase.Id)}/end", new { version = phase.Version });
+        var response = await admin.PostAsJsonAsync($"{PhaseRequests.PhaseUrl(phase.Id)}/end", new { version = phase.Version, conclusion = "Hoàn thành phase" });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(PhaseVersionStatuses.NotApplied, (await PhaseVersionRequests.ListAsync(admin, phase.Id))[0].Status);
@@ -270,7 +270,7 @@ public sealed class PhaseVersionEditApiTests(ApiFactory factory)
         var (phase, v2) = await PhaseVersionRequests.RunningWithPendingAsync(admin, Today, Today.AddDays(2));
         await MakeDueAsync(phase.Id);
 
-        var response = await admin.PostAsJsonAsync($"{PhaseRequests.PhaseUrl(phase.Id)}/end", new { version = phase.Version });
+        var response = await admin.PostAsJsonAsync($"{PhaseRequests.PhaseUrl(phase.Id)}/end", new { version = phase.Version, conclusion = "Hoàn thành phase" });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(1, await PhaseRequests.CountAsync(factory,

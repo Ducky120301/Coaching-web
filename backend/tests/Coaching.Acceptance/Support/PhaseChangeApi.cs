@@ -2,6 +2,13 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Identity;
+using Coaching.Infrastructure.Identity;
+using Coaching.Domain.Students;
+using Coaching.Domain.Common;
+using Coaching.Application.Client.Queries;
+using Coaching.Application.Common;
+using Coaching.Application.Auth;
 using Coaching.Application.Abstractions;
 using Coaching.Domain.Plans;
 using Coaching.Application.Plans;
@@ -171,4 +178,64 @@ public sealed class PhaseChangeApi(AcceptanceContext ctx, PhaseLifecycleApi life
             ["shifts"] = shifts.Select(s => new { phaseId = s.PhaseId, newStart = s.NewStart }).ToList(),
         }, accessToken);
     }
+
+    private readonly Dictionary<string, (string Email, string Password)> _logins = new();
+
+    /// <summary>@ADR-f10-chuyen-phase-007: phản hồi thô (JSON) và danh sách kết luận của lần GET /api/client/me/phase-conclusions gần nhất.</summary>
+    public string? LastConclusionsJson { get; private set; }
+
+    public IReadOnlyList<MyPhaseConclusionDto> LastConclusions { get; private set; } = [];
+
+    /// <summary>
+    /// @BR-f10-chuyen-phase-004: học viên đăng nhập được mang đúng họ tên (StudentApi.Ids[họ tên]) — gọi TRƯỚC khi tạo phase cho học viên đó.
+    /// Tạo như AcceptanceContext.CreateStudentAsync (tài khoản có mật khẩu + hồ sơ Student Đã kích hoạt của coach admin).
+    /// </summary>
+    public async Task EnsureLoginStudentAsync(string fullName)
+    {
+        if (_logins.ContainsKey(fullName))
+            return;
+        Assert.False(students.Ids.ContainsKey(fullName), $"Học viên {fullName} đã được tạo mà không có mật khẩu.");
+        var email = $"hv-{Guid.NewGuid():N}@acceptance.local";
+        const string password = "Student@123";
+        await using var scope = ctx.Host.Services.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var users = sp.GetRequiredService<UserManager<AppUser>>();
+        var user = new AppUser { UserName = email, Email = email, FullName = fullName, EmailConfirmed = true };
+        Assert.True((await users.CreateAsync(user, password)).Succeeded);
+        Assert.True((await users.AddToRoleAsync(user, Roles.Student)).Succeeded);
+        var db = sp.GetRequiredService<AppDbContext>();
+        var adminEmail = Email.Create(AcceptanceContext.AdminEmail);
+        var coach = await db.Coaches.SingleAsync(c => c.Email == adminEmail);
+        var now = sp.GetRequiredService<IClock>().UtcNow;
+        var student = Student.Create(coach.Id, user.Id, fullName, Email.Create(email), now);
+        student.Activate(now);
+        db.Students.Add(student);
+        await db.SaveChangesAsync();
+        students.Ids[fullName] = student.Id;
+        _logins[fullName] = (email, password);
+    }
+
+    public async Task<string> StudentTokenAsync(string fullName)
+    {
+        await EnsureLoginStudentAsync(fullName);
+        var (email, password) = _logins[fullName];
+        return (await ctx.LoginOkAsync(email, password, "client")).AccessToken;
+    }
+
+    // @ADR-f10-chuyen-phase-007 @BR-f10-chuyen-phase-004
+    public async Task MyConclusionsAsync(string fullName)
+    {
+        var response = await ctx.GetAsync("/api/client/me/phase-conclusions", await StudentTokenAsync(fullName));
+        LastConclusionsJson = await response.Content.ReadAsStringAsync();
+        Assert.True(response.StatusCode == HttpStatusCode.OK, LastConclusionsJson);
+        LastConclusions = JsonSerializer.Deserialize<List<MyPhaseConclusionDto>>(LastConclusionsJson, JsonSerializerOptions.Web)!;
+    }
+
+    // @BR-f10-chuyen-phase-002 @BR-f10-chuyen-phase-007: POST …/end kèm kết luận (null = không gửi) và lý do / mục tiêu phase tiếp theo
+    public Task<HttpResponseMessage> EndAsync(string phase, string? conclusion, string? nextPhaseNote = null, string? nextStart = null) =>
+        lifecycle.TryEndAsync(phase, nextStart, conclusion: conclusion, nextPhaseNote: nextPhaseNote);
+
+    // @BR-f10-chuyen-phase-006: PUT …/conclusion
+    public Task<HttpResponseMessage> ReviseConclusionAsync(string phase, string? conclusion) =>
+        ctx.SendJsonAsync(HttpMethod.Put, $"{PhaseApi.Url}/{phases.IdOf(phase)}/conclusion", new { conclusion }, students.AdminToken);
 }

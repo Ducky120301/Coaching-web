@@ -12,7 +12,7 @@ public sealed class PhaseEndTests
     private static Phase Ended(string name, DateOnly start, DateOnly endedOn)
     {
         var phase = PhaseLifecycleFixtures.Running(name, start);
-        phase.End(endedOn);
+        phase.End(endedOn, "Hoàn thành phase");
         return phase;
     }
 
@@ -23,7 +23,7 @@ public sealed class PhaseEndTests
     {
         var phase2 = PhaseLifecycleFixtures.Running("Phase 2", D(11, 10));
 
-        var transition = phase2.End(D(12, 9));
+        var transition = phase2.End(D(12, 9), "Hoàn thành phase");
 
         Assert.Equal((PhaseStatus.Ended, D(12, 9)), (phase2.Status, phase2.EndedOn));
         Assert.Equal(new PhaseTransition(PhaseStatus.Running, PhaseStatus.Ended, D(11, 10), D(12, 9)), transition);
@@ -35,7 +35,7 @@ public sealed class PhaseEndTests
     {
         var phase2 = PhaseLifecycleFixtures.Running("Phase 2", D(12, 1));
 
-        phase2.End(D(12, 4));
+        phase2.End(D(12, 4), "Hoàn thành phase");
 
         Assert.Equal((D(12, 4), D(12, 28)), (phase2.EndedOn, phase2.EndDate));
     }
@@ -47,8 +47,8 @@ public sealed class PhaseEndTests
         var draft = PhaseLifecycleFixtures.Draft("Phase 3", D(12, 8));
         var scheduled = PhaseLifecycleFixtures.Scheduled("Phase 3", D(12, 8));
 
-        Assert.Equal("phase.end_not_running", ErrorOf(() => draft.End(D(12, 4))));
-        Assert.Equal("phase.end_not_running", ErrorOf(() => scheduled.End(D(12, 8))));
+        Assert.Equal("phase.end_not_running", ErrorOf(() => draft.End(D(12, 4), "Hoàn thành phase")));
+        Assert.Equal("phase.end_not_running", ErrorOf(() => scheduled.End(D(12, 8), "Hoàn thành phase")));
         Assert.Equal((PhaseStatus.Draft, (DateOnly?)null), (draft.Status, draft.EndedOn));
         Assert.Equal((PhaseStatus.Scheduled, (DateOnly?)null), (scheduled.Status, scheduled.EndedOn));
     }
@@ -60,7 +60,7 @@ public sealed class PhaseEndTests
     {
         var phase1 = Ended("Phase 1", D(11, 3), D(12, 1));
 
-        Assert.Equal("phase.end_not_running", ErrorOf(() => phase1.End(D(12, 4))));
+        Assert.Equal("phase.end_not_running", ErrorOf(() => phase1.End(D(12, 4), "Hoàn thành phase")));
         Assert.Equal("phase.activate_not_scheduled", ErrorOf(() => phase1.Activate(D(12, 4), D(12, 4))));
         Assert.Equal("phase.publish_not_draft", ErrorOf(() => phase1.Publish(D(12, 4), false, false)));
         Assert.Equal((PhaseStatus.Ended, D(12, 1)), (phase1.Status, phase1.EndedOn));

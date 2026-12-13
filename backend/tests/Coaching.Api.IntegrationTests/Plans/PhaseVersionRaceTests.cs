@@ -92,7 +92,7 @@ public sealed class PhaseVersionRaceTests(ApiFactory factory)
         var (host, client) = HostWithSystemApplyBeforeLock(admin);
         await using var _ = host;
 
-        var response = await client.PostAsJsonAsync($"{PhaseRequests.PhaseUrl(phase.Id)}/end", new { version = phase.Version });
+        var response = await client.PostAsJsonAsync($"{PhaseRequests.PhaseUrl(phase.Id)}/end", new { version = phase.Version, conclusion = "Hoàn thành phase" });
 
         Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         Assert.Equal("Ended", (await PhaseRequests.GetAsync(admin, phase.Id)).Status);

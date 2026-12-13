@@ -37,7 +37,7 @@ public sealed class EndPhaseHandlerTests
     private Task<Result<EndPhaseResultDto>> EndAsync(Phase phase, DateOnly today, string? nextStart = null, string? version = AnyVersion,
         string? reason = null) =>
         new EndPhaseHandler(_coach, _students, _phases, _unitOfWork, _audit, new FakeClock(today))
-            .HandleAsync(phase.Id, new EndPhaseCommand(version, nextStart, reason));
+            .HandleAsync(phase.Id, new EndPhaseCommand(version, nextStart, reason, "Hoàn thành phase"));
 
     private void AssertNothingSaved()
     {
@@ -111,7 +111,7 @@ public sealed class EndPhaseHandlerTests
             _ => LifecyclePhases.Running(_program, "Phase 3", D(11, 3)),
         });
         if (state == "ended")
-            phase3.End(D(12, 1));
+            phase3.End(D(12, 1), "Hoàn thành phase");
 
         var result = await EndAsync(phase3, D(12, 4));
 

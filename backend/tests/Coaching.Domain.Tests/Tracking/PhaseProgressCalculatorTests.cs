@@ -105,7 +105,7 @@ public sealed class PhaseProgressCalculatorTests
     public void BR019_Ended_phase_counts_every_week()
     {
         var phase = Running(D(10, 5), MonWedToSat, D(10, 5));
-        phase.End(D(11, 1));
+        phase.End(D(11, 1), "Hoàn thành phase");
         var logs = PlannedDays(MonWedToSat, D(10, 5), D(11, 1)).Take(19).Select(d => Log(phase, d)).ToList();
 
         var progress = PhaseProgressCalculator.Calculate(phase, [], logs, [], D(11, 1));
@@ -215,7 +215,7 @@ public sealed class PhaseProgressCalculatorTests
             overdue.Summary.Averages.Single(m => m.Metric == TrackedMetric.Weight).Days));
 
         var ended = Running(D(11, 10), TueToSat, D(11, 10));
-        ended.End(D(12, 7));
+        ended.End(D(12, 7), "Hoàn thành phase");
         var stopped = PhaseProgressCalculator.Calculate(ended, [], [], [CheckInOn(ended, D(12, 8), Weight(72m))], D(12, 10));
 
         Assert.Equal(4, stopped.Weeks.Count);

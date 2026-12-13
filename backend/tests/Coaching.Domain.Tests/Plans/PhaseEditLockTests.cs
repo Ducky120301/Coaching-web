@@ -50,7 +50,7 @@ public sealed class PhaseEditLockTests
     private static Phase Ended()
     {
         var phase = Running();
-        phase.End(Today);
+        phase.End(Today, "Hoàn thành phase");
         Assert.Equal(PhaseStatus.Ended, phase.Status);
         return phase;
     }

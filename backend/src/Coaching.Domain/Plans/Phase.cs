@@ -16,6 +16,7 @@ public sealed class Phase : AggregateRoot<Guid>
     public const int MaxWeeks = 52;
     public const int MinSessions = 1;
     public const int MaxSessions = 7;
+    public const int ConclusionMaxLength = 2000; // @BR-f10-chuyen-phase-002 @BR-f10-chuyen-phase-007
 
     private readonly List<PhaseSession> _sessions = [];
     private readonly List<Meal> _meals = [];
@@ -46,6 +47,18 @@ public sealed class Phase : AggregateRoot<Guid>
     /// (CK_Phases_EndedOn); khác <see cref="EndDate"/> (kết thúc dự kiến).
     /// </summary>
     public DateOnly? EndedOn { get; private set; }
+
+    /// <summary>@ADR-f10-chuyen-phase-004 @BR-f10-chuyen-phase-004: kết luận mới nhất (học viên xem được); null = chưa có (phase chưa kết thúc / kết thúc trước F10).</summary>
+    public string? Conclusion { get; private set; }
+
+    /// <summary>@ADR-f10-chuyen-phase-004 @BR-f10-chuyen-phase-005: lý do và mục tiêu phase tiếp theo — chỉ coach xem.</summary>
+    public string? NextPhaseNote { get; private set; }
+
+    /// <summary>@BR-f10-chuyen-phase-006: thời điểm lưu kết luận cuối.</summary>
+    public DateTimeOffset? ConclusionUpdatedAt { get; private set; }
+
+    /// <summary>@BR-f10-chuyen-phase-006: người lưu kết luận cuối (UserId của coach).</summary>
+    public Guid? ConclusionUpdatedByUserId { get; private set; }
 
     /// <summary>rowversion do SQL Server sinh, dùng chặn ghi đè khi lưu nháp.</summary>
     public byte[] Version { get; private set; } = [];
@@ -587,24 +600,71 @@ public sealed class Phase : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-020 @BR-f06a-phat-hanh-vong-doi-022 @ADR-f06a-phat-hanh-vong-doi-001:
-    /// coach kết thúc phase Đang chạy. <paramref name="today"/> = IClock.Today (giờ Việt Nam) của lệnh — là ngày kết thúc thực tế, kể cả
-    /// trước/sau ngày kết thúc dự kiến. Kết thúc là trạng thái cuối: không method nào chuyển ra khỏi Ended (BR-022), không gì tự gọi End
-    /// (@BR-f06a-phat-hanh-vong-doi-021). Phase kế tiếp do handler chọn (ADR-f06a-phat-hanh-vong-doi-010).
+    /// @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-020 @BR-f06a-phat-hanh-vong-doi-022 @ADR-f06a-phat-hanh-vong-doi-001
+    /// @BR-f10-chuyen-phase-001 @BR-f10-chuyen-phase-002 @BR-f10-chuyen-phase-007 @ADR-f10-chuyen-phase-004: coach kết thúc phase Đang chạy hoặc Tạm dừng
+    /// kèm kết luận (bắt buộc) và lý do / mục tiêu phase tiếp theo (tuỳ chọn). <paramref name="today"/> = IClock.Today (giờ VN) = ngày kết thúc thực tế.
+    /// Phase Tạm dừng: khoảng dừng đóng ở ngày kết thúc. Kiểm hết rồi mới ghi — bị từ chối thì không lưu kết luận (@BR-f10-chuyen-phase-003). Kết thúc
+    /// là trạng thái cuối (BR-f06a-022); phase kế tiếp do handler chọn (ADR-f06a-phat-hanh-vong-doi-010).
     /// </summary>
-    public PhaseTransition End(DateOnly today)
+    public PhaseTransition End(DateOnly today, string? conclusion, string? nextPhaseNote = null, Guid? actorUserId = null,
+        DateTimeOffset? now = null)
     {
-        if (Status != PhaseStatus.Running)
-            throw new DomainException(PhaseStateCodes.EndNotRunning, "Chỉ kết thúc được phase đang chạy.");
+        if (!Status.IsLive())
+            throw new DomainException(PhaseStateCodes.EndNotRunning, "Chỉ kết thúc được phase đang chạy hoặc tạm dừng.");
+        var text = ConclusionText(conclusion);
+        var note = NextPhaseNoteText(nextPhaseNote);
 
-        // @ADR-f06b-phien-ban-giao-an-003 @BR-f06b-phien-ban-giao-an-024: bản chờ đã tới hạn mà chưa áp dụng → áp dụng trước khi kết thúc
+        var from = Status;
+        // @ADR-f06b-phien-ban-giao-an-003 @BR-f06b-phien-ban-giao-an-024: bản chờ đã tới hạn mà chưa áp dụng → áp dụng trước khi kết thúc (chỉ Đang chạy)
         ApplyDueVersion(today);
+        // @BR-f10-chuyen-phase-001: kết thúc phase Tạm dừng → đóng khoảng dừng ở ngày kết thúc
+        _pauses.SingleOrDefault(p => p.IsOpen)?.Close(today);
         Status = PhaseStatus.Ended;
         EndedOn = today;
         // @BR-f06b-phien-ban-giao-an-016: bản chờ còn lại không bao giờ được áp dụng
         foreach (var pending in _versions.Where(v => v.Status == PhaseVersionStatus.Pending))
             pending.MarkNotApplied();
-        return new PhaseTransition(PhaseStatus.Running, PhaseStatus.Ended, StartDate, today);
+        // @ADR-f10-chuyen-phase-004: kết luận lưu cùng lần kết thúc (một SaveChanges)
+        Conclusion = text;
+        NextPhaseNote = note;
+        ConclusionUpdatedAt = now ?? PhaseVersion.StartOfDay(today);
+        ConclusionUpdatedByUserId = actorUserId;
+        return new PhaseTransition(from, PhaseStatus.Ended, StartDate, today);
+    }
+
+    /// <summary>
+    /// @BR-f10-chuyen-phase-006: sửa / bổ sung kết luận phase Đã kết thúc (kể cả phase kết thúc trước F10) — nội dung không trống, ghi người sửa và thời
+    /// điểm. Không ghi lịch sử (ADR-f10-chuyen-phase-005).
+    /// </summary>
+    public void ReviseConclusion(string? conclusion, Guid actorUserId, DateTimeOffset at)
+    {
+        if (Status != PhaseStatus.Ended)
+            throw new DomainException(PhaseStateCodes.ConclusionNotEnded, "Chỉ sửa được kết luận của phase đã kết thúc.");
+        Conclusion = ConclusionText(conclusion);
+        ConclusionUpdatedAt = at;
+        ConclusionUpdatedByUserId = actorUserId;
+    }
+
+    /// <summary>@BR-f10-chuyen-phase-002 @BR-f10-chuyen-phase-006: kết luận sau trim — trống (kể cả chỉ khoảng trắng) hoặc quá 2000 ký tự → lỗi.</summary>
+    public static string ConclusionText(string? conclusion)
+    {
+        var text = conclusion?.Trim();
+        if (string.IsNullOrEmpty(text))
+            throw new DomainException(PhaseStateCodes.ConclusionRequired, "Nhập kết luận phase.");
+        if (text.Length > ConclusionMaxLength)
+            throw new DomainException(PhaseStateCodes.ConclusionTooLong, $"Kết luận phase tối đa {ConclusionMaxLength} ký tự.");
+        return text;
+    }
+
+    /// <summary>@BR-f10-chuyen-phase-007: lý do và mục tiêu phase tiếp theo tuỳ chọn — trống → null; quá 2000 ký tự → lỗi.</summary>
+    public static string? NextPhaseNoteText(string? note)
+    {
+        var text = note?.Trim();
+        if (string.IsNullOrEmpty(text))
+            return null;
+        if (text.Length > ConclusionMaxLength)
+            throw new DomainException(PhaseStateCodes.NextNoteTooLong, $"Lý do và mục tiêu phase tiếp theo tối đa {ConclusionMaxLength} ký tự.");
+        return text;
     }
 
     /// <summary>

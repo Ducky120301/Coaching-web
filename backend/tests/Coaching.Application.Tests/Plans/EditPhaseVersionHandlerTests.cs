@@ -149,7 +149,7 @@ public sealed class EditPhaseVersionHandlerTests
         phases.Program.Add(phase);
 
         var result = await new EndPhaseHandler(_h.Coach.Coach, _h.Students, phases, _h.UnitOfWork, _h.Audit, new FakeClock(D(11, 26)))
-            .HandleAsync(phase.Id, new EndPhaseCommand(AnyVersion));
+            .HandleAsync(phase.Id, new EndPhaseCommand(AnyVersion, Conclusion: "Hoàn thành phase"));
 
         Assert.True(result.IsSuccess, result.Error?.Code);
         Assert.Equal(PhaseVersionStatus.NotApplied, v2.Status);

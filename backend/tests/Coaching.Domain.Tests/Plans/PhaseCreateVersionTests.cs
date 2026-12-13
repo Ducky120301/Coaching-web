@@ -80,7 +80,7 @@ public sealed class PhaseCreateVersionTests
         var scheduled = PhaseFixtures.Publishable(D(12, 8));
         scheduled.Publish(Today, programHasRunning: false, startToday: false, Now, Coach);
         var ended = Running();
-        ended.End(Today);
+        ended.End(Today, "Hoàn thành phase");
 
         foreach (var phase in new[] { draft, scheduled, ended })
             Assert.Equal(PhaseStateCodes.VersionNotRunning, ErrorOf(() => Create(phase, D(11, 24))).Code);

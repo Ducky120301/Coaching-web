@@ -79,7 +79,7 @@ public sealed class PhaseFirstVersionHandlerTests
 
         var clock = new FakeClock(new DateOnly(2026, 12, 10), Morning);
         var result = await new EndPhaseHandler(currentCoach, students, phases, new FakeUnitOfWork(), new FakeAuditLog(), clock)
-            .HandleAsync(phase2.Id, new EndPhaseCommand(AnyVersion, EndPhaseHandler.NextStartScheduled));
+            .HandleAsync(phase2.Id, new EndPhaseCommand(AnyVersion, EndPhaseHandler.NextStartScheduled, Conclusion: "Hoàn thành phase"));
 
         Assert.True(result.IsSuccess, result.Error?.Code);
         Assert.Contains(phase3.Id, phases.Loaded);

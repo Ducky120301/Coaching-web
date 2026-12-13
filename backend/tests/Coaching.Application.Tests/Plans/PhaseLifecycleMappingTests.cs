@@ -64,7 +64,7 @@ public sealed class PhaseLifecycleMappingTests
         Assert.Equal(
             new[]
             {
-                PhaseStateCodes.EndNotRunning, PhaseStateCodes.ExtendNotRunning, PhaseStateCodes.NotEditable, PhaseStateCodes.PauseNotRunning, PhaseStateCodes.PublishNotDraft,
+                PhaseStateCodes.ConclusionNotEnded, PhaseStateCodes.EndNotRunning, PhaseStateCodes.ExtendNotRunning, PhaseStateCodes.NotEditable, PhaseStateCodes.PauseNotRunning, PhaseStateCodes.PublishNotDraft,
                 PhaseStateCodes.PublishRunningExists, PhaseStateCodes.ResumeNotPaused, PhaseStateCodes.ShiftNotScheduled, PhaseStateCodes.UnscheduleNotScheduled, PhaseStateCodes.VersionDateTaken, PhaseStateCodes.VersionLocked,
                 PhaseStateCodes.VersionNotRunning, PhaseStateCodes.VersionPendingExists,
             },

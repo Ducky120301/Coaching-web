@@ -6,6 +6,7 @@ using Coaching.Application.Foods.Commands;
 using Coaching.Application.Foods.Queries;
 using Coaching.Application.Accounts;
 using Coaching.Application.Accounts.Commands;
+using Coaching.Application.Client.Queries;
 using Coaching.Application.Coaches;
 using Coaching.Application.Plans;
 using Coaching.Application.Plans.Commands;
@@ -77,6 +78,8 @@ public static class DependencyInjection
         services.AddScoped<PreviewResumeHandler>(); // @BR-f10-chuyen-phase-019
         services.AddScoped<ExtendPhaseHandler>(); // @BR-f10-chuyen-phase-008
         services.AddScoped<PreviewExtendHandler>(); // @BR-f10-chuyen-phase-012
+        services.AddScoped<ReviseConclusionHandler>(); // @BR-f10-chuyen-phase-006
+        services.AddScoped<ListMyPhaseConclusionsHandler>(); // @ADR-f10-chuyen-phase-007
         services.AddScoped<PublishPhaseHandler>(); // @ADR-f06a-phat-hanh-vong-doi-011
         services.AddScoped<GetPublishCheckHandler>(); // @ADR-f06a-phat-hanh-vong-doi-002 @ADR-f06a-phat-hanh-vong-doi-011
         services.AddScoped<GetPhaseHistoryHandler>(); // @ADR-f06a-phat-hanh-vong-doi-007

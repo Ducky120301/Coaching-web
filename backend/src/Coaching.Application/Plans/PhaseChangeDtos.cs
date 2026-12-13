@@ -21,3 +21,8 @@ public sealed record ConfirmedShiftDto(Guid PhaseId, DateOnly NewStart);
 
 /// <summary>@BR-f10-chuyen-phase-010 @BR-f10-chuyen-phase-012: GET …/extend-preview — ngày kết thúc mới và đề xuất lùi các phase Đã lên lịch bị chồng.</summary>
 public sealed record ShiftPreviewDto(DateOnly NewEndDate, IReadOnlyList<ShiftItemDto> Shifts);
+
+/// <summary>
+/// @BR-f10-chuyen-phase-006 @ADR-f10-chuyen-phase-004: kết luận mới nhất + lúc sửa cuối (giờ VN) + tên coach sửa cuối (admin — PUT …/conclusion, tổng kết).
+/// </summary>
+public sealed record PhaseConclusionDto(string Conclusion, DateTimeOffset? UpdatedAt, string? UpdatedBy);

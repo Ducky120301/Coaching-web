@@ -66,7 +66,7 @@ public sealed class PhaseVersionReadModelTests(ApiFactory factory)
         var beforeEnd = await PhaseRequests.GetAsync(admin, phase.Id);
 
         Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync($"{PhaseRequests.PhaseUrl(phase.Id)}/end",
-            new { version = beforeEnd.Version })).StatusCode);
+            new { version = beforeEnd.Version, conclusion = "Hoàn thành phase" })).StatusCode);
 
         var ended = await PhaseRequests.GetAsync(admin, phase.Id);
         var later = await PhaseVersionRequests.ContentOnAsync(admin, phase.Id, Today.AddDays(5));

@@ -22,7 +22,7 @@ public sealed class PhaseEndApiTests(ApiFactory factory)
 
     private static async Task<HttpResponseMessage> EndAsync(HttpClient client, PhaseDetailDto current, string? nextStart = null,
         string? reason = null) =>
-        await client.PostAsJsonAsync(EndUrl(current.Id), new { version = current.Version, nextStart, reason });
+        await client.PostAsJsonAsync(EndUrl(current.Id), new { version = current.Version, nextStart, reason, conclusion = "Hoàn thành phase" });
 
     /// <summary>200 EndPhaseResultDto (phase vừa kết thúc + phase kế tiếp).</summary>
     private static async Task<EndPhaseResultDto> ResultAsync(HttpResponseMessage response)

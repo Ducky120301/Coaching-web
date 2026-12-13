@@ -14,14 +14,12 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-001
   Rule: Chỉ phase Đang chạy hoặc Tạm dừng kết thúc được
 
-    @ignore @chua-lam-f10
     Scenario: Kết thúc phase đang tạm dừng
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And phase "Phase 2" đã tạm dừng từ "01/12/2026"
       When coach kết thúc phase "Phase 2" với kết luận "Học viên nghỉ hẳn vì chấn thương"
       Then phase "Phase 2" đã kết thúc, ngày kết thúc "04/12/2026"
 
-    @ignore @chua-lam-f10
     Scenario Outline: Không kết thúc được phase chưa chạy hoặc đã kết thúc
       Given học viên "Hoàng Minh Đức" có phase "Phase 3" <trang_thai>
       When coach kết thúc phase "Phase 3" với kết luận "Chưa bắt đầu"
@@ -37,14 +35,12 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-002
   Rule: Phase chỉ kết thúc được khi kèm kết luận không trống, dài tối đa 2000 ký tự
 
-    @ignore @chua-lam-f10
     Scenario: Kết thúc phase kèm kết luận
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach kết thúc phase "Phase 2" với kết luận "Giảm 0,8 kg và 2 cm vòng eo, ngủ chưa đạt"
       Then phase "Phase 2" đã kết thúc
       And kết luận của phase "Phase 2" là "Giảm 0,8 kg và 2 cm vòng eo, ngủ chưa đạt"
 
-    @ignore @chua-lam-f10
     Scenario: Không kết thúc được khi thiếu kết luận
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach kết thúc phase "Phase 2" mà không có kết luận
@@ -54,7 +50,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-003
   Rule: Khi việc kết thúc phase bị từ chối, kết luận cùng lý do và mục tiêu phase tiếp theo gửi kèm không được lưu
 
-    @ignore @chua-lam-f10
     Scenario: Kết thúc bị từ chối thì kết luận không được lưu
       Given hôm nay là "10/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -66,20 +61,17 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-004
   Rule: Học viên xem được kết luận mới nhất của các phase đã kết thúc của chính mình
 
-    @ignore @chua-lam-f10
     Scenario: Học viên xem kết luận phase đã kết thúc
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đã kết thúc với kết luận "Đạt cân nặng"
       When học viên "Hoàng Minh Đức" xem tiến độ của mình
       Then học viên đó thấy kết luận "Đạt cân nặng" của phase "Phase 2"
 
-    @ignore @chua-lam-f10
     Scenario: Học viên xem bản kết luận đã được coach sửa
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đã kết thúc với kết luận "Đạt cân nặng"
       And coach đã sửa kết luận phase "Phase 2" thành "Đạt cân nặng và vòng eo"
       When học viên "Hoàng Minh Đức" xem tiến độ của mình
       Then học viên đó thấy kết luận "Đạt cân nặng và vòng eo" của phase "Phase 2"
 
-    @ignore @chua-lam-f10
     Scenario: Học viên không xem được kết luận phase của học viên khác
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đã kết thúc với kết luận "Đạt cân nặng"
       When học viên "Trần Thu Hà" xem kết luận phase "Phase 2" của học viên "Hoàng Minh Đức"
@@ -88,13 +80,11 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-005
   Rule: Lý do và mục tiêu phase tiếp theo chỉ coach xem được, không bao giờ có trong dữ liệu trả cho học viên
 
-    @ignore @chua-lam-f10
     Scenario: Coach thấy lý do và mục tiêu phase tiếp theo
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đã kết thúc với lý do và mục tiêu phase tiếp theo "Chuyển sang Lean bulk"
       When coach xem tổng kết phase "Phase 2"
       Then coach thấy lý do và mục tiêu phase tiếp theo "Chuyển sang Lean bulk"
 
-    @ignore @chua-lam-f10
     Scenario: Học viên không nhận được lý do và mục tiêu phase tiếp theo
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đã kết thúc với lý do và mục tiêu phase tiếp theo "Chuyển sang Lean bulk"
       When học viên "Hoàng Minh Đức" xem tiến độ của mình
@@ -103,14 +93,12 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-006
   Rule: Kết luận của phase đã kết thúc sửa hoặc bổ sung được thành nội dung không trống; mỗi lần lưu ghi người sửa và thời điểm
 
-    @ignore @chua-lam-f10
     Scenario: Bổ sung kết luận cho phase đã kết thúc chưa có kết luận
       Given học viên "Hoàng Minh Đức" có phase "Phase 1" đã kết thúc ngày "01/11/2026" chưa có kết luận
       When coach lưu kết luận phase "Phase 1" là "Hoàn thành giai đoạn làm quen"
       Then kết luận của phase "Phase 1" là "Hoàn thành giai đoạn làm quen"
       And kết luận đó ghi người sửa "Coach Duobexiuuu" và thời điểm sửa
 
-    @ignore @chua-lam-f10
     Scenario: Sửa kết luận phase đã kết thúc
       Given hôm nay là "10/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đã kết thúc với kết luận "Đạt cân nặng"
@@ -118,7 +106,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       Then kết luận của phase "Phase 2" là "Đạt cân nặng và vòng eo"
       And kết luận đó ghi người sửa "Coach Duobexiuuu" và thời điểm sửa ngày "10/12/2026"
 
-    @ignore @chua-lam-f10
     Scenario: Không sửa kết luận thành trống
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đã kết thúc với kết luận "Đạt cân nặng"
       When coach lưu kết luận phase "Phase 2" là nội dung trống
@@ -128,13 +115,11 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-007
   Rule: Lý do và mục tiêu phase tiếp theo là tuỳ chọn, dài tối đa 2000 ký tự
 
-    @ignore @chua-lam-f10
     Scenario: Kết thúc không ghi lý do và mục tiêu phase tiếp theo
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach kết thúc phase "Phase 2" với kết luận "Đạt mục tiêu" mà không ghi lý do và mục tiêu phase tiếp theo
       Then phase "Phase 2" đã kết thúc
 
-    @ignore @chua-lam-f10
     Scenario: Lý do và mục tiêu phase tiếp theo được lưu cùng tổng kết
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach kết thúc phase "Phase 2" với kết luận "Đạt mục tiêu" và lý do, mục tiêu phase tiếp theo "Chuyển sang Lean bulk 6 tuần, +150 kcal"
@@ -310,7 +295,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       When thời điểm hiện tại là "09/12/2026 00:00" theo giờ Việt Nam
       Then phase "Phase 3" vẫn đã lên lịch
 
-    @ignore @chua-lam-f10
     Scenario: Phase trước đã tiếp tục rồi kết thúc thì phase đã lên lịch chạy như thường
       Given hôm nay là "10/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -478,7 +462,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-025
   Rule: Phase của học viên có trạng thái coaching Đã kết thúc không gia hạn, tạm dừng hay tiếp tục được
 
-    @ignore @chua-lam-f10
     Scenario: Học viên đã kết thúc coaching vẫn kết thúc được phase
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And học viên đó đã kết thúc coaching

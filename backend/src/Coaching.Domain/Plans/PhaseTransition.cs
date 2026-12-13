@@ -28,6 +28,10 @@ public static class PhaseStateCodes
     public const string ExtendWeeksInvalid = "phase.extend_weeks_invalid"; // @BR-f10-chuyen-phase-009
     public const string ExtendOverMax = "phase.extend_over_max"; // @BR-f10-chuyen-phase-009
     public const string ExtendEndPast = "phase.extend_end_past"; // @BR-f10-chuyen-phase-011
+    public const string ConclusionRequired = "phase.conclusion_required"; // @BR-f10-chuyen-phase-002 @BR-f10-chuyen-phase-006
+    public const string ConclusionTooLong = "phase.conclusion_too_long"; // @BR-f10-chuyen-phase-002
+    public const string NextNoteTooLong = "phase.next_note_too_long"; // @BR-f10-chuyen-phase-007
+    public const string ConclusionNotEnded = "phase.conclusion_not_ended"; // @BR-f10-chuyen-phase-006 — 409 (suy ra)
 
     // F06b — phiên bản giáo án (tech-design §3 API Contracts)
     public const string VersionNotRunning = "phase.version_not_running"; // @BR-f06b-phien-ban-giao-an-004 — 409

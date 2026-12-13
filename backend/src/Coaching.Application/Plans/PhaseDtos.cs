@@ -138,7 +138,10 @@ public sealed record PhaseDetailDto(
     PhaseVersionMetaDto? CurrentVersion = null, // @BR-f06b-phien-ban-giao-an-023: bản đang áp dụng (bảng nội dung = bản này — ADR-002)
     PendingVersionDto? PendingVersion = null, // @BR-f06b-phien-ban-giao-an-012
     DateOnly? PausedSince = null, // @BR-f10-chuyen-phase-015: ngày tạm dừng (null = không tạm dừng)
-    IReadOnlyList<PausePeriodDto>? Pauses = null) // @ADR-f10-chuyen-phase-002: các khoảng tạm dừng theo ngày dừng
+    IReadOnlyList<PausePeriodDto>? Pauses = null, // @ADR-f10-chuyen-phase-002: các khoảng tạm dừng theo ngày dừng
+    string? Conclusion = null, // @ADR-f10-chuyen-phase-004 @BR-f10-chuyen-phase-002: DTO admin (học viên đọc MyPhaseConclusionDto)
+    string? NextPhaseNote = null, // @BR-f10-chuyen-phase-005: chỉ coach
+    DateTimeOffset? ConclusionUpdatedAt = null) // @BR-f10-chuyen-phase-006
 {
     public static PhaseDetailDto From(Phase p) => new(
         p.Id, p.StudentId, p.Name, p.StartDate, p.EndDate, p.Weeks, p.SessionsPerWeek, p.Goal, p.ScheduleNote, p.Status.ToString(),
@@ -154,7 +157,10 @@ public sealed record PhaseDetailDto(
         p.CurrentVersion is { } current ? new PhaseVersionMetaDto(current.Number, current.EffectiveDate) : null,
         p.PendingVersion is { } pending ? new PendingVersionDto(pending.Id, pending.Number, pending.EffectiveDate, pending.Reason) : null,
         p.PausedSince,
-        p.Pauses.Select(x => new PausePeriodDto(x.PausedOn, x.ResumedOn)).ToList());
+        p.Pauses.Select(x => new PausePeriodDto(x.PausedOn, x.ResumedOn)).ToList(),
+        p.Conclusion,
+        p.NextPhaseNote,
+        p.ConclusionUpdatedAt);
 }
 
 /// <summary>@ADR-f05b-thuc-don-chi-tieu-009: một chỉ tiêu — Kind "Exact" | "Range" | "AtLeast"; To null khi không phải khoảng.</summary>

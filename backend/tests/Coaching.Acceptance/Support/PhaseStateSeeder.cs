@@ -92,4 +92,17 @@ public sealed class PhaseStateSeeder(AcceptanceContext ctx)
             .SetProperty(p => p.EndedOn, endedOn));
         Assert.Equal(1, rows);
     }
+
+    /// <summary>F10 @ADR-f10-chuyen-phase-004: kết luận / lý do và mục tiêu phase tiếp theo của phase (Đã kết thúc) ghi thẳng DB.</summary>
+    public async Task ConclusionAsync(Guid phaseId, string? conclusion, string? nextPhaseNote)
+    {
+        await using var scope = ctx.Host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        DateTimeOffset? at = conclusion is null ? null : ctx.Clock.GetUtcNow();
+        var rows = await db.Phases.Where(p => p.Id == phaseId).ExecuteUpdateAsync(s => s
+            .SetProperty(p => p.Conclusion, conclusion)
+            .SetProperty(p => p.NextPhaseNote, nextPhaseNote)
+            .SetProperty(p => p.ConclusionUpdatedAt, at));
+        Assert.Equal(1, rows);
+    }
 }

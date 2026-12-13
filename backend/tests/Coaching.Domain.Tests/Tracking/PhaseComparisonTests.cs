@@ -20,7 +20,7 @@ public sealed class PhaseComparisonTests
     {
         var phase = PhaseFixtures.Publishable(D(10, 5), name: "Phase 1");
         phase.Publish(D(10, 5), programHasRunning: false, startToday: false);
-        phase.End(D(11, 1));
+        phase.End(D(11, 1), "Hoàn thành phase");
         var checkIns = Enumerable.Range(0, 7)
             .Select(i => CheckIn.Record(phase.StudentId, D(10, 5).AddDays(i), new CheckInValues(74m, null, null, null, null, null), DateTimeOffset.UnixEpoch))
             .Append(CheckIn.Record(phase.StudentId, D(10, 12), new CheckInValues(70m, null, null, null, null, null), DateTimeOffset.UnixEpoch))

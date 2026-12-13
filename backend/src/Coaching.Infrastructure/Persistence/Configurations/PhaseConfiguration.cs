@@ -23,6 +23,11 @@ internal sealed class PhaseConfiguration : IEntityTypeConfiguration<Phase>
         // @ADR-f06a-phat-hanh-vong-doi-012 @BR-f06a-phat-hanh-vong-doi-020: ngày kết thúc thực tế (date NULL, Liquibase v0.9.0-0001 — CHECK
         // CK_Phases_EndedOn và index do Liquibase quản, không khai ở đây)
         builder.Property(p => p.EndedOn);
+        // @ADR-f10-chuyen-phase-004: kết luận + lý do / mục tiêu phase tiếp theo + người / lúc sửa cuối (Liquibase v0.12.0-0001)
+        builder.Property(p => p.Conclusion).HasMaxLength(Phase.ConclusionMaxLength);
+        builder.Property(p => p.NextPhaseNote).HasMaxLength(Phase.ConclusionMaxLength);
+        builder.Property(p => p.ConclusionUpdatedAt);
+        builder.Property(p => p.ConclusionUpdatedByUserId);
 
         builder.HasIndex(p => new { p.ProgramId, p.StartDate });
         builder.HasIndex(p => new { p.StudentId, p.StartDate });

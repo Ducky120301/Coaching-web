@@ -128,12 +128,22 @@ public sealed class PhaseLifecycleApi(AcceptanceContext ctx, StudentApi students
         return (await response.Content.ReadFromJsonAsync<PhaseDetailDto>())!;
     }
 
+    /// <summary>@BR-f10-chuyen-phase-002: kết luận mặc định các bước kết thúc F06a gửi (F10 bắt buộc kết luận — tech-design §7).</summary>
+    public const string DefaultConclusion = "Hoàn thành phase";
+
     /// <summary>
-    /// POST …/end { version, nextStart, reason } — endpoint do Task 4 thêm; nextStart null = không chọn; reason null = không ghi lý do
-    /// (BR-f06a-phat-hanh-vong-doi-023).
+    /// POST …/end { version, nextStart, reason, conclusion, nextPhaseNote } — nextStart null = không chọn; reason null = không ghi lý do
+    /// (BR-f06a-phat-hanh-vong-doi-023); conclusion mặc định <see cref="DefaultConclusion"/> (null = không gửi — BR-f10-chuyen-phase-002).
     /// </summary>
-    public Task<HttpResponseMessage> TryEndAsync(string phase, string? nextStart, string? reason = null) =>
-        PostAsync(phase, "end", new Dictionary<string, object?> { ["nextStart"] = nextStart, ["reason"] = reason });
+    public Task<HttpResponseMessage> TryEndAsync(string phase, string? nextStart, string? reason = null, string? conclusion = DefaultConclusion,
+        string? nextPhaseNote = null) =>
+        PostAsync(phase, "end", new Dictionary<string, object?>
+        {
+            ["nextStart"] = nextStart,
+            ["reason"] = reason,
+            ["conclusion"] = conclusion,
+            ["nextPhaseNote"] = nextPhaseNote,
+        });
 
     /// <summary>POST …/unschedule { version } — endpoint do Task 5 thêm.</summary>
     public Task<HttpResponseMessage> TryUnscheduleAsync(string phase) => PostAsync(phase, "unschedule");

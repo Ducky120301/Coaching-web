@@ -133,7 +133,7 @@ public sealed class PhasesController : AdminControllerBase
         (await handler.HandleAsync(id, versionId, command, cancellationToken)).ToActionResult(this);
 
     // @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-023 @BR-f06a-phat-hanh-vong-doi-024 @BR-f06a-phat-hanh-vong-doi-026
-    // @ADR-f06a-phat-hanh-vong-doi-010: kết thúc phase đang chạy (+ phase kế tiếp đến hạn chạy trong cùng transaction); 200 EndPhaseResultDto
+    // @BR-f10-chuyen-phase-001 @BR-f10-chuyen-phase-002 @ADR-f06a-phat-hanh-vong-doi-010: kết thúc phase đang chạy / tạm dừng kèm kết luận (+ phase kế tiếp đến hạn chạy trong cùng transaction); 200 EndPhaseResultDto
     // (phase vừa kết thúc — version mới — và phase kế tiếp, có cờ giữ ngày hẹn)
     [HttpPost("{id:guid}/end")]
     [ProducesResponseType<EndPhaseResultDto>(StatusCodes.Status200OK)]
@@ -173,6 +173,13 @@ public sealed class PhasesController : AdminControllerBase
     [ProducesResponseType<PhaseDetailDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Extend(Guid id, [FromBody] ExtendPhaseCommand command, [FromServices] ExtendPhaseHandler handler,
         CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, command, cancellationToken)).ToActionResult(this);
+
+    // @BR-f10-chuyen-phase-006 NFR-f10-chuyen-phase-001: sửa / bổ sung kết luận phase đã kết thúc
+    [HttpPut("{id:guid}/conclusion")]
+    [ProducesResponseType<PhaseConclusionDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ReviseConclusion(Guid id, [FromBody] ReviseConclusionCommand command,
+        [FromServices] ReviseConclusionHandler handler, CancellationToken cancellationToken) =>
         (await handler.HandleAsync(id, command, cancellationToken)).ToActionResult(this);
 
     // @BR-f06a-phat-hanh-vong-doi-028 @ADR-f06a-phat-hanh-vong-doi-011: thu hồi phase Đã lên lịch về Nháp (AdminOnly — NFR-f06a-phat-hanh-vong-doi-005)

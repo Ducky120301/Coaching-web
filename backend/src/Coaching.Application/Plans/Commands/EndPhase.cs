@@ -11,9 +11,11 @@ namespace Coaching.Application.Plans.Commands;
 /// <summary>
 /// @ADR-f06a-phat-hanh-vong-doi-011: thân POST …/end. <see cref="NextStart"/>: "today" | "scheduled" | null (= "today") — ngày bắt đầu của
 /// phase kế tiếp nếu nó chạy trong cùng lần kết thúc (BR-f06a-phat-hanh-vong-doi-025). <see cref="Reason"/>: lý do kết thúc tuỳ chọn, tối đa
-/// 500 ký tự sau trim (@BR-f06a-phat-hanh-vong-doi-023, OQ-07).
+/// 500 ký tự sau trim (@BR-f06a-phat-hanh-vong-doi-023, OQ-07). @ADR-f10-chuyen-phase-004: <see cref="Conclusion"/> bắt buộc
+/// (@BR-f10-chuyen-phase-002), <see cref="NextPhaseNote"/> tuỳ chọn (@BR-f10-chuyen-phase-007).
 /// </summary>
-public sealed record EndPhaseCommand(string? Version, string? NextStart = null, string? Reason = null);
+public sealed record EndPhaseCommand(string? Version, string? NextStart = null, string? Reason = null, string? Conclusion = null,
+    string? NextPhaseNote = null);
 
 /// <summary>
 /// @ADR-f06a-phat-hanh-vong-doi-010 @BR-f06a-phat-hanh-vong-doi-026: phase kế tiếp vừa chạy trong cùng lần kết thúc.
@@ -62,6 +64,16 @@ public sealed class EndPhaseHandler(
         if (reason is { Length: > ReasonMaxLength })
             return PhaseErrors.EndReasonTooLong;
 
+        // @BR-f10-chuyen-phase-002 @BR-f10-chuyen-phase-007 @BR-f10-chuyen-phase-003: kết luận bắt buộc, lý do / mục tiêu tuỳ chọn — kiểm trước khi khoá
+        var conclusion = command.Conclusion?.Trim();
+        if (string.IsNullOrEmpty(conclusion))
+            return PhaseErrors.ConclusionRequired;
+        if (conclusion.Length > Phase.ConclusionMaxLength)
+            return PhaseErrors.ConclusionTooLong;
+        var nextPhaseNote = string.IsNullOrWhiteSpace(command.NextPhaseNote) ? null : command.NextPhaseNote.Trim();
+        if (nextPhaseNote is { Length: > Phase.ConclusionMaxLength })
+            return PhaseErrors.NextNoteTooLong;
+
         try
         {
             // mọi bước nạp nằm TRONG delegate: execution strategy có thể chạy lại sau ChangeTracker.Clear()
@@ -87,13 +99,14 @@ public sealed class EndPhaseHandler(
                     logger?.LogInformation("Đã áp dụng phiên bản {VersionNumber} của phase {PhaseId} trước khi kết thúc", applied.Number, phase.Id);
                 }
 
-                // @BR-f06a-phat-hanh-vong-doi-019 @BR-f06a-phat-hanh-vong-doi-020 @BR-f06a-phat-hanh-vong-doi-022: chỉ Running; sai → 409
-                var ended = PhaseLifecycle.Try(() => phase.End(today));
+                // @BR-f06a-phat-hanh-vong-doi-019 @BR-f10-chuyen-phase-001: chỉ Đang chạy / Tạm dừng; sai → 409. @ADR-f10-chuyen-phase-004: kết luận ghi
+                // cùng lần kết thúc (người = coach, thời điểm = IClock) — bị từ chối ở bất kỳ bước nào sau đây thì transaction rollback (BR-003)
+                var ended = PhaseLifecycle.Try(() => phase.End(today, conclusion, nextPhaseNote, coach.UserId, clock.UtcNow));
                 if (!ended.IsSuccess)
                     return ended.Error!;
 
                 // Final review C1: lưu phase vừa End TRƯỚC khi kích hoạt phase kế tiếp (cùng transaction). EF gửi UPDATE theo thứ tự khoá chính và
-                // UX_Phases_ProgramId_Running (chỉ có ở Liquibase) kiểm sau từng câu lệnh → nếu next.Id < phase.Id, một SaveChanges duy nhất sẽ
+                // UX_Phases_ProgramId_Live (@ADR-f10-chuyen-phase-001) (chỉ có ở Liquibase) kiểm sau từng câu lệnh → nếu next.Id < phase.Id, một SaveChanges duy nhất sẽ
                 // làm next Running khi phase còn Running trong DB.
                 PhaseAudit.Record(audit, PhaseAudit.Ended, phase, ended.Value, reason);
                 await unitOfWork.SaveChangesAsync(token);
@@ -132,7 +145,7 @@ public sealed class EndPhaseHandler(
         }
         catch (UniqueConstraintException)
         {
-            return PhaseErrors.Conflict; // NFR-f06a-phat-hanh-vong-doi-002: UX_Phases_ProgramId_Running
+            return PhaseErrors.Conflict; // NFR-f06a-phat-hanh-vong-doi-002: UX_Phases_ProgramId_Live (@ADR-f10-chuyen-phase-001)
         }
     }
 }

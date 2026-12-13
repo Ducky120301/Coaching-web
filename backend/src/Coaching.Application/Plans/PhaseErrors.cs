@@ -146,6 +146,17 @@ public static class PhaseErrors
     public static readonly Error ExtendWeeksInvalid =
         new(PhaseStateCodes.ExtendWeeksInvalid, $"Số tuần gia hạn phải từ {Phase.MinWeeks} đến {Phase.MaxWeeks}.");
 
+    // @BR-f10-chuyen-phase-002 @BR-f10-chuyen-phase-006
+    public static readonly Error ConclusionRequired = new(PhaseStateCodes.ConclusionRequired, "Nhập kết luận phase.");
+
+    // @BR-f10-chuyen-phase-002
+    public static readonly Error ConclusionTooLong =
+        new(PhaseStateCodes.ConclusionTooLong, $"Kết luận phase tối đa {Phase.ConclusionMaxLength} ký tự.");
+
+    // @BR-f10-chuyen-phase-007
+    public static readonly Error NextNoteTooLong =
+        new(PhaseStateCodes.NextNoteTooLong, $"Lý do và mục tiêu phase tiếp theo tối đa {Phase.ConclusionMaxLength} ký tự.");
+
     // @ADR-f06a-phat-hanh-vong-doi-001: mã Domain "sai trạng thái" PhaseLifecycle map 409 — thêm mã mới thì thêm ở đây
     public static readonly IReadOnlySet<string> StateConflictCodes = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -162,5 +173,6 @@ public static class PhaseErrors
         PhaseStateCodes.ResumeNotPaused, // @BR-f10-chuyen-phase-018
         PhaseStateCodes.ExtendNotRunning, // @BR-f10-chuyen-phase-008
         PhaseStateCodes.ShiftNotScheduled, // @BR-f10-chuyen-phase-013 — phòng thủ (ShiftConfirmation.Apply)
+        PhaseStateCodes.ConclusionNotEnded, // @BR-f10-chuyen-phase-006
     };
 }
