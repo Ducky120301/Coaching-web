@@ -15,3 +15,11 @@ export function viewedSection(url: string): 'giao-an' | 'tong-ket' | null {
   if (SUMMARY_URL.test(url)) return 'tong-ket';
   return PLAN_URL.test(url) ? 'giao-an' : null;
 }
+
+const PHASE_URL = /^\/hoc-vien\/[^/?#]+\/giao-an\/([^/?#]+)/;
+
+/** Phase trong URL `/hoc-vien/:id/giao-an/:phaseId/**`; không có → null. */
+export function viewedPhaseId(url: string): string | null {
+  const match = PHASE_URL.exec(url);
+  return match ? decodeURIComponent(match[1]) : null;
+}

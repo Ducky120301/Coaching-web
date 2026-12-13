@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  PhaseHistoryItem, PhaseResult, PhaseSummaryView, historyText, nextPhaseText, resultEnd, resultStart, resultTarget, summaryBadge, summaryLead,
+  PhaseHistoryItem, PhaseResult, PhaseSummaryView, conclusionEditText, historyText, nextPhaseText, resultEnd, resultStart, resultTarget, summaryBadge, summaryLead,
 } from './phase-summary.models';
 
 const base: PhaseSummaryView = {
@@ -55,14 +55,24 @@ describe('phase-summary.models', () => {
 
   // prototype: "29/10 00:00 Đang chạy", "27/10 15:20 Đã lên lịch, coach phát hành"; F10 *(suy ra)*
   it('writes one history line per row', () => {
-    expect(historyText(history({}))).toBe('29/10 00:00 Đang chạy');
+    expect(historyText(history({}))).toBe('29/10 00:00 Đang chạy · Hệ thống');
     expect(historyText(history({ occurredAt: '2026-10-27T08:20:00+00:00', action: 'phase.published', from: 'Draft', to: 'Scheduled' })))
-      .toBe('27/10 15:20 Đã lên lịch, coach phát hành');
+      .toBe('27/10 15:20 Đã lên lịch, coach phát hành · Hệ thống');
     expect(historyText(history({ action: 'phase.extended', from: null, to: null, weeksAdded: 1, previousEnd: '2026-12-07', newEnd: '2026-12-14', reason: 'Chấn thương nhẹ' })))
-      .toBe('29/10 00:00 Gia hạn 1 tuần, kết thúc 07/12 → 14/12, lý do: Chấn thương nhẹ');
+      .toBe('29/10 00:00 Gia hạn 1 tuần, kết thúc 07/12 → 14/12, lý do: Chấn thương nhẹ · Hệ thống');
     expect(historyText(history({ action: 'phase.resumed', from: 'Paused', to: 'Running', pausedDays: 5, newEnd: '2026-12-12' })))
-      .toBe('29/10 00:00 Đang chạy lại sau 5 ngày tạm dừng, kết thúc 12/12');
+      .toBe('29/10 00:00 Đang chạy lại sau 5 ngày tạm dừng, kết thúc 12/12 · Hệ thống');
     expect(historyText(history({ action: 'phase.shifted', from: null, to: null, previousStart: '2026-12-08', newStart: '2026-12-15' })))
-      .toBe('29/10 00:00 Lùi ngày bắt đầu 08/12 → 15/12');
+      .toBe('29/10 00:00 Lùi ngày bắt đầu 08/12 → 15/12 · Hệ thống');
+    // @BR-f10-chuyen-phase-029: người thực hiện
+    expect(historyText(history({ action: 'phase.paused', to: 'Paused', bySystem: false, actorName: 'Coach Duo' }))).toBe('29/10 00:00 Tạm dừng · Coach Duo');
+  });
+
+  // PhaseDetailDto trả UTC (+00:00), PUT trả giờ Việt Nam (+07:00): cả hai ra giờ Việt Nam
+  it('formats the last conclusion edit in Vietnam time', () => {
+    expect(conclusionEditText({ conclusion: 'x', updatedAt: '2026-12-10T01:30:00+00:00', updatedBy: 'Coach' })).toBe('Sửa lần cuối 10/12 08:30 · Coach');
+    expect(conclusionEditText({ conclusion: 'x', updatedAt: '2026-12-10T08:30:00+07:00', updatedBy: 'Coach' })).toBe('Sửa lần cuối 10/12 08:30 · Coach');
+    expect(conclusionEditText({ conclusion: 'x', updatedAt: null, updatedBy: null })).toBeNull();
+    expect(conclusionEditText(null)).toBeNull();
   });
 });

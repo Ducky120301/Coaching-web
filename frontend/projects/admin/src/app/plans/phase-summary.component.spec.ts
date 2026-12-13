@@ -80,7 +80,7 @@ describe('PhaseSummaryComponent', () => {
     expect([...el.querySelectorAll('.opt-desc')].map((t) => t.textContent?.trim())[0]).toBe('Phase 3 tự chạy từ 27/11.');
     expect(text('button.cta')).toBe('Lưu tổng kết và kết thúc phase');
     expect([...el.querySelectorAll('.history li')].map((li) => li.textContent?.trim())).toEqual([
-      '29/10 00:00 Đang chạy', '27/10 15:20 Đã lên lịch, coach phát hành',
+      '29/10 00:00 Đang chạy · Hệ thống', '27/10 15:20 Đã lên lịch, coach phát hành · Coach',
     ]);
   });
 
@@ -113,6 +113,45 @@ describe('PhaseSummaryComponent', () => {
     expect((el.querySelector('#kl') as HTMLTextAreaElement).value).toBe('Giảm 0,8 kg và 2 cm vòng eo');
   });
 
+  // @BR-f06a-phat-hanh-vong-doi-026: server giữ ngày hẹn → câu báo nêu ngày hẹn và phase bị trùng
+  it('tells the truth when the server kept the booked start date', async () => {
+    const { el, http, render, text } = await setup();
+
+    (el.querySelector('button.cta') as HTMLButtonElement).click();
+    http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' }).flush({
+      phase: { id: 'p2', status: 'Ended', endedOn: '2026-11-23' },
+      next: { phaseId: 'p3', phaseName: 'Phase 3', startDate: '2026-11-25', keptScheduledStart: true, overlapsPhaseName: 'Phase 4' },
+    });
+    await render();
+    http.expectOne(SUMMARY).flush({ ...running, status: 'Ended', endedOn: '2026-11-23', weekOf: null });
+    await render();
+
+    expect(text('[role="status"]')).toBe(
+      'Đã lưu tổng kết. Phase 2 kết thúc 23/11. Phase 3 đang chạy từ ngày hẹn 25/11 vì bắt đầu hôm nay sẽ trùng ngày với Phase 4.');
+  });
+
+  // @BR-f10-chuyen-phase-002 (xung đột phiên bản): làm mới version nhưng giữ chữ coach đã gõ
+  it('keeps the typed text when ending hits a version conflict', async () => {
+    const { el, http, render, text } = await setup();
+    const kl = el.querySelector('#kl') as HTMLTextAreaElement;
+    kl.value = 'Kết luận đã gõ';
+    kl.dispatchEvent(new Event('input'));
+    const ly = el.querySelector('#ly') as HTMLTextAreaElement;
+    ly.value = 'Mục tiêu đã gõ';
+    ly.dispatchEvent(new Event('input'));
+
+    (el.querySelector('button.cta') as HTMLButtonElement).click();
+    http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' })
+      .flush({ code: 'phase.version_conflict', title: 'Phase vừa được thay đổi.' }, { status: 409, statusText: 'Conflict' });
+    await render();
+    http.expectOne(SUMMARY).flush({ ...running, version: 'v2' });
+    await render();
+
+    expect(text('[role="alert"]')).toBe('Phase vừa được thay đổi.');
+    expect((el.querySelector('#kl') as HTMLTextAreaElement).value).toBe('Kết luận đã gõ');
+    expect((el.querySelector('#ly') as HTMLTextAreaElement).value).toBe('Mục tiêu đã gõ');
+  });
+
   // @BR-f10-chuyen-phase-002: câu báo lỗi của server hiện nguyên văn
   it('shows the server message when ending is rejected', async () => {
     const { el, http, render, text } = await setup();
@@ -133,6 +172,7 @@ describe('PhaseSummaryComponent', () => {
     expect(el.querySelector('fieldset')).toBeNull();
     expect(el.querySelector('.next')).toBeNull();
     expect(text('.note-text')).toBe('Lean bulk');
+    expect(el.querySelector('.edited')).toBeNull();
     const kl = el.querySelector('#kl') as HTMLTextAreaElement;
     expect(kl.value).toBe('Đạt cân nặng');
     kl.value = 'Đạt cân nặng và vòng eo';
@@ -147,5 +187,13 @@ describe('PhaseSummaryComponent', () => {
     await render();
 
     expect(text('[role="status"]')).toBe('Đã lưu kết luận.');
+  });
+
+  // @BR-f10-chuyen-phase-029: dòng "Sửa lần cuối" theo giờ Việt Nam
+  it('shows who last edited the conclusion and when', async () => {
+    const { text } = await setup({ ...running, status: 'Ended', endedOn: '2026-11-25', weekOf: null,
+      conclusion: { conclusion: 'Đạt', updatedAt: '2026-12-10T01:30:00+00:00', updatedBy: 'Coach' } });
+
+    expect(text('.edited')).toBe('Sửa lần cuối 10/12 08:30 · Coach');
   });
 });

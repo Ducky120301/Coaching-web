@@ -9,7 +9,7 @@ import { DashboardGroupsStore } from '../dashboard/dashboard-groups.store';
 import { GROUPS, asGroup } from '../dashboard/dashboard.models';
 import { PlansApi } from '../plans/plans.api';
 import { StudentsApi } from '../students/students.api';
-import { viewedSection, viewedStudentId } from './viewed-student';
+import { viewedPhaseId, viewedSection, viewedStudentId } from './viewed-student';
 
 interface CoachProfile { id: string; displayName: string; email: string; }
 
@@ -49,7 +49,7 @@ interface CoachProfile { id: string; displayName: string; email: string; }
               <!-- @ADR-f10-chuyen-phase-006: mục prototype AdChuyenPhase — trỏ tới phase sống (Đang chạy / Tạm dừng); không có → ẩn -->
               @if (livePhaseId(); as phaseId) {
                 <a class="sub" [routerLink]="['/hoc-vien', v.id, 'giao-an', phaseId, 'tong-ket']"
-                   [attr.aria-current]="section() === 'tong-ket' ? 'page' : null">Tổng kết và chuyển phase</a>
+                   [attr.aria-current]="section() === 'tong-ket' && urlPhaseId() === phaseId ? 'page' : null">Tổng kết và chuyển phase</a>
               }
             </div>
           }
@@ -168,14 +168,26 @@ export class AdminShellComponent {
     { initialValue: null },
   );
 
+  /** Phase trong URL — mục "Tổng kết và chuyển phase" chỉ mang aria-current khi đúng phase của mục. */
+  protected readonly urlPhaseId = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => viewedPhaseId(e.urlAfterRedirects)),
+      startWith(viewedPhaseId(this.router.url)),
+    ),
+    { initialValue: null },
+  );
+
   /** @ADR-f10-chuyen-phase-001: phase sống (Đang chạy / Tạm dừng) của học viên đang xem; tải lại khi đổi học viên. */
   protected readonly livePhaseId = toSignal(
     this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
-      map((e) => viewedStudentId(e.urlAfterRedirects)),
-      startWith(viewedStudentId(this.router.url)),
-      distinctUntilChanged(),
-      switchMap((id) => id === null
+      map((e) => e.urlAfterRedirects),
+      startWith(this.router.url),
+      // tải lại khi đổi học viên và mỗi lần vào một màn /tong-ket (phase vừa kết thúc / chuyển → mục rail trỏ đúng phase sống)
+      map((url) => ({ id: viewedStudentId(url), key: `${viewedStudentId(url)}|${viewedSection(url) === 'tong-ket' ? url : ''}` })),
+      distinctUntilChanged((a, b) => a.key === b.key),
+      switchMap(({ id }) => id === null
         ? of(null)
         : this.plans.listPhases(id).pipe(
             map((list) => list.find((p) => p.status === 'Running' || p.status === 'Paused')?.id ?? null),

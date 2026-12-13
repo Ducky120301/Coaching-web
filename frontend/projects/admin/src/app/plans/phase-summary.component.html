@@ -66,6 +66,9 @@
         @if (done(); as d) {
           <p class="done" role="status">{{ d }}</p>
         }
+        @if (editInfo(); as info) {
+          <span class="edited">{{ info }}</span>
+        }
         <button type="button" class="save" [disabled]="busy()" (click)="saveConclusion()">Lưu kết luận</button>
       } @else {
         <div class="field">

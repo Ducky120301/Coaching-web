@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { problemCode, problemTitle } from '../exercises/exercises.api';
 import { formatDayMonth } from './plan.models';
 import {
-  PhaseSummaryView, RESULT_LABEL, VERDICT_LABEL, historyText, nextPhaseText, resultEnd, resultStart, resultTarget, summaryBadge, summaryLead,
+  PhaseSummaryView, RESULT_LABEL, VERDICT_LABEL, conclusionEditText, historyText, nextPhaseText, resultEnd, resultStart, resultTarget, summaryBadge, summaryLead,
 } from './phase-summary.models';
 import { PlansApi } from './plans.api';
 
@@ -52,6 +52,7 @@ export class PhaseSummaryComponent implements OnInit {
   protected readonly resultStart = resultStart;
   protected readonly resultEnd = resultEnd;
   protected readonly nextPhaseText = nextPhaseText;
+  protected readonly editInfo = computed(() => conclusionEditText(this.summary()?.conclusion ?? null));
 
   /** @ADR-f10-chuyen-phase-001: phase sống (Đang chạy / Tạm dừng) mới có khối "Xử lý phase". */
   protected readonly live = computed(() => {
@@ -82,12 +83,15 @@ export class PhaseSummaryComponent implements OnInit {
     void this.load();
   }
 
-  protected async load(): Promise<void> {
+  /** `resetInput`: nạp lại ô kết luận / mục tiêu từ server (lần đầu và sau khi lưu thành công); khi xung đột phiên bản chỉ làm mới `version`, giữ chữ coach đã gõ. */
+  protected async load(resetInput = true): Promise<void> {
     try {
       const s = await firstValueFrom(this.plans.phaseSummary(this.phaseId()));
       this.summary.set(s);
-      this.conclusion.set(s.conclusion?.conclusion ?? '');
-      this.nextNote.set(s.nextPhaseNote ?? '');
+      if (resetInput) {
+        this.conclusion.set(s.conclusion?.conclusion ?? '');
+        this.nextNote.set(s.nextPhaseNote ?? '');
+      }
       if (!this.options().some((o) => o.key === this.action())) this.action.set('ket');
       this.loadFailed.set(false);
     } catch {
@@ -112,7 +116,7 @@ export class PhaseSummaryComponent implements OnInit {
       await this.load();
     } catch (error) {
       this.error.set(problemTitle(error, 'Không lưu được thao tác. Vui lòng thử lại.'));
-      if (problemCode(error) === 'phase.version_conflict') await this.load();
+      if (problemCode(error) === 'phase.version_conflict') await this.load(false);
     } finally {
       this.busy.set(false);
     }
@@ -151,7 +155,12 @@ export class PhaseSummaryComponent implements OnInit {
       nextPhaseNote: this.nextNote().trim() || null,
     }));
     const endedOn = result.phase.endedOn ?? s.today;
-    const next = result.next ? `, ${result.next.phaseName} chạy từ ${formatDayMonth(result.next.startDate)}` : '';
+    const n = result.next;
+    // @BR-f06a-phat-hanh-vong-doi-026: server giữ ngày hẹn khi bắt đầu hôm nay sẽ trùng phase sau nữa — nêu đúng ngày hẹn và phase bị trùng
+    if (n?.keptScheduledStart) {
+      return `Đã lưu tổng kết. ${s.name} kết thúc ${formatDayMonth(endedOn)}. ${n.phaseName} đang chạy từ ngày hẹn ${formatDayMonth(n.startDate)} vì bắt đầu hôm nay sẽ trùng ngày với ${n.overlapsPhaseName}.`;
+    }
+    const next = n ? `, ${n.phaseName} chạy từ ${formatDayMonth(n.startDate)}` : '';
     return `Đã lưu tổng kết. ${s.name} kết thúc ${formatDayMonth(endedOn)}${next}.`;
   }
 

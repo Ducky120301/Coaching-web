@@ -167,7 +167,7 @@ export function nextPhaseText(n: NextPhaseSummary): string {
 }
 
 /** "Lịch sử trạng thái" — prototype "29/10 00:00 Đang chạy", "27/10 15:20 Đã lên lịch, coach phát hành"; dòng F10 / phiên bản *(suy ra)*. */
-export function historyText(h: PhaseHistoryItem): string {
+function historyBody(h: PhaseHistoryItem): string {
   const at = formatVnDayTime(h.occurredAt);
   const status = h.to ? PHASE_STATUS_LABEL[h.to] : null;
   const reason = h.reason && !h.action.startsWith('phase.version') ? `, lý do: ${h.reason}` : '';
@@ -191,4 +191,15 @@ export function historyText(h: PhaseHistoryItem): string {
     default:
       return `${at} ${status ?? h.label ?? h.action}${reason}`;
   }
+}
+
+/** @BR-f10-chuyen-phase-029: mỗi dòng lịch sử ghi người thực hiện — " · <tên>" hoặc " · Hệ thống" khi hệ thống tự chuyển. */
+export function historyText(h: PhaseHistoryItem): string {
+  return `${historyBody(h)} · ${h.bySystem ? 'Hệ thống' : h.actorName}`;
+}
+
+/** Dòng mờ dưới ô kết luận (phase Đã kết thúc): "Sửa lần cuối dd/MM HH:mm · <người>" — giờ Việt Nam cho cả +00:00 lẫn +07:00; không có → null. */
+export function conclusionEditText(c: PhaseConclusion | null): string | null {
+  if (!c?.updatedAt) return null;
+  return `Sửa lần cuối ${formatVnDayTime(c.updatedAt)}${c.updatedBy ? ` · ${c.updatedBy}` : ''}`;
 }
