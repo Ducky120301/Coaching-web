@@ -4804,7 +4804,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** `@BR-f11-hom-nay-lich-dinh-duong-022`, `@BR-f11-hom-nay-lich-dinh-duong-023`
 
-- [ ] **Step 1: Application test của phép dựng DTO (đỏ)**
+- [x] **Step 1: Application test của phép dựng DTO (đỏ)**
 
 `backend/tests/Coaching.Application.Tests/Client/ClientPhaseFixtures.cs` (nếu Task 4 đã có fixture cùng vai trò với tên khác thì dùng fixture đó, bỏ file này):
 
@@ -4942,12 +4942,12 @@ public sealed class MyNutritionViewTests
 
 > Kiểm chữ ký thật trước khi viết: `grep -n "public PhaseTransition Publish\|public PhaseTransition End\|public void ReplaceMenu\|public void ReplaceSupplements\|public PhaseVersion CreateVersion" backend/src/Coaching.Domain/Plans/Phase.cs` (đúng như dùng ở trên tại thời điểm viết plan; `LifecyclePhases` trong `PhaseActivationTests.cs` dựng phase cùng cách). Phát hành đúng ngày bắt đầu → Đang chạy và có Bản 1 (F06b).
 
-- [ ] **Step 2: Chạy — đỏ**
+- [x] **Step 2: Chạy — đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~MyNutritionViewTests"`
 Expected: build FAIL — `MyNutritionViews`, `MyMacroDto`, `MyMealItemDto` không tồn tại.
 
-- [ ] **Step 3: DTO + phép dựng + handler**
+- [x] **Step 3: DTO + phép dựng + handler**
 
 Thêm vào `backend/src/Coaching.Application/Client/MyPlanDtos.cs` (cuối file; `using Coaching.Domain.Plans;` đã có từ Task 4):
 
@@ -5064,12 +5064,12 @@ public sealed class GetMyNutritionHandler(StudentPlanReader reader)
         (await nutrition.HandleAsync(cancellationToken)).ToActionResult(this);
 ```
 
-- [ ] **Step 4: Chạy — xanh**
+- [x] **Step 4: Chạy — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~MyNutritionViewTests"`
 Expected: PASS (5 test).
 
-- [ ] **Step 5: Integration test**
+- [x] **Step 5: Integration test**
 
 `backend/tests/Coaching.Api.IntegrationTests/Client/MyNutritionApiTests.cs`:
 
@@ -5155,7 +5155,7 @@ public sealed class MyNutritionApiTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~MyNutritionApiTests"`
 Expected: PASS (3 test). Mã nhóm thực phẩm "Other"/"Protein" và đơn vị "Gram" là mã API đã dùng ở `MenuTotalsApiTests`.
 
-- [ ] **Step 6: Acceptance — `StudentNutritionSteps`**
+- [x] **Step 6: Acceptance — `StudentNutritionSteps`**
 
 Grep trước: `grep -rn "xem dinh dưỡng\|mục tiêu mỗi ngày\|thực phẩm bổ sung\|thực đơn tổng" backend/tests/Coaching.Acceptance/Steps` — chưa có binding cho các câu dưới (câu F05b về thực phẩm bổ sung đều bắt đầu bằng `học viên "…" có phase nháp`, không trùng).
 
@@ -5323,7 +5323,7 @@ public sealed class StudentNutritionSteps(AcceptanceContext ctx, MyPlanApi myPla
 
 (`menus.CreateDraftAsync` gọi `students.EnsureAsync(myPlan.Me)` — học viên đã có trong `StudentApi.Ids` từ Background của Task 4, nên phase gắn đúng học viên đăng nhập. Nhóm thực phẩm "Khác" và đơn vị "gram" là nhãn `FoodApi` đã dùng ở F04.)
 
-- [ ] **Step 7: Gỡ tag + acceptance**
+- [x] **Step 7: Gỡ tag + acceptance**
 
 ```bash
 F=features/hoc-vien/giao-an/hom-nay-lich-dinh-duong.feature
@@ -5339,7 +5339,7 @@ Expected: `1` (scenario `@web` thuật ngữ — Task 11 gỡ).
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"`
 Expected: PASS toàn bộ.
 
-- [ ] **Step 8: Toàn bộ project đã chạm — xanh**
+- [x] **Step 8: Toàn bộ project đã chạm — xanh**
 
 Run lần lượt:
 - `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj`
@@ -5347,7 +5347,7 @@ Run lần lượt:
 - `bash "D:/project/kv-engineering/kv-engineering/hooks/trace-coverage" 2026-12-14-f11-hom-nay-lich-dinh-duong`
 Expected: PASS; trace-coverage không báo BR 019, 021, 022, 023 / ADR 004, 006 thiếu.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Client/MyPlanDtos.cs backend/src/Coaching.Application/Client/Queries/GetMyNutrition.cs \
