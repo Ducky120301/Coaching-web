@@ -17,13 +17,13 @@ public sealed class MyTodayApiTests(ApiFactory factory)
     {
         var admin = await factory.AdminClientAsync();
         var (client, studentId) = await ClientRequests.StudentAsync(factory);
-        await ClientRequests.RunningTodayAsync(factory, admin, studentId);
+        await ClientRequests.RunningTodayAsync(factory, admin, studentId, "Giai đoạn tăng cơ");
 
         var response = await client.GetAsync(ClientRequests.TodayUrl);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var today = (await response.Content.ReadFromJsonAsync<MyTodayDto>(JsonSerializerOptions.Web))!;
-        Assert.Equal(("Phase 3", "Running", "Full body"), (today.Phase!.Name, today.Phase.Status, today.Session!.Name));
+        Assert.Equal(("Giai đoạn tăng cơ", "Running", "Full body"), (today.Phase!.Name, today.Phase.Status, today.Session!.Name));
         Assert.Equal(7, today.Week!.Days.Count);
     }
 
@@ -50,7 +50,7 @@ public sealed class MyTodayApiTests(ApiFactory factory)
     {
         var admin = await factory.AdminClientAsync();
         var (client, studentId) = await ClientRequests.StudentAsync(factory);
-        var phase = await ClientRequests.RunningTodayAsync(factory, admin, studentId);
+        var phase = await ClientRequests.RunningTodayAsync(factory, admin, studentId, "Giai đoạn tăng cơ");
         Guid pendingId = default;
         await ClientRequests.ChangePhaseAsync(factory, phase.Id, (p, today, coachUserId, now) =>
             pendingId = p.CreateVersion(p.CaptureContent() with { Goal = "Bản đã huỷ" }, today.AddDays(1), "Đổi ý", today, coachUserId, now).Id);
@@ -68,7 +68,7 @@ public sealed class MyTodayApiTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var strings = ClientRequests.Strings(await response.Content.ReadAsStringAsync());
-        Assert.Contains("Phase 3", strings); // đối chứng: đọc được chuỗi tiếng Việt đã giải mã
+        Assert.Contains("Giai đoạn tăng cơ", strings); // đối chứng: tên phase tiếng Việt có dấu đọc được sau khi giải mã (body gốc escape uXXXX)
         foreach (var hidden in new[] { "Hay bỏ buổi chân", "Chuyển sang Lean bulk", "Học viên than đói", "Bản đã huỷ", "Đổi ý" })
             Assert.DoesNotContain(hidden, strings);
         foreach (var key in new[] { "reason", "createdBy", "createdByUserId", "nextPhaseNote", "internalNote", "originalMeals", "versionNumber" })

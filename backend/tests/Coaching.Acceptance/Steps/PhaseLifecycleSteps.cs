@@ -158,12 +158,15 @@ public sealed class PhaseLifecycleSteps(AcceptanceContext ctx, PhaseLifecycleApi
 
     // ---------- NFR-f06a-phat-hanh-vong-doi-005: học viên không gọi được thao tác của coach ----------
 
-    // Dùng chung F06a (học viên đăng nhập web học viên) và F11 (Background: học viên có tài khoản đăng nhập được, tên do scenario đặt): MyPlanApi.SignUpAsync
-    // dựng học viên Đã kích hoạt có mật khẩu riêng thay cho EnsureAsync; mỗi câu step chỉ một binding (trùng → Ambiguous).
+    // Dùng chung F06a và F11 (Background: học viên có tài khoản đăng nhập được, tên do scenario đặt). Học viên chưa có → MyPlanApi.SignUpAsync (Đã kích hoạt,
+    // mật khẩu riêng, nhớ email cho token học viên F11); đã có (F06a đã dựng) → giữ EnsureAsync. Mỗi câu step chỉ một binding (trùng → Ambiguous).
     [Given("^học viên " + Q + " đã đăng nhập$")]
     public async Task StudentLoggedIn(string student)
     {
-        await myPlan.SignUpAsync(student);
+        if (students.Ids.ContainsKey(student))
+            await students.EnsureAsync(student);
+        else
+            await myPlan.SignUpAsync(student);
         await lifecycle.LoginStudentAsync();
     }
 

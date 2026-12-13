@@ -91,6 +91,7 @@ N/A — gói trong một backend và app client của cùng repo, không có int
   - **Quyết định**: DTO học viên mới trong `Application/Client` (`MyTodayDto`, `MyWeekDto`, `MyNutritionDto`, `MySessionDto`…), không dùng lại DTO admin (`PhaseDetailDto`). Không có trường: `Student.InternalNote`, `Phase.NextPhaseNote`, `OriginalMeals`, `PhaseVersion.Reason/CreatedByUserId/Changes`, số bản, phiên bản Cancelled/NotApplied.
   - **Lý do**: NFR-f11-hom-nay-lich-dinh-duong-002 — DTO riêng loại trường nội bộ ngay ở kiểu dữ liệu, test chỉ cần kiểm JSON không chứa chuỗi nội bộ.
   - **Trade-off chấp nhận**: Thêm vài record DTO trùng một phần với phía admin.
+  - **Bổ sung (exec-plan, PO uỷ quyền 14/12/2026)**: ghi chú giáo án dành cho học viên (`MyPhaseDto.ScheduleNote`, `MySessionDto.Note`, `MyExerciseDto.Note`) được miễn quét "Note" của ADR-f02-ho-so-hoc-vien-007 (danh sách miễn trừ trong `ClientDtoTests`).
 
 - `ADR-f11-hom-nay-lich-dinh-duong-008`
   - **Quyết định**: Thuật ngữ là dữ liệu tĩnh trong app client (`projects/client/src/app/glossary/glossary.data.ts`), chép nguyên văn `window.__CLIENT__.glossary` của prototype; không có API.
