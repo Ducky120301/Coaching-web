@@ -6049,7 +6049,7 @@ MSG
 
 **Owns:** `@BR-f10-chuyen-phase-023`, `@BR-f10-chuyen-phase-031`, `@BR-f10-chuyen-phase-032`
 
-- [ ] **Step 1: Domain test (đỏ)**
+- [x] **Step 1: Domain test (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/PhasePauseTrackingTests.cs`:
 
@@ -6147,12 +6147,12 @@ public sealed class PhasePauseTrackingTests
 }
 ```
 
-- [ ] **Step 2: Chạy — FAIL**
+- [x] **Step 2: Chạy — FAIL**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhasePauseTrackingTests"`
 Expected: FAIL — biên dịch: `PhaseSnapshot` chưa có tham số `Pauses`, `PlannedSchedule.IsPausedOn` chưa có.
 
-- [ ] **Step 3: Domain — snapshot có khoảng dừng, việc cần xử lý, lịch dự kiến, tiến độ**
+- [x] **Step 3: Domain — snapshot có khoảng dừng, việc cần xử lý, lịch dự kiến, tiến độ**
 
 `backend/src/Coaching.Domain/Tracking/DashboardSnapshot.cs` — thay record `PhaseSnapshot` (bản Task 1) bằng:
 
@@ -6387,12 +6387,12 @@ bằng
         public PhaseSnapshot ToSnapshot(IReadOnlyList<PausePeriod> pauses) => new(Id, Name, Status, StartDate, Weeks, EndedOn, pauses);
 ```
 
-- [ ] **Step 4: Chạy Domain test + bộ Tracking — PASS**
+- [x] **Step 4: Chạy Domain test + bộ Tracking — PASS**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~Tracking"`
 Expected: PASS (test F08 dựng `PhaseSnapshot` 6 tham số vẫn chạy — `Pauses` mặc định null; `CoachTaskRulesPhaseTests` / `CoachTaskRulesTrackingTests` chỉ so `Kind` nên việc Ending có thêm `Days` không làm đỏ; frontend `dashboard.models.ts` ghép "Sắp hết phase" không dùng `days`).
 
-- [ ] **Step 5: Acceptance — seeder gia hạn, `PhasePauseTrackingSteps`**
+- [x] **Step 5: Acceptance — seeder gia hạn, `PhasePauseTrackingSteps`**
 
 `backend/tests/Coaching.Acceptance/Support/PhaseStateSeeder.cs` — thêm method:
 
@@ -6489,7 +6489,7 @@ public sealed class PhasePauseTrackingSteps(PhaseApi phases, PhaseStateSeeder se
 }
 ```
 
-- [ ] **Step 6: Gỡ tag**
+- [x] **Step 6: Gỡ tag**
 
 ```bash
 untag features/giao-an/phat-hanh/tong-ket-chuyen-phase.feature "Tiến độ không đếm buổi trong lúc tạm dừng là bỏ lỡ"
@@ -6501,7 +6501,7 @@ grep -c "@chua-lam-f10" features/giao-an/phat-hanh/tong-ket-chuyen-phase.feature
 ```
 Expected: `tong-ket-chuyen-phase.feature:3`, `viec-can-xu-ly.feature:0`.
 
-- [ ] **Step 7: Chạy toàn bộ (từng project một) — PASS**
+- [x] **Step 7: Chạy toàn bộ (từng project một) — PASS**
 
 Run lần lượt:
 - `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
@@ -6511,7 +6511,7 @@ Run lần lượt:
 
 Expected: PASS (NFR-f08-dashboard-tien-do-001: số truy vấn dashboard vẫn như nhau cho 5 và 50 học viên — thêm đúng một truy vấn cố định).
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/DashboardSnapshot.cs backend/src/Coaching.Domain/Tracking/CoachTaskRules.cs \
