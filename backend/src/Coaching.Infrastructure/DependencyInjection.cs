@@ -19,6 +19,7 @@ using Coaching.Infrastructure.Persistence;
 using Coaching.Infrastructure.Plans;
 using Coaching.Infrastructure.Seeding;
 using Coaching.Infrastructure.Time;
+using Coaching.Domain.Tracking;
 using Coaching.Infrastructure.Tracking;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -77,6 +78,7 @@ public static class DependencyInjection
         services.AddScoped<IProgramRepository, ProgramRepository>(); // @ADR-f05a-phase-buoi-tap-001
         services.AddScoped<IPhaseRepository, PhaseRepository>(); // @ADR-f05a-phase-buoi-tap-001
         services.AddScoped<ITrackingRepository, TrackingRepository>(); // @ADR-f08-dashboard-tien-do-001
+        services.AddScoped<ISessionMoveRepository, SessionMoveRepository>(); // @ADR-f11-hom-nay-lich-dinh-duong-004
         services.AddScoped<IDashboardSnapshotReader, DashboardSnapshotReader>(); // @ADR-f08-dashboard-tien-do-004
         services.AddScoped<IStudentAccounts, StudentAccounts>();
         services.AddScoped<IAccountCredentials, AccountCredentials>();
