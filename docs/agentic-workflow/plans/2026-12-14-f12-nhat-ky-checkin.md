@@ -1018,7 +1018,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** @BR-f12-nhat-ky-checkin-001, @BR-f12-nhat-ky-checkin-002, @BR-f12-nhat-ky-checkin-003, @BR-f12-nhat-ky-checkin-004, @BR-f12-nhat-ky-checkin-005, @BR-f12-nhat-ky-checkin-025, @BR-f12-nhat-ky-checkin-026 | @ADR-f12-nhat-ky-checkin-005
 
-- [ ] **Step 1: Test đỏ**
+- [x] **Step 1: Test đỏ**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/TrainingLogPolicyTests.cs` (lịch spec §1: Phase 1 từ thứ Hai 16/11/2026, Push T2, Pull T3, Legs T5, Upper T7):
 
@@ -1172,12 +1172,12 @@ public sealed class SessionLogHistoryTests
 }
 ```
 
-- [ ] **Step 2: Chạy — đỏ**
+- [x] **Step 2: Chạy — đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~TrainingLogPolicyTests|FullyQualifiedName~SessionLogHistoryTests"`
 Expected: build FAIL — `TrainingLogPolicy` chưa có.
 
-- [ ] **Step 3: Cài đặt**
+- [x] **Step 3: Cài đặt**
 
 `backend/src/Coaching.Domain/Tracking/TrainingLogPolicy.cs`:
 
@@ -1271,12 +1271,12 @@ public static class SessionLogHistory
 }
 ```
 
-- [ ] **Step 4: Chạy — xanh**
+- [x] **Step 4: Chạy — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~TrainingLogPolicyTests|FullyQualifiedName~SessionLogHistoryTests"`
 Expected: PASS (11 test).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/TrainingLogPolicy.cs backend/src/Coaching.Domain/Tracking/SessionLogHistory.cs backend/tests/Coaching.Domain.Tests/Tracking/TrainingLogPolicyTests.cs backend/tests/Coaching.Domain.Tests/Tracking/SessionLogHistoryTests.cs
