@@ -104,3 +104,72 @@ internal static class MyPlanViews
 
     private static MyTargetDto? Target(ActivityTarget? target) => target is null ? null : new MyTargetDto(target.Kind.ToString(), target.From, target.To);
 }
+
+/// <summary>
+/// @BR-f11-hom-nay-lich-dinh-duong-022 @BR-f11-hom-nay-lich-dinh-duong-023 @ADR-f11-hom-nay-lich-dinh-duong-007: dinh dưỡng của phase hiện tại (có nội dung).
+/// Không có thực đơn gốc (ghi chú nội bộ — NFR-f11-hom-nay-lich-dinh-duong-002). Totals null = phase chưa có thực đơn. Phase null = học viên chưa
+/// có phase có nội dung.
+/// </summary>
+public sealed record MyNutritionDto(
+    MyNutritionPhaseDto? Phase,
+    DateOnly? EffectiveFrom,
+    MyTargetDto? Water,
+    MyTargetDto? Salt,
+    MyMacroDto? Totals,
+    IReadOnlyList<MyMealDto> Meals,
+    IReadOnlyList<MySupplementDto> Supplements)
+{
+    public static readonly MyNutritionDto Empty = new(null, null, null, null, null, [], []);
+}
+
+public sealed record MyNutritionPhaseDto(Guid Id, string Name, string Status);
+
+/// <summary>kcal / Carb / Fat / Protein chưa làm tròn (web làm tròn khi trình bày — BR-f05b-thuc-don-chi-tieu-018).</summary>
+public sealed record MyMacroDto(decimal Kcal, decimal Carb, decimal Fat, decimal Protein)
+{
+    internal static MyMacroDto Of(MacroAmounts a) => new(a.Kcal, a.Carb, a.Fat, a.Protein);
+}
+
+public sealed record MyMealDto(string Name, TimeOnly? StartTime, TimeOnly? EndTime, MyMacroDto Totals, IReadOnlyList<MyMealItemDto> Items);
+
+/// <summary>Món: tên + lượng theo đơn vị của bản chụp (FoodUnit); CountsMacro = false → "Không tính vào macro trong ngày".</summary>
+public sealed record MyMealItemDto(string Name, decimal Quantity, string Unit, bool CountsMacro);
+
+/// <summary>Group = SupplementGroup; Schedule = SupplementSchedule (TrainingDays | EveryDay).</summary>
+public sealed record MySupplementDto(string Name, string? Dose, string Group, string Schedule, string? Timing);
+
+/// <summary>Dựng dinh dưỡng học viên từ nội dung một ngày của phase (Phase.ContentOn — @ADR-f11-hom-nay-lich-dinh-duong-001).</summary>
+public static class MyNutritionViews
+{
+    public static MyNutritionDto From(Phase phase, DateOnly today)
+    {
+        ArgumentNullException.ThrowIfNull(phase);
+        // @BR-f11-hom-nay-lich-dinh-duong-005: phase Đã kết thúc → nội dung ngày kết thúc thực tế; còn lại → hôm nay
+        var day = phase.Status == PhaseStatus.Ended && phase.EndedOn is { } ended ? ended : today;
+        var content = phase.ContentOn(day);
+        var meals = content.Meals.Select(Meal).ToList();
+        var targets = MyPlanViews.Targets(content.Targets); // cùng cách dựng chỉ tiêu với trang Hôm nay
+        return new MyNutritionDto(
+            new MyNutritionPhaseDto(phase.Id, phase.Name, phase.Status.ToString()),
+            phase.VersionOn(day)?.EffectiveDate ?? phase.StartDate,
+            targets.Water,
+            targets.Salt,
+            // @BR-f11-hom-nay-lich-dinh-duong-022: tổng các món tính được macro (món không tính macro góp 0); chưa có thực đơn → không có mục tiêu
+            content.Meals.Count == 0
+                ? null
+                : MyMacroDto.Of(MacroAmounts.Sum(content.Meals.SelectMany(m => m.Items).Select(i => MacroAmounts.Of(i.Snapshot, i.Quantity)))),
+            meals,
+            content.Supplements.Select(Supplement).ToList());
+    }
+
+    private static MyMealDto Meal(MealContent meal) => new(
+        meal.Name,
+        meal.StartTime,
+        meal.EndTime,
+        MyMacroDto.Of(MacroAmounts.Sum(meal.Items.Select(i => MacroAmounts.Of(i.Snapshot, i.Quantity)))),
+        meal.Items.Select(i => new MyMealItemDto(i.Snapshot.Name, i.Quantity, i.Snapshot.Unit.ToString(), i.Snapshot.Nutrition is not null)).ToList());
+
+    // @BR-f11-hom-nay-lich-dinh-duong-023: ngày dùng suy ra từ nhóm (SupplementGroups.ScheduleOf)
+    private static MySupplementDto Supplement(SupplementContent s) =>
+        new(s.Name, s.Dose, s.Group.ToString(), SupplementGroups.ScheduleOf(s.Group).ToString(), s.Timing);
+}

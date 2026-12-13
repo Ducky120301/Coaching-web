@@ -399,14 +399,12 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-022
   Rule: Mục tiêu kcal và macro hằng ngày học viên thấy bằng tổng các món tính được macro trong thực đơn đang hiệu lực
 
-    @ignore @chua-lam-f11
     @api
     Scenario: Mục tiêu mỗi ngày là tổng thực đơn
       Given học viên đó có phase "Phase 1" đang chạy với thực đơn tổng "2.204" kcal, protein "166" g
       When học viên xem dinh dưỡng
       Then mục tiêu mỗi ngày là "2.204" kcal, protein "166" g
 
-    @ignore @chua-lam-f11
     @api
     Scenario: Món không tính được macro vẫn hiện nhưng không cộng vào mục tiêu
       Given học viên đó có phase "Phase 1" đang chạy với thực đơn tổng "2.204" kcal
@@ -415,7 +413,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       Then bữa "Bữa sáng" có món "Cà phê đen" kèm lượng
       And mục tiêu mỗi ngày vẫn là "2.204" kcal
 
-    @ignore @chua-lam-f11
     @api
     Scenario: Phase chưa có thực đơn
       Given học viên đó có phase "Phase 1" đang chạy chưa có thực đơn
@@ -425,7 +422,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-023
   Rule: Mỗi thực phẩm bổ sung học viên thấy kèm ngày dùng theo nhóm: Pre-workout và Post-workout dùng ngày tập, Vitamin và Vi chất dùng mỗi ngày
 
-    @ignore @chua-lam-f11
     @api
     Scenario Outline: Ngày dùng của thực phẩm bổ sung theo nhóm
       Given học viên đó có phase "Phase 1" đang chạy với thực phẩm bổ sung "<san_pham>" nhóm "<nhom>"
@@ -437,7 +433,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
         | Creatine  | Post-workout | ngày tập  |
         | Vitamin D | Vitamin      | mỗi ngày  |
 
-    @ignore @chua-lam-f11
     @api
     Scenario: Phase không có thực phẩm bổ sung
       Given học viên đó có phase "Phase 1" đang chạy không có thực phẩm bổ sung
