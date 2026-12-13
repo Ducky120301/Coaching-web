@@ -3770,7 +3770,7 @@ EOF
 
 **Owns:** `@BR-f11-hom-nay-lich-dinh-duong-019` | `@ADR-f11-hom-nay-lich-dinh-duong-004`
 
-- [ ] **Step 1: Application test (đỏ — chưa có lệnh)**
+- [x] **Step 1: Application test (đỏ — chưa có lệnh)**
 
 `backend/tests/Coaching.Application.Tests/Client/MoveMySessionHandlerTests.cs`:
 
@@ -3871,12 +3871,12 @@ internal sealed class FakeSessionMoveRepository : ISessionMoveRepository
 }
 ```
 
-- [ ] **Step 2: Chạy — đỏ vì chưa có kiểu**
+- [x] **Step 2: Chạy — đỏ vì chưa có kiểu**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~MoveMySessionHandlerTests"`
 Expected: build FAIL — `CS0246` `ISessionMoveRepository`, `MoveMySessionHandler`, `MoveSessionCommand` không tồn tại; `MyPlanErrors` không có `Move`.
 
-- [ ] **Step 3: Domain + Infrastructure repository**
+- [x] **Step 3: Domain + Infrastructure repository**
 
 `backend/src/Coaching.Domain/Tracking/ISessionMoveRepository.cs`:
 
@@ -3942,7 +3942,7 @@ internal sealed class SessionMoveRepository(AppDbContext db) : ISessionMoveRepos
 
 (`using Coaching.Domain.Tracking;` đã có nếu file đã dùng `ITrackingRepository` từ `Coaching.Application.Tracking` — nếu chưa, thêm `using Coaching.Domain.Tracking;` ở đầu file.)
 
-- [ ] **Step 4: Mã lỗi và lệnh dời**
+- [x] **Step 4: Mã lỗi và lệnh dời**
 
 `backend/src/Coaching.Application/Client/MyPlanErrors.cs` — thêm vào `MyPlanErrors` (giữ `WeekInvalid` của Task 4; thêm `using Coaching.Domain.Common;` và `using Coaching.Domain.Tracking;` nếu chưa có):
 
@@ -4089,12 +4089,12 @@ public sealed class MoveMySessionHandler(
         services.AddScoped<MoveMySessionHandler>(); // @ADR-f11-hom-nay-lich-dinh-duong-004
 ```
 
-- [ ] **Step 5: Chạy test Application — xanh**
+- [x] **Step 5: Chạy test Application — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~MoveMySessionHandlerTests"`
 Expected: PASS (12 test: 2 validator + 10 mã lỗi).
 
-- [ ] **Step 6: Endpoint**
+- [x] **Step 6: Endpoint**
 
 `backend/src/Coaching.Api/Controllers/Client/MyPlanController.cs` — thêm `MoveMySessionHandler move` làm tham số CUỐI của primary constructor (giữ nguyên các tham số Task 4/5), thêm `using Coaching.Application.Client.Commands;` và action:
 
@@ -4112,7 +4112,7 @@ Expected: PASS (12 test: 2 validator + 10 mã lỗi).
     }
 ```
 
-- [ ] **Step 7: Integration test (đỏ trước khi build — chạy sau bước 6 để xác nhận xanh)**
+- [x] **Step 7: Integration test (đỏ trước khi build — chạy sau bước 6 để xác nhận xanh)**
 
 `backend/tests/Coaching.Api.IntegrationTests/Client/SessionMoveRequests.cs`:
 
@@ -4326,7 +4326,7 @@ public sealed class SessionMoveApiTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~SessionMoveApiTests"`
 Expected: PASS (7 test). Nếu `BR020_…` đỏ vì `ChangeCoachingStatusAsync` cần lý do/version khác — đọc `PhaseRequests.ChangeCoachingStatusAsync` (đã dùng ở F10) và gọi đúng như các test F10.
 
-- [ ] **Step 8: Acceptance — `SessionMoveSteps`**
+- [x] **Step 8: Acceptance — `SessionMoveSteps`**
 
 Trước khi bind: `grep -rn "dời buổi\|việc dời\|coach thấy buổi\|vẫn xem được giáo án" backend/tests/Coaching.Acceptance/Steps` — không câu nào đã có binding (trừ binding Task 4/5 nêu ở Interfaces).
 
@@ -4521,7 +4521,7 @@ public sealed class SessionMoveSteps(AcceptanceContext ctx, MyPlanApi myPlan, Ph
 }
 ```
 
-- [ ] **Step 9: Gỡ tag + chạy acceptance**
+- [x] **Step 9: Gỡ tag + chạy acceptance**
 
 Chạy trong Git Bash (định nghĩa hàm `untag` ở Global Constraints trước):
 
@@ -4544,14 +4544,14 @@ Expected: `8` (Task 5 để lại 29, gỡ 21).
 Run (dừng docker compose trước): `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"`
 Expected: PASS toàn bộ; 21 scenario F11 mới gỡ tag chạy xanh.
 
-- [ ] **Step 10: Toàn bộ test project đã chạm — xanh**
+- [x] **Step 10: Toàn bộ test project đã chạm — xanh**
 
 Run lần lượt:
 - `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj`
 - `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~Client"`
 Expected: PASS.
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/ISessionMoveRepository.cs \
