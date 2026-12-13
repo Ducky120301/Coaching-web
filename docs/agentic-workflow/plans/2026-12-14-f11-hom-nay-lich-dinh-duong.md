@@ -3101,7 +3101,7 @@ EOF
 
 **Owns:** `@ADR-f11-hom-nay-lich-dinh-duong-005`
 
-- [ ] **Step 1: Domain test `TargetsFor` (đỏ — chưa có method)**
+- [x] **Step 1: Domain test `TargetsFor` (đỏ — chưa có method)**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/SessionMoveTargetsTests.cs`:
 
@@ -3178,7 +3178,7 @@ public sealed class SessionMoveTargetsTests
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~SessionMoveTargets"`
 Expected: build FAIL — `error CS0117: 'SessionRescheduler' does not contain a definition for 'TargetsFor'`.
 
-- [ ] **Step 2: `SessionRescheduler.TargetsFor`**
+- [x] **Step 2: `SessionRescheduler.TargetsFor`**
 
 `backend/src/Coaching.Domain/Tracking/SessionRescheduler.cs` — thêm vào cuối `public static class SessionRescheduler` (sau method `Plan`; file đã `using Coaching.Domain.Common;` từ Task 3 — thiếu thì thêm):
 
@@ -3216,7 +3216,7 @@ Expected: build FAIL — `error CS0117: 'SessionRescheduler' does not contain a 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~SessionMoveTargets"`
 Expected: PASS 4/4.
 
-- [ ] **Step 3: Application test `GetMyWeekHandler` (đỏ)**
+- [x] **Step 3: Application test `GetMyWeekHandler` (đỏ)**
 
 `backend/tests/Coaching.Application.Tests/Client/GetMyWeekHandlerTests.cs`:
 
@@ -3309,7 +3309,7 @@ public sealed class GetMyWeekHandlerTests
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~GetMyWeekHandler"`
 Expected: build FAIL — `error CS0246: The type or namespace name 'GetMyWeekHandler' could not be found`.
 
-- [ ] **Step 4: DTO tuần + `GetMyWeekHandler` + DI**
+- [x] **Step 4: DTO tuần + `GetMyWeekHandler` + DI**
 
 `backend/src/Coaching.Application/Client/MyPlanDtos.cs` — thêm sau `MyTodayDto`:
 
@@ -3377,7 +3377,7 @@ public sealed class GetMyWeekHandler(StudentPlanReader reader)
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Client"`
 Expected: PASS (7 test hôm nay + 5 test tuần).
 
-- [ ] **Step 5: Integration test (đỏ) rồi endpoint**
+- [x] **Step 5: Integration test (đỏ) rồi endpoint**
 
 `backend/tests/Coaching.Api.IntegrationTests/Client/MyWeekApiTests.cs`:
 
@@ -3473,7 +3473,7 @@ public sealed class MyPlanController(GetMyTodayHandler today, GetMyWeekHandler w
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~Client"`
 Expected: PASS (3 MyToday + 3 MyWeek).
 
-- [ ] **Step 6: Acceptance — `MyPlanApi` (lịch tuần) + `StudentWeekSteps`**
+- [x] **Step 6: Acceptance — `MyPlanApi` (lịch tuần) + `StudentWeekSteps`**
 
 `backend/tests/Coaching.Acceptance/Support/MyPlanApi.cs` — thêm vào lớp `MyPlanApi` (sau `TodayAsync`):
 
@@ -3672,7 +3672,7 @@ public sealed class StudentWeekSteps(MyPlanApi myPlan, PhaseApi phases, StudentA
 }
 ```
 
-- [ ] **Step 7: Gỡ tag scenario chạy được ở Task 5 và chạy acceptance**
+- [x] **Step 7: Gỡ tag scenario chạy được ở Task 5 và chạy acceptance**
 
 ```bash
 f=features/hoc-vien/giao-an/hom-nay-lich-dinh-duong.feature
@@ -3697,7 +3697,7 @@ grep -c "@chua-lam-f11" "$f"   # 29
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"`
 Expected: PASS toàn bộ; thêm 8 scenario F11 (BR-f11-hom-nay-lich-dinh-duong-001 ×3 dòng, 002, 005 ×2, 006, 007, NFR-001 xem, NFR-002). Không "ambiguous step".
 
-- [ ] **Step 8: Chạy lại test project đã chạm + truy vết**
+- [x] **Step 8: Chạy lại test project đã chạm + truy vết**
 
 Run (từng lệnh một):
 - `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~Tracking"`
@@ -3705,7 +3705,7 @@ Run (từng lệnh một):
 - `bash "D:/project/kv-engineering/kv-engineering/hooks/trace-coverage" 2026-12-14-f11-hom-nay-lich-dinh-duong`
 Expected: PASS; trace-coverage liệt kê `@ADR-f11-hom-nay-lich-dinh-duong-005` và `@ADR-f11-hom-nay-lich-dinh-duong-007` có ở code + test.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/SessionRescheduler.cs backend/tests/Coaching.Domain.Tests/Tracking/SessionMoveTargetsTests.cs \
