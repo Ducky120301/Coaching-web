@@ -65,9 +65,24 @@ public sealed class TrainingLogPolicyTests
             Rejected(() => TrainingLogPolicy.CheckStart(Schedule(ended, D(11, 23)), D(11, 16), CoachingStatus.Active)));
     }
 
-    // @BR-f12-nhat-ky-checkin-004: phase Tạm dừng / Đã kết thúc không chặn sửa nhật ký đã có
+    // @ADR-f12-nhat-ky-checkin-005: phase kiểm trước ngày tương lai
     [Fact]
-    public void BR004_ExistingLog_EditableRegardlessOfPhaseStatus()
+    public void ADR005_PausedPhaseAndFutureDay_RejectsPhaseNotRunning()
+    {
+        var paused = Phase1();
+        paused.Pause(D(11, 20));
+        Assert.Equal(TrainingLogCodes.PhaseNotRunning,
+            Rejected(() => TrainingLogPolicy.CheckStart(Schedule(paused, D(11, 23)), D(11, 24), CoachingStatus.Active)));
+
+        var ended = Phase1();
+        ended.End(D(11, 21), "Đạt mục tiêu");
+        Assert.Equal(TrainingLogCodes.PhaseNotRunning,
+            Rejected(() => TrainingLogPolicy.CheckStart(Schedule(ended, D(11, 23)), D(11, 24), CoachingStatus.Active)));
+    }
+
+    // @BR-f12-nhat-ky-checkin-005
+    [Fact]
+    public void BR005_ExistingLog_EditableWhileCoachingActiveOrPaused()
     {
         var log = TrainingLogFixtures.Started(D(11, 16));
         TrainingLogPolicy.CheckEdit(log, CoachingStatus.Active);
@@ -84,11 +99,11 @@ public sealed class TrainingLogPolicyTests
             Rejected(() => TrainingLogPolicy.CheckEdit(TrainingLogFixtures.Started(), CoachingStatus.Ended)));
     }
 
+    // @ADR-f12-nhat-ky-checkin-001
     [Fact]
-    public void LegacyLogWithoutSnapshot_NotEditable()
+    public void ADR001_LegacyLogWithoutSnapshot_NotEditable()
     {
         var legacy = SessionLog.Record(Guid.NewGuid(), Guid.NewGuid(), D(11, 16), "Push", SessionLogStatus.Completed, [], Now(D(11, 16)));
         Assert.Equal(TrainingLogCodes.NotEditable, Rejected(() => TrainingLogPolicy.CheckEdit(legacy, CoachingStatus.Active)));
     }
-
 }

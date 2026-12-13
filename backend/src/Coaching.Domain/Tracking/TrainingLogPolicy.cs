@@ -17,7 +17,7 @@ public static class TrainingLogCodes
 
 /// <summary>
 /// @ADR-f12-nhat-ky-checkin-005: học viên tạo / sửa được nhật ký (và check-in — Task 4) hay không. Thứ tự kiểm cố định để mã lỗi ổn định:
-/// coaching → ngày → trạng thái phase → buổi dự kiến.
+/// coaching Đã kết thúc → phase Đang chạy → ngày ≤ hôm nay → đúng một buổi dự kiến.
 /// </summary>
 public static class TrainingLogPolicy
 {
@@ -27,12 +27,12 @@ public static class TrainingLogPolicy
         // @BR-f12-nhat-ky-checkin-005
         if (coaching == CoachingStatus.Ended)
             throw new DomainException(TrainingLogCodes.CoachingEnded, "Bạn đã kết thúc coaching, không ghi thêm được.");
-        // @BR-f12-nhat-ky-checkin-002
-        if (date > schedule.Today)
-            throw new DomainException(TrainingLogCodes.FutureDay, "Chưa tới ngày này.");
         // @BR-f12-nhat-ky-checkin-003
         if (schedule.Phase.Status != PhaseStatus.Running)
             throw new DomainException(TrainingLogCodes.PhaseNotRunning, "Phase không đang chạy, không ghi được buổi mới.");
+        // @BR-f12-nhat-ky-checkin-002
+        if (date > schedule.Today)
+            throw new DomainException(TrainingLogCodes.FutureDay, "Chưa tới ngày này.");
         // @BR-f12-nhat-ky-checkin-001: buổi dự kiến của ngày (đã tính buổi dời — ngày gốc của buổi dời không còn buổi)
         return schedule.SessionsOn(date).FirstOrDefault()
                ?? throw new DomainException(TrainingLogCodes.NoSession, "Ngày này không có buổi tập.");
