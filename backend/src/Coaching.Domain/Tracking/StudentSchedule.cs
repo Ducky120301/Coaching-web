@@ -65,9 +65,20 @@ public sealed class StudentSchedule
             .OfType<StudentSession>()
             .ToList();
 
+    /// <summary>
+    /// @BR-f11-hom-nay-lich-dinh-duong-008: buổi dự kiến của một ngày — như <see cref="SessionsOn"/>, thêm các ngày sau <see cref="LastDay"/> của phase
+    /// Đang chạy / Tạm dừng (coach chưa kết thúc nên lịch tuần vẫn tiếp diễn). Dải 7 ngày của trang Hôm nay và buổi kế tiếp dùng hàm này; lịch tuần và
+    /// kiểm dời buổi vẫn dừng ở <see cref="LastDay"/> (không dời được tới sau ngày kết thúc dự kiến — BR-f11-hom-nay-lich-dinh-duong-015).
+    /// </summary>
+    public IReadOnlyList<StudentSession> ExpectedSessionsOn(DateOnly day) => ExpectedSessions(day, day);
+
     /// <summary>@BR-f11-hom-nay-lich-dinh-duong-010: buổi dự kiến gần nhất sau hôm nay trong phase (đã tính dời buổi); null = không còn buổi.</summary>
-    public StudentSession? Next() =>
-        Today >= LastDay ? null : Sessions(Today.AddDays(1), LastDay).FirstOrDefault();
+    public StudentSession? Next()
+    {
+        // @BR-f11-hom-nay-lich-dinh-duong-008: phase sống quá hạn (LastDay = hôm nay) vẫn có buổi theo lịch tuần sau hôm nay — tìm ít nhất 7 ngày tới
+        var to = Phase.Status.IsLive() && LastDay < Today.AddDays(7) ? Today.AddDays(7) : LastDay;
+        return Today >= to ? null : ExpectedSessions(Today.AddDays(1), to).FirstOrDefault();
+    }
 
     /// <summary>Tuần 1…số tuần chứa <paramref name="day"/>; ngày dừng, trước ngày bắt đầu hoặc sau tuần cuối (quá hạn) → null.</summary>
     public int? WeekOf(DateOnly day) => Timeline.WeekOf(day) is { } week && week <= Timeline.Weeks ? week : null;
@@ -76,6 +87,22 @@ public sealed class StudentSchedule
 
     /// <summary>@BR-f11-hom-nay-lich-dinh-duong-005: chỉ tiêu, thực đơn, thực phẩm bổ sung của một ngày.</summary>
     public PhaseContent ContentOn(DateOnly day) => Phase.ContentOn(day);
+
+    // @BR-f11-hom-nay-lich-dinh-duong-008: Sessions trong phạm vi LastDay + phép chiếu lịch tuần cho các ngày sau LastDay của phase sống (không trùng với
+    // Sessions vì Placements đã chặn ở LastDay; không có dời buổi ở đó — đích dời không được sau ngày kết thúc dự kiến, nguồn dời là buổi ≤ hôm nay)
+    private IReadOnlyList<StudentSession> ExpectedSessions(DateOnly from, DateOnly to)
+    {
+        var sessions = Sessions(from, to).ToList();
+        if (!Phase.Status.IsLive())
+            return sessions;
+        var after = LastDay.AddDays(1);
+        for (var day = from > after ? from : after; day <= to; day = day.AddDays(1))
+        {
+            if (!IsPausedOn(day) && ContentOf(day) is { } content)
+                sessions.Add(new StudentSession(day, day, content));
+        }
+        return sessions;
+    }
 
     // @BR-f11-hom-nay-lich-dinh-duong-006: buổi = buổi xếp vào thứ của ngày "theo lịch gốc" của ngày gốc, trong phiên bản có hiệu lực ở ngày gốc
     private SessionContent? ContentOf(DateOnly origin) =>

@@ -218,6 +218,30 @@ public sealed class SessionReschedulerTests
         Assert.Null(NameOn(schedule, D(12, 2)));
     }
 
+    // @BR-f11-hom-nay-lich-dinh-duong-018 @BR-f11-hom-nay-lich-dinh-duong-014: Push đã dời từ thứ Hai 30/11 sang thứ Tư 02/12, hôm nay thứ Ba 01/12 → dời về
+    // ngày gốc đã qua bị từ chối như mọi ngày đã qua (không huỷ lần dời)
+    [Fact]
+    public void BR018_Moving_back_to_a_past_origin_is_rejected()
+    {
+        var phase = Running();
+        var moves = Moved(phase, D(11, 30), D(12, 2));
+
+        Assert.Equal(SessionMoveCodes.PastDay, Rejected(phase, D(12, 1), D(12, 2), D(11, 30), moves));
+        Assert.Single(moves);
+    }
+
+    // @BR-f11-hom-nay-lich-dinh-duong-018 @BR-f11-hom-nay-lich-dinh-duong-016: Push đã dời từ thứ Hai 30/11 sang thứ Tư 02/12, ngày gốc 30/11 đã có nhật ký →
+    // dời về ngày gốc bị từ chối (ngày đó đã có nhật ký)
+    [Fact]
+    public void BR018_Moving_back_to_an_origin_with_a_log_is_rejected()
+    {
+        var phase = Running();
+        var moves = Moved(phase, D(11, 30), D(12, 2));
+
+        Assert.Equal(SessionMoveCodes.DayLogged,
+            Rejected(phase, D(11, 30), D(12, 2), D(11, 30), moves, logged: new HashSet<DateOnly> { D(11, 30) }));
+    }
+
     // @BR-f11-hom-nay-lich-dinh-duong-020: học viên Tạm dừng coaching vẫn dời được; Đã kết thúc coaching → từ chối
     [Fact]
     public void BR020_Ended_coaching_rejects_moves()

@@ -78,10 +78,19 @@ public sealed class MyNutritionViewTests
     public void BR022_Ended_phase_uses_the_menu_on_its_end_date()
     {
         var phase = ClientPhaseFixtures.Running(D(11, 2), [("Bữa trưa", null, [(Chicken, 100m)])], []);
+        // bản chờ hiệu lực 25/11 (sau ngày kết thúc 20/11) đổi thực đơn thành 200 g ức gà — phase kết thúc trước ngày đó nên bản này không bao giờ áp dụng
+        var later = phase.LatestContent() with
+        {
+            Meals = phase.LatestContent().Meals.Select(m => m with { Items = m.Items.Select(i => i with { Quantity = 200m }).ToList() }).ToList(),
+        };
+        phase.CreateVersion(later, D(11, 25), "Tăng đạm", D(11, 15), Guid.NewGuid(),
+            new DateTimeOffset(D(11, 15).ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(7)));
         phase.End(D(11, 20), "Đạt mục tiêu");
 
         var dto = MyNutritionViews.From(phase, D(12, 14));
 
         Assert.Equal(("Ended", 165m), (dto.Phase!.Status, dto.Totals!.Kcal));
+        Assert.Equal(100m, Assert.Single(Assert.Single(dto.Meals).Items).Quantity);
+        Assert.True(dto.EffectiveFrom < D(11, 25));
     }
 }

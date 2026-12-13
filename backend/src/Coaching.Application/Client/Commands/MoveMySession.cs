@@ -3,6 +3,7 @@ using Coaching.Application.Common;
 using Coaching.Application.Plans;
 using Coaching.Domain.Common;
 using Coaching.Domain.Plans;
+using Coaching.Domain.Students;
 using Coaching.Domain.Tracking;
 using Microsoft.Extensions.Logging;
 
@@ -18,6 +19,7 @@ public sealed record MoveSessionCommand(DateOnly? From, DateOnly? To);
 /// </summary>
 public sealed class MoveMySessionHandler(
     StudentPlanReader reader,
+    IStudentRepository students,
     IPhaseRepository phases,
     ISessionMoveRepository moves,
     IUnitOfWork unitOfWork,
@@ -51,6 +53,9 @@ public sealed class MoveMySessionHandler(
                 await phases.LockProgramAsync(programId, token);
                 if (await phases.GetAsync(phaseId, student.CoachId, token) is not { } phase || phase.StudentId != student.Id)
                     return PhaseErrors.NotFound;
+                // @BR-f11-hom-nay-lich-dinh-duong-020: trạng thái coaching đọc LẠI sau khoá — coach vừa kết thúc coaching thì lần dời bị từ chối
+                if (await students.GetAsync(student.Id, student.CoachId, token) is not { } fresh)
+                    return PhaseErrors.NotFound;
                 var current = await moves.ListForUpdateAsync(phaseId, token);
                 // @ADR-f11-hom-nay-lich-dinh-duong-004: ngày có nhật ký đọc LẠI sau khoá (không dùng bản đọc trước khoá)
                 var loggedDays = await reader.LoggedDaysAsync(phaseId, token);
@@ -58,7 +63,7 @@ public sealed class MoveMySessionHandler(
                 try
                 {
                     change = SessionRescheduler.Plan(StudentSchedule.Of(phase, current, today), current, loggedDays,
-                        student.CoachingStatus, from, to);
+                        fresh.CoachingStatus, from, to);
                     Apply(change);
                 }
                 catch (DomainException e)
@@ -72,6 +77,11 @@ public sealed class MoveMySessionHandler(
         catch (UniqueConstraintException)
         {
             return Result.Failure(MyPlanErrors.MoveConflict); // NFR-f11-hom-nay-lich-dinh-duong-003
+        }
+        catch (ConcurrencyConflictException)
+        {
+            // NFR-f11-hom-nay-lich-dinh-duong-003: dòng dời vừa bị sửa / xoá ở nơi khác (vd. coach tạm dừng huỷ lần dời) → 409 như các lệnh vòng đời phase
+            return Result.Failure(PhaseErrors.Conflict);
         }
 
         if (!moved.IsSuccess)

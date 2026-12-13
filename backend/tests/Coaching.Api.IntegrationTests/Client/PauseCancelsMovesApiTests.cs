@@ -22,4 +22,21 @@ public sealed class PauseCancelsMovesApiTests(ApiFactory factory)
 
         Assert.Equal([(today.AddDays(-7), today.AddDays(-5))], await SessionMoveRequests.MovesAsync(factory, phase.Id));
     }
+    // @BR-f11-hom-nay-lich-dinh-duong-021 @ADR-f11-hom-nay-lich-dinh-duong-006: biên — lần dời có ngày gốc ĐÚNG hôm nay (ngày tạm dừng) và lần dời có ngày mới
+    // ĐÚNG hôm nay đều bị xoá; lần dời kết thúc trước hôm nay giữ
+    [Fact]
+    public async Task BR021_Pause_removes_moves_from_or_to_the_pause_day()
+    {
+        var admin = await factory.AdminClientAsync();
+        var today = PhaseLifecycleRequests.Today(factory);
+        var (_, studentId) = await SessionMoveRequests.StudentAsync(factory);
+        var phase = await SessionMoveRequests.RunningAsync(factory, admin, studentId, today.AddDays(-7));
+        await SessionMoveRequests.SeedMoveAsync(factory, phase.Id, today.AddDays(-7), today.AddDays(-5));
+        await SessionMoveRequests.SeedMoveAsync(factory, phase.Id, today, today.AddDays(2));
+        await SessionMoveRequests.SeedMoveAsync(factory, phase.Id, today.AddDays(-3), today);
+
+        await PhaseChangeRequests.PauseOkAsync(admin, phase);
+
+        Assert.Equal([(today.AddDays(-7), today.AddDays(-5))], await SessionMoveRequests.MovesAsync(factory, phase.Id));
+    }
 }

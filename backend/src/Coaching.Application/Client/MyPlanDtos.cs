@@ -64,7 +64,10 @@ internal static class MyPlanViews
         content.Goal, content.ScheduleNote, phase.PausedSince, phase.EndedOn, schedule.WeekOf(schedule.Today),
         schedule.Timeline.WeekRanges().Select(w => w.Start).ToList());
 
-    /// <summary>Dải các ngày của tuần chứa hôm nay (phase quá hạn: tuần sau tuần cuối vẫn có số); null khi hôm nay chưa tới ngày bắt đầu.</summary>
+    /// <summary>
+    /// Dải các ngày của tuần chứa hôm nay (phase quá hạn: tuần sau tuần cuối vẫn có số); null khi hôm nay chưa tới ngày bắt đầu.
+    /// @BR-f11-hom-nay-lich-dinh-duong-008: ngày sau hôm nay của tuần quá hạn có buổi theo lịch tuần (StudentSchedule.ExpectedSessionsOn).
+    /// </summary>
     public static MyWeekStripDto? Strip(StudentSchedule schedule)
     {
         if (schedule.Timeline.WeekOf(schedule.Today) is not { } number)
@@ -72,7 +75,7 @@ internal static class MyPlanViews
         var week = schedule.Timeline.WeekRange(number);
         var days = new List<MyStripDayDto>();
         for (var day = week.Start; day <= week.End; day = day.AddDays(1))
-            days.Add(new MyStripDayDto(day, schedule.SessionsOn(day).FirstOrDefault()?.Content.Name, day == schedule.Today, schedule.IsPausedOn(day)));
+            days.Add(new MyStripDayDto(day, schedule.ExpectedSessionsOn(day).FirstOrDefault()?.Content.Name, day == schedule.Today, schedule.IsPausedOn(day)));
         return new MyWeekStripDto(number, week.Start, week.End, days);
     }
 

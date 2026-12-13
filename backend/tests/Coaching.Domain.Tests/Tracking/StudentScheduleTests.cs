@@ -170,6 +170,50 @@ public sealed class StudentScheduleTests
         Assert.Null(StudentSchedule.Of(phase, [], D(12, 20)).Next());
     }
 
+    // @BR-f11-hom-nay-lich-dinh-duong-010 @BR-f11-hom-nay-lich-dinh-duong-008: kết thúc dự kiến 27/12, hôm nay thứ Hai 28/12, phase vẫn Đang chạy → buổi
+    // kế tiếp theo lịch tuần là Pull thứ Ba 29/12 (phase chưa được coach kết thúc nên vẫn có buổi)
+    [Fact]
+    public void BR010_Overdue_running_phase_next_session_follows_the_weekly_template()
+    {
+        var schedule = StudentSchedule.Of(Running(), [], D(12, 28));
+
+        var next = schedule.Next();
+
+        Assert.Equal((D(12, 29), D(12, 29), "Pull"), (next!.Date, next.Origin, next.Content.Name));
+    }
+
+    // @BR-f11-hom-nay-lich-dinh-duong-010 @BR-f11-hom-nay-lich-dinh-duong-008: hôm nay thứ Bảy 26/12 (Upper), Chủ nhật 27/12 là ngày kết thúc dự kiến
+    // không có buổi → buổi kế tiếp là Push thứ Hai 28/12 (phase vẫn Đang chạy)
+    [Fact]
+    public void BR010_Next_session_after_the_planned_end_of_a_running_phase()
+    {
+        var next = StudentSchedule.Of(Running(), [], D(12, 26)).Next();
+
+        Assert.Equal((D(12, 28), "Push"), (next!.Date, next.Content.Name));
+    }
+
+    // @BR-f11-hom-nay-lich-dinh-duong-008: các ngày sau hôm nay của phase quá hạn có buổi theo lịch tuần (dải 7 ngày của trang Hôm nay)
+    [Fact]
+    public void BR008_Overdue_running_phase_expects_template_sessions_after_today()
+    {
+        var schedule = StudentSchedule.Of(Running(), [], D(12, 28));
+
+        Assert.Equal("Pull", Assert.Single(schedule.ExpectedSessionsOn(D(12, 29))).Content.Name);
+        Assert.Equal("Legs", Assert.Single(schedule.ExpectedSessionsOn(D(12, 31))).Content.Name);
+        Assert.Empty(schedule.ExpectedSessionsOn(D(12, 30)));
+        Assert.Empty(schedule.SessionsOn(D(12, 29))); // lịch tuần / dời buổi vẫn dừng ở LastDay
+    }
+
+    // @BR-f11-hom-nay-lich-dinh-duong-009: phase Đã kết thúc không có buổi dự kiến sau ngày kết thúc thực tế
+    [Fact]
+    public void BR009_Ended_phase_expects_no_session_after_the_actual_end()
+    {
+        var phase = Running();
+        phase.End(D(12, 20), "Đạt mục tiêu");
+
+        Assert.Empty(StudentSchedule.Of(phase, [], D(12, 20)).ExpectedSessionsOn(D(12, 21)));
+    }
+
     // @ADR-f11-hom-nay-lich-dinh-duong-001: chỉ phase có nội dung cho học viên (Đang chạy, Tạm dừng, Đã kết thúc) mới có lịch
     [Fact]
     public void ADR001_Scheduled_phase_has_no_student_schedule()

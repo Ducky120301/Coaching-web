@@ -37,6 +37,20 @@ public sealed class GetMyTodayHandlerTests
         Assert.Null(today.Menu); // phase chưa có thực đơn
     }
 
+    // @BR-f11-hom-nay-lich-dinh-duong-008 @BR-f11-hom-nay-lich-dinh-duong-010: phase 1 tuần bắt đầu thứ Năm 03/12 (Push thứ Hai) kết thúc dự kiến 09/12,
+    // hôm nay thứ Năm 10/12 vẫn Đang chạy → dải tuần quá hạn 10/12–16/12 có Push thứ Hai 14/12 theo lịch tuần, buổi kế tiếp là Push 14/12
+    [Fact]
+    public async Task BR008_Overdue_running_phase_strip_and_next_session_follow_the_weekly_template()
+    {
+        _f.Add(LifecyclePhases.Running(_f.Program, "Phase 1", D(12, 3), weeks: 1));
+
+        var today = (await TodayAsync(D(12, 10))).Value;
+
+        Assert.Equal((D(12, 10), D(12, 16)), (today.Week!.Start, today.Week.End));
+        Assert.Equal(new[] { null, null, null, null, "Push", null, null }, today.Week.Days.Select(d => d.SessionName));
+        Assert.Equal(new MyNextSessionDto("Push", D(12, 14)), today.NextSession);
+    }
+
     // @BR-f11-hom-nay-lich-dinh-duong-007: phase Tạm dừng từ 04/12 → hôm nay 07/12 không có buổi, không có buổi kế tiếp, biết ngày tạm dừng
     [Fact]
     public async Task ADR007_Paused_phase_has_no_session_today()
