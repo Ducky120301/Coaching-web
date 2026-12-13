@@ -4933,7 +4933,7 @@ MSG
 
 **Owns:** `@BR-f10-chuyen-phase-001`, `@BR-f10-chuyen-phase-002`, `@BR-f10-chuyen-phase-003`, `@BR-f10-chuyen-phase-004`, `@BR-f10-chuyen-phase-005`, `@BR-f10-chuyen-phase-006`, `@BR-f10-chuyen-phase-007`, `@NFR-f10-chuyen-phase-001`, `@ADR-f10-chuyen-phase-004`, `@ADR-f10-chuyen-phase-007`
 
-- [ ] **Step 1: Domain test kết thúc kèm kết luận, sửa kết luận (đỏ)**
+- [x] **Step 1: Domain test kết thúc kèm kết luận, sửa kết luận (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseConclusionTests.cs`:
 
@@ -5044,12 +5044,12 @@ public sealed class PhaseConclusionTests
 }
 ```
 
-- [ ] **Step 2: Chạy — FAIL**
+- [x] **Step 2: Chạy — FAIL**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseConclusionTests"`
 Expected: FAIL — biên dịch: `End` 5 tham số, `Conclusion`, `ReviseConclusion` chưa có.
 
-- [ ] **Step 3: Domain — kết luận trên phase, kết thúc từ Đang chạy hoặc Tạm dừng**
+- [x] **Step 3: Domain — kết luận trên phase, kết thúc từ Đang chạy hoặc Tạm dừng**
 
 `backend/src/Coaching.Domain/Plans/PhaseTransition.cs` — sau dòng `ExtendEndPast` thêm:
 
@@ -5151,7 +5151,7 @@ Expected: FAIL — biên dịch: `End` 5 tham số, `Conclusion`, `ReviseConclus
     }
 ```
 
-- [ ] **Step 4: Cập nhật lời gọi `End` cũ trong test (chữ ký mới bắt buộc kết luận)**
+- [x] **Step 4: Cập nhật lời gọi `End` cũ trong test (chữ ký mới bắt buộc kết luận)**
 
 ```bash
 sed -i -E 's/\.End\((D\([0-9]+, [0-9]+\)|Today|endedOn)\)/.End(\1, "Hoàn thành phase")/g' \
@@ -5163,12 +5163,12 @@ grep -rn "\.End(" backend/tests/Coaching.Domain.Tests backend/tests/Coaching.App
 ```
 Expected: lệnh `grep` cuối không in dòng nào.
 
-- [ ] **Step 5: Chạy Domain test — PASS**
+- [x] **Step 5: Chạy Domain test — PASS**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
 Expected: PASS (cả `PhaseEndTests` F06a — mã `phase.end_not_running` giữ nguyên).
 
-- [ ] **Step 6: Application test kết thúc kèm kết luận, sửa kết luận (đỏ)**
+- [x] **Step 6: Application test kết thúc kèm kết luận, sửa kết luận (đỏ)**
 
 `backend/tests/Coaching.Application.Tests/Plans/EndPhaseConclusionHandlerTests.cs`:
 
@@ -5296,12 +5296,12 @@ public sealed class EndPhaseConclusionHandlerTests
 
 > `LifecyclePhases.Running` đều thuộc `_program` — hai phase Đang chạy cùng chương trình chỉ có trong bộ nhớ (test sửa kết luận không khoá chương trình), DB có `UX_Phases_ProgramId_Live` chặn trường hợp thật.
 
-- [ ] **Step 7: Chạy — FAIL**
+- [x] **Step 7: Chạy — FAIL**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~EndPhaseConclusionHandlerTests"`
 Expected: FAIL — biên dịch: tham số `Conclusion` của `EndPhaseCommand`, `ReviseConclusionHandler`, `PhaseDetailDto.Conclusion` chưa có.
 
-- [ ] **Step 8: Application + API — kết thúc kèm kết luận, sửa kết luận, kết luận cho học viên**
+- [x] **Step 8: Application + API — kết thúc kèm kết luận, sửa kết luận, kết luận cho học viên**
 
 `backend/src/Coaching.Application/Plans/PhaseErrors.cs` — sau `ExtendWeeksInvalid` thêm:
 
@@ -5551,12 +5551,12 @@ grep -rn "EndPhaseCommand(\|/end\"" backend/tests --include=*.cs | grep -v "/obj
 ```
 Expected: lệnh `grep` cuối chỉ in `PhaseVersionReadModelTests.cs:68` (URL ở dòng 68, thân `new { version = beforeEnd.Version, conclusion = … }` ở dòng 69 đã được sửa).
 
-- [ ] **Step 9: Chạy Application test — PASS**
+- [x] **Step 9: Chạy Application test — PASS**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj`
 Expected: PASS.
 
-- [ ] **Step 10: Integration — phân quyền mọi lệnh F10, kết luận phía học viên**
+- [x] **Step 10: Integration — phân quyền mọi lệnh F10, kết luận phía học viên**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseChangeAccessTests.cs`:
 
@@ -5684,7 +5684,7 @@ public sealed class MyPhaseConclusionsApiTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~Plans"`
 Expected: PASS (gồm `PhaseEndApiTests` F06a đã gửi kết luận).
 
-- [ ] **Step 11: Acceptance — kết luận mặc định cho bước kết thúc F06a, seeder, `PhaseChangeApi`, `PhaseConclusionSteps`**
+- [x] **Step 11: Acceptance — kết luận mặc định cho bước kết thúc F06a, seeder, `PhaseChangeApi`, `PhaseConclusionSteps`**
 
 `backend/tests/Coaching.Acceptance/Support/PhaseLifecycleApi.cs` — thay method `TryEndAsync` (cả `<summary>`) bằng:
 
@@ -5977,7 +5977,7 @@ public sealed class PhaseConclusionSteps(AcceptanceContext ctx, PhaseApi phases,
 }
 ```
 
-- [ ] **Step 12: Gỡ tag 17 scenario**
+- [x] **Step 12: Gỡ tag 17 scenario**
 
 ```bash
 f=features/giao-an/phat-hanh/tong-ket-chuyen-phase.feature
@@ -5992,7 +5992,7 @@ grep -c "@chua-lam-f10" "$f"
 ```
 Expected: `4`.
 
-- [ ] **Step 13: Chạy toàn bộ (từng project một) — PASS**
+- [x] **Step 13: Chạy toàn bộ (từng project một) — PASS**
 
 Run lần lượt:
 - `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
@@ -6002,7 +6002,7 @@ Run lần lượt:
 
 Expected: PASS (kịch bản F06a kết thúc phase gửi kết luận mặc định).
 
-- [ ] **Step 14: Commit**
+- [x] **Step 14: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/Phase.cs backend/src/Coaching.Domain/Plans/PhaseTransition.cs \
