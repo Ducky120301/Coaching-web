@@ -101,8 +101,58 @@ public sealed class SessionLog : AggregateRoot<Guid>
         UpdatedAt = at;
     }
 
-    // Task 2 điền luật tự chuyển trạng thái (BR-021, BR-023)
-    private void OnSetsChanged() { }
+    /// <summary>@BR-f12-nhat-ky-checkin-027: số bài có ít nhất một set / số bài trong bản chụp.</summary>
+    public (int Logged, int Total) Progress => (_exercises.Count(e => _sets.Any(s => s.ExerciseLogId == e.Id)), _exercises.Count);
+
+    /// <summary>@BR-f12-nhat-ky-checkin-015</summary>
+    public void SetActualRir(int slot, ActualRir? rir, DateTimeOffset at)
+    {
+        ExerciseAt(slot).SetActualRir(rir);
+        UpdatedAt = at;
+    }
+
+    /// <summary>@BR-f12-nhat-ky-checkin-016</summary>
+    public void SetNote(int slot, string? note, DateTimeOffset at)
+    {
+        ExerciseAt(slot).SetNote(note);
+        UpdatedAt = at;
+    }
+
+    /// <summary>@BR-f12-nhat-ky-checkin-019: cần ít nhất một set; được hoàn thành khi chưa ghi đủ bài. @BR-f12-nhat-ky-checkin-017: một trạng thái duy nhất.</summary>
+    public void Complete(DateTimeOffset at)
+    {
+        if (_sets.Count == 0)
+            throw new DomainException("session_log.no_sets", "Buổi chưa có set nào.");
+        Status = SessionLogStatus.Completed;
+        UpdatedAt = at;
+    }
+
+    /// <summary>@BR-f12-nhat-ky-checkin-020: bỏ buổi xoá set và RIR thực tế, giữ ghi chú.</summary>
+    public void Skip(DateTimeOffset at)
+    {
+        _sets.Clear();
+        foreach (var exercise in _exercises)
+            exercise.ClearActualRir();
+        Status = SessionLogStatus.Skipped;
+        UpdatedAt = at;
+    }
+
+    /// <summary>@BR-f12-nhat-ky-checkin-024: đặt lại Lưu dở từ mọi trạng thái, giữ set.</summary>
+    public void Reopen(DateTimeOffset at)
+    {
+        Status = SessionLogStatus.Draft;
+        UpdatedAt = at;
+    }
+
+    private void OnSetsChanged()
+    {
+        // @BR-f12-nhat-ky-checkin-021: ghi set vào buổi đã bỏ → Lưu dở
+        if (Status == SessionLogStatus.Skipped && _sets.Count > 0)
+            Status = SessionLogStatus.Draft;
+        // @BR-f12-nhat-ky-checkin-023 (@BR-f12-nhat-ky-checkin-022: còn set thì giữ Hoàn thành)
+        if (Status == SessionLogStatus.Completed && _sets.Count == 0)
+            Status = SessionLogStatus.Draft;
+    }
 
     public Guid StudentId { get; private set; }
 

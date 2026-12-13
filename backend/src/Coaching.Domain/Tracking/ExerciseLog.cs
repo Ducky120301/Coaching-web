@@ -29,6 +29,26 @@ public sealed class ExerciseLog : Entity<Guid>
 
     public string? CoachNote { get; private set; }
 
+    public const int NoteMaxLength = 500;
+
+    /// <summary>@BR-f12-nhat-ky-checkin-015</summary>
+    public ActualRir? ActualRir { get; private set; }
+
+    /// <summary>@BR-f12-nhat-ky-checkin-016: ghi chú của học viên cho bài.</summary>
+    public string? Note { get; private set; }
+
+    internal void SetActualRir(ActualRir? rir) => ActualRir = rir;
+
+    internal void ClearActualRir() => ActualRir = null;
+
+    internal void SetNote(string? note)
+    {
+        var text = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        if (text is { Length: > NoteMaxLength })
+            throw new DomainException("exercise_log.note_too_long", "Ghi chú tối đa 500 ký tự.");
+        Note = text;
+    }
+
     private ExerciseLog() { }
 
     private ExerciseLog(Guid id) : base(id) { }
