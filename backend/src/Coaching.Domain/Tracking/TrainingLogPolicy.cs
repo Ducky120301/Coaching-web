@@ -48,4 +48,13 @@ public static class TrainingLogPolicy
         if (!log.HasSnapshot)
             throw new DomainException(TrainingLogCodes.NotEditable, "Nhật ký này không sửa được.");
     }
+
+    /// <summary>@BR-f12-nhat-ky-checkin-006 @BR-f12-nhat-ky-checkin-028: check-in không phụ thuộc phase (BR-f12-nhat-ky-checkin-037).</summary>
+    public static void CheckCheckIn(DateOnly date, DateOnly today, CoachingStatus coaching)
+    {
+        if (coaching == CoachingStatus.Ended)
+            throw new DomainException(TrainingLogCodes.CoachingEnded, "Bạn đã kết thúc coaching, không ghi thêm được.");
+        if (date > today)
+            throw new DomainException(TrainingLogCodes.FutureDay, "Chưa tới ngày này.");
+    }
 }

@@ -48,7 +48,7 @@ public sealed class SingleSourceTests
     {
         var (phase, moves) = Scenario();
         var exercise = Guid.NewGuid();
-        decimal[] weights = [73.1m, 72.9m, 0m];
+        decimal[] weights = [73.1m, 72.9m, 72.0m];
         var checkIns = weights.Select((kg, i) => CheckIn.Record(phase.StudentId, D(11, 9).AddDays(i), new CheckInValues(kg, null, null, null, null, null),
             DateTimeOffset.UnixEpoch)).ToList();
         var log = SessionLog.Record(phase.StudentId, phase.Id, D(11, 9), "Push", SessionLogStatus.Completed,
