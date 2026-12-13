@@ -161,6 +161,20 @@ public sealed class PhasesController : AdminControllerBase
         CancellationToken cancellationToken) =>
         (await handler.HandleAsync(id, command, cancellationToken)).ToActionResult(this);
 
+    // @BR-f10-chuyen-phase-010 @BR-f10-chuyen-phase-012 NFR-f10-chuyen-phase-001: ngày kết thúc mới + đề xuất lùi nếu gia hạn ?weeks= tuần (không ghi gì)
+    [HttpGet("{id:guid}/extend-preview")]
+    [ProducesResponseType<ShiftPreviewDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ExtendPreview(Guid id, [FromQuery] int? weeks, [FromServices] PreviewExtendHandler handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, weeks, cancellationToken)).ToActionResult(this);
+
+    // @BR-f10-chuyen-phase-008 … 012 NFR-f10-chuyen-phase-001: gia hạn phase đang chạy (+ lùi phase đã lên lịch theo đề xuất đã xác nhận)
+    [HttpPost("{id:guid}/extend")]
+    [ProducesResponseType<PhaseDetailDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Extend(Guid id, [FromBody] ExtendPhaseCommand command, [FromServices] ExtendPhaseHandler handler,
+        CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, command, cancellationToken)).ToActionResult(this);
+
     // @BR-f06a-phat-hanh-vong-doi-028 @ADR-f06a-phat-hanh-vong-doi-011: thu hồi phase Đã lên lịch về Nháp (AdminOnly — NFR-f06a-phat-hanh-vong-doi-005)
     [HttpPost("{id:guid}/unschedule")]
     [ProducesResponseType<PhaseDetailDto>(StatusCodes.Status200OK)]

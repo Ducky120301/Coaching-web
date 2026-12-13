@@ -145,13 +145,11 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-008
   Rule: Chỉ phase Đang chạy gia hạn được
 
-    @ignore @chua-lam-f10
     Scenario: Gia hạn phase đang chạy
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach gia hạn phase "Phase 2" thêm "1" tuần
       Then phase "Phase 2" có 5 tuần
 
-    @ignore @chua-lam-f10
     Scenario: Không gia hạn được phase đang tạm dừng
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And phase "Phase 2" đã tạm dừng từ "01/12/2026"
@@ -159,7 +157,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       Then việc gia hạn bị từ chối vì phase không đang chạy
       And phase "Phase 2" vẫn có 4 tuần
 
-    @ignore @chua-lam-f10
     Scenario Outline: Không gia hạn được phase chưa chạy hoặc đã kết thúc
       Given học viên "Hoàng Minh Đức" có phase "Phase 3" <trang_thai>
       When coach gia hạn phase "Phase 3" thêm "1" tuần
@@ -175,13 +172,11 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-009
   Rule: Mỗi lần gia hạn thêm từ 1 đến 52 tuần nguyên, và tổng số tuần của phase sau gia hạn không quá 52
 
-    @ignore @chua-lam-f10
     Scenario: Gia hạn vừa đủ 52 tuần
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 50 tuần
       When coach gia hạn phase "Phase 2" thêm "2" tuần
       Then phase "Phase 2" có 52 tuần
 
-    @ignore @chua-lam-f10
     Scenario: Gia hạn vượt 52 tuần bị từ chối
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 51 tuần
       When coach gia hạn phase "Phase 2" thêm "2" tuần
@@ -191,13 +186,11 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-010
   Rule: Gia hạn N tuần làm ngày kết thúc dự kiến lùi đúng N × 7 ngày so với ngày kết thúc dự kiến hiện tại
 
-    @ignore @chua-lam-f10
     Scenario: Gia hạn một tuần lùi ngày kết thúc dự kiến 7 ngày
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach gia hạn phase "Phase 2" thêm "1" tuần
       Then phase "Phase 2" có ngày kết thúc dự kiến "14/12/2026"
 
-    @ignore @chua-lam-f10
     Scenario: Gia hạn phase đã từng tạm dừng tính từ ngày kết thúc dự kiến đã lùi
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And phase "Phase 2" đã từng tạm dừng 5 ngày, ngày kết thúc dự kiến "12/12/2026"
@@ -207,14 +200,12 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-011
   Rule: Gia hạn chỉ được khi ngày kết thúc dự kiến mới từ hôm nay trở đi
 
-    @ignore @chua-lam-f10
     Scenario: Gia hạn phase quá hạn vẫn tới sau hôm nay
       Given hôm nay là "10/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach gia hạn phase "Phase 2" thêm "1" tuần
       Then phase "Phase 2" có ngày kết thúc dự kiến "14/12/2026"
 
-    @ignore @chua-lam-f10
     Scenario: Gia hạn không đủ để tới hôm nay bị từ chối
       Given hôm nay là "20/12/2026" theo giờ Việt Nam
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
@@ -225,7 +216,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-012
   Rule: Gia hạn làm khoảng ngày của phase chồng lên phase Đã lên lịch trong chương trình chỉ được thực hiện khi coach xác nhận đề xuất lùi các phase bị chồng; không xác nhận thì phase không được gia hạn
 
-    @ignore @chua-lam-f10
     Scenario: Coach xác nhận đề xuất lùi khi gia hạn
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And học viên đó có phase "Phase 3" đã lên lịch bắt đầu "08/12/2026", 4 tuần
@@ -233,7 +223,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       Then phase "Phase 2" có ngày kết thúc dự kiến "14/12/2026"
       And phase "Phase 3" đã lên lịch bắt đầu "15/12/2026"
 
-    @ignore @chua-lam-f10
     Scenario: Coach không xác nhận đề xuất lùi thì không gia hạn
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And học viên đó có phase "Phase 3" đã lên lịch bắt đầu "08/12/2026", 4 tuần
@@ -242,7 +231,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       And phase "Phase 2" vẫn có ngày kết thúc dự kiến "07/12/2026"
       And phase "Phase 3" vẫn đã lên lịch bắt đầu "08/12/2026"
 
-    @ignore @chua-lam-f10
     Scenario: Gia hạn không chồng phase sau thì không cần xác nhận
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And học viên đó có phase "Phase 3" đã lên lịch bắt đầu "15/12/2026"
@@ -250,7 +238,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       Then phase "Phase 2" có ngày kết thúc dự kiến "14/12/2026"
       And phase "Phase 3" vẫn đã lên lịch bắt đầu "15/12/2026"
 
-    @ignore @chua-lam-f10
     Scenario: Phase kế tiếp còn nháp không chặn gia hạn
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And học viên đó có phase "Phase 3" ở dạng nháp bắt đầu "08/12/2026"
@@ -268,7 +255,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       When coach tiếp tục phase "Phase 2", xác nhận lịch và xác nhận đề xuất lùi
       Then phase "Phase 3" đã lên lịch bắt đầu "13/12/2026", 4 tuần
 
-    @ignore @chua-lam-f10
     Scenario: Lùi dây chuyền các phase đã lên lịch phía sau
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And học viên đó có phase "Phase 3" đã lên lịch bắt đầu "08/12/2026", 4 tuần
@@ -499,7 +485,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       When coach kết thúc phase "Phase 2" với kết luận "Học viên ngừng tập"
       Then phase "Phase 2" đã kết thúc
 
-    @ignore @chua-lam-f10
     Scenario: Không gia hạn phase của học viên đã kết thúc coaching
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And học viên đó đã kết thúc coaching
@@ -568,7 +553,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-029
   Rule: Mỗi lần tạm dừng, tiếp tục hoặc gia hạn thành công ghi một dòng lịch sử của phase gồm người thực hiện, thời điểm, lý do (tuỳ chọn) và ngày kết thúc dự kiến sau thao tác; thao tác bị từ chối hoặc không được xác nhận không ghi dòng nào
 
-    @ignore @chua-lam-f10
     Scenario: Gia hạn ghi một dòng lịch sử
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When coach gia hạn phase "Phase 2" thêm "1" tuần với lý do "Chấn thương nhẹ"
@@ -581,7 +565,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       When coach tiếp tục phase "Phase 2" và xác nhận lịch
       Then lịch sử phase "Phase 2" có thêm đúng một dòng "Tạm dừng → Đang chạy", dừng 5 ngày, kết thúc mới "12/12/2026"
 
-    @ignore @chua-lam-f10
     Scenario: Gia hạn không được xác nhận không ghi lịch sử
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And học viên đó có phase "Phase 3" đã lên lịch bắt đầu "08/12/2026", 4 tuần
@@ -591,7 +574,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-030
   Rule: Mỗi phase Đã lên lịch bị lùi theo đề xuất được coach xác nhận có một dòng lịch sử riêng gồm ngày bắt đầu cũ, ngày bắt đầu mới, người xác nhận và thời điểm
 
-    @ignore @chua-lam-f10
     Scenario: Mỗi phase bị lùi có một dòng lịch sử riêng
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And học viên đó có phase "Phase 3" đã lên lịch bắt đầu "08/12/2026", 4 tuần
@@ -613,7 +595,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @NFR-f10-chuyen-phase-001
   Rule: Chỉ coach phụ trách học viên thực hiện được kết thúc, gia hạn, tạm dừng, tiếp tục, xác nhận lùi phase và sửa kết luận
 
-    @ignore @chua-lam-f10
     Scenario: Học viên không gia hạn được phase của mình
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       When học viên "Hoàng Minh Đức" gia hạn phase "Phase 2" thêm "1" tuần
@@ -637,7 +618,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       Then đúng một lần tiếp tục thành công
       And phase "Phase 2" có ngày kết thúc dự kiến "12/12/2026"
 
-    @ignore @chua-lam-f10
     Scenario: Gia hạn đồng thời với phát hành phase chồng ngày không cùng thành công
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And học viên đó có phase "Phase 3" ở dạng nháp bắt đầu "10/12/2026"
@@ -648,7 +628,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @NFR-f10-chuyen-phase-003
   Rule: Đề xuất lùi được tính lại khi coach xác nhận; các phase Đã lên lịch đã đổi so với đề xuất thì thao tác bị từ chối
 
-    @ignore @chua-lam-f10
     Scenario: Phase kế tiếp đổi ngày sau khi coach nhận đề xuất
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And học viên đó có phase "Phase 3" đã lên lịch bắt đầu "08/12/2026", 4 tuần

@@ -24,6 +24,10 @@ public static class PhaseStateCodes
     public const string PauseNotRunning = "phase.pause_not_running"; // @BR-f10-chuyen-phase-014 — 409
     public const string ResumeNotPaused = "phase.resume_not_paused"; // @BR-f10-chuyen-phase-018 — 409
     public const string ShiftNotScheduled = "phase.shift_not_scheduled"; // @BR-f10-chuyen-phase-013 — phòng thủ (handler chỉ lùi theo ScheduleShift)
+    public const string ExtendNotRunning = "phase.extend_not_running"; // @BR-f10-chuyen-phase-008 — 409
+    public const string ExtendWeeksInvalid = "phase.extend_weeks_invalid"; // @BR-f10-chuyen-phase-009
+    public const string ExtendOverMax = "phase.extend_over_max"; // @BR-f10-chuyen-phase-009
+    public const string ExtendEndPast = "phase.extend_end_past"; // @BR-f10-chuyen-phase-011
 
     // F06b — phiên bản giáo án (tech-design §3 API Contracts)
     public const string VersionNotRunning = "phase.version_not_running"; // @BR-f06b-phien-ban-giao-an-004 — 409

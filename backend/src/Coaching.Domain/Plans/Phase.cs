@@ -668,6 +668,36 @@ public sealed class Phase : AggregateRoot<Guid>
         return previous;
     }
 
+    /// <summary>
+    /// @BR-f10-chuyen-phase-008 @BR-f10-chuyen-phase-009 @BR-f10-chuyen-phase-010 @BR-f10-chuyen-phase-011: ngày kết thúc dự kiến nếu gia hạn
+    /// <paramref name="weeks"/> tuần hôm nay — kiểm mọi điều kiện, không đổi gì (xem trước và tính đề xuất lùi trước khi gia hạn).
+    /// </summary>
+    public DateOnly ExtendedEnd(int weeks, DateOnly today)
+    {
+        if (Status != PhaseStatus.Running)
+            throw new DomainException(PhaseStateCodes.ExtendNotRunning, "Chỉ gia hạn được phase đang chạy.");
+        if (weeks is < MinWeeks or > MaxWeeks)
+            throw new DomainException(PhaseStateCodes.ExtendWeeksInvalid, $"Số tuần gia hạn phải từ {MinWeeks} đến {MaxWeeks}.");
+        if (Weeks + weeks > MaxWeeks)
+            throw new DomainException(PhaseStateCodes.ExtendOverMax,
+                $"Phase tối đa {MaxWeeks} tuần. Phase đang có {Weeks} tuần nên chỉ gia hạn thêm được tối đa {MaxWeeks - Weeks} tuần.");
+        // @BR-f10-chuyen-phase-010 @ADR-f10-chuyen-phase-002: lùi đúng N × 7 ngày so với ngày kết thúc dự kiến hiện tại (đã gồm ngày dừng)
+        var newEnd = PhaseTimeline.Of(StartDate, Weeks + weeks, PausePeriods).EndDate;
+        if (newEnd < today)
+            throw new DomainException(PhaseStateCodes.ExtendEndPast,
+                $"Ngày kết thúc mới {newEnd.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} trước hôm nay. Gia hạn thêm tuần hoặc kết thúc phase.");
+        return newEnd;
+    }
+
+    /// <summary>@BR-f10-chuyen-phase-008 … 011: gia hạn phase Đang chạy thêm <paramref name="weeks"/> tuần. Đề xuất lùi phase sau (BR-012) do handler kiểm trước.</summary>
+    public PhaseExtension Extend(int weeks, DateOnly today)
+    {
+        var newEnd = ExtendedEnd(weeks, today);
+        var previousEnd = EndDate;
+        Weeks += weeks;
+        return new PhaseExtension(weeks, previousEnd, newEnd);
+    }
+
     // @BR-f10-chuyen-phase-018: chỉ phase Tạm dừng tiếp tục được
     private DateOnly EnsurePausedSince() =>
         Status == PhaseStatus.Paused && PausedSince is { } since

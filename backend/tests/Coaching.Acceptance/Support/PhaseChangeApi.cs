@@ -112,4 +112,63 @@ public sealed class PhaseChangeApi(AcceptanceContext ctx, PhaseLifecycleApi life
         _otherCoachToken = (await ctx.LoginOkAsync(email, "Coach@12345", "admin")).AccessToken;
         return _otherCoachToken;
     }
+
+    private (string Phase, int Weeks)? _previewed;
+
+    /// <summary>@BR-f10-chuyen-phase-012: đề xuất gia hạn coach vừa xem (GET …/extend-preview).</summary>
+    public ShiftPreviewDto? LastExtendPreview { get; private set; }
+
+    public async Task<ShiftPreviewDto> ExtendPreviewAsync(string phase, int weeks)
+    {
+        var response = await ctx.GetAsync($"{PhaseApi.Url}/{phases.IdOf(phase)}/extend-preview?weeks={weeks}", students.AdminToken);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        LastExtendPreview = (await response.Content.ReadFromJsonAsync<ShiftPreviewDto>())!;
+        _previewed = (phase, weeks);
+        return LastExtendPreview;
+    }
+
+    /// <summary>
+    /// @BR-f10-chuyen-phase-008 @BR-f10-chuyen-phase-012: POST …/extend { weeks, reason, shifts } — <paramref name="confirmShifts"/> = xem trước rồi gửi lại
+    /// đúng đề xuất; ngược lại shifts rỗng. Ghi ctx.LastResponse.
+    /// </summary>
+    public async Task<HttpResponseMessage> ExtendAsync(string phase, int weeks, string? reason = null, bool confirmShifts = false,
+        string? accessToken = null)
+    {
+        var shifts = confirmShifts ? (await ExtendPreviewAsync(phase, weeks)).Shifts : [];
+        return await PostExtendAsync(phase, weeks, reason, shifts, accessToken);
+    }
+
+    /// <summary>NFR-f10-chuyen-phase-003: gửi lại đúng đề xuất đã xem trước đó (kể cả khi lịch đã đổi).</summary>
+    public Task<HttpResponseMessage> ConfirmLastExtendPreviewAsync() =>
+        PostExtendAsync(_previewed!.Value.Phase, _previewed.Value.Weeks, null, LastExtendPreview!.Shifts, null);
+
+    /// <summary>NFR-f10-chuyen-phase-002: gia hạn (không xác nhận lùi) và phát hành song song, cùng version đọc trước.</summary>
+    public async Task ExtendAndPublishConcurrentlyAsync(string live, int weeks, string draft)
+    {
+        var extendTarget = await phases.GetAsync(live);
+        var publishTarget = await phases.GetAsync(draft);
+        ConcurrentStatuses = await Task.WhenAll(
+            SendAsync($"{PhaseApi.Url}/{extendTarget.Id}/extend", new { version = extendTarget.Version, weeks, shifts = Array.Empty<object>() }),
+            SendAsync($"{PhaseApi.Url}/{publishTarget.Id}/publish", new { version = publishTarget.Version }));
+    }
+
+    private async Task<HttpStatusCode> SendAsync(string url, object body)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", students.AdminToken);
+        using var response = await ctx.Client().SendAsync(request);
+        return response.StatusCode;
+    }
+
+    private async Task<HttpResponseMessage> PostExtendAsync(string phase, int weeks, string? reason, IReadOnlyList<ShiftItemDto> shifts,
+        string? accessToken)
+    {
+        await RememberHistoryAsync(phase);
+        return await lifecycle.PostAsync(phase, "extend", new Dictionary<string, object?>
+        {
+            ["weeks"] = weeks,
+            ["reason"] = reason,
+            ["shifts"] = shifts.Select(s => new { phaseId = s.PhaseId, newStart = s.NewStart }).ToList(),
+        }, accessToken);
+    }
 }

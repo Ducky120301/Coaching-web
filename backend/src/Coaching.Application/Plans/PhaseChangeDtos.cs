@@ -18,3 +18,6 @@ public sealed record PausePeriodDto(DateOnly PausedOn, DateOnly? ResumedOn);
 
 /// <summary>@ADR-f10-chuyen-phase-003: một dòng của đề xuất lùi coach đã xem và xác nhận (gửi lại trong lệnh gia hạn / tiếp tục).</summary>
 public sealed record ConfirmedShiftDto(Guid PhaseId, DateOnly NewStart);
+
+/// <summary>@BR-f10-chuyen-phase-010 @BR-f10-chuyen-phase-012: GET …/extend-preview — ngày kết thúc mới và đề xuất lùi các phase Đã lên lịch bị chồng.</summary>
+public sealed record ShiftPreviewDto(DateOnly NewEndDate, IReadOnlyList<ShiftItemDto> Shifts);

@@ -138,6 +138,14 @@ public static class PhaseErrors
         new("phase.shift_stale", "Lịch các phase đã lên lịch vừa thay đổi. Xem đề xuất lùi mới rồi xác nhận lại.", ErrorKind.Conflict,
             new Dictionary<string, object?> { ["shifts"] = shifts });
 
+    // @BR-f10-chuyen-phase-008
+    public static readonly Error ExtendNotRunning =
+        new(PhaseStateCodes.ExtendNotRunning, "Chỉ gia hạn được phase đang chạy.", ErrorKind.Conflict);
+
+    // @BR-f10-chuyen-phase-009: thiếu số tuần / không phải 1–52
+    public static readonly Error ExtendWeeksInvalid =
+        new(PhaseStateCodes.ExtendWeeksInvalid, $"Số tuần gia hạn phải từ {Phase.MinWeeks} đến {Phase.MaxWeeks}.");
+
     // @ADR-f06a-phat-hanh-vong-doi-001: mã Domain "sai trạng thái" PhaseLifecycle map 409 — thêm mã mới thì thêm ở đây
     public static readonly IReadOnlySet<string> StateConflictCodes = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -152,5 +160,7 @@ public static class PhaseErrors
         PhaseStateCodes.VersionLocked, // @BR-f06b-phien-ban-giao-an-015
         PhaseStateCodes.PauseNotRunning, // @BR-f10-chuyen-phase-014
         PhaseStateCodes.ResumeNotPaused, // @BR-f10-chuyen-phase-018
+        PhaseStateCodes.ExtendNotRunning, // @BR-f10-chuyen-phase-008
+        PhaseStateCodes.ShiftNotScheduled, // @BR-f10-chuyen-phase-013 — phòng thủ (ShiftConfirmation.Apply)
     };
 }
