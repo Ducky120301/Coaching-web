@@ -14,6 +14,16 @@ const CREDENTIALS_SUBJECT = 'Thông tin đăng nhập Duobexiuuu Coaching';
 const OWN_PASSWORD = 'Coach2025';
 const WEEKDAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 
+/** Hồ sơ đủ trường bắt buộc — thiếu thì API gửi thông tin đăng nhập trả 400 (BR-f01-p1-tai-khoan-hoc-vien-002). */
+const FULL_REGISTRATION = {
+  pack: 'Pack 2', price: 3500000, transferDate: '2026-01-15', address: 'Hà Nội', age: 28, heightCm: 170, weightKg: 72.5,
+  trainingYears: '1–2 năm', weeklyTrainingTime: '5 buổi, mỗi buổi 75 phút', weightHeightBeforeLifting: '65 kg, 168 cm',
+  trainingGoal: 'Giảm mỡ, giữ cơ', medicalHistory: 'Không', foodBudgetReadiness: 'Sẵn sàng', activityLevel: 'Vừa',
+  stressLevel: 'Vừa', sleepDuration: '7–8 tiếng', currentDiet: 'Ăn 3 bữa chính', mealAndTrainingTimes: 'Ăn 7h, 12h, 19h. Tập 17h30–19h.',
+  sessionsPerWeek: '4 buổi', programStyle: 'Upper / Lower', bodyPhotoUrl: 'https://drive.google.com/open?id=abc',
+  expectations: 'Giáo án rõ ràng', previousCoaching: 'Chưa từng', investmentReason: 'Muốn khỏe hơn',
+};
+
 const unique = () => `e2e${Date.now()}${Math.floor(Math.random() * 1000)}`;
 
 /** Ngày nghiệp vụ theo giờ Việt Nam (UTC+7) cộng `days`, dạng yyyy-MM-dd. */
@@ -58,7 +68,7 @@ async function tempPasswordFor(world: E2EWorld, email: string): Promise<string> 
 Given('học viên {string} đã đăng nhập', async function (this: E2EWorld, fullName: string) {
   const headers = await adminHeaders(this);
   const created = await this.page.request.post(`${ADMIN_URL}/api/admin/students`,
-    { headers, data: { fullName, email: `f11+${unique()}@example.com` } });
+    { headers, data: { fullName, email: `f11+${unique()}@example.com`, registration: FULL_REGISTRATION } });
   expect(created.status()).toBe(201);
   const student = (await created.json()) as { id: string; email: string };
   const sent = await this.page.request.post(`${ADMIN_URL}/api/admin/students/${student.id}/credentials`, { headers, data: {} });
