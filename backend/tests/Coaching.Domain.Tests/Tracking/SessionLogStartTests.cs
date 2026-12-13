@@ -28,12 +28,17 @@ public sealed class SessionLogStartTests
     [Fact]
     public void BR007_SnapshotDoesNotFollowLaterContent()
     {
-        var content = Push();
+        var live = Push().Exercises.ToList();
+        var content = Push() with { Exercises = live };
         var log = Started(content: content);
-        var later = content with { Exercises = content.Exercises.Where(e => e.ExerciseId != PecDeck).ToList() };
 
-        Assert.NotEqual(later.Exercises.Count, log.Exercises.Count);
+        live.RemoveAt(3);
+        live[0] = live[0] with { Dose = new PlanDose(9, "1-2", "3-4", 15), Note = "đổi sau" };
+
+        Assert.Equal(5, log.Exercises.Count);
         Assert.Contains(log.Exercises, e => e.ExerciseName == "Pec deck");
+        var first = log.ExerciseAt(1);
+        Assert.Equal((3, "8-10", "1-2", 120), (first.PlannedSets, first.PlannedReps, first.PlannedRir, first.RestSeconds));
     }
 
     // @BR-f12-nhat-ky-checkin-018
@@ -168,6 +173,6 @@ public sealed class SessionLogStartTests
         log.RecordSet(1, 2, 26m, 9, At(D(11, 23)));
         log.RecordSet(1, 1, 26m, 10, At(D(11, 23)));
 
-        Assert.Equal([(1, 1), (1, 2), (2, 1)], log.Sets.Select(s => (s.Position / 10 + 1, s.SetNumber!.Value)));
+        Assert.Equal([(1, 1), (1, 2), (2, 1)], log.Sets.Select(s => ((s.Position - 1) / 10 + 1, s.SetNumber!.Value)));
     }
 }
