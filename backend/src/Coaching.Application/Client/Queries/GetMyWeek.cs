@@ -1,0 +1,42 @@
+using Coaching.Application.Common;
+using Coaching.Domain.Tracking;
+
+namespace Coaching.Application.Client.Queries;
+
+/// <summary>
+/// GET /api/client/me/phases/{phaseId}/weeks/{week} — lịch một tuần của phase có nội dung: mỗi ngày các buổi (nội dung theo phiên bản ngày gốc — Task 1) và
+/// @ADR-f11-hom-nay-lich-dinh-duong-005 ngày dời hợp lệ tính sẵn bằng Domain. Validator: tuần trong 1…số tuần (sau khi biết phase).
+/// </summary>
+public sealed class GetMyWeekHandler(StudentPlanReader reader)
+{
+    public async Task<Result<MyWeekDto>> HandleAsync(Guid phaseId, int week, CancellationToken ct = default)
+    {
+        var loaded = await reader.LoadAsync(ct);
+        if (!loaded.IsSuccess)
+            return loaded.Error!;
+        var context = loaded.Value;
+        var viewed = await reader.LoadPhaseAsync(context, phaseId, ct);
+        if (!viewed.IsSuccess)
+            return viewed.Error!;
+        var view = viewed.Value;
+        var schedule = view.Schedule;
+        if (week < 1 || week > schedule.Timeline.Weeks)
+            return MyPlanErrors.WeekInvalid;
+
+        var range = schedule.Week(week);
+        var coaching = context.Student.CoachingStatus;
+        var days = new List<MyDayDto>();
+        for (var day = range.Start; day <= range.End; day = day.AddDays(1))
+        {
+            var sessions = schedule.SessionsOn(day).Select(session =>
+            {
+                // @ADR-f11-hom-nay-lich-dinh-duong-005: web không nhân đôi luật dời — chỉ hiển thị các ngày này
+                var targets = SessionRescheduler.TargetsFor(schedule, view.Moves, view.LoggedDays, coaching, session.Date);
+                return MyPlanViews.Session(session, targets.Count > 0, targets);
+            }).ToList();
+            days.Add(new MyDayDto(day, day == context.Today, schedule.IsPausedOn(day), sessions));
+        }
+
+        return new MyWeekDto(MyPlanViews.Phase(view.Phase, MyPlanViews.ContentShown(schedule), schedule), week, range.Start, range.End, days);
+    }
+}

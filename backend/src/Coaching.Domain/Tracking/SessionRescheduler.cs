@@ -92,4 +92,33 @@ public static class SessionRescheduler
             return new SessionMoveChange.Create(schedule.Phase.Id, session.Origin, to);
         return to == existing.FromDate ? new SessionMoveChange.Cancel(existing) : new SessionMoveChange.Retarget(existing, to);
     }
+
+    /// <summary>
+    /// @ADR-f11-hom-nay-lich-dinh-duong-005: các ngày của tuần chứa <paramref name="from"/> mà <see cref="Plan"/> chấp nhận dời buổi tới — lịch tuần trả sẵn để
+    /// web không nhân đôi luật dời; lệnh dời vẫn kiểm lại. Ngày ngoài tuần phase (trước ngày bắt đầu, sau số tuần) → không có ngày nào.
+    /// </summary>
+    public static IReadOnlyList<DateOnly> TargetsFor(StudentSchedule schedule, IReadOnlyList<SessionMove> moves, IReadOnlySet<DateOnly> loggedDays,
+        CoachingStatus coaching, DateOnly from)
+    {
+        ArgumentNullException.ThrowIfNull(schedule);
+        if (schedule.WeekOf(from) is not { } number)
+            return [];
+        var week = schedule.Week(number);
+        var targets = new List<DateOnly>();
+        for (var day = week.Start; day <= week.End; day = day.AddDays(1))
+        {
+            if (day == from)
+                continue;
+            try
+            {
+                Plan(schedule, moves, loggedDays, coaching, from, day);
+                targets.Add(day);
+            }
+            catch (DomainException)
+            {
+                // ngày bị từ chối — không là ngày dời
+            }
+        }
+        return targets;
+    }
 }

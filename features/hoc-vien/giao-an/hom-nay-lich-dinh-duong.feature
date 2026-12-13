@@ -13,7 +13,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-001
   Rule: Học viên xem được nội dung giáo án của phase Đang chạy, Tạm dừng hoặc Đã kết thúc của chính mình
 
-    @ignore @chua-lam-f11
     @api
     Scenario Outline: Học viên xem được giáo án của phase đã phát hành
       Given học viên đó có phase "Phase 1" <trang_thai> với buổi "Push" có bài "Incline Chest Press"
@@ -29,7 +28,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-002
   Rule: Với phase Đã lên lịch, học viên chỉ biết tên phase và ngày bắt đầu đã hẹn, không thấy nội dung giáo án
 
-    @ignore @chua-lam-f11
     @api
     Scenario: Phase đã lên lịch chỉ cho biết ngày bắt đầu
       Given học viên đó có phase "Phase 1" đã lên lịch bắt đầu "08/12/2026" với buổi "Push" có bài "Incline Chest Press"
@@ -96,7 +94,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       When học viên xem trang hôm nay
       Then chỉ tiêu bước hôm nay là "8.000–10.000"
 
-    @ignore @chua-lam-f11
     @api
     Scenario: Lịch tuần đổi theo bản chờ từ ngày hiệu lực
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Ba tập "Pull", thứ Năm tập "Legs"
@@ -104,7 +101,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       When học viên xem lịch tuần 1 của phase "Phase 1"
       Then thứ Ba "01/12/2026" có buổi "Pull" và thứ Năm "03/12/2026" có buổi "Lower"
 
-    @ignore @chua-lam-f11
     @api
     Scenario: Bản đã huỷ không làm đổi lịch
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Năm tập "Legs"
@@ -115,7 +111,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f11-hom-nay-lich-dinh-duong-006
   Rule: Buổi đã được dời giữ nội dung (bài, liều, ghi chú) của buổi theo phiên bản có hiệu lực ở ngày gốc
 
-    @ignore @chua-lam-f11
     @api
     Scenario: Buổi dời sang ngày của phiên bản khác giữ bài của ngày gốc
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, buổi "Push" thứ Hai có bài "Incline Chest Press"
@@ -136,7 +131,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       Then hôm nay học viên không có buổi tập
       And học viên biết phase "Phase 1" đang tạm dừng từ "04/12/2026"
 
-    @ignore @chua-lam-f11
     @api
     Scenario: Những ngày đã dừng không có buổi trong lịch
       Given hôm nay là "10/12/2026" theo giờ Việt Nam
@@ -488,7 +482,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @NFR-f11-hom-nay-lich-dinh-duong-001
   Rule: Học viên chỉ xem và chỉ dời buổi trong giáo án của chính mình
 
-    @ignore @chua-lam-f11
     @api
     Scenario: Học viên không xem được giáo án của học viên khác
       Given học viên "Hoàng Minh Đức" có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần
@@ -512,7 +505,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @NFR-f11-hom-nay-lich-dinh-duong-002
   Rule: Dữ liệu trả cho học viên không bao giờ chứa ghi chú nội bộ của coach
 
-    @ignore @chua-lam-f11
     @api
     Scenario: Giáo án học viên nhận không có ghi chú nội bộ
       Given học viên đó có phase "Phase 1" đã kết thúc với lý do và mục tiêu phase tiếp theo "Chuyển sang Lean bulk"

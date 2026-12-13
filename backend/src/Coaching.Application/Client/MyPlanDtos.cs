@@ -38,6 +38,12 @@ public sealed record MyNextSessionDto(string Name, DateOnly Date);
 public sealed record MyTodayDto(DateOnly Today, string GreetingName, MyPhaseDto? Phase, MyUpcomingDto? Upcoming, MyWeekStripDto? Week,
     MySessionDto? Session, MyTargetsDto? Targets, MyMenuSummaryDto? Menu, MyNextSessionDto? NextSession);
 
+/// <summary>Một ngày của lịch tuần: IsPaused = ngày phase đang / đã tạm dừng (@BR-f11-hom-nay-lich-dinh-duong-007). Nhiều buổi chỉ khi coach đổi lịch sau khi dời.</summary>
+public sealed record MyDayDto(DateOnly Date, bool IsToday, bool IsPaused, IReadOnlyList<MySessionDto> Sessions);
+
+/// <summary>GET /api/client/me/phases/{phaseId}/weeks/{week} — các ngày lịch của tuần (tuần có ngày dừng dài hơn 7 ngày lịch).</summary>
+public sealed record MyWeekDto(MyPhaseDto Phase, int Number, DateOnly Start, DateOnly End, IReadOnlyList<MyDayDto> Days);
+
 /// <summary>Dựng DTO học viên từ phase + lịch học viên (Task 5, 8 dùng lại).</summary>
 internal static class MyPlanViews
 {

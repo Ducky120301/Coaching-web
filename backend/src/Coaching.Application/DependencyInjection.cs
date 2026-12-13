@@ -83,6 +83,7 @@ public static class DependencyInjection
         services.AddScoped<ListMyPhaseConclusionsHandler>(); // @ADR-f10-chuyen-phase-007
         services.AddScoped<StudentPlanReader>(); // NFR-f11-hom-nay-lich-dinh-duong-001
         services.AddScoped<GetMyTodayHandler>(); // @ADR-f11-hom-nay-lich-dinh-duong-007
+        services.AddScoped<GetMyWeekHandler>(); // @ADR-f11-hom-nay-lich-dinh-duong-005
         services.AddScoped<GetPhaseSummaryHandler>(); // @ADR-f10-chuyen-phase-006
         services.AddScoped<PublishPhaseHandler>(); // @ADR-f06a-phat-hanh-vong-doi-011
         services.AddScoped<GetPublishCheckHandler>(); // @ADR-f06a-phat-hanh-vong-doi-002 @ADR-f06a-phat-hanh-vong-doi-011

@@ -102,6 +102,67 @@ public sealed class MyPlanApi(AcceptanceContext ctx, StudentApi students, PhaseA
         return LastToday;
     }
 
+    public static string WeekUrl(Guid phaseId, int week) => $"/api/client/me/phases/{phaseId}/weeks/{week}";
+
+    public MyWeekDto? LastWeek { get; private set; }
+
+    public HttpStatusCode? LastWeekStatus { get; private set; }
+
+    /// <summary>Ảnh chụp các lần dời của phase ngay trước lệnh dời (Task 6 gọi <see cref="SnapshotMovesAsync"/>).</summary>
+    public IReadOnlyList<(DateOnly From, DateOnly To)>? MovesSnapshot { get; private set; }
+
+    public async Task<HttpResponseMessage> TryWeekAsync(Guid phaseId, int week, string? fullName = null)
+    {
+        var response = await GetAsync(WeekUrl(phaseId, week), fullName);
+        LastWeekStatus = response.StatusCode;
+        LastWeek = response.StatusCode == HttpStatusCode.OK ? await response.Content.ReadFromJsonAsync<MyWeekDto>() : null;
+        return response;
+    }
+
+    public async Task<MyWeekDto> WeekAsync(Guid phaseId, int week)
+    {
+        var response = await TryWeekAsync(phaseId, week);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return LastWeek!;
+    }
+
+    /// <summary>Ngày <paramref name="day"/> trong lịch học viên — đọc lần lượt tuần 1, 2… tới tuần chứa ngày đó (luôn đọc mới).</summary>
+    public async Task<MyDayDto> DayAsync(Guid phaseId, DateOnly day)
+    {
+        for (var week = 1; ; week++)
+        {
+            var response = await TryWeekAsync(phaseId, week);
+            Assert.True(response.StatusCode == HttpStatusCode.OK,
+                $"Không tuần nào của phase chứa ngày {day:dd/MM/yyyy}: {await response.Content.ReadAsStringAsync()}");
+            if (LastWeek!.Days.FirstOrDefault(d => d.Date == day) is { } found)
+                return found;
+        }
+    }
+
+    /// <summary>"Xem giáo án": trang hôm nay + lịch tuần 1 của phase (phase không xem được → LastWeekStatus 404).</summary>
+    public async Task ViewPlanAsync(Guid phaseId)
+    {
+        await TodayAsync();
+        await TryWeekAsync(phaseId, 1);
+    }
+
+    public async Task RangeAsync(Guid phaseId, DateOnly from, DateOnly to)
+    {
+        for (var day = from; day <= to; day = day.AddDays(1))
+            await DayAsync(phaseId, day);
+    }
+
+    public async Task<IReadOnlyList<(DateOnly From, DateOnly To)>> MovesAsync(Guid phaseId)
+    {
+        await using var scope = ctx.Host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var rows = await db.SessionMoves.Where(m => m.PhaseId == phaseId).OrderBy(m => m.FromDate)
+            .Select(m => new { m.FromDate, m.ToDate }).ToListAsync();
+        return rows.Select(r => (r.FromDate, r.ToDate)).ToList();
+    }
+
+    public async Task SnapshotMovesAsync(Guid phaseId) => MovesSnapshot = await MovesAsync(phaseId);
+
     /// <summary>
     /// Phase của <paramref name="student"/> với lịch tuần (buổi, thứ, một bài mỗi buổi) và chỉ tiêu: nháp ở ngày an toàn qua API coach rồi đặt ngày bắt đầu +
     /// trạng thái bằng DB (PhaseStateSeeder — không lịch sử, không phiên bản). Học viên không Đang coaching được tạm đưa về Đang coaching lúc dựng (API

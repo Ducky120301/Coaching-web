@@ -1,0 +1,54 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Coaching.Api.IntegrationTests.Plans;
+using Coaching.Application.Client;
+
+namespace Coaching.Api.IntegrationTests.Client;
+
+[Collection(ApiCollection.Name)]
+public sealed class MyWeekApiTests(ApiFactory factory)
+{
+    // @ADR-f11-hom-nay-lich-dinh-duong-005: tuần 1 (bắt đầu hôm nay, 1 tuần) — 7 ngày, buổi hôm nay dời được sang 6 ngày còn lại
+    [Fact]
+    public async Task ADR005_Week_lists_days_with_move_targets()
+    {
+        var admin = await factory.AdminClientAsync();
+        var (client, studentId) = await ClientRequests.StudentAsync(factory);
+        var phase = await ClientRequests.RunningTodayAsync(factory, admin, studentId);
+
+        var response = await client.GetAsync(ClientRequests.WeekUrl(phase.Id, 1));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var week = (await response.Content.ReadFromJsonAsync<MyWeekDto>(JsonSerializerOptions.Web))!;
+        Assert.Equal(7, week.Days.Count);
+        var session = Assert.Single(week.Days[0].Sessions);
+        Assert.Equal(("Full body", true, 6), (session.Name, session.CanMove, session.MoveTargets.Count));
+    }
+
+    // NFR-f11-hom-nay-lich-dinh-duong-001: lịch phase của học viên khác → 404 phase.not_found; coach gọi → 403
+    [Fact]
+    public async Task NFR001_Week_of_another_student_is_not_found()
+    {
+        var admin = await factory.AdminClientAsync();
+        var (_, ownerId) = await ClientRequests.StudentAsync(factory);
+        var phase = await ClientRequests.RunningTodayAsync(factory, admin, ownerId);
+        var (other, _) = await ClientRequests.StudentAsync(factory);
+
+        await PhaseRequests.AssertProblemAsync(await other.GetAsync(ClientRequests.WeekUrl(phase.Id, 1)), HttpStatusCode.NotFound, "phase.not_found");
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync(ClientRequests.WeekUrl(phase.Id, 1))).StatusCode);
+    }
+
+    // @BR-f11-hom-nay-lich-dinh-duong-003 tech-design §3: phase Nháp → 404; tuần ngoài số tuần → 400 plan.week_invalid
+    [Fact]
+    public async Task ADR005_Draft_phase_and_week_out_of_range_are_rejected()
+    {
+        var admin = await factory.AdminClientAsync();
+        var (client, studentId) = await ClientRequests.StudentAsync(factory);
+        var running = await ClientRequests.RunningTodayAsync(factory, admin, studentId);
+        var draft = await PhaseRequests.CreateAsync(admin, studentId, PhaseRequests.Command("Phase nháp", PhaseLifecycleRequests.Today(factory).AddDays(60)));
+
+        await PhaseRequests.AssertProblemAsync(await client.GetAsync(ClientRequests.WeekUrl(draft.Id, 1)), HttpStatusCode.NotFound, "phase.not_found");
+        await PhaseRequests.AssertProblemAsync(await client.GetAsync(ClientRequests.WeekUrl(running.Id, 2)), HttpStatusCode.BadRequest, "plan.week_invalid");
+    }
+}
