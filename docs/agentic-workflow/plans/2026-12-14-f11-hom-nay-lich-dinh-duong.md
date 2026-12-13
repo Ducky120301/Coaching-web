@@ -6542,7 +6542,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** — (UI; dùng chung các id của Task 1, 3, 5, 6 — comment `// @BR-…` tại chỗ hiển thị)
 
-- [ ] **Step 1: Test hàm định dạng màn lịch (đỏ)**
+- [x] **Step 1: Test hàm định dạng màn lịch (đỏ)**
 
 `frontend/projects/client/src/app/schedule/schedule.models.spec.ts`:
 
@@ -6632,12 +6632,12 @@ describe('schedule.models', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/schedule/schedule.models.spec.ts"`
 Expected: FAIL — `Cannot find module './schedule.models'`.
 
-- [ ] **Step 3: Viết `schedule.models.ts`**
+- [x] **Step 3: Viết `schedule.models.ts`**
 
 `frontend/projects/client/src/app/schedule/schedule.models.ts`:
 
@@ -6741,12 +6741,12 @@ export function initialWeek(p: MyPhase, requested: string | undefined): number {
 }
 ```
 
-- [ ] **Step 4: Chạy test, xác nhận xanh**
+- [x] **Step 4: Chạy test, xác nhận xanh**
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/schedule/schedule.models.spec.ts"`
 Expected: PASS (7 test).
 
-- [ ] **Step 5: Test component màn lịch (đỏ)**
+- [x] **Step 5: Test component màn lịch (đỏ)**
 
 `frontend/projects/client/src/app/schedule/schedule-page.component.spec.ts`:
 
@@ -6926,12 +6926,12 @@ describe('SchedulePageComponent', () => {
 });
 ```
 
-- [ ] **Step 6: Chạy test, xác nhận đỏ**
+- [x] **Step 6: Chạy test, xác nhận đỏ**
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/schedule/schedule-page.component.spec.ts"`
 Expected: FAIL — `Cannot find module './schedule-page.component'`.
 
-- [ ] **Step 7: Viết component màn lịch**
+- [x] **Step 7: Viết component màn lịch**
 
 `frontend/projects/client/src/app/schedule/schedule-page.component.ts`:
 
@@ -7256,7 +7256,7 @@ h2 { margin: 2px 0 0; font-family: var(--font-head); font-weight: 800; font-size
 }
 ```
 
-- [ ] **Step 8: Thêm route `/lich-tap`**
+- [x] **Step 8: Thêm route `/lich-tap`**
 
 `frontend/projects/client/src/app/app.routes.ts` — trong `children` của `ClientShellComponent`, ngay sau route `hom-nay`, thêm:
 
@@ -7268,14 +7268,14 @@ h2 { margin: 2px 0 0; font-family: var(--font-head); font-weight: 800; font-size
       },
 ```
 
-- [ ] **Step 9: Chạy test client, tsc, build**
+- [x] **Step 9: Chạy test client, tsc, build**
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/schedule/*.spec.ts"`
 Expected: PASS (7 + 7 test).
 Run: `cd frontend && npx ng test client --watch=false && npx tsc -p projects/client/tsconfig.app.json --noEmit && npx ng build client`
 Expected: mọi test xanh, tsc không lỗi, build OK (chunk lazy `schedule-page-component`).
 
-- [ ] **Step 10: Thêm scenario `@web` và e2e steps (đỏ trước khi có step)**
+- [x] **Step 10: Thêm scenario `@web` và e2e steps (đỏ trước khi có step)**
 
 Thêm vào `features/hoc-vien/giao-an/hom-nay-lich-dinh-duong.feature` MỘT scenario dưới Rule `@BR-f11-hom-nay-lich-dinh-duong-011`, ngay trước dòng `  @BR-f11-hom-nay-lich-dinh-duong-012` (ngoại lệ duy nhất được thêm — Global Constraints; tech-design §6 "Thêm một kịch bản `@web` e2e cho Hôm nay + dời buổi trên Lịch ở task UI"). Không mang tag chờ:
 
@@ -7452,11 +7452,11 @@ Then('hôm nay học viên nghỉ và buổi kế tiếp là {string} vào ngày
 Run (compose đang chạy, `AUTH_PERMIT_PER_MINUTE=1000` trong `deploy/.env`, đã build lại image client): `cd frontend && npm run e2e -- --name "Học viên dời buổi trên lịch tập"`
 Expected: 1 scenario passed. Nếu đỏ ở bước Then: đọc DOM màn Hôm nay của Task 9 (tiêu đề h1 có "hôm nay nghỉ", nhãn "Buổi kế tiếp" nằm trong khối chứa tên + ngày) — sửa locator, KHÔNG đổi câu chữ màn.
 
-- [ ] **Step 11: So trực quan với prototype ở 390px và 1280px**
+- [x] **Step 11: So trực quan với prototype ở 390px và 1280px**
 
 Chạy hệ thống local (`docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build --wait`), dựng học viên có phase Đang chạy (API như step e2e), đăng nhập `http://localhost:4300`, mở `/lich-tap` cạnh trang `HvLich` của `docs/duobexiuuu-coaching-design.html` ở 390px và 1280px. Kiểm: h1 54px (38px dưới 880px), chip tuần cao 44px bo 999px (chip chọn nền primary chữ trắng 600), nút ngày padding 12px 14px bo 12px (ngày chọn nền `--soft` viền 1.5px primary), cột thứ 52px với số ngày Barlow 700 24px, nhãn trạng thái bo 999px 12px, khung chi tiết padding 20px bo 12px, tên buổi Barlow 800 34px, dòng bài nền `--bg` bo 14px, "Video mẫu" 13px kèm icon tam giác 14px, select "Dời buổi sang" cao 44px bo 12px, lưới 2 cột `1.25fr 1fr` gap 28px từ 880px. Chỉnh SCSS nếu lệch; ghi giá trị đã chỉnh vào comment `// prototype`.
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add \
