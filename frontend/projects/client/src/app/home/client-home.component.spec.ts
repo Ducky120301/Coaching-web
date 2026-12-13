@@ -74,7 +74,7 @@ describe('ClientHomeComponent', () => {
     expect(strip).toEqual(['T2 30 Push', 'T3 01 Pull', 'T4 02 Nghỉ', 'T5 03 Legs', 'T6 04 Nghỉ', 'T7 05 Upper', 'CN 06 Nghỉ']);
     expect(el.querySelector('.strip li.today')?.textContent).toContain('30');
     expect(text('.hero .count')).toBe('Buổi hôm nay, 4 bài');
-    expect(text('.hero .name')).toBe('Push');
+    expect(text('.hero .name')).toBe('Push: Ngực + Vai + Tay sau');
     expect(text('.hero .desc')).toBe('Mở đầu bằng Incline Chest Press, Chest Press, 45° Incline Chest Fly.');
     expect(el.textContent).not.toContain('Bắt đầu ghi buổi tập');
     expect(text('.coach-note .label')).toBe('Lời dặn của coach cho Phase 1: PPL + Upper');
@@ -99,11 +99,16 @@ describe('ClientHomeComponent', () => {
     expect((await setup(empty)).text('.state')).toBe('Coach đang chuẩn bị giáo án cho bạn.');
     TestBed.resetTestingModule();
 
-    const scheduled = await setup({
-      ...empty, phase: { ...running.phase!, name: 'Phase 3', status: 'Scheduled', startDate: '2026-12-08', weekNumber: null },
-    });
-    expect(scheduled.text('.state')).toBe('Phase 3 bắt đầu 08/12.');
+    // Backend thật: phase Đã lên lịch → phase null + upcoming; chỉ đúng một thông báo
+    const scheduled = await setup({ ...empty, upcoming: { name: 'Phase 3', startDate: '2026-12-08', waitsForCurrent: false } });
+    expect(scheduled.text('.upcoming')).toBe('Phase 3 bắt đầu 08/12.');
+    expect(scheduled.el.querySelector('.state')).toBeNull();
     expect(scheduled.text('h1')).toBe('Chào Quân');
+    TestBed.resetTestingModule();
+
+    const scheduledWaits = await setup({ ...empty, upcoming: { name: 'Phase 3', startDate: '2026-11-30', waitsForCurrent: true } });
+    expect(scheduledWaits.text('.upcoming')).toBe('Phase 3 bắt đầu khi phase hiện tại kết thúc.');
+    expect(scheduledWaits.el.querySelector('.state')).toBeNull();
     TestBed.resetTestingModule();
 
     const waiting = await setup({ ...running, upcoming: { name: 'Phase 2', startDate: '2026-11-30', waitsForCurrent: true } });

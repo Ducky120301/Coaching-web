@@ -65,14 +65,14 @@ export class ClientHomeComponent implements OnInit {
     const d = this.data();
     if (!d) return null;
     const p = d.phase;
-    if (!p) return 'Coach đang chuẩn bị giáo án cho bạn.';
-    if (p.status === 'Scheduled') return `${p.name} bắt đầu ${ddMM(p.startDate)}.`;
+    // Server không gửi phase Đã lên lịch ở `phase` (GetMyToday: phase null + upcoming) — chỉ báo "đang chuẩn bị" khi không có cả upcoming.
+    if (!p) return d.upcoming ? null : 'Coach đang chuẩn bị giáo án cho bạn.';
     if (p.status === 'Paused' && p.pausedSince) return `${p.name} đang tạm dừng từ ${ddMM(p.pausedSince)}.`;
     if (p.status === 'Ended' && p.endedOn) return `${p.name} đã kết thúc ngày ${ddMM(p.endedOn)}.`;
     return null;
   });
 
-  /** Phase Đã lên lịch tiếp theo khi đã có phase hiện tại (BR-f11-hom-nay-lich-dinh-duong-002). */
+  /** Phase Đã lên lịch (phase hiện tại hoặc phase tiếp theo) — chỉ tên + ngày hẹn (BR-f11-hom-nay-lich-dinh-duong-002). */
   protected readonly upcoming = computed(() => {
     const u = this.data()?.upcoming;
     if (!u) return null;
@@ -105,6 +105,12 @@ export class ClientHomeComponent implements OnInit {
   protected readonly nextText = computed(() => {
     const n = this.data()?.nextSession;
     return n ? `${n.name}, ${weekdayLong(n.date).toLowerCase()} ${ddMM(n.date)}` : null;
+  });
+
+  /** Prototype: "Push: Ngực + Vai + Tay sau". */
+  protected readonly sessionTitle = computed(() => {
+    const s = this.data()?.session;
+    return s ? (s.muscleGroups ? `${s.name}: ${s.muscleGroups}` : s.name) : '';
   });
 
   protected readonly stripColumns = computed(() => `repeat(${this.data()?.week?.days.length ?? 7}, minmax(0, 1fr))`);

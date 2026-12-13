@@ -44,7 +44,7 @@
         @if (d.session; as s) {
           <section class="hero" aria-label="Buổi hôm nay">
             <span class="count">Buổi hôm nay, {{ s.exercises.length }} bài</span>
-            <span class="name">{{ s.name }}</span>
+            <span class="name">{{ sessionTitle() }}</span>
             @if (sessionText()) {
               <span class="desc">{{ sessionText() }}</span>
             }
