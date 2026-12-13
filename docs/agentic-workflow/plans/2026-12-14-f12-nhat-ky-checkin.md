@@ -252,7 +252,7 @@ Thứ tự bắt buộc 1 → 2 → … → 13 (11–13 chỉ cần 6–10 đã 
 
 **Owns:** @BR-f12-nhat-ky-checkin-007, @BR-f12-nhat-ky-checkin-008, @BR-f12-nhat-ky-checkin-009, @BR-f12-nhat-ky-checkin-010, @BR-f12-nhat-ky-checkin-012, @BR-f12-nhat-ky-checkin-013, @BR-f12-nhat-ky-checkin-014, @BR-f12-nhat-ky-checkin-018 | @ADR-f12-nhat-ky-checkin-001
 
-- [ ] **Step 1: Fixture + test đỏ**
+- [x] **Step 1: Fixture + test đỏ**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/TrainingLogFixtures.cs`:
 
@@ -471,12 +471,12 @@ public sealed class SessionLogStartTests
 }
 ```
 
-- [ ] **Step 2: Chạy test — đỏ (biên dịch lỗi: chưa có `Start`, `ExerciseLog`)**
+- [x] **Step 2: Chạy test — đỏ (biên dịch lỗi: chưa có `Start`, `ExerciseLog`)**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~SessionLogStartTests"`
 Expected: build FAIL — `'SessionLog' does not contain a definition for 'Start'`.
 
-- [ ] **Step 3: `ExerciseLog`**
+- [x] **Step 3: `ExerciseLog`**
 
 `backend/src/Coaching.Domain/Tracking/ExerciseLog.cs`:
 
@@ -536,7 +536,7 @@ public sealed class ExerciseLog : Entity<Guid>
 }
 ```
 
-- [ ] **Step 4: `SessionLog` + `SetLog`**
+- [x] **Step 4: `SessionLog` + `SetLog`**
 
 Trong `backend/src/Coaching.Domain/Tracking/SessionLog.cs` giữ nguyên `Record` (F08). Thêm vào lớp `SessionLog`:
 
@@ -652,12 +652,12 @@ Trong lớp `SetLog` thêm:
 
 Lưu ý: `Record(...)` hiện dựng `new SessionLog(...)` — `Start` gọi `Record(..., [], at)` nên giữ một đường tạo; `Status` Draft.
 
-- [ ] **Step 5: Chạy test — xanh**
+- [x] **Step 5: Chạy test — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~SessionLogStartTests"`
 Expected: PASS (13 test). Sau đó cả project: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj` — PASS (test F08 `TrackingEntityTests` không đổi).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/ExerciseLog.cs backend/src/Coaching.Domain/Tracking/SessionLog.cs backend/tests/Coaching.Domain.Tests/Tracking/TrainingLogFixtures.cs backend/tests/Coaching.Domain.Tests/Tracking/SessionLogStartTests.cs
