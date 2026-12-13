@@ -7509,7 +7509,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** `@BR-f11-hom-nay-lich-dinh-duong-024` | `@ADR-f11-hom-nay-lich-dinh-duong-008`
 
-- [ ] **Step 1: Test hàm định dạng dinh dưỡng (đỏ)**
+- [x] **Step 1: Test hàm định dạng dinh dưỡng (đỏ)**
 
 `frontend/projects/client/src/app/nutrition/nutrition.models.spec.ts`:
 
@@ -7583,12 +7583,12 @@ describe('nutrition.models', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/nutrition/nutrition.models.spec.ts"`
 Expected: FAIL — `Cannot find module './nutrition.models'`.
 
-- [ ] **Step 3: Viết `nutrition.models.ts`**
+- [x] **Step 3: Viết `nutrition.models.ts`**
 
 `frontend/projects/client/src/app/nutrition/nutrition.models.ts`:
 
@@ -7662,12 +7662,12 @@ export function supplementGroups(list: MySupplement[]): SupplementGroupView[] {
 }
 ```
 
-- [ ] **Step 4: Chạy test, xác nhận xanh**
+- [x] **Step 4: Chạy test, xác nhận xanh**
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/nutrition/nutrition.models.spec.ts"`
 Expected: PASS (4 test).
 
-- [ ] **Step 5: Test component Dinh dưỡng và Thuật ngữ (đỏ)**
+- [x] **Step 5: Test component Dinh dưỡng và Thuật ngữ (đỏ)**
 
 `frontend/projects/client/src/app/nutrition/nutrition-page.component.spec.ts`:
 
@@ -7797,12 +7797,12 @@ describe('GlossaryPageComponent', () => {
 });
 ```
 
-- [ ] **Step 6: Chạy test, xác nhận đỏ**
+- [x] **Step 6: Chạy test, xác nhận đỏ**
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/nutrition/nutrition-page.component.spec.ts" --include="**/glossary/*.spec.ts"`
 Expected: FAIL — `Cannot find module './nutrition-page.component'` / `'./glossary.data'`.
 
-- [ ] **Step 7: Viết dữ liệu thuật ngữ (chép nguyên văn `window.__CLIENT__.glossary` của prototype)**
+- [x] **Step 7: Viết dữ liệu thuật ngữ (chép nguyên văn `window.__CLIENT__.glossary` của prototype)**
 
 `frontend/projects/client/src/app/glossary/glossary.data.ts`:
 
@@ -7878,7 +7878,7 @@ export const GLOSSARY: readonly GlossaryGroup[] = [
 ];
 ```
 
-- [ ] **Step 8: Viết component Dinh dưỡng**
+- [x] **Step 8: Viết component Dinh dưỡng**
 
 `frontend/projects/client/src/app/nutrition/nutrition-page.component.ts`:
 
@@ -8075,7 +8075,7 @@ td:last-child { padding: 9px 0 9px 8px; color: var(--ink2); white-space: normal;
 }
 ```
 
-- [ ] **Step 9: Viết component Thuật ngữ**
+- [x] **Step 9: Viết component Thuật ngữ**
 
 `frontend/projects/client/src/app/glossary/glossary-page.component.ts`:
 
@@ -8165,7 +8165,7 @@ dt { font-family: var(--font-head); font-weight: 700; font-size: 21px; color: va
 }
 ```
 
-- [ ] **Step 10: Thêm route `/dinh-duong`, `/thuat-ngu`**
+- [x] **Step 10: Thêm route `/dinh-duong`, `/thuat-ngu`**
 
 `frontend/projects/client/src/app/app.routes.ts` — trong `children` của `ClientShellComponent`, ngay sau route `lich-tap` (Task 10), thêm:
 
@@ -8182,14 +8182,14 @@ dt { font-family: var(--font-head); font-weight: 700; font-size: 21px; color: va
       },
 ```
 
-- [ ] **Step 11: Chạy test client, tsc, build**
+- [x] **Step 11: Chạy test client, tsc, build**
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/nutrition/*.spec.ts" --include="**/glossary/*.spec.ts"`
 Expected: PASS (4 + 3 + 2 test).
 Run: `cd frontend && npx ng test client --watch=false && npx tsc -p projects/client/tsconfig.app.json --noEmit && npx ng build client`
 Expected: mọi test xanh, tsc không lỗi, build OK (chunk lazy `nutrition-page-component`, `glossary-page-component`).
 
-- [ ] **Step 12: e2e scenario thuật ngữ — thêm step, gỡ tag**
+- [x] **Step 12: e2e scenario thuật ngữ — thêm step, gỡ tag**
 
 Thêm vào cuối `frontend/e2e/steps/student-plan.steps.ts`:
 
@@ -8229,11 +8229,11 @@ Expected: 1 scenario passed.
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"`
 Expected: xanh (scenario `@web` bị filter loại; không còn `@ignore` F11).
 
-- [ ] **Step 13: So trực quan với prototype ở 390px và 1280px**
+- [x] **Step 13: So trực quan với prototype ở 390px và 1280px**
 
 Như Task 10 Step 11, mở `/dinh-duong` cạnh `HvDinhDuong` và `/thuat-ngu` cạnh `HvThuatNgu`. Kiểm Dinh dưỡng: h1 54px (38px dưới 880px), dòng áp dụng 14px `--ink2`, khối mục tiêu nền primary bo 12px padding 22px, số kcal Barlow 800 48px, ba ô macro nền trắng bo 14px với thanh 6px, tiêu đề "Thực đơn theo bữa"/"Thực phẩm bổ sung" Barlow 700 24px, thẻ bữa padding 16px 18px bo 12px, ghi chú bữa nền `--soft` chữ `--navInk` bo 10px, bảng bổ sung đầu cột 12px `--muted`, dòng 14px viền `--rowLine`, lưới 2 cột từ 880px. Thuật ngữ: chip 44px, thẻ nhóm padding 16px 20px bo 12px, tên nhóm Barlow 700 26px, thuật ngữ Barlow 700 21px `--navInk`, ô ví dụ nền `--bg` bo 10px, 2 cột (column-count) từ 880px. Chỉnh SCSS nếu lệch; ghi giá trị đã chỉnh vào comment `// prototype`.
 
-- [ ] **Step 14: Truy vết và commit**
+- [x] **Step 14: Truy vết và commit**
 
 Run: `bash "D:/project/kv-engineering/kv-engineering/hooks/trace-coverage" 2026-12-14-f11-hom-nay-lich-dinh-duong`
 Expected: `@BR-f11-hom-nay-lich-dinh-duong-024` và `@ADR-f11-hom-nay-lich-dinh-duong-008` có trong code + test (glossary.data.ts, glossary-page.component.ts/spec, student-plan.steps.ts).
