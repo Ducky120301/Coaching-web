@@ -3354,7 +3354,7 @@ MSG
 
 **Owns:** `@BR-f10-chuyen-phase-013`, `@BR-f10-chuyen-phase-024`, `@BR-f10-chuyen-phase-030`, `@NFR-f10-chuyen-phase-002`, `@NFR-f10-chuyen-phase-003`, `@ADR-f10-chuyen-phase-003`
 
-- [ ] **Step 1: Domain test đề xuất lùi (đỏ)**
+- [x] **Step 1: Domain test đề xuất lùi (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/ScheduleShiftTests.cs`:
 
@@ -3431,12 +3431,12 @@ public sealed class ScheduleShiftTests
 }
 ```
 
-- [ ] **Step 2: Chạy — FAIL**
+- [x] **Step 2: Chạy — FAIL**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~ScheduleShiftTests"`
 Expected: FAIL — biên dịch: `ScheduleShift`, `PlannedShift`, `Phase.ShiftStart` chưa có.
 
-- [ ] **Step 3: Domain — `ScheduleShift`, `Phase.ShiftStart`**
+- [x] **Step 3: Domain — `ScheduleShift`, `Phase.ShiftStart`**
 
 `backend/src/Coaching.Domain/Plans/ScheduleShift.cs`:
 
@@ -3502,12 +3502,12 @@ public static class ScheduleShift
     }
 ```
 
-- [ ] **Step 4: Chạy Domain test — PASS**
+- [x] **Step 4: Chạy Domain test — PASS**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~ScheduleShiftTests"`
 Expected: PASS.
 
-- [ ] **Step 5: Application test xác nhận lùi khi tiếp tục (đỏ)**
+- [x] **Step 5: Application test xác nhận lùi khi tiếp tục (đỏ)**
 
 `backend/tests/Coaching.Application.Tests/Plans/ResumeShiftHandlerTests.cs`:
 
@@ -3635,12 +3635,12 @@ public sealed class ResumeShiftHandlerTests
 }
 ```
 
-- [ ] **Step 6: Chạy — FAIL**
+- [x] **Step 6: Chạy — FAIL**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~ResumeShiftHandlerTests"`
 Expected: FAIL — biên dịch: `ConfirmedShiftDto`, tham số `Shifts` của `ResumePhaseCommand` chưa có.
 
-- [ ] **Step 7: Application — xác nhận lùi, lùi từ xa về gần, xem trước có đề xuất**
+- [x] **Step 7: Application — xác nhận lùi, lùi từ xa về gần, xem trước có đề xuất**
 
 `backend/src/Coaching.Application/Plans/PhaseChangeDtos.cs` — thêm:
 
@@ -3786,12 +3786,12 @@ bằng
             plan.Value.Sessions.Select(s => new ResumeSessionDto(s.Date, s.Name)).ToList(), shifts);
 ```
 
-- [ ] **Step 8: Chạy Application test — PASS (kể cả `ResumePhaseHandlerTests` của Task 3)**
+- [x] **Step 8: Chạy Application test — PASS (kể cả `ResumePhaseHandlerTests` của Task 3)**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~ResumeShiftHandlerTests|FullyQualifiedName~ResumePhaseHandlerTests"`
 Expected: PASS.
 
-- [ ] **Step 9: Integration — lùi dây chuyền khi tiếp tục, đề xuất cũ, hai lần tiếp tục đồng thời**
+- [x] **Step 9: Integration — lùi dây chuyền khi tiếp tục, đề xuất cũ, hai lần tiếp tục đồng thời**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseChangeRequests.cs` — thêm `using System.Text.Json;` và method:
 
@@ -3900,7 +3900,7 @@ public sealed class PhaseShiftApiTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseShiftApiTests"`
 Expected: PASS.
 
-- [ ] **Step 10: Acceptance — `PhaseChangeApi` (đồng thời, đọc đề xuất) + `PhaseShiftSteps`**
+- [x] **Step 10: Acceptance — `PhaseChangeApi` (đồng thời, đọc đề xuất) + `PhaseShiftSteps`**
 
 `backend/tests/Coaching.Acceptance/Support/PhaseChangeApi.cs` — thêm `using System.Net.Http.Headers;`, `using System.Text.Json;` và vào thân lớp:
 
@@ -4000,7 +4000,7 @@ public sealed class PhaseShiftSteps(AcceptanceContext ctx, PhaseApi phases, Phas
 }
 ```
 
-- [ ] **Step 11: Gỡ tag 5 scenario**
+- [x] **Step 11: Gỡ tag 5 scenario**
 
 ```bash
 f=features/giao-an/phat-hanh/tong-ket-chuyen-phase.feature
@@ -4011,7 +4011,7 @@ grep -c "@chua-lam-f10" "$f"
 ```
 Expected: `42`.
 
-- [ ] **Step 12: Chạy toàn bộ (từng project một) — PASS**
+- [x] **Step 12: Chạy toàn bộ (từng project một) — PASS**
 
 Run lần lượt:
 - `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
@@ -4021,7 +4021,7 @@ Run lần lượt:
 
 Expected: PASS.
 
-- [ ] **Step 13: Commit**
+- [x] **Step 13: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/ScheduleShift.cs backend/src/Coaching.Domain/Plans/Phase.cs backend/src/Coaching.Domain/Plans/PhaseTransition.cs \
