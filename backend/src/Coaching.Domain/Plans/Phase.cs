@@ -55,8 +55,11 @@ public sealed class Phase : AggregateRoot<Guid>
     /// <summary>@ADR-f05b-thuc-don-chi-tieu-010 @BR-f05b-thuc-don-chi-tieu-043: chỉ số học viên phải check-in.</summary>
     public CheckInMetric CheckInMetrics { get; private set; }
 
+    /// <summary>@ADR-f10-chuyen-phase-002: lịch của phase (ngày kết thúc dự kiến, tuần, ngày tập) — một nguồn cho mọi phép tính ngày.</summary>
+    public PhaseTimeline Timeline => PhaseTimeline.Of(StartDate, Weeks);
+
     // @BR-f05a-phase-buoi-tap-007
-    public DateOnly EndDate => PhaseCalendar.EndDate(StartDate, Weeks);
+    public DateOnly EndDate => Timeline.EndDate;
 
     public IReadOnlyList<PhaseSession> Sessions => _sessions.OrderBy(s => s.Position).ToList();
 
@@ -911,11 +914,17 @@ public sealed class Phase : AggregateRoot<Guid>
     private static Guid? Lineage(Guid? id, IReadOnlyDictionary<Guid, Guid> map) =>
         id is { } key && map.TryGetValue(key, out var mapped) ? mapped : (Guid?)null;
 
-    /// <summary>@BR-f05a-phase-buoi-tap-013: lịch tuần mẫu áp y hệt mọi tuần — ngày trong phase có buổi xếp vào thứ của ngày đó.</summary>
-    public PhaseSession? SessionOn(DateOnly date) =>
-        date < StartDate || date > EndDate
-            ? null
-            : _sessions.SingleOrDefault(s => s.Weekday == PhaseSession.WeekdayOf(date));
+    /// <summary>
+    /// @BR-f05a-phase-buoi-tap-013 @ADR-f10-chuyen-phase-002: lịch tuần mẫu áp y hệt mọi tuần — buổi của một ngày là buổi xếp vào thứ của ngày
+    /// "theo lịch gốc" (<see cref="PhaseTimeline.ScheduleDateOf"/>); ngoài phase → null.
+    /// </summary>
+    public PhaseSession? SessionOn(DateOnly date)
+    {
+        var timeline = Timeline;
+        if (date > timeline.EndDate || timeline.ScheduleDateOf(date) is not { } scheduleDate)
+            return null;
+        return _sessions.SingleOrDefault(s => s.Weekday == PhaseSession.WeekdayOf(scheduleDate));
+    }
 
     /// <summary>
     /// @BR-f05a-phase-buoi-tap-008: khoảng ngày của phase này (StartDate…EndDate) chung ít nhất một ngày với khoảng kia.

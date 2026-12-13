@@ -43,7 +43,8 @@ internal static class PhaseOverlap
         DateOnly? start = null)
     {
         var from = start ?? phase.StartDate;
-        var to = start is null ? phase.EndDate : PhaseCalendar.EndDate(from, phase.Weeks);
+        // @ADR-f10-chuyen-phase-002: khoảng thử của phase chưa chạy (không có ngày dừng)
+        var to = start is null ? phase.EndDate : PhaseTimeline.Of(from, phase.Weeks).EndDate;
         return programPhases
             .Where(p => p.Id != phase.Id && !exceptIds.Contains(p.Id)
                 && p.Status is PhaseStatus.Scheduled or PhaseStatus.Running)

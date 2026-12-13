@@ -147,7 +147,7 @@ internal sealed class DashboardSnapshotReader(AppDbContext db, IClock clock, ILo
         versioned.TryGetValue(running.Id, out var aggregate)
             ? PlannedSchedule.Of(aggregate, moves[running.Id], today)
             : PlannedSchedule.Fixed(running.Id, running.StartDate,
-                PlannedSchedule.LastDayOf(running.Status, running.StartDate, running.Weeks, running.EndedOn, today),
+                PlannedSchedule.LastDayOf(running.Status, PhaseTimeline.Of(running.StartDate, running.Weeks), running.EndedOn, today),
                 new PlanContent(templates[running.Id].ToList(), running.CheckInMetrics, ActivityTargets.Empty), moves[running.Id]);
 
     private static StudentAction? Latest(LastRow? review, LastRow? checkIn, LastRow? log)

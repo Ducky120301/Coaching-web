@@ -6,8 +6,11 @@ namespace Coaching.Domain.Tracking;
 /// <summary>@ADR-f08-dashboard-tien-do-004: một phase trong snapshot dashboard — chỉ cột Phases, không nạp nội dung.</summary>
 public sealed record PhaseSnapshot(Guid Id, string Name, PhaseStatus Status, DateOnly StartDate, int Weeks, DateOnly? EndedOn)
 {
-    /// <summary>Ngày kết thúc dự kiến = bắt đầu + số tuần × 7 − 1 (spec §1).</summary>
-    public DateOnly EndDate => PhaseCalendar.EndDate(StartDate, Weeks);
+    /// <summary>@ADR-f10-chuyen-phase-002: lịch phase — một nguồn với Phase.</summary>
+    public PhaseTimeline Timeline => PhaseTimeline.Of(StartDate, Weeks);
+
+    /// <summary>Ngày kết thúc dự kiến (spec F08 §1, spec F10 §1).</summary>
+    public DateOnly EndDate => Timeline.EndDate;
 }
 
 /// <summary>@BR-f08-dashboard-tien-do-016: loại hành động gần nhất (nộp review, check-in, ghi nhật ký; chưa kích hoạt → lần gửi thông tin đăng nhập).</summary>

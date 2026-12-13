@@ -60,13 +60,15 @@ public static class PhaseProgressCalculator
         var weeks = new List<WeekProgress>();
         if (phase.Status is PhaseStatus.Running or PhaseStatus.Ended)
         {
+            var timeline = phase.Timeline; // @ADR-f10-chuyen-phase-002
             for (var number = 1; ; number++)
             {
-                var from = phase.StartDate.AddDays(7 * (number - 1));
+                var range = timeline.WeekRange(number);
+                var from = range.Start;
                 // @BR-f08-dashboard-tien-do-023: chỉ tuần đã bắt đầu (phase quá hạn sang tuần 5 vẫn có tuần 5 — BR-f08-dashboard-tien-do-029)
                 if (from > lastCounted)
                     break;
-                var to = from.AddDays(6);
+                var to = range.End;
                 var countedTo = Min(to, lastCounted);
                 var planned = from <= sessionCutoff ? schedule.Sessions(from, Min(to, sessionCutoff)).Count : 0;
                 var weekLogs = phaseLogs.Where(l => l.Date >= from && l.Date <= countedTo).ToList();

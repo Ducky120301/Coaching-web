@@ -118,11 +118,13 @@ public static class CoachTaskRules
         if (today > current.EndDate)
             return new PhasePosition(PositionKind.Overdue, Days: today.DayNumber - current.EndDate.DayNumber);
 
-        var week = Math.Max(0, today.DayNumber - current.StartDate.DayNumber) / 7 + 1;
+        // @ADR-f10-chuyen-phase-002: tuần theo lịch phase (trước ngày bắt đầu → tuần 1)
+        var timeline = current.Timeline;
+        var week = timeline.WeekOf(today) ?? 1;
         if (week >= current.Weeks)
             return new PhasePosition(PositionKind.LastWeek, current.Weeks, current.Weeks, Date: current.EndDate);
-        var from = current.StartDate.AddDays(7 * (week - 1));
-        return new PhasePosition(PositionKind.Week, week, current.Weeks, from, from.AddDays(6));
+        var range = timeline.WeekRange(week);
+        return new PhasePosition(PositionKind.Week, week, current.Weeks, range.Start, range.End);
     }
 
     private static bool IsUpcoming(PhaseSnapshot phase) => phase.Status is PhaseStatus.Draft or PhaseStatus.Scheduled;

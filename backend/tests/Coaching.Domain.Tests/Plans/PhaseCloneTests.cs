@@ -547,7 +547,7 @@ public sealed class PhaseCloneTests
 
     private static readonly HashSet<string> MenuCloneIdentity =
     [
-        "Id", "ProgramId", "CoachId", "StudentId", "StartDate", "EndDate", "Status", "Version", "DomainEvents",
+        "Id", "ProgramId", "CoachId", "StudentId", "StartDate", "EndDate", "Timeline", "Status", "Version", "DomainEvents",
         "OriginalMealId", "OriginalItemId",
     ];
 

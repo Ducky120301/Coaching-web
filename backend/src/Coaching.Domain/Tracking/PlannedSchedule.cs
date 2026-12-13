@@ -55,11 +55,16 @@ public sealed class PlannedSchedule
 
     /// <summary>
     /// @BR-f08-dashboard-tien-do-029: phase Đang chạy giữ các ngày quá hạn tới hôm nay (coach chưa kết thúc); phase Đã kết thúc dừng ở ngày kết thúc
-    /// thực tế; phase chưa chạy = ngày kết thúc dự kiến.
+    /// thực tế; phase chưa chạy = ngày kết thúc dự kiến. Giữ cho test F08 — code nghiệp vụ gọi overload nhận <see cref="PhaseTimeline"/>.
     /// </summary>
-    public static DateOnly LastDayOf(PhaseStatus status, DateOnly start, int weeks, DateOnly? endedOn, DateOnly today)
+    public static DateOnly LastDayOf(PhaseStatus status, DateOnly start, int weeks, DateOnly? endedOn, DateOnly today) =>
+        LastDayOf(status, PhaseTimeline.Of(start, weeks), endedOn, today);
+
+    /// <summary>@ADR-f10-chuyen-phase-002: như trên, ngày kết thúc dự kiến lấy từ <paramref name="timeline"/>.</summary>
+    public static DateOnly LastDayOf(PhaseStatus status, PhaseTimeline timeline, DateOnly? endedOn, DateOnly today)
     {
-        var planned = PhaseCalendar.EndDate(start, weeks);
+        ArgumentNullException.ThrowIfNull(timeline);
+        var planned = timeline.EndDate;
         return status switch
         {
             PhaseStatus.Ended => endedOn ?? planned,
@@ -74,7 +79,7 @@ public sealed class PlannedSchedule
         ArgumentNullException.ThrowIfNull(phase);
         ArgumentNullException.ThrowIfNull(moves);
         var current = PlanContent.Of(phase);
-        return new PlannedSchedule(phase.StartDate, LastDayOf(phase.Status, phase.StartDate, phase.Weeks, phase.EndedOn, today),
+        return new PlannedSchedule(phase.StartDate, LastDayOf(phase.Status, phase.Timeline, phase.EndedOn, today),
             day => phase.VersionOn(day) is { } version ? PlanContent.Of(version.Content) : current,
             moves.Where(m => m.PhaseId == phase.Id));
     }

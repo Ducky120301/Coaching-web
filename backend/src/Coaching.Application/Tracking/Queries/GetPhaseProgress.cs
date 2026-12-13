@@ -56,7 +56,7 @@ public sealed class GetPhaseProgressHandler(CurrentCoach currentCoach, IStudentR
         // Calculator chỉ có tuần cho phase Đang chạy / Đã kết thúc — các trạng thái khác không cần đọc dữ liệu theo dõi
         if (phase.Status is not (PhaseStatus.Running or PhaseStatus.Ended))
             return PhaseProgressCalculator.Calculate(phase, [], [], [], today);
-        var lastDay = PlannedSchedule.LastDayOf(phase.Status, phase.StartDate, phase.Weeks, phase.EndedOn, today);
+        var lastDay = PlannedSchedule.LastDayOf(phase.Status, phase.Timeline, phase.EndedOn, today);
         var logs = await tracking.ListLogsAsync([phase.Id], ct);
         var moves = await tracking.ListMovesAsync([phase.Id], ct);
         var checkIns = await tracking.ListCheckInsAsync(phase.StudentId, phase.StartDate, lastDay, ct);
