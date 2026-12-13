@@ -8405,7 +8405,7 @@ MSG
 
 **Owns:** — (UI)
 
-- [ ] **Step 1: Test model + component cho gia hạn / tạm dừng / tiếp tục (đỏ)**
+- [x] **Step 1: Test model + component cho gia hạn / tạm dừng / tiếp tục (đỏ)**
 
 `frontend/projects/admin/src/app/plans/phase-summary.models.spec.ts` — thêm `shiftText` vào import và thêm test trong `describe`:
 
@@ -8504,7 +8504,7 @@ MSG
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-summary.*.spec.ts"`
 Expected: FAIL — `shiftText` chưa có; component chưa có lựa chọn Gia hạn / Tạm dừng / Tiếp tục.
 
-- [ ] **Step 2: Model + API**
+- [x] **Step 2: Model + API**
 
 `frontend/projects/admin/src/app/plans/phase-summary.models.ts` — thêm cuối file:
 
@@ -8599,7 +8599,7 @@ export function shiftText(shifts: ShiftItem[]): string {
   }
 ```
 
-- [ ] **Step 3: Component — ba lựa chọn mới**
+- [x] **Step 3: Component — ba lựa chọn mới**
 
 `frontend/projects/admin/src/app/plans/phase-summary.component.ts`:
 - Thay dòng import `import { formatDayMonth } from './plan.models';` bằng `import { addDays, formatDayMonth } from './plan.models';`
@@ -8858,7 +8858,7 @@ import {
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-summary.*.spec.ts"`
 Expected: PASS (test Task 9 vẫn đúng: lựa chọn đầu vẫn là "Kết thúc hôm nay 23/11").
 
-- [ ] **Step 4: Thêm kịch bản e2e `@web` vào living doc (tech-design §6)**
+- [x] **Step 4: Thêm kịch bản e2e `@web` vào living doc (tech-design §6)**
 
 `features/giao-an/phat-hanh/tong-ket-chuyen-phase.feature` — thay
 
@@ -8886,7 +8886,7 @@ bằng
 
 > Reqnroll vẫn biên dịch scenario này nhưng filter `Category!=web&Category!=manual` bỏ qua (như các scenario `@web` khác trong file `@api`, vd. `nhan-ban-phase.feature`). CucumberJS chạy theo `tags: '@web and not @manual'` (`frontend/e2e/cucumber.mjs`).
 
-- [ ] **Step 5: Step e2e**
+- [x] **Step 5: Step e2e**
 
 `frontend/e2e/support/world.ts` — sau field `clonePhases` thêm:
 
@@ -9021,7 +9021,7 @@ Then('màn tổng kết phase {string} báo đã kết thúc với kết luận 
   });
 ```
 
-- [ ] **Step 6: Chạy FE + e2e — PASS**
+- [x] **Step 6: Chạy FE + e2e — PASS**
 
 Run lần lượt:
 - `cd frontend && npx ng test admin --watch=false && npx tsc -p projects/admin/tsconfig.app.json --noEmit && npx ng build admin`
@@ -9032,11 +9032,11 @@ Run lần lượt:
 
 Expected: FE PASS; e2e `1 scenario (1 passed)`; acceptance PASS (scenario `@web` mới không chạy trong filter).
 
-- [ ] **Step 7: So trực quan khối "Xử lý phase" với prototype ở 390px và 1280px**
+- [x] **Step 7: So trực quan khối "Xử lý phase" với prototype ở 390px và 1280px**
 
 Như Task 9 Step 7: ba lựa chọn Kết thúc / Gia hạn / Tạm dừng (nhãn radio 15px, mô tả 13px `--ink2`, chọn → nền `--soft` viền 1.5px primary), câu "Kết thúc 03/12. Phase 3 dời sang 04/12." dưới lựa chọn gia hạn khi có phase bị lùi, CTA 50px; phần *(suy ra)* (ô số tuần, ô lý do, lịch sau khi lùi, ô xác nhận) không làm vỡ bố cục ở 390px.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add frontend/projects/admin/src/app/plans/phase-summary.models.ts frontend/projects/admin/src/app/plans/phase-summary.models.spec.ts \
