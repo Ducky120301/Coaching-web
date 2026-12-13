@@ -896,6 +896,13 @@ public sealed class Phase : AggregateRoot<Guid>
             .MaxBy(v => v.EffectiveDate);
     }
 
+    /// <summary>
+    /// @BR-f11-hom-nay-lich-dinh-duong-005 @ADR-f11-hom-nay-lich-dinh-duong-001: nội dung (buổi, chỉ tiêu, thực đơn, thực phẩm bổ sung) của ngày
+    /// <paramref name="day"/> — bản chụp của phiên bản áp dụng ngày đó (<see cref="VersionOn"/>, nguồn duy nhất), không có thì nội dung hiện tại. Bản đã huỷ
+    /// / không áp dụng không bao giờ được dùng (VersionOn đã loại).
+    /// </summary>
+    public PhaseContent ContentOn(DateOnly day) => VersionOn(day)?.Content ?? CaptureContent();
+
     /// <summary>@BR-f06b-phien-ban-giao-an-025: nội dung bản mới nhất chưa bị huỷ (kể cả chờ / chưa áp dụng); chưa có phiên bản → nội dung hiện tại.</summary>
     public PhaseContent LatestContent() =>
         _versions.Where(v => v.Status != PhaseVersionStatus.Cancelled).MaxBy(v => v.Number)?.Content ?? CaptureContent();

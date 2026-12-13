@@ -28,6 +28,9 @@ public sealed record PhaseContent(
 
     public ActivityTargets Targets { get; init; } = Targets ?? ActivityTargets.Empty;
 
+    /// <summary>@ADR-f11-hom-nay-lich-dinh-duong-001: buổi xếp vào thứ <paramref name="weekday"/> (0 = Thứ Hai … 6 = Chủ nhật) của lịch tuần mẫu; null = ngày nghỉ.</summary>
+    public SessionContent? SessionAt(int weekday) => Sessions.FirstOrDefault(s => s.Weekday == weekday);
+
     /// <summary>@BR-f06b-phien-ban-giao-an-026 @ADR-f06b-phien-ban-giao-an-006: cùng nội dung (bỏ qua Id; lineage so theo vị trí trong bản gốc).</summary>
     public bool SameAs(PhaseContent other)
     {

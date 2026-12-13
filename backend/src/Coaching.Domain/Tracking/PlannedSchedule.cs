@@ -31,6 +31,12 @@ public sealed record PlanContent(IReadOnlyList<WeeklySession> Sessions, CheckInM
 public sealed record PlannedSession(DateOnly Date, string Name);
 
 /// <summary>
+/// @ADR-f11-hom-nay-lich-dinh-duong-001: một buổi dự kiến kèm ngày gốc — <see cref="Origin"/> = ngày theo lịch trước khi dời (= <see cref="Date"/> khi
+/// không dời). Lịch học viên lấy nội dung buổi theo ngày gốc (@BR-f11-hom-nay-lich-dinh-duong-006).
+/// </summary>
+public sealed record SessionPlacement(DateOnly Date, DateOnly Origin, string Name);
+
+/// <summary>
 /// @ADR-f08-dashboard-tien-do-003 NFR-f08-dashboard-tien-do-004: NGUỒN DUY NHẤT của "ngày nào có buổi dự kiến" và "chỉ số hằng ngày nào được theo dõi"
 /// của một phase — dashboard (thiếu log/check-in) và tiến độ (buổi dự kiến, chỉ tiêu) đều dùng lớp này. Nội dung mỗi ngày theo phiên bản có hiệu lực
 /// ngày đó (Phase.VersionOn — nguồn duy nhất của F06b); buổi dời (SessionMove) vẫn là một buổi, xét theo ngày mới (@ADR-f08-dashboard-tien-do-002).
@@ -123,23 +129,30 @@ public sealed class PlannedSchedule
     /// @BR-f08-dashboard-tien-do-007 @BR-f08-dashboard-tien-do-019: buổi dự kiến có ngày (sau khi dời) trong [<paramref name="from"/>, <paramref name="to"/>] ∩
     /// phase. Mỗi buổi đúng một lần: ngày gốc đã dời đi không còn buổi; buổi dời tới được tính ở ngày mới.
     /// </summary>
-    public IReadOnlyList<PlannedSession> Sessions(DateOnly from, DateOnly to)
+    public IReadOnlyList<PlannedSession> Sessions(DateOnly from, DateOnly to) =>
+        Placements(from, to).Select(p => new PlannedSession(p.Date, p.Name)).ToList();
+
+    /// <summary>
+    /// @ADR-f11-hom-nay-lich-dinh-duong-001: như <see cref="Sessions"/>, kèm ngày gốc của từng buổi — buổi theo lịch có Origin = Date, buổi dời có Origin =
+    /// ngày gốc (tên buổi theo phiên bản của ngày gốc như F08).
+    /// </summary>
+    public IReadOnlyList<SessionPlacement> Placements(DateOnly from, DateOnly to)
     {
         var lo = from > Start ? from : Start;
         var hi = to < LastDay ? to : LastDay;
         var movedFrom = _moves.Select(m => m.FromDate).ToHashSet();
-        var result = new List<PlannedSession>();
+        var result = new List<SessionPlacement>();
         for (var day = lo; day <= hi; day = day.AddDays(1))
         {
             if (!movedFrom.Contains(day) && SessionOn(day) is { } name)
-                result.Add(new PlannedSession(day, name));
+                result.Add(new SessionPlacement(day, day, name));
         }
         foreach (var move in _moves)
         {
             if (move.ToDate >= lo && move.ToDate <= hi && !IsPausedOn(move.ToDate) && Contains(move.FromDate) && SessionOn(move.FromDate) is { } name)
-                result.Add(new PlannedSession(move.ToDate, name));
+                result.Add(new SessionPlacement(move.ToDate, move.FromDate, name));
         }
-        return result.OrderBy(s => s.Date).ToList();
+        return result.OrderBy(p => p.Date).ToList();
     }
 
     // @BR-f10-chuyen-phase-021 @BR-f10-chuyen-phase-023: ngày dừng không có buổi; buổi theo thứ của ngày "theo lịch gốc" (lùi theo số ngày đã dừng)
