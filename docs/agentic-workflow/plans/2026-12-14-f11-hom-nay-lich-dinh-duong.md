@@ -1143,7 +1143,7 @@ EOF
 
 **Owns:** @BR-f11-hom-nay-lich-dinh-duong-011, @BR-f11-hom-nay-lich-dinh-duong-012, @BR-f11-hom-nay-lich-dinh-duong-013, @BR-f11-hom-nay-lich-dinh-duong-014, @BR-f11-hom-nay-lich-dinh-duong-015, @BR-f11-hom-nay-lich-dinh-duong-016, @BR-f11-hom-nay-lich-dinh-duong-017, @BR-f11-hom-nay-lich-dinh-duong-018, @BR-f11-hom-nay-lich-dinh-duong-020 | @ADR-f11-hom-nay-lich-dinh-duong-003
 
-- [ ] **Step 1: Domain test (đỏ — chưa có lớp)**
+- [x] **Step 1: Domain test (đỏ — chưa có lớp)**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/SessionReschedulerTests.cs`:
 
@@ -1401,12 +1401,12 @@ public sealed class SessionReschedulerTests
 }
 ```
 
-- [ ] **Step 2: Chạy — đỏ**
+- [x] **Step 2: Chạy — đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~SessionReschedulerTests"`
 Expected: FAIL build — `The name 'SessionRescheduler' does not exist`, `'SessionMove' does not contain a definition for 'Retarget'`.
 
-- [ ] **Step 3: `SessionMoveCodes`, `SessionMoveChange`, `SessionRescheduler`**
+- [x] **Step 3: `SessionMoveCodes`, `SessionMoveChange`, `SessionRescheduler`**
 
 `backend/src/Coaching.Domain/Tracking/SessionRescheduler.cs`:
 
@@ -1508,7 +1508,7 @@ public static class SessionRescheduler
 }
 ```
 
-- [ ] **Step 4: `SessionMove.Retarget`**
+- [x] **Step 4: `SessionMove.Retarget`**
 
 `backend/src/Coaching.Domain/Tracking/SessionMove.cs` — trong `Create`, đổi chuỗi mã `"session_move.same_day"` thành `SessionMoveCodes.SameDay` (cùng giá trị); thêm method ngay sau `Create`:
 
@@ -1532,17 +1532,17 @@ Dòng trong `Create` sau khi sửa:
             throw new DomainException(SessionMoveCodes.SameDay, "Ngày mới phải khác ngày dự kiến.");
 ```
 
-- [ ] **Step 5: Chạy — xanh**
+- [x] **Step 5: Chạy — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~SessionReschedulerTests"`
 Expected: PASS (21 test).
 
-- [ ] **Step 6: Cả project Domain.Tests**
+- [x] **Step 6: Cả project Domain.Tests**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
 Expected: PASS toàn bộ (test `TrackingEntityTests` của `SessionMove.Create` giữ nguyên mã `session_move.same_day`).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/SessionMove.cs backend/src/Coaching.Domain/Tracking/SessionRescheduler.cs \
