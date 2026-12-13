@@ -6,16 +6,15 @@ import { problemTitle } from '../exercises/exercises.api';
 import { StudentDetail } from '../students/student.models';
 import { StudentsApi } from '../students/students.api';
 import {
-  EndPhaseResult, PHASE_STATUS_LABEL, PHASE_STATUS_TONE, PhaseListItem, SESSIONS_PER_WEEK_OPTIONS, STUDENT_ENDED_NOTICE, WEEK_OPTIONS, formatDateRange, formatDayMonth, todayIso, vietnamTodayIso,
+  PHASE_STATUS_LABEL, PHASE_STATUS_TONE, PhaseListItem, SESSIONS_PER_WEEK_OPTIONS, STUDENT_ENDED_NOTICE, WEEK_OPTIONS, formatDateRange, formatDayMonth, todayIso,
 } from './plan.models';
 import { PhaseCloneComponent } from './phase-clone.component';
-import { PhaseEndPanelComponent } from './phase-end-panel.component';
 import { PlansApi } from './plans.api';
 
 /** Màn Giáo án (*suy ra*, tech-design UI): danh sách phase + tạo phase nháp + xoá nháp. */
 @Component({
   selector: 'app-phase-list',
-  imports: [RouterLink, StatusBadgeComponent, PhaseCloneComponent, PhaseEndPanelComponent],
+  imports: [RouterLink, StatusBadgeComponent, PhaseCloneComponent],
   template: `
     <nav aria-label="Đường dẫn" class="crumbs">
       <a [routerLink]="['/hoc-vien', id()]">{{ student()?.fullName ?? 'Học viên' }}</a><span aria-hidden="true">/</span><span class="here">Giáo án</span>
@@ -105,12 +104,10 @@ import { PlansApi } from './plans.api';
               @if (p.status === 'Draft' && !readOnly()) {
                 <button type="button" class="danger" [attr.aria-label]="'Xoá phase ' + p.name" [disabled]="busy()" (click)="remove(p)">Xoá phase</button>
               }
-              <!-- @BR-f06a-phat-hanh-vong-doi-019 @ADR-f06a-phat-hanh-vong-doi-009: cả khi học viên đã kết thúc coaching -->
-              @if (p.status === 'Running' && ending() !== p.id) {
-                <button type="button" class="secondary end" [disabled]="busy()" (click)="openEnd(p)">Kết thúc phase</button>
-              }
-              @if (ending() === p.id) {
-                <app-phase-end-panel [phase]="p" [next]="nextDue()" [today]="today()" (ended)="onEnded(p, $event)" (cancelled)="ending.set(null)" />
+              <!-- @ADR-f10-chuyen-phase-006 (tech-design §3 UI): kết thúc / gia hạn / tạm dừng / tiếp tục ở màn AD07; phase Đã kết thúc → xem, sửa kết luận
+                   (BR-f10-chuyen-phase-006) — cả khi học viên đã kết thúc coaching (BR-f10-chuyen-phase-025) -->
+              @if (p.status === 'Running' || p.status === 'Paused' || p.status === 'Ended') {
+                <a class="secondary end" [routerLink]="['/hoc-vien', id(), 'giao-an', p.id, 'tong-ket']">{{ p.status === 'Ended' ? 'Xem tổng kết' : 'Tổng kết và chuyển phase' }}</a>
               }
             </li>
           }
@@ -131,7 +128,7 @@ import { PlansApi } from './plans.api';
       color: var(--onPrimary); font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
     .secondary { height: 44px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--field); background: var(--surface); color: var(--ink);
       font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
-    .secondary.end { height: 40px; } /* nút phụ trong dòng — 40px như control trong bảng */
+    .secondary.end { height: 40px; box-sizing: border-box; display: inline-flex; align-items: center; text-decoration: none; } /* nút phụ trong dòng — 40px như control trong bảng */
     .primary:disabled, .danger:disabled { opacity: .6; cursor: default; }
     .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
     h2 { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 28px; }
@@ -182,18 +179,6 @@ export class PhaseListComponent implements OnInit {
   protected readonly startDate = signal(todayIso());
   protected readonly weeks = signal(4);
   protected readonly sessionsPerWeek = signal(4);
-  // @ADR-f06a-phat-hanh-vong-doi-013: id phase Đang chạy đang mở panel kết thúc; "hôm nay" giờ Việt Nam lúc mở panel
-  protected readonly ending = signal<string | null>(null);
-  protected readonly today = signal(vietnamTodayIso());
-  // @BR-f06a-phat-hanh-vong-doi-024 @BR-f06a-phat-hanh-vong-doi-017 @ADR-f06a-phat-hanh-vong-doi-009: phase Đã lên lịch tới hẹn sớm nhất
-  // sẽ chạy cùng lần kết thúc — học viên đã kết thúc coaching thì không có
-  protected readonly nextDue = computed(() => {
-    if (this.readOnly()) return null;
-    const today = this.today();
-    return (this.phases() ?? [])
-      .filter((p) => p.status === 'Scheduled' && p.startDate <= today)
-      .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.id.localeCompare(b.id))[0] ?? null;
-  });
 
   protected readonly weekOptions = WEEK_OPTIONS;
   protected readonly sessionOptions = SESSIONS_PER_WEEK_OPTIONS;
@@ -237,29 +222,6 @@ export class PhaseListComponent implements OnInit {
     this.creating.set(false);
     this.notice.set(null);
     this.cloning.set(true);
-  }
-
-  // @ADR-f06a-phat-hanh-vong-doi-013: mở panel kết thúc ngay dưới dòng (đóng các panel khác)
-  protected openEnd(p: PhaseListItem): void {
-    this.creating.set(false);
-    this.cloning.set(false);
-    this.notice.set(null);
-    this.today.set(vietnamTodayIso());
-    this.ending.set(p.id);
-  }
-
-  // @BR-f06a-phat-hanh-vong-doi-024 @BR-f06a-phat-hanh-vong-doi-026: nạp lại để thấy phase kế tiếp đã chạy (nếu có); báo theo `next` của
-  // server — khi server giữ ngày hẹn (OQ-08) thì nêu ngày hẹn và phase bị trùng (câu tech-design §3 UI)
-  protected async onEnded(p: PhaseListItem, result: EndPhaseResult): Promise<void> {
-    this.ending.set(null);
-    await this.load();
-    const n = result.next;
-    const next = !n
-      ? ''
-      : n.keptScheduledStart
-        ? ` ${n.phaseName} đang chạy từ ngày hẹn ${formatDayMonth(n.startDate)} vì bắt đầu hôm nay sẽ trùng ngày với ${n.overlapsPhaseName}.`
-        : ` ${n.phaseName} đang chạy.`;
-    this.notice.set({ ok: true, text: `Đã kết thúc ${p.name}.${next}` });
   }
 
   // @BR-f05a-phase-buoi-tap-002 @BR-f05a-phase-buoi-tap-003 @BR-f05a-phase-buoi-tap-004 @BR-f05a-phase-buoi-tap-005: kiểm ở server, câu báo nguyên văn

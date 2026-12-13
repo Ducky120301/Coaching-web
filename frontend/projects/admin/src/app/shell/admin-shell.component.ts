@@ -7,8 +7,9 @@ import { AuthService, ICONS, UserMenuComponent, initialsOf } from '@coaching/sha
 import { catchError, distinctUntilChanged, filter, map, of, startWith, switchMap } from 'rxjs';
 import { DashboardGroupsStore } from '../dashboard/dashboard-groups.store';
 import { GROUPS, asGroup } from '../dashboard/dashboard.models';
+import { PlansApi } from '../plans/plans.api';
 import { StudentsApi } from '../students/students.api';
-import { viewedStudentId } from './viewed-student';
+import { viewedSection, viewedStudentId } from './viewed-student';
 
 interface CoachProfile { id: string; displayName: string; email: string; }
 
@@ -44,7 +45,12 @@ interface CoachProfile { id: string; displayName: string; email: string; }
               </div>
               <a class="sub" [routerLink]="['/hoc-vien', v.id]" routerLinkActive [routerLinkActiveOptions]="{ exact: true }"
                  ariaCurrentWhenActive="page">Hồ sơ</a>
-              <a class="sub" [routerLink]="['/hoc-vien', v.id, 'giao-an']" routerLinkActive ariaCurrentWhenActive="page">Giáo án</a>
+              <a class="sub" [routerLink]="['/hoc-vien', v.id, 'giao-an']" [attr.aria-current]="section() === 'giao-an' ? 'page' : null">Giáo án</a>
+              <!-- @ADR-f10-chuyen-phase-006: mục prototype AdChuyenPhase — trỏ tới phase sống (Đang chạy / Tạm dừng); không có → ẩn -->
+              @if (livePhaseId(); as phaseId) {
+                <a class="sub" [routerLink]="['/hoc-vien', v.id, 'giao-an', phaseId, 'tong-ket']"
+                   [attr.aria-current]="section() === 'tong-ket' ? 'page' : null">Tổng kết và chuyển phase</a>
+              }
             </div>
           }
           <a routerLink="/hoc-vien/moi" routerLinkActive ariaCurrentWhenActive="page">
@@ -100,6 +106,7 @@ export class AdminShellComponent {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly router = inject(Router);
   private readonly students = inject(StudentsApi);
+  private readonly plans = inject(PlansApi);
   protected readonly auth = inject(AuthService);
   protected readonly homeIcon = this.sanitizer.bypassSecurityTrustHtml(ICONS.home);
   protected readonly userPlusIcon = this.sanitizer.bypassSecurityTrustHtml(ICONS.userPlus);
@@ -146,6 +153,34 @@ export class AdminShellComponent {
             map((s) => ({ id, name: s.fullName })),
             catchError(() => of({ id, name: '' })),
             startWith({ id, name: '' }),
+          )),
+    ),
+    { initialValue: null },
+  );
+
+  /** Mục đang mở trong khối "Đang xem học viên" (Giáo án / Tổng kết và chuyển phase) — chỉ một mục mang aria-current. */
+  protected readonly section = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => viewedSection(e.urlAfterRedirects)),
+      startWith(viewedSection(this.router.url)),
+    ),
+    { initialValue: null },
+  );
+
+  /** @ADR-f10-chuyen-phase-001: phase sống (Đang chạy / Tạm dừng) của học viên đang xem; tải lại khi đổi học viên. */
+  protected readonly livePhaseId = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => viewedStudentId(e.urlAfterRedirects)),
+      startWith(viewedStudentId(this.router.url)),
+      distinctUntilChanged(),
+      switchMap((id) => id === null
+        ? of(null)
+        : this.plans.listPhases(id).pipe(
+            map((list) => list.find((p) => p.status === 'Running' || p.status === 'Paused')?.id ?? null),
+            catchError(() => of(null)),
+            startWith(null),
           )),
     ),
     { initialValue: null },

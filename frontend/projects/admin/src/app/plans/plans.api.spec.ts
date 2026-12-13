@@ -100,9 +100,9 @@ describe('PlansApi', () => {
     api.unschedulePhase('p1', { version: 'v1' }).subscribe();
     expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p1/unschedule' }).request.body).toEqual({ version: 'v1' });
 
-    api.endPhase('p2', { version: 'v2', nextStart: 'scheduled', reason: 'Học viên chấn thương vai' }).subscribe();
+    api.endPhase('p2', { version: 'v2', nextStart: 'scheduled', reason: 'Học viên chấn thương vai', conclusion: 'Đạt cân nặng', nextPhaseNote: null }).subscribe();
     expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/end' }).request.body)
-      .toEqual({ version: 'v2', nextStart: 'scheduled', reason: 'Học viên chấn thương vai' });
+      .toEqual({ version: 'v2', nextStart: 'scheduled', reason: 'Học viên chấn thương vai', conclusion: 'Đạt cân nặng', nextPhaseNote: null });
     http.verify();
   });
 

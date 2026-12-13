@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { viewedStudentId } from './viewed-student';
+import { viewedSection, viewedStudentId } from './viewed-student';
 
 describe('viewedStudentId', () => {
   it.each([
@@ -15,5 +15,16 @@ describe('viewedStudentId', () => {
 
   it.each(['/hoc-vien/moi', '/dashboard', '/thu-vien/bai-tap', '/', '/hoc-vien'])('has no student on %s', (url) => {
     expect(viewedStudentId(url)).toBeNull();
+  });
+});
+
+// @ADR-f10-chuyen-phase-006: rail đánh dấu "Tổng kết và chuyển phase" trên màn AD07, "Giáo án" trên các màn giáo án khác
+describe('viewedSection', () => {
+  it('tells which student item is open', () => {
+    expect(viewedSection('/hoc-vien/s1/giao-an/p2/tong-ket')).toBe('tong-ket');
+    expect(viewedSection('/hoc-vien/s1/giao-an/p2')).toBe('giao-an');
+    expect(viewedSection('/hoc-vien/s1/giao-an')).toBe('giao-an');
+    expect(viewedSection('/hoc-vien/s1/giao-an?x=1')).toBe('giao-an');
+    expect(viewedSection('/hoc-vien/s1')).toBeNull();
   });
 });

@@ -3,7 +3,7 @@ import { FoodGroup, FoodUnit } from '../foods/food.models';
 import { formatDateOnly } from '../students/format';
 
 /** F05a — khớp PhaseDtos (tech-design API Contracts). Ngày là DateOnly "yyyy-MM-dd"; reps/rir/rpe là mã dấu "-" ("8-10"), FE hiển thị "–". */
-export type PhaseStatus = 'Draft' | 'Scheduled' | 'Running' | 'Ended';
+export type PhaseStatus = 'Draft' | 'Scheduled' | 'Running' | 'Paused' | 'Ended'; // @ADR-f10-chuyen-phase-001
 
 /** GET /api/admin/students/{studentId}/phases — theo ngày bắt đầu rồi tên. */
 export interface PhaseListItem {
@@ -348,10 +348,12 @@ export const PHASE_STATUS_LABEL: Record<PhaseStatus, string> = {
   Draft: 'Nháp',
   Scheduled: 'Đã lên lịch',
   Running: 'Đang chạy',
+  Paused: 'Tạm dừng',
   Ended: 'Đã kết thúc',
 };
 
-export const PHASE_STATUS_TONE: Record<PhaseStatus, BadgeTone> = { Draft: 'paused', Scheduled: 'warn', Running: 'ok', Ended: 'ended' };
+// @ADR-f10-chuyen-phase-001: Tạm dừng dùng nền --pausedBg (tech-design §3 UI)
+export const PHASE_STATUS_TONE: Record<PhaseStatus, BadgeTone> = { Draft: 'paused', Scheduled: 'warn', Running: 'ok', Paused: 'paused', Ended: 'ended' };
 
 /** @BR-f05a-phase-buoi-tap-031: học viên Đã kết thúc thì chỉ xem. */
 export const STUDENT_ENDED_NOTICE = 'Học viên đã kết thúc coaching. Chỉ xem được giáo án, không tạo, sửa hay xoá phase.';
@@ -460,12 +462,16 @@ export interface UnschedulePhaseBody {
   version: string;
 }
 
-/** @ADR-f06a-phat-hanh-vong-doi-010 @BR-f06a-phat-hanh-vong-doi-025: nextStart null = hôm nay (server mặc định). */
+/** @ADR-f06a-phat-hanh-vong-doi-010 @BR-f06a-phat-hanh-vong-doi-025: nextStart null = hôm nay (server mặc định). @ADR-f10-chuyen-phase-004: kết luận bắt buộc. */
 export interface EndPhaseBody {
   version: string;
   nextStart: 'today' | 'scheduled' | null;
   /** @BR-f06a-phat-hanh-vong-doi-023 (OQ-07): lý do tuỳ chọn, đã trim; null = không ghi. */
   reason: string | null;
+  /** @BR-f10-chuyen-phase-002 */
+  conclusion: string;
+  /** @BR-f10-chuyen-phase-007: null = không ghi. */
+  nextPhaseNote: string | null;
 }
 
 /** @ADR-f06a-phat-hanh-vong-doi-010 @BR-f06a-phat-hanh-vong-doi-026: phase kế tiếp chạy trong cùng lần kết thúc. */

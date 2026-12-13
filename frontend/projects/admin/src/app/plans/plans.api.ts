@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from '@coaching/shared';
 import { Observable } from 'rxjs';
+import { PhaseConclusion, PhaseSummaryView, ReviseConclusionBody } from './phase-summary.models';
 import {
   CancelVersionBody, ClonePhaseBody, CreatePhaseBody, EndPhaseBody, EndPhaseResult, PhaseDetail, PhaseExerciseDefaults, PhaseListItem, PhaseSearchItem, PhaseVersionBody, PhaseVersionItem, PhaseVersionDetail, PublishBody, PublishCheck, SavePhaseBody, UnschedulePhaseBody,
 } from './plan.models';
@@ -65,6 +66,16 @@ export class PlansApi {
   /** @BR-f06a-phat-hanh-vong-doi-019 @ADR-f06a-phat-hanh-vong-doi-010: 200 = phase vừa kết thúc + phase kế tiếp (nếu có). */
   endPhase(id: string, body: EndPhaseBody): Observable<EndPhaseResult> {
     return this.http.post<EndPhaseResult>(this.url(`/phases/${id}/end`), body);
+  }
+
+  /** @ADR-f10-chuyen-phase-006: dữ liệu màn AD07 "Tổng kết và chuyển phase". */
+  phaseSummary(id: string): Observable<PhaseSummaryView> {
+    return this.http.get<PhaseSummaryView>(this.url(`/phases/${id}/summary`));
+  }
+
+  /** @BR-f10-chuyen-phase-006: sửa / bổ sung kết luận phase đã kết thúc. */
+  reviseConclusion(id: string, body: ReviseConclusionBody): Observable<PhaseConclusion> {
+    return this.http.put<PhaseConclusion>(this.url(`/phases/${id}/conclusion`), body);
   }
 
   /** @BR-f06b-phien-ban-giao-an-021 @ADR-f06b-phien-ban-giao-an-007: các phiên bản của phase, mới → cũ. */

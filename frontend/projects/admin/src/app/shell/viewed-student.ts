@@ -6,3 +6,12 @@ export function viewedStudentId(url: string): string | null {
   if (!match || match[1] === 'moi') return null;
   return decodeURIComponent(match[1]);
 }
+
+const SUMMARY_URL = /^\/hoc-vien\/[^/?#]+\/giao-an\/[^/?#]+\/tong-ket(?:[/?#]|$)/;
+const PLAN_URL = /^\/hoc-vien\/[^/?#]+\/giao-an(?:[/?#]|$)/;
+
+/** Mục đang mở trong khối "Đang xem học viên": màn tổng kết (AD07), Giáo án (mọi màn dưới /giao-an) hoặc không mục nào. */
+export function viewedSection(url: string): 'giao-an' | 'tong-ket' | null {
+  if (SUMMARY_URL.test(url)) return 'tong-ket';
+  return PLAN_URL.test(url) ? 'giao-an' : null;
+}

@@ -60,6 +60,12 @@ export const routes: Routes = [
         loadComponent: () => import('./plans/phase-publish.component').then((m) => m.PhasePublishComponent),
         title: 'Phát hành phase — Khu vực coach',
       },
+      // F10: màn AdChuyenPhase (tech-design §3 UI — route tiếng Việt dưới /hoc-vien/:id/giao-an/:phaseId/…)
+      {
+        path: 'hoc-vien/:id/giao-an/:phaseId/tong-ket',
+        loadComponent: () => import('./plans/phase-summary.component').then((m) => m.PhaseSummaryComponent),
+        title: 'Tổng kết và chuyển phase — Khu vực coach',
+      },
       // F03: route tiếng Việt theo @ADR-f02-ho-so-hoc-vien-008
       {
         path: 'thu-vien/bai-tap',

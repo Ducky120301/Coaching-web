@@ -134,6 +134,32 @@ describe('AdminShellComponent', () => {
     expect(block()).toBeNull();
   });
 
+  // @ADR-f10-chuyen-phase-006: mục "Tổng kết và chuyển phase" trỏ tới phase sống; chỉ mục đang mở mang aria-current
+  it('adds Tổng kết và chuyển phase for the live phase of the viewed student', async () => {
+    const { fixture, http, el } = setup([
+      { path: 'hoc-vien/:id/giao-an', component: BlankPage },
+      { path: 'hoc-vien/:id/giao-an/:phaseId/tong-ket', component: BlankPage },
+    ]);
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/hoc-vien/s1/giao-an/p2/tong-ket');
+    http.expectOne('/api/admin/students/s1').flush({ id: 's1', fullName: 'Phạm Hoàng Quân' });
+    http.expectOne('/api/admin/students/s1/phases').flush([
+      { id: 'p1', name: 'Phase 1', startDate: '2026-10-13', endDate: '2026-11-09', weeks: 4, status: 'Ended' },
+      { id: 'p2', name: 'Phase 2', startDate: '2026-11-10', endDate: '2026-12-07', weeks: 4, status: 'Paused' },
+    ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const links = [...el.querySelectorAll('.viewing a')];
+    expect(links.map((a) => [a.textContent?.trim(), a.getAttribute('href')])).toEqual([
+      ['Hồ sơ', '/hoc-vien/s1'],
+      ['Giáo án', '/hoc-vien/s1/giao-an'],
+      ['Tổng kết và chuyển phase', '/hoc-vien/s1/giao-an/p2/tong-ket'],
+    ]);
+    expect(links.filter((a) => a.getAttribute('aria-current') === 'page').map((a) => a.textContent?.trim())).toEqual(['Tổng kết và chuyển phase']);
+  });
+
   // @BR-f08-dashboard-tien-do-014 @BR-f08-dashboard-tien-do-015: mục con dưới Dashboard theo prototype — nhãn, số đếm, link ?nhom=, mục đang chọn
   it('shows the task groups with their counts under Dashboard once the dashboard has loaded', async () => {
     const { fixture, el } = setup([{ path: 'dashboard', component: BlankPage }]);
