@@ -238,4 +238,15 @@ public sealed class PhaseChangeApi(AcceptanceContext ctx, PhaseLifecycleApi life
     // @BR-f10-chuyen-phase-006: PUT …/conclusion
     public Task<HttpResponseMessage> ReviseConclusionAsync(string phase, string? conclusion) =>
         ctx.SendJsonAsync(HttpMethod.Put, $"{PhaseApi.Url}/{phases.IdOf(phase)}/conclusion", new { conclusion }, students.AdminToken);
+
+    /// <summary>@ADR-f10-chuyen-phase-006: dữ liệu màn tổng kết lần đọc gần nhất.</summary>
+    public PhaseSummaryDto? LastSummary { get; private set; }
+
+    public async Task<PhaseSummaryDto> SummaryAsync(string phase)
+    {
+        var response = await ctx.GetAsync($"{PhaseApi.Url}/{phases.IdOf(phase)}/summary", students.AdminToken);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        LastSummary = (await response.Content.ReadFromJsonAsync<PhaseSummaryDto>())!;
+        return LastSummary;
+    }
 }

@@ -51,16 +51,7 @@ public sealed class GetPhaseProgressHandler(CurrentCoach currentCoach, IStudentR
         return candidate is null ? null : await phases.GetAsync(candidate.Id, coachId, ct);
     }
 
-    private async Task<PhaseProgress> ProgressOfAsync(Phase phase, DateOnly today, CancellationToken ct)
-    {
-        // Calculator chỉ có tuần cho phase Đang chạy / Đã kết thúc — các trạng thái khác không cần đọc dữ liệu theo dõi
-        // @BR-f10-chuyen-phase-023: phase Tạm dừng vẫn có tiến độ (ngày dừng không có buổi dự kiến)
-        if (phase.Status is not (PhaseStatus.Running or PhaseStatus.Paused or PhaseStatus.Ended))
-            return PhaseProgressCalculator.Calculate(phase, [], [], [], today);
-        var lastDay = PlannedSchedule.LastDayOf(phase.Status, phase.TimelineOn(today), phase.EndedOn, today);
-        var logs = await tracking.ListLogsAsync([phase.Id], ct);
-        var moves = await tracking.ListMovesAsync([phase.Id], ct);
-        var checkIns = await tracking.ListCheckInsAsync(phase.StudentId, phase.StartDate, lastDay, ct);
-        return PhaseProgressCalculator.Calculate(phase, moves, logs, checkIns, today);
-    }
+    // @ADR-f10-chuyen-phase-006: cùng một cách nạp + tính với màn tổng kết F10
+    private Task<PhaseProgress> ProgressOfAsync(Phase phase, DateOnly today, CancellationToken ct) =>
+        PhaseProgressLoader.LoadAsync(tracking, phase, today, ct);
 }

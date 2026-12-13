@@ -87,6 +87,12 @@ public sealed class PhasesController : AdminControllerBase
         CancellationToken cancellationToken) =>
         (await handler.HandleAsync(id, cancellationToken)).ToActionResult(this);
 
+    // @ADR-f10-chuyen-phase-006 @BR-f10-chuyen-phase-027 NFR-f10-chuyen-phase-001: dữ liệu màn AD07 "Tổng kết và chuyển phase"
+    [HttpGet("{id:guid}/summary")]
+    [ProducesResponseType<PhaseSummaryDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Summary(Guid id, [FromServices] GetPhaseSummaryHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, cancellationToken)).ToActionResult(this);
+
     // @BR-f06b-phien-ban-giao-an-021 @BR-f06b-phien-ban-giao-an-022: các phiên bản của phase, mới → cũ (AdminOnly — NFR-f06b-phien-ban-giao-an-003)
     [HttpGet("{id:guid}/versions")]
     [ProducesResponseType<IReadOnlyList<PhaseVersionDto>>(StatusCodes.Status200OK)]

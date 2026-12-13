@@ -114,4 +114,28 @@ public sealed class PhaseStateSeeder(AcceptanceContext ctx)
             .SetProperty(p => p.ConclusionUpdatedAt, at));
         Assert.Equal(1, rows);
     }
+
+    /// <summary>F10 @BR-f10-chuyen-phase-027: chỉ tiêu ngủ "từ <paramref name="from"/> giờ" (cột SleepKind/SleepFrom/SleepTo — ADR-f05b-thuc-don-chi-tieu-009).</summary>
+    public async Task SleepTargetAsync(Guid phaseId, decimal from)
+    {
+        await using var scope = ctx.Host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal(1, await db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE [Phases] SET [SleepKind] = 'AtLeast', [SleepFrom] = {from}, [SleepTo] = NULL WHERE [Id] = {phaseId}"));
+    }
+
+    /// <summary>F10 @BR-f10-chuyen-phase-028: chỉ tiêu cân nặng dạng chữ của coach.</summary>
+    public async Task WeightTargetAsync(Guid phaseId, string text)
+    {
+        await using var scope = ctx.Host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal(1, await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE [Phases] SET [WeightTarget] = {text} WHERE [Id] = {phaseId}"));
+    }
+
+    /// <summary>F10 @BR-f10-chuyen-phase-028: số check-in của học viên (đọc thẳng DB).</summary>
+    public async Task<int> CheckInCountAsync(Guid studentId)
+    {
+        await using var scope = ctx.Host.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<AppDbContext>().CheckIns.CountAsync(c => c.StudentId == studentId);
+    }
 }

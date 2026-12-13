@@ -96,9 +96,9 @@ public sealed class PhaseConclusionSteps(AcceptanceContext ctx, PhaseApi phases,
         await change.MyConclusionsAsync(reader);
     }
 
-    // @BR-f10-chuyen-phase-005: coach đọc lý do và mục tiêu phase tiếp theo (Task 8 đổi sang màn tổng kết GET …/summary)
+    // @BR-f10-chuyen-phase-005 @ADR-f10-chuyen-phase-006: coach đọc lý do và mục tiêu phase tiếp theo trên màn tổng kết (GET …/summary)
     [When("^coach xem tổng kết phase " + Q + "$")]
-    public async Task CoachViewsSummary(string phase) => _coachNote = (await phases.GetAsync(phase)).NextPhaseNote;
+    public async Task CoachViewsSummary(string phase) => _coachNote = (await change.SummaryAsync(phase)).NextPhaseNote;
 
     // ---------- Then ----------
 

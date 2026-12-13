@@ -507,14 +507,12 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-027
   Rule: Mỗi chỉ tiêu của phase có giá trị đầu phase, giá trị cuối phase và đánh giá Đạt hoặc Chưa đạt do hệ thống tính theo cùng cách tính tiến độ phase
 
-    @ignore @chua-lam-f10
     Scenario: Chỉ tiêu ngủ chưa đạt
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, chỉ tiêu ngủ từ "7" giờ
       And học viên đó có giấc ngủ trung bình "6,5" giờ tuần đầu và "6,7" giờ tuần cuối của phase "Phase 2"
       When coach xem kết quả so với chỉ tiêu của phase "Phase 2"
       Then chỉ tiêu ngủ có đầu phase "6,5", cuối phase "6,7", đánh giá "Chưa đạt"
 
-    @ignore @chua-lam-f10
     Scenario: Chỉ tiêu buổi hoàn thành đánh giá theo cùng quy tắc tiến độ phase
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, chỉ tiêu "20" buổi hoàn thành
       And học viên đó đã hoàn thành "19" buổi của phase "Phase 2"
@@ -524,7 +522,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f10-chuyen-phase-028
   Rule: Chỉ tiêu chưa có số liệu thực tế được đánh giá "Chưa có số liệu" và không chặn việc kết thúc phase
 
-    @ignore @chua-lam-f10
     Scenario: Chỉ tiêu chưa có số liệu không chặn kết thúc
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần, chỉ tiêu cân nặng giảm "0,5" đến "1" kg
       And học viên đó chưa có check-in nào trong phase "Phase 2"

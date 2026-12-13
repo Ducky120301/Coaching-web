@@ -32,4 +32,14 @@ public sealed record ActivityTarget(TargetKind Kind, decimal From, decimal? To)
         rule.Check(target);
         return target;
     }
+
+    /// <summary>
+    /// @ADR-f10-chuyen-phase-006: trung bình cả phase thoả chỉ tiêu — một số (Exact) và "từ" (AtLeast): từ <see cref="From"/> trở lên; khoảng (Range):
+    /// trong [<see cref="From"/>, <see cref="To"/>].
+    /// </summary>
+    public bool IsMetBy(decimal value) => Kind switch
+    {
+        TargetKind.Range => value >= From && (To is not { } to || value <= to),
+        _ => value >= From,
+    };
 }
