@@ -105,7 +105,7 @@ Quy ước chung: mọi ngày theo giờ Việt Nam; "hôm nay" là ngày Việt
   - ✅ Dừng và tiếp tục cùng ngày 04/12 → 0 ngày, kết thúc dự kiến giữ 07/12
   - ✅ Dừng 3 ngày rồi lần sau dừng 2 ngày → kết thúc dự kiến lùi tổng 5 ngày
 - `BR-f10-chuyen-phase-021` — Tiếp tục phase làm các buổi chưa tới ngày tại lúc tạm dừng và mốc bắt đầu các tuần còn lại lùi đúng số ngày đã dừng; mỗi tuần vẫn gồm đủ 7 ngày tập. _(Thêm mới)_
-  - ✅ Dừng 04/12 (thứ Năm), tiếp tục 09/12 → buổi hẹn 04/12 chuyển sang 09/12, các buổi sau lùi 5 ngày
+  - ✅ Dừng 04/12 (thứ Sáu), tiếp tục 09/12 → buổi hẹn 04/12 chuyển sang 09/12, các buổi sau lùi 5 ngày
   - ✅ Dừng 5 ngày giữa tuần 2 → tuần 2 vẫn có đủ 7 ngày tập, tuần 3 bắt đầu muộn 5 ngày
 - `BR-f10-chuyen-phase-022` — Tiếp tục phase làm ngày hiệu lực của phiên bản giáo án đang chờ áp dụng, nếu ngày đó từ ngày tạm dừng trở đi, lùi đúng số ngày đã dừng. _(Thêm mới)_
   - ✅ Bản chờ hiệu lực 06/12, dừng 04/12 → tiếp tục 09/12 → bản chờ hiệu lực 11/12

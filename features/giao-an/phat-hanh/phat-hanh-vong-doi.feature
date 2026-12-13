@@ -271,6 +271,10 @@ Feature: Phát hành phase và vòng đời phase
 
   # ---------- Kết thúc phase ----------
 
+  # Từ F10 (docs/agentic-workflow/specs/2026-12-13-f10-chuyen-phase.md): mọi lần "coach kết thúc phase" trong file này
+  # đều kèm một kết luận không trống (@BR-f10-chuyen-phase-002); phase Tạm dừng cũng kết thúc được (@BR-f10-chuyen-phase-001),
+  # phase Tạm dừng cũng chặn tự chạy và phát hành như phase Đang chạy (@BR-f10-chuyen-phase-016, @BR-f10-chuyen-phase-017)
+  # — xem features/giao-an/phat-hanh/tong-ket-chuyen-phase.feature.
   @BR-f06a-phat-hanh-vong-doi-019
   Rule: Chỉ phase Đang chạy kết thúc được
 
