@@ -689,7 +689,7 @@ MSG
 
 **Owns:** `@BR-f10-chuyen-phase-014`, `@BR-f10-chuyen-phase-015`, `@BR-f10-chuyen-phase-016`, `@BR-f10-chuyen-phase-017`, `@BR-f10-chuyen-phase-025`, `@BR-f10-chuyen-phase-026`, `@BR-f10-chuyen-phase-029`, `@ADR-f10-chuyen-phase-001`, `@ADR-f10-chuyen-phase-002`, `@ADR-f10-chuyen-phase-005`
 
-- [ ] **Step 1: Domain test tạm dừng (đỏ)**
+- [x] **Step 1: Domain test tạm dừng (đỏ)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhasePauseTests.cs`:
 
@@ -778,12 +778,12 @@ public sealed class PhasePauseTests
 }
 ```
 
-- [ ] **Step 2: Chạy — FAIL**
+- [x] **Step 2: Chạy — FAIL**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhasePauseTests"`
 Expected: FAIL — `error CS0117: 'PhaseStatus' does not contain a definition for 'Paused'` (và `Pause`, `IsLive`, `PausedSince`, `Pauses`).
 
-- [ ] **Step 3: Domain — trạng thái Tạm dừng, phase sống, khoảng dừng**
+- [x] **Step 3: Domain — trạng thái Tạm dừng, phase sống, khoảng dừng**
 
 `backend/src/Coaching.Domain/Plans/PhaseStatus.cs` — thay enum:
 
@@ -923,12 +923,12 @@ bằng
             return null;
 ```
 
-- [ ] **Step 4: Chạy Domain test — PASS**
+- [x] **Step 4: Chạy Domain test — PASS**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhasePauseTests"`
 Expected: PASS.
 
-- [ ] **Step 5: Application test tạm dừng, phát hành khi có phase Tạm dừng, chi tiết lịch sử (đỏ)**
+- [x] **Step 5: Application test tạm dừng, phát hành khi có phase Tạm dừng, chi tiết lịch sử (đỏ)**
 
 `backend/tests/Coaching.Application.Tests/Plans/PausePhaseHandlerTests.cs`:
 
@@ -1144,12 +1144,12 @@ public sealed class PhaseChangeAuditTests
 
 > `FakePhaseRepository.InProgram` / `Phases` là `List<Phase>` có sẵn (PublishPhaseHandlerTests dùng). `PlanFakes.PublishablePhase` có tham số tên `name`.
 
-- [ ] **Step 6: Chạy — FAIL**
+- [x] **Step 6: Chạy — FAIL**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~PausePhaseHandlerTests|FullyQualifiedName~PhaseChangeAuditTests"`
 Expected: FAIL — biên dịch: `PausePhaseHandler`, `PausePhaseCommand`, `PhaseChange`, `PhaseAudit.ChangeDetails`, `PhaseDetailDto.PausedSince`, `PhaseAuditDetails.NewEnd` chưa có.
 
-- [ ] **Step 7: Application — lịch sử F10, lỗi, loader, lệnh tạm dừng, phát hành với phase sống**
+- [x] **Step 7: Application — lịch sử F10, lỗi, loader, lệnh tạm dừng, phát hành với phase sống**
 
 `backend/src/Coaching.Application/Plans/PhaseAudit.cs`:
 - Sau `public const string VersionCancelled = "phase.version_cancelled";` thêm:
@@ -1507,7 +1507,7 @@ bằng
         services.AddScoped<PausePhaseHandler>(); // @BR-f10-chuyen-phase-014
 ```
 
-- [ ] **Step 8: Infrastructure — map `PhasePauses`, nạp khoảng dừng mọi nơi, phase Tạm dừng là "đã phát hành", lịch sử F10**
+- [x] **Step 8: Infrastructure — map `PhasePauses`, nạp khoảng dừng mọi nơi, phase Tạm dừng là "đã phát hành", lịch sử F10**
 
 `backend/src/Coaching.Infrastructure/Persistence/Configurations/PhasePauseConfiguration.cs`:
 
@@ -1582,12 +1582,12 @@ internal sealed class PhasePauseConfiguration : IEntityTypeConfiguration<PhasePa
 
 `backend/tests/Coaching.Application.Tests/Plans/PhaseActivationTests.cs` — trong `LifecyclePhaseRepository.ListPublishedInProgramAsync` thay `&& p.Status is PhaseStatus.Scheduled or PhaseStatus.Running).ToList());` bằng `&& p.Status is PhaseStatus.Scheduled or PhaseStatus.Running or PhaseStatus.Paused).ToList());`.
 
-- [ ] **Step 9: Chạy Application test — PASS**
+- [x] **Step 9: Chạy Application test — PASS**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~PausePhaseHandlerTests|FullyQualifiedName~PhaseChangeAuditTests"`
 Expected: PASS.
 
-- [ ] **Step 10: Liquibase v0.12.0 — toàn bộ schema F10**
+- [x] **Step 10: Liquibase v0.12.0 — toàn bộ schema F10**
 
 `database/changelog/v0.12.0/scripts/0001-phase-pause-conclusion.sql`:
 
@@ -1675,7 +1675,7 @@ GO
 
 `database/changelog/db.changelog-master.xml` — sau `<include file="v0.11.0/changelog.xml" relativeToChangelogFile="true"/>` thêm `  <include file="v0.12.0/changelog.xml" relativeToChangelogFile="true"/>`.
 
-- [ ] **Step 11: Integration test schema + `POST …/pause` (đỏ trước khi build lại template DB)**
+- [x] **Step 11: Integration test schema + `POST …/pause` (đỏ trước khi build lại template DB)**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseChangeRequests.cs`:
 
@@ -1864,12 +1864,12 @@ bằng
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseLifecycleConcurrencyTests.cs` — thay `Assert.Contains("UX_Phases_ProgramId_Running", error.Message);` bằng `Assert.Contains("UX_Phases_ProgramId_Live", error.Message); // @ADR-f10-chuyen-phase-001`.
 
-- [ ] **Step 12: Chạy integration (template DB dựng lại từ Liquibase) — PASS**
+- [x] **Step 12: Chạy integration (template DB dựng lại từ Liquibase) — PASS**
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhasePauseApiTests|FullyQualifiedName~PhaseSchemaTests|FullyQualifiedName~PhaseLifecycleConcurrencyTests"`
 Expected: PASS (trước Step 10 test schema FAIL vì chưa có v0.12.0).
 
-- [ ] **Step 13: Acceptance — seeder, `PhaseChangeApi`, `PhasePauseSteps`**
+- [x] **Step 13: Acceptance — seeder, `PhaseChangeApi`, `PhasePauseSteps`**
 
 `backend/tests/Coaching.Acceptance/Support/PhaseStateSeeder.cs`:
 - Trong `<summary>` của lớp đổi `UX_Phases_ProgramId_Running (mỗi chương trình tối đa một phase Running)` thành `UX_Phases_ProgramId_Live (mỗi chương trình tối đa một phase Đang chạy hoặc Tạm dừng — @ADR-f10-chuyen-phase-001)`.
@@ -2039,7 +2039,7 @@ public sealed class PhasePauseSteps(AcceptanceContext ctx, PhaseApi phases, Stud
 
 > Tham số `phase` của `NotFoundForOtherCoach` là tên phase trong câu; chỉ kiểm phản hồi cuối (`ctx.LastResponse`). Mọi tham số constructor đều được dùng (build bật `TreatWarningsAsErrors`).
 
-- [ ] **Step 14: Gỡ tag 11 scenario chạy được**
+- [x] **Step 14: Gỡ tag 11 scenario chạy được**
 
 ```bash
 f=features/giao-an/phat-hanh/tong-ket-chuyen-phase.feature
@@ -2052,7 +2052,7 @@ grep -c "@chua-lam-f10" "$f"
 ```
 Expected: `60`.
 
-- [ ] **Step 15: Chạy toàn bộ (từng project một) — PASS**
+- [x] **Step 15: Chạy toàn bộ (từng project một) — PASS**
 
 Run lần lượt:
 - `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
@@ -2062,7 +2062,7 @@ Run lần lượt:
 
 Expected: PASS (11 scenario F10 mới chạy; scenario F06a phát hành/kết thúc không đổi).
 
-- [ ] **Step 16: Commit**
+- [x] **Step 16: Commit**
 
 ```bash
 git add database/changelog/v0.12.0 database/changelog/db.changelog-master.xml \
