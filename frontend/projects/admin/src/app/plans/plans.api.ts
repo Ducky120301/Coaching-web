@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from '@coaching/shared';
 import { Observable } from 'rxjs';
-import { PhaseConclusion, PhaseSummaryView, ReviseConclusionBody } from './phase-summary.models';
+import { ExtendPhaseBody, PausePhaseBody, PhaseConclusion, PhaseSummaryView, ResumePhaseBody, ResumePreview, ReviseConclusionBody, ShiftPreview } from './phase-summary.models';
 import {
   CancelVersionBody, ClonePhaseBody, CreatePhaseBody, EndPhaseBody, EndPhaseResult, PhaseDetail, PhaseExerciseDefaults, PhaseListItem, PhaseSearchItem, PhaseVersionBody, PhaseVersionItem, PhaseVersionDetail, PublishBody, PublishCheck, SavePhaseBody, UnschedulePhaseBody,
 } from './plan.models';
@@ -76,6 +76,31 @@ export class PlansApi {
   /** @BR-f10-chuyen-phase-006: sửa / bổ sung kết luận phase đã kết thúc. */
   reviseConclusion(id: string, body: ReviseConclusionBody): Observable<PhaseConclusion> {
     return this.http.put<PhaseConclusion>(this.url(`/phases/${id}/conclusion`), body);
+  }
+
+  /** @BR-f10-chuyen-phase-010 @BR-f10-chuyen-phase-012: ngày kết thúc mới + đề xuất lùi nếu gia hạn `weeks` tuần. */
+  extendPreview(id: string, weeks: number): Observable<ShiftPreview> {
+    return this.http.get<ShiftPreview>(this.url(`/phases/${id}/extend-preview`), { params: { weeks } });
+  }
+
+  /** @BR-f10-chuyen-phase-008: 200 = phase sau khi gia hạn (version mới). */
+  extendPhase(id: string, body: ExtendPhaseBody): Observable<PhaseDetail> {
+    return this.http.post<PhaseDetail>(this.url(`/phases/${id}/extend`), body);
+  }
+
+  /** @BR-f10-chuyen-phase-014 */
+  pausePhase(id: string, body: PausePhaseBody): Observable<PhaseDetail> {
+    return this.http.post<PhaseDetail>(this.url(`/phases/${id}/pause`), body);
+  }
+
+  /** @BR-f10-chuyen-phase-019: lịch sau khi lùi nếu tiếp tục hôm nay. */
+  resumePreview(id: string): Observable<ResumePreview> {
+    return this.http.get<ResumePreview>(this.url(`/phases/${id}/resume-preview`));
+  }
+
+  /** @BR-f10-chuyen-phase-018 */
+  resumePhase(id: string, body: ResumePhaseBody): Observable<PhaseDetail> {
+    return this.http.post<PhaseDetail>(this.url(`/phases/${id}/resume`), body);
   }
 
   /** @BR-f06b-phien-ban-giao-an-021 @ADR-f06b-phien-ban-giao-an-007: các phiên bản của phase, mới → cũ. */

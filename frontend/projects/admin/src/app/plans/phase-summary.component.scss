@@ -66,4 +66,17 @@ legend { margin: 0; font-size: 16px; font-weight: 600; padding: 0 6px; }
 .history h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .history ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink2); }
 
+// *(suy ra)*: ô trong khối "Xử lý phase" — nhãn 13px/600 ink2, control 44px bo 12px, ô lý do bo 10px padding 11px 12px (kiểu màn Giáo án / Soạn)
+.sub-field { display: flex; flex-direction: column; gap: 6px; }
+.sub-field label { font-size: 13px; font-weight: 600; color: var(--ink2); }
+.ctl { height: 44px; border-radius: 12px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); padding: 0 10px; font: inherit;
+  font-size: 15px; box-sizing: border-box; width: 100%; }
+.sub-field textarea { border-radius: 10px; padding: 11px 12px; font-size: 14px; }
+.schedule { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.schedule-title { font-size: 13px; font-weight: 600; color: var(--ink2); }
+.schedule ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink2);
+  font-variant-numeric: tabular-nums; }
+.confirm { display: flex; gap: 10px; align-items: center; font-size: 14px; cursor: pointer; }
+.confirm input { width: 18px; height: 18px; accent-color: var(--primary); margin: 0; }
+
 @media (max-width: 879.98px) { h1 { font-size: 38px; } }

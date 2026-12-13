@@ -343,6 +343,14 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       Then việc tiếp tục bị từ chối vì phase không tạm dừng
       And phase "Phase 1" vẫn đã kết thúc
 
+    @web
+    Scenario: Coach tạm dừng, tiếp tục rồi kết thúc phase trên màn tổng kết
+      Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ hôm nay, 4 tuần
+      When coach tạm dừng phase "Phase 2" trên màn tổng kết
+      And coach tiếp tục phase "Phase 2" trên màn tổng kết và xác nhận lịch
+      And coach kết thúc phase "Phase 2" trên màn tổng kết với kết luận "Hoàn thành giai đoạn làm quen"
+      Then màn tổng kết phase "Phase 2" báo đã kết thúc với kết luận "Hoàn thành giai đoạn làm quen"
+
   @BR-f10-chuyen-phase-019
   Rule: Phase Tạm dừng chỉ tiếp tục được khi coach xác nhận lịch sau khi lùi, gồm ngày kết thúc dự kiến mới và các buổi còn lại
 

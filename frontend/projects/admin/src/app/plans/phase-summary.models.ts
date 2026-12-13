@@ -203,3 +203,61 @@ export function conclusionEditText(c: PhaseConclusion | null): string | null {
   if (!c?.updatedAt) return null;
   return `Sửa lần cuối ${formatVnDayTime(c.updatedAt)}${c.updatedBy ? ` · ${c.updatedBy}` : ''}`;
 }
+
+/** @ADR-f10-chuyen-phase-003: một phase Đã lên lịch bị lùi trong đề xuất (server tính). */
+export interface ShiftItem {
+  phaseId: string;
+  name: string;
+  previousStart: string;
+  newStart: string;
+}
+
+/** @BR-f10-chuyen-phase-010 @BR-f10-chuyen-phase-012: GET …/extend-preview?weeks=. */
+export interface ShiftPreview {
+  newEndDate: string;
+  shifts: ShiftItem[];
+}
+
+export interface ResumeSession {
+  date: string;
+  name: string;
+}
+
+/** @BR-f10-chuyen-phase-019 @BR-f10-chuyen-phase-024: GET …/resume-preview. */
+export interface ResumePreview {
+  resumeOn: string;
+  pausedDays: number;
+  newEndDate: string;
+  remainingSessions: ResumeSession[];
+  shifts: ShiftItem[];
+}
+
+/** Một dòng đề xuất lùi coach đã xem và xác nhận (gửi lại nguyên văn — NFR-f10-chuyen-phase-003). */
+export interface ConfirmedShift {
+  phaseId: string;
+  newStart: string;
+}
+
+export interface ExtendPhaseBody {
+  version: string;
+  weeks: number;
+  reason: string | null;
+  shifts: ConfirmedShift[];
+}
+
+export interface PausePhaseBody {
+  version: string;
+  reason: string | null;
+}
+
+export interface ResumePhaseBody {
+  version: string;
+  scheduleConfirmed: boolean;
+  reason: string | null;
+  shifts: ConfirmedShift[];
+}
+
+/** Prototype "Phase 3 dời sang 04/12." — mỗi phase bị lùi một câu (mở đầu bằng dấu cách để nối sau câu trước). */
+export function shiftText(shifts: ShiftItem[]): string {
+  return shifts.map((s) => ` ${s.name} dời sang ${formatDayMonth(s.newStart)}.`).join('');
+}

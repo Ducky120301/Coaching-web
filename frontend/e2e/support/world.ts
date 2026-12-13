@@ -42,6 +42,8 @@ export class E2EWorld extends World {
   cloneStudents: Record<string, string> = {};
   /** F05c: `${họ tên}|${tên phase}` → phaseId (phase nguồn tạo trong Given, bản nhân bản tạo trong When). */
   clonePhases: Record<string, string> = {};
+  /** F10: học viên + phase Đang chạy (từ hôm nay) của scenario màn tổng kết AD07. */
+  summaryPlan: { studentId: string; phaseId: string; phaseName: string } | null = null;
 
   async openPage(url: string): Promise<Page> {
     const page = await this.context.newPage();

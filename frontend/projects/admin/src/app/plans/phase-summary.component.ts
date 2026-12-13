@@ -2,9 +2,10 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, si
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { problemCode, problemTitle } from '../exercises/exercises.api';
-import { formatDayMonth } from './plan.models';
+import { addDays, formatDayMonth } from './plan.models';
 import {
-  PhaseSummaryView, RESULT_LABEL, VERDICT_LABEL, conclusionEditText, historyText, nextPhaseText, resultEnd, resultStart, resultTarget, summaryBadge, summaryLead,
+  PhaseSummaryView, RESULT_LABEL, ResumePreview, ShiftPreview, VERDICT_LABEL, conclusionEditText, historyText, nextPhaseText, resultEnd, resultStart, resultTarget,
+  shiftText, summaryBadge, summaryLead,
 } from './phase-summary.models';
 import { PlansApi } from './plans.api';
 
@@ -45,6 +46,17 @@ export class PhaseSummaryComponent implements OnInit {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly done = signal<string | null>(null);
+  // @BR-f10-chuyen-phase-009: số tuần gia hạn (mặc định 1 như prototype "Gia hạn thêm 1 tuần")
+  protected readonly extendWeeks = signal(1);
+  // @BR-f10-chuyen-phase-029: lý do tuỳ chọn của tạm dừng / tiếp tục / gia hạn
+  protected readonly reason = signal('');
+  protected readonly extendPreview = signal<ShiftPreview | null>(null);
+  protected readonly resumePreview = signal<ResumePreview | null>(null);
+  // @BR-f10-chuyen-phase-019: coach đã xem lịch sau khi lùi
+  protected readonly scheduleConfirmed = signal(false);
+  protected readonly day = formatDayMonth;
+  /** @BR-f10-chuyen-phase-009: 1 … (52 − số tuần hiện tại). */
+  protected readonly weekChoices = computed(() => Array.from({ length: Math.max(0, 52 - (this.summary()?.weeks ?? 52)) }, (_, i) => i + 1));
 
   protected readonly resultLabel = RESULT_LABEL;
   protected readonly verdictLabel = VERDICT_LABEL;
@@ -103,6 +115,15 @@ export class PhaseSummaryComponent implements OnInit {
     this.action.set(key);
     this.done.set(null);
     this.error.set(null);
+    this.reason.set('');
+    this.scheduleConfirmed.set(false);
+    if (key === 'gia') void this.loadExtendPreview();
+    if (key === 'tiep') void this.loadResumePreview();
+  }
+
+  protected setWeeks(weeks: number): void {
+    this.extendWeeks.set(weeks);
+    void this.loadExtendPreview();
   }
 
   protected async confirm(): Promise<void> {
@@ -113,10 +134,19 @@ export class PhaseSummaryComponent implements OnInit {
     this.done.set(null);
     try {
       this.done.set(await this.run(this.action(), s));
+      this.scheduleConfirmed.set(false);
+      this.reason.set('');
       await this.load();
+      if (this.action() === 'gia') await this.loadExtendPreview();
     } catch (error) {
       this.error.set(problemTitle(error, 'Không lưu được thao tác. Vui lòng thử lại.'));
-      if (problemCode(error) === 'phase.version_conflict') await this.load(false);
+      const code = problemCode(error);
+      if (code === 'phase.version_conflict') await this.load(false);
+      // NFR-f10-chuyen-phase-003: đề xuất đã cũ / chưa xác nhận → xem đề xuất mới (câu báo của server giữ nguyên)
+      if (code === 'phase.shift_stale' || code === 'phase.shift_confirmation_required') {
+        if (this.action() === 'gia') await this.loadExtendPreview();
+        if (this.action() === 'tiep') await this.loadResumePreview();
+      }
     } finally {
       this.busy.set(false);
     }
@@ -140,9 +170,66 @@ export class PhaseSummaryComponent implements OnInit {
     }
   }
 
-  /** Thực hiện lựa chọn đang chọn; trả câu báo thành công (prototype `doneText`). */
-  private async run(_action: PhaseAction, s: PhaseSummaryView): Promise<string> {
-    return this.end(s);
+  /** Thực hiện lựa chọn đang chọn; trả câu báo thành công (prototype `doneText`; tiếp tục *(suy ra)*). */
+  private async run(action: PhaseAction, s: PhaseSummaryView): Promise<string> {
+    switch (action) {
+      case 'gia':
+        return this.extend(s);
+      case 'dung':
+        return this.pause(s);
+      case 'tiep':
+        return this.resume(s);
+      default:
+        return this.end(s);
+    }
+  }
+
+  // @BR-f10-chuyen-phase-008 @BR-f10-chuyen-phase-012: gửi lại đúng đề xuất lùi coach đang thấy (server tính lại — NFR-f10-chuyen-phase-003)
+  private async extend(s: PhaseSummaryView): Promise<string> {
+    const shifts = (this.extendPreview()?.shifts ?? []).map((x) => ({ phaseId: x.phaseId, newStart: x.newStart }));
+    const phase = await firstValueFrom(this.plans.extendPhase(s.id, {
+      version: s.version, weeks: this.extendWeeks(), reason: this.reason().trim() || null, shifts,
+    }));
+    return `Đã gia hạn ${s.name} đến ${formatDayMonth(phase.endDate)}.`;
+  }
+
+  // @BR-f10-chuyen-phase-014 @BR-f10-chuyen-phase-015
+  private async pause(s: PhaseSummaryView): Promise<string> {
+    await firstValueFrom(this.plans.pausePhase(s.id, { version: s.version, reason: this.reason().trim() || null }));
+    return `Đã tạm dừng ${s.name}.`;
+  }
+
+  // @BR-f10-chuyen-phase-018 @BR-f10-chuyen-phase-019 @BR-f10-chuyen-phase-024
+  private async resume(s: PhaseSummaryView): Promise<string> {
+    const shifts = (this.resumePreview()?.shifts ?? []).map((x) => ({ phaseId: x.phaseId, newStart: x.newStart }));
+    const phase = await firstValueFrom(this.plans.resumePhase(s.id, {
+      version: s.version, scheduleConfirmed: this.scheduleConfirmed(), reason: this.reason().trim() || null, shifts,
+    }));
+    return `Đã tiếp tục ${s.name}, kết thúc ${formatDayMonth(phase.endDate)}.`;
+  }
+
+  // @BR-f10-chuyen-phase-010 @BR-f10-chuyen-phase-012: ngày kết thúc mới + đề xuất lùi (server tính)
+  private async loadExtendPreview(): Promise<void> {
+    const s = this.summary();
+    if (!s) return;
+    this.extendPreview.set(null);
+    try {
+      this.extendPreview.set(await firstValueFrom(this.plans.extendPreview(s.id, this.extendWeeks())));
+    } catch (error) {
+      this.error.set(problemTitle(error, 'Không xem trước được gia hạn. Vui lòng thử lại.'));
+    }
+  }
+
+  // @BR-f10-chuyen-phase-019 @BR-f10-chuyen-phase-024: lịch sau khi lùi + đề xuất lùi
+  private async loadResumePreview(): Promise<void> {
+    const s = this.summary();
+    if (!s) return;
+    this.resumePreview.set(null);
+    try {
+      this.resumePreview.set(await firstValueFrom(this.plans.resumePreview(s.id)));
+    } catch (error) {
+      this.error.set(problemTitle(error, 'Không xem trước được lịch. Vui lòng thử lại.'));
+    }
   }
 
   // @BR-f10-chuyen-phase-002 @BR-f10-chuyen-phase-007: kết luận bắt buộc (server kiểm), lý do / mục tiêu tuỳ chọn; nextStart null = hôm nay (F06a)
@@ -164,9 +251,36 @@ export class PhaseSummaryComponent implements OnInit {
     return `Đã lưu tổng kết. ${s.name} kết thúc ${formatDayMonth(endedOn)}${next}.`;
   }
 
-  // @BR-f10-chuyen-phase-001: phase Đang chạy hoặc Tạm dừng kết thúc được
+  // @BR-f10-chuyen-phase-001 @BR-f10-chuyen-phase-008 @BR-f10-chuyen-phase-014 @BR-f10-chuyen-phase-018: Đang chạy → kết thúc / gia hạn / tạm dừng
+  // (prototype); Tạm dừng → kết thúc / tiếp tục *(suy ra)*
   private optionsFor(s: PhaseSummaryView): ActionOption[] {
-    return [this.endOption(s)];
+    return s.status === 'Paused'
+      ? [this.endOption(s), this.resumeOption(s)]
+      : [this.endOption(s), this.extendOption(s), this.pauseOption()];
+  }
+
+  /** Prototype: "Gia hạn thêm 1 tuần" / "Kết thúc 03/12. Phase 3 dời sang 04/12." — trước khi có xem trước: ngày kết thúc theo số tuần. */
+  private extendOption(s: PhaseSummaryView): ActionOption {
+    const weeks = this.extendWeeks();
+    const preview = this.extendPreview();
+    const description = preview
+      ? `Kết thúc ${formatDayMonth(preview.newEndDate)}.${shiftText(preview.shifts)}`
+      : `Kết thúc ${formatDayMonth(addDays(s.endDate, 7 * weeks))}.`;
+    return { key: 'gia', title: `Gia hạn thêm ${weeks} tuần`, description };
+  }
+
+  /** Nguyên văn prototype. */
+  private pauseOption(): ActionOption {
+    return { key: 'dung', title: 'Tạm dừng', description: 'Giữ lịch còn lại, coach xác nhận lịch khi tiếp tục.' };
+  }
+
+  /** *(suy ra)*: "Tiếp tục hôm nay dd/MM" / "Dừng N ngày. Kết thúc dd/MM, còn K buổi." + phase bị lùi. */
+  private resumeOption(s: PhaseSummaryView): ActionOption {
+    const preview = this.resumePreview();
+    const description = preview
+      ? `Dừng ${preview.pausedDays} ngày. Kết thúc ${formatDayMonth(preview.newEndDate)}, còn ${preview.remainingSessions.length} buổi.${shiftText(preview.shifts)}`
+      : 'Xem lịch sau khi lùi rồi xác nhận.';
+    return { key: 'tiep', title: `Tiếp tục hôm nay ${formatDayMonth(s.today)}`, description };
   }
 
   /** Prototype: "Kết thúc đúng hạn 26/11" / "Phase 3 tự chạy từ 27/11."; kết thúc sớm / muộn, phase kế tiếp nháp hoặc không có *(suy ra)*. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  PhaseHistoryItem, PhaseResult, PhaseSummaryView, conclusionEditText, historyText, nextPhaseText, resultEnd, resultStart, resultTarget, summaryBadge, summaryLead,
+  PhaseHistoryItem, PhaseResult, PhaseSummaryView, conclusionEditText, historyText, nextPhaseText, resultEnd, resultStart, resultTarget, shiftText, summaryBadge, summaryLead,
 } from './phase-summary.models';
 
 const base: PhaseSummaryView = {
@@ -74,5 +74,10 @@ describe('phase-summary.models', () => {
     expect(conclusionEditText({ conclusion: 'x', updatedAt: '2026-12-10T08:30:00+07:00', updatedBy: 'Coach' })).toBe('Sửa lần cuối 10/12 08:30 · Coach');
     expect(conclusionEditText({ conclusion: 'x', updatedAt: null, updatedBy: null })).toBeNull();
     expect(conclusionEditText(null)).toBeNull();
+  });
+  // prototype: "Kết thúc 03/12. Phase 3 dời sang 04/12."
+  it('describes each shifted phase like the prototype', () => {
+    expect(shiftText([{ phaseId: 'p3', name: 'Phase 3', previousStart: '2026-11-27', newStart: '2026-12-04' }])).toBe(' Phase 3 dời sang 04/12.');
+    expect(shiftText([])).toBe('');
   });
 });

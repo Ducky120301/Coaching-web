@@ -196,4 +196,84 @@ describe('PhaseSummaryComponent', () => {
 
     expect(text('.edited')).toBe('Sửa lần cuối 10/12 08:30 · Coach');
   });
+
+  const option = (el: HTMLElement, title: string) =>
+    [...el.querySelectorAll('label.opt')].find((l) => l.querySelector('.opt-title')?.textContent?.trim().startsWith(title))!;
+
+  // @BR-f10-chuyen-phase-010 @BR-f10-chuyen-phase-012: chọn gia hạn → xem trước (kết thúc mới + phase bị lùi, câu prototype); gửi lại đúng đề xuất đã xem
+  it('extends with the shift proposal the coach saw', async () => {
+    const { el, http, render, text } = await setup();
+
+    (option(el, 'Gia hạn').querySelector('input') as HTMLInputElement).click();
+    await render();
+    http.expectOne('/api/admin/phases/p2/extend-preview?weeks=1').flush({
+      newEndDate: '2026-12-03', shifts: [{ phaseId: 'p3', name: 'Phase 3', previousStart: '2026-11-27', newStart: '2026-12-04' }],
+    });
+    await render();
+    expect(option(el, 'Gia hạn').querySelector('.opt-title')?.textContent?.trim()).toBe('Gia hạn thêm 1 tuần');
+    expect(option(el, 'Gia hạn').querySelector('.opt-desc')?.textContent?.trim()).toBe('Kết thúc 03/12. Phase 3 dời sang 04/12.');
+    expect(text('button.cta')).toBe('Gia hạn Phase 2');
+
+    (el.querySelector('button.cta') as HTMLButtonElement).click();
+    const req = http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/extend' });
+    expect(req.request.body).toEqual({ version: 'v1', weeks: 1, reason: null, shifts: [{ phaseId: 'p3', newStart: '2026-12-04' }] });
+    req.flush({ id: 'p2', endDate: '2026-12-03' });
+    await render();
+    http.expectOne(SUMMARY).flush({ ...running, weeks: 5, endDate: '2026-12-03' });
+    await render();
+    http.expectOne('/api/admin/phases/p2/extend-preview?weeks=1').flush({ newEndDate: '2026-12-10', shifts: [] });
+    await render();
+
+    expect(text('[role="status"]')).toBe('Đã gia hạn Phase 2 đến 03/12.');
+  });
+
+  // @BR-f10-chuyen-phase-014 @BR-f10-chuyen-phase-029: tạm dừng kèm lý do tuỳ chọn; câu prototype
+  it('pauses the phase', async () => {
+    const { el, http, render, text } = await setup();
+
+    (option(el, 'Tạm dừng').querySelector('input') as HTMLInputElement).click();
+    await render();
+    expect(option(el, 'Tạm dừng').querySelector('.opt-desc')?.textContent?.trim()).toBe('Giữ lịch còn lại, coach xác nhận lịch khi tiếp tục.');
+    const reason = el.querySelector('#reason') as HTMLTextAreaElement;
+    reason.value = 'Chấn thương nhẹ';
+    reason.dispatchEvent(new Event('input'));
+    (el.querySelector('button.cta') as HTMLButtonElement).click();
+    const req = http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/pause' });
+    expect(req.request.body).toEqual({ version: 'v1', reason: 'Chấn thương nhẹ' });
+    req.flush({ id: 'p2', status: 'Paused' });
+    await render();
+    http.expectOne(SUMMARY).flush({ ...running, status: 'Paused', pausedSince: '2026-11-23' });
+    await render();
+
+    expect(text('[role="status"]')).toBe('Đã tạm dừng Phase 2.');
+    expect([...el.querySelectorAll('.opt-title')].map((t) => t.textContent?.trim()))
+      .toEqual(['Kết thúc hôm nay 23/11', 'Tiếp tục hôm nay 23/11']);
+  });
+
+  // @BR-f10-chuyen-phase-019: tiếp tục chỉ gửi được sau khi coach tick đã xem lịch sau khi lùi
+  it('resumes only after the coach confirms the shifted schedule', async () => {
+    const { el, http, render, text } = await setup({ ...running, status: 'Paused', pausedSince: '2026-11-20' });
+
+    (option(el, 'Tiếp tục').querySelector('input') as HTMLInputElement).click();
+    await render();
+    http.expectOne('/api/admin/phases/p2/resume-preview').flush({
+      resumeOn: '2026-11-23', pausedDays: 3, newEndDate: '2026-11-29', remainingSessions: [{ date: '2026-11-24', name: 'Push' }], shifts: [],
+    });
+    await render();
+    expect(option(el, 'Tiếp tục').querySelector('.opt-desc')?.textContent?.trim()).toBe('Dừng 3 ngày. Kết thúc 29/11, còn 1 buổi.');
+    expect([...el.querySelectorAll('.schedule li')].map((li) => li.textContent?.trim())).toEqual(['24/11 · Push']);
+    expect((el.querySelector('button.cta') as HTMLButtonElement).disabled).toBe(true);
+
+    (el.querySelector('label.confirm input') as HTMLInputElement).click();
+    await render();
+    (el.querySelector('button.cta') as HTMLButtonElement).click();
+    const req = http.expectOne({ method: 'POST', url: '/api/admin/phases/p2/resume' });
+    expect(req.request.body).toEqual({ version: 'v1', scheduleConfirmed: true, reason: null, shifts: [] });
+    req.flush({ id: 'p2', status: 'Running', endDate: '2026-11-29' });
+    await render();
+    http.expectOne(SUMMARY).flush({ ...running, endDate: '2026-11-29' });
+    await render();
+
+    expect(text('[role="status"]')).toBe('Đã tiếp tục Phase 2, kết thúc 29/11.');
+  });
 });

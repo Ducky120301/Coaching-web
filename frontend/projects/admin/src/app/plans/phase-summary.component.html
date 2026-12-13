@@ -97,13 +97,51 @@
               <span><span class="opt-title">{{ o.title }}</span><span class="opt-desc">{{ o.description }}</span></span>
             </label>
           }
+          @if (action() === 'gia') {
+            <!-- @BR-f10-chuyen-phase-009 *(suy ra)*: số tuần gia hạn — select kiểu "Số tuần của phase" màn Giáo án -->
+            <div class="sub-field">
+              <label for="weeks">Số tuần gia hạn</label>
+              <select id="weeks" class="ctl" [disabled]="busy()" (change)="setWeeks(+$any($event.target).value)">
+                @for (w of weekChoices(); track w) {
+                  <option [value]="w" [selected]="w === extendWeeks()">{{ w }} tuần</option>
+                }
+              </select>
+            </div>
+          }
+          @if (action() === 'tiep') {
+            @if (resumePreview(); as p) {
+              <!-- @BR-f10-chuyen-phase-019 @BR-f10-chuyen-phase-021 *(suy ra)*: lịch sau khi lùi — buổi còn lại -->
+              <div class="schedule">
+                <span class="schedule-title">Lịch sau khi lùi</span>
+                <ul>
+                  @for (x of p.remainingSessions; track x.date) {
+                    <li>{{ day(x.date) }} · {{ x.name }}</li>
+                  } @empty {
+                    <li>Không còn buổi nào.</li>
+                  }
+                </ul>
+              </div>
+              <label class="confirm">
+                <input type="checkbox" [checked]="scheduleConfirmed()" [disabled]="busy()" (change)="scheduleConfirmed.set($any($event.target).checked)">
+                Tôi đã xem lịch sau khi lùi
+              </label>
+            }
+          }
+          @if (action() !== 'ket') {
+            <!-- @BR-f10-chuyen-phase-029 *(suy ra)*: lý do tuỳ chọn -->
+            <div class="sub-field">
+              <label for="reason">Lý do (không bắt buộc)</label>
+              <textarea id="reason" rows="2" maxlength="500" [value]="reason()" [disabled]="busy()"
+                        (input)="reason.set($any($event.target).value)"></textarea>
+            </div>
+          }
           @if (error(); as e) {
             <p class="msg" role="alert">{{ e }}</p>
           }
           @if (done(); as d) {
             <p class="done" role="status">{{ d }}</p>
           }
-          <button type="button" class="cta" [disabled]="busy()" (click)="confirm()">{{ cta() }}</button>
+          <button type="button" class="cta" [disabled]="busy() || (action() === 'tiep' && !scheduleConfirmed())" (click)="confirm()">{{ cta() }}</button>
         </fieldset>
       }
       <section class="history" aria-labelledby="h-ls">
