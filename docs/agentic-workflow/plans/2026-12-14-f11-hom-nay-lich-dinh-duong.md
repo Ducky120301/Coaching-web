@@ -293,7 +293,7 @@ Thứ tự bắt buộc 1 → 2 → … → 11 (9–11 chỉ cần 4–8 đã xo
 
 **Owns:** @BR-f11-hom-nay-lich-dinh-duong-005, @BR-f11-hom-nay-lich-dinh-duong-006, @BR-f11-hom-nay-lich-dinh-duong-007, @BR-f11-hom-nay-lich-dinh-duong-008, @BR-f11-hom-nay-lich-dinh-duong-009, @BR-f11-hom-nay-lich-dinh-duong-010 | @ADR-f11-hom-nay-lich-dinh-duong-001
 
-- [ ] **Step 1: Fixture dùng chung cho test lịch học viên**
+- [x] **Step 1: Fixture dùng chung cho test lịch học viên**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/StudentPlanFixtures.cs`:
 
@@ -355,7 +355,7 @@ internal static class StudentPlanFixtures
 }
 ```
 
-- [ ] **Step 2: Domain test `Phase.ContentOn` + `PhaseContent.SessionAt` (đỏ — chưa có method)**
+- [x] **Step 2: Domain test `Phase.ContentOn` + `PhaseContent.SessionAt` (đỏ — chưa có method)**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PhaseContentOnTests.cs`:
 
@@ -433,12 +433,12 @@ public sealed class PhaseContentOnTests
 }
 ```
 
-- [ ] **Step 3: Chạy — đỏ**
+- [x] **Step 3: Chạy — đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseContentOnTests"`
 Expected: FAIL build — `'Phase' does not contain a definition for 'ContentOn'`, `'PhaseContent' does not contain a definition for 'SessionAt'`.
 
-- [ ] **Step 4: `Phase.ContentOn` và `PhaseContent.SessionAt`**
+- [x] **Step 4: `Phase.ContentOn` và `PhaseContent.SessionAt`**
 
 `backend/src/Coaching.Domain/Plans/Phase.cs` — thêm ngay sau method `VersionOn` (trước `LatestContent`):
 
@@ -459,12 +459,12 @@ Expected: FAIL build — `'Phase' does not contain a definition for 'ContentOn'`
     public SessionContent? SessionAt(int weekday) => Sessions.FirstOrDefault(s => s.Weekday == weekday);
 ```
 
-- [ ] **Step 5: Chạy — xanh**
+- [x] **Step 5: Chạy — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseContentOnTests"`
 Expected: PASS (5 test).
 
-- [ ] **Step 6: Domain test `StudentSchedule` + `PlannedSchedule.Placements` (đỏ — chưa có lớp)**
+- [x] **Step 6: Domain test `StudentSchedule` + `PlannedSchedule.Placements` (đỏ — chưa có lớp)**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/StudentScheduleTests.cs`:
 
@@ -664,12 +664,12 @@ public sealed class StudentScheduleTests
 }
 ```
 
-- [ ] **Step 7: Chạy — đỏ**
+- [x] **Step 7: Chạy — đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~StudentScheduleTests"`
 Expected: FAIL build — `The type or namespace name 'StudentSchedule' could not be found`, `'SessionPlacement' could not be found`.
 
-- [ ] **Step 8: `PlannedSchedule.Placements`**
+- [x] **Step 8: `PlannedSchedule.Placements`**
 
 `backend/src/Coaching.Domain/Tracking/PlannedSchedule.cs` — thêm record ngay sau dòng `public sealed record PlannedSession(DateOnly Date, string Name);`:
 
@@ -716,7 +716,7 @@ Thay toàn bộ method `Sessions(DateOnly from, DateOnly to)` (kể cả summary
     }
 ```
 
-- [ ] **Step 9: `StudentSchedule`**
+- [x] **Step 9: `StudentSchedule`**
 
 `backend/src/Coaching.Domain/Tracking/StudentSchedule.cs`:
 
@@ -806,17 +806,17 @@ public sealed class StudentSchedule
 }
 ```
 
-- [ ] **Step 10: Chạy — xanh**
+- [x] **Step 10: Chạy — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~StudentScheduleTests|FullyQualifiedName~PhaseContentOnTests|FullyQualifiedName~PlannedScheduleTests"`
 Expected: PASS (13 + 5 test mới, test PlannedSchedule F08 giữ xanh).
 
-- [ ] **Step 11: Cả project Domain.Tests**
+- [x] **Step 11: Cả project Domain.Tests**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
 Expected: PASS toàn bộ (test F08/F10 dùng `PlannedSchedule.Sessions` không đổi kết quả).
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/Phase.cs backend/src/Coaching.Domain/Plans/PhaseContent.cs \
