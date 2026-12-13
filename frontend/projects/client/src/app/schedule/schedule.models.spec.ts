@@ -84,4 +84,18 @@ describe('schedule.models', () => {
     expect(initialWeek({ ...PHASE, weekNumber: null, status: 'Ended' }, undefined)).toBe(4);
     expect(initialWeek({ ...PHASE, weekNumber: null }, undefined)).toBe(4); // quá hạn (đang chạy, hôm nay sau ngày kết thúc dự kiến)
   });
+
+  // phase Đã kết thúc sớm → mở tuần chứa ngày kết thúc thực tế (không mở tuần trống sau đó); ngày kết thúc ngoài các tuần → kẹp 1…số tuần
+  it('opens an ended phase on the week of its actual end date', () => {
+    const ended = { ...PHASE, status: 'Ended' as const, weekNumber: null };
+    expect(initialWeek({ ...ended, endedOn: '2026-12-10' }, undefined)).toBe(2);
+    expect(initialWeek({ ...ended, endedOn: '2026-12-07' }, undefined)).toBe(2);
+    expect(initialWeek({ ...ended, endedOn: '2026-12-06' }, undefined)).toBe(1);
+    expect(initialWeek({ ...ended, endedOn: '2026-12-10', weekNumber: 4 }, undefined)).toBe(2); // hôm nay còn trong tuần 4 nhưng phase đã kết thúc
+    expect(initialWeek({ ...ended, endedOn: '2027-01-05' }, undefined)).toBe(4);
+    expect(initialWeek({ ...ended, endedOn: '2026-11-29' }, undefined)).toBe(1);
+    // tuần 2 lùi 3 ngày vì tạm dừng → 08/12 vẫn thuộc tuần 1
+    expect(initialWeek({ ...ended, endedOn: '2026-12-08', weekStarts: ['2026-11-30', '2026-12-10', '2026-12-17', '2026-12-24'] }, undefined)).toBe(1);
+    expect(initialWeek({ ...ended, endedOn: '2026-12-10' }, '3')).toBe(3); // ?tuan= hợp lệ vẫn ưu tiên
+  });
 });

@@ -88,9 +88,19 @@ export function defaultDay(days: MyDay[]): string | null {
   return (days.find((d) => d.isToday) ?? days.find((d) => d.sessions.length > 0) ?? days[0])?.date ?? null;
 }
 
-/** ?tuan= hợp lệ (1…số tuần) → tuần đó; không thì tuần của hôm nay; phase đã bắt đầu mà hôm nay ngoài các tuần (quá hạn / đã kết thúc) → tuần cuối. */
+/**
+ * ?tuan= hợp lệ (1…số tuần) → tuần đó; phase Đã kết thúc → tuần chứa ngày kết thúc thực tế (@BR-f11-hom-nay-lich-dinh-duong-009: sau ngày đó không còn
+ * buổi — không mở tuần trống), kẹp 1…số tuần; còn lại tuần của hôm nay; phase quá hạn (hôm nay ngoài các tuần) → tuần cuối.
+ */
 export function initialWeek(p: MyPhase, requested: string | undefined): number {
   const n = Number(requested);
   if (Number.isInteger(n) && n >= 1 && n <= p.weeks) return n;
+  if (p.status === 'Ended' && p.endedOn) {
+    let week = 1;
+    for (let i = 2; i <= p.weeks; i++) {
+      if (weekStartOf(p, i) <= p.endedOn) week = i; // ngày ISO yyyy-MM-dd so sánh được dạng chuỗi
+    }
+    return week;
+  }
   return p.weekNumber ?? p.weeks;
 }

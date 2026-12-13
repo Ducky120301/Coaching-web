@@ -149,7 +149,9 @@ When('học viên xem thuật ngữ', async function (this: E2EWorld) {
 
 // @BR-f11-hom-nay-lich-dinh-duong-024 @ADR-f11-hom-nay-lich-dinh-duong-008: thuật ngữ tĩnh hiện kèm giải thích
 Then('học viên thấy thuật ngữ {string} kèm giải thích', async function (this: E2EWorld, term: string) {
-  const dt = this.page.locator('dt', { hasText: new RegExp(`^\s*${term}\s*$`) });
+  // trong template literal phải viết \\s (viết \s sẽ mất dấu gạch ngược); tên thuật ngữ thoát ký tự đặc biệt của RegExp
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const dt = this.page.locator('dt', { hasText: new RegExp(`^\\s*${escaped}\\s*$`) });
   await expect(dt).toHaveCount(1);
   await expect(dt.locator('xpath=following-sibling::dd[1]')).not.toBeEmpty();
 });

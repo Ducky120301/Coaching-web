@@ -52,11 +52,14 @@ export function quantityText(i: MyMealItem): string {
   return `${formatNumber(i.quantity, 1)} ${UNIT_TEXT[i.unit]}`;
 }
 
-/** prototype: "Khoảng 758 kcal, protein 51 g" / "Không tính vào macro trong ngày". */
+/**
+ * prototype: "Khoảng 758 kcal, protein 51 g" / "Không tính vào macro trong ngày" — @BR-f11-hom-nay-lich-dinh-duong-022: câu "không tính" chỉ khi mọi món
+ * đều không tính macro (`countsMacro` của server), không suy từ kcal (bữa tính macro vẫn có thể 0 kcal).
+ */
 export function mealNote(m: MyMeal): string {
-  return m.totals.kcal > 0
-    ? `Khoảng ${formatNumber(m.totals.kcal)} kcal, protein ${formatNumber(m.totals.protein)} g`
-    : 'Không tính vào macro trong ngày';
+  return m.items.every((i) => !i.countsMacro)
+    ? 'Không tính vào macro trong ngày'
+    : `Khoảng ${formatNumber(m.totals.kcal)} kcal, protein ${formatNumber(m.totals.protein)} g`;
 }
 
 /** @BR-f11-hom-nay-lich-dinh-duong-023: nhóm thực phẩm bổ sung theo thứ tự nhóm, kèm ngày dùng của nhóm. */

@@ -30,6 +30,16 @@ describe('nutrition.models', () => {
     expect(mealNote(NUTRITION.meals[0])).toBe('Không tính vào macro trong ngày');
   });
 
+  // "Không tính vào macro trong ngày" chỉ khi MỌI món có countsMacro = false; bữa tính macro mà 0 kcal vẫn ghi kcal / protein
+  it('notes "not counted" only when no item counts toward macros', () => {
+    const zero = { kcal: 0, carb: 0, fat: 0, protein: 0 };
+    const water = { name: 'Nước lọc', quantity: 500, unit: 'Gram' as const, countsMacro: true };
+    const coffee = { name: 'Cà phê đen', quantity: 200, unit: 'Gram' as const, countsMacro: false };
+    expect(mealNote({ ...BREAKFAST, totals: zero, items: [water] })).toBe('Khoảng 0 kcal, protein 0 g');
+    expect(mealNote({ ...BREAKFAST, totals: zero, items: [water, coffee] })).toBe('Khoảng 0 kcal, protein 0 g');
+    expect(mealNote({ ...BREAKFAST, totals: zero, items: [coffee] })).toBe('Không tính vào macro trong ngày');
+  });
+
   // @BR-f11-hom-nay-lich-dinh-duong-023: nhóm theo thứ tự Pre-workout, Post-workout, Vitamin, Vi chất; ngày dùng theo nhóm
   it('groups supplements with their days of use', () => {
     expect(supplementGroups(NUTRITION.supplements).map((g) => [g.title, g.days, g.items.map((i) => i.name)])).toEqual([
