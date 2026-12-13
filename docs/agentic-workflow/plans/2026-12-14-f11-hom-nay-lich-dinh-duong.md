@@ -1645,7 +1645,7 @@ EOF
 
 **Owns:** `@ADR-f11-hom-nay-lich-dinh-duong-007`
 
-- [ ] **Step 1: Tách tag living doc (tag cả file → tag từng scenario)**
+- [x] **Step 1: Tách tag living doc (tag cả file → tag từng scenario)**
 
 File đang CRLF; lệnh dưới đổi sang LF, xoá dòng 1 `@ignore @chua-lam-f11` và thêm `    @ignore @chua-lam-f11` ngay trên mỗi dòng lane `    @api` / `    @web` (50 scenario):
 
@@ -1659,7 +1659,7 @@ grep -c "^    @ignore @chua-lam-f11$" "$f"   # 50
 head -1 "$f"                                   # Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của học viên
 ```
 
-- [ ] **Step 2: Fake cho handler học viên (Application tests)**
+- [x] **Step 2: Fake cho handler học viên (Application tests)**
 
 `backend/tests/Coaching.Application.Tests/Plans/PlanFakes.cs` — trong `FakeStudentRepository`, thay dòng `GetByUserIdAsync` (đang `throw new NotImplementedException()`):
 
@@ -1750,7 +1750,7 @@ internal sealed class ClientFixture
 }
 ```
 
-- [ ] **Step 3: Application test `GetMyTodayHandler` (đỏ — chưa có lớp)**
+- [x] **Step 3: Application test `GetMyTodayHandler` (đỏ — chưa có lớp)**
 
 `backend/tests/Coaching.Application.Tests/Client/GetMyTodayHandlerTests.cs`:
 
@@ -1870,12 +1870,12 @@ public sealed class GetMyTodayHandlerTests
 }
 ```
 
-- [ ] **Step 4: Chạy test — đỏ**
+- [x] **Step 4: Chạy test — đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Client"`
 Expected: build FAIL — `error CS0246: The type or namespace name 'StudentPlanReader' could not be found` (và `GetMyTodayHandler`, `MyTodayDto`).
 
-- [ ] **Step 5: `MyPlanErrors`, DTO + `MyPlanViews`, `StudentPlanReader`, `GetMyTodayHandler`**
+- [x] **Step 5: `MyPlanErrors`, DTO + `MyPlanViews`, `StudentPlanReader`, `GetMyTodayHandler`**
 
 `backend/src/Coaching.Application/Client/MyPlanErrors.cs`:
 
@@ -2136,12 +2136,12 @@ public sealed class GetMyTodayHandler(StudentPlanReader reader)
         services.AddScoped<GetMyTodayHandler>(); // @ADR-f11-hom-nay-lich-dinh-duong-007
 ```
 
-- [ ] **Step 6: Chạy test — xanh**
+- [x] **Step 6: Chạy test — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Client"`
 Expected: PASS 7/7.
 
-- [ ] **Step 7: Integration test (đỏ — chưa có endpoint)**
+- [x] **Step 7: Integration test (đỏ — chưa có endpoint)**
 
 `backend/tests/Coaching.Api.IntegrationTests/Client/ClientRequests.cs`:
 
@@ -2322,7 +2322,7 @@ public sealed class MyTodayApiTests(ApiFactory factory)
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~MyTodayApiTests"`
 Expected: FAIL — `Assert.Equal() Failure: Expected: OK Actual: NotFound` (chưa có route).
 
-- [ ] **Step 8: Controller**
+- [x] **Step 8: Controller**
 
 `backend/src/Coaching.Api/Controllers/Client/MyPlanController.cs`:
 
@@ -2350,7 +2350,7 @@ public sealed class MyPlanController(GetMyTodayHandler today) : ClientController
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~MyTodayApiTests|FullyQualifiedName~Architecture"`
 Expected: PASS (3 test MyTodayApiTests + test kiến trúc hiện có).
 
-- [ ] **Step 9: Acceptance — `MyPlanApi`**
+- [x] **Step 9: Acceptance — `MyPlanApi`**
 
 `backend/tests/Coaching.Acceptance/Support/MyPlanApi.cs`:
 
@@ -2629,7 +2629,7 @@ public sealed class MyPlanApi(AcceptanceContext ctx, StudentApi students, PhaseA
 }
 ```
 
-- [ ] **Step 10: Acceptance — `StudentPlanSteps`**
+- [x] **Step 10: Acceptance — `StudentPlanSteps`**
 
 Dùng lại (KHÔNG bind lại): `hôm nay là "…" theo giờ Việt Nam` (StudentRegistrationSteps), `coach "…" đã đăng nhập` (StudentCreateSteps), `học viên đó có phase "…" đang chạy từ "…", N tuần` (DashboardSteps — dựng lịch đủ buổi F06a cho "học viên đó" = PhaseApi.CurrentStudent), `học viên đó có phase "…" đã lên lịch bắt đầu "…"` (PhaseLifecycleSteps), `học viên "…" có phase "…" đang chạy từ "…", N tuần` (PhaseLifecycleSteps), `phase "…" đã tạm dừng từ "…"` (PhasePauseSteps). Mọi binding mới dưới đây đã grep không trùng câu nào trong `backend/tests/Coaching.Acceptance/Steps`; phần lịch tuần (`S`) bắt buộc bắt đầu bằng `thứ …`/`Chủ nhật` nên không đụng các binding `…, N tuần, chỉ tiêu ngủ …`, `…, có buổi tập thứ Sáu`, `…, bài "…" N set` có sẵn.
 
@@ -2999,7 +2999,7 @@ public sealed class StudentPlanSteps(AcceptanceContext ctx, MyPlanApi myPlan, St
 }
 ```
 
-- [ ] **Step 11: Gỡ tag scenario chạy được ở Task 4 và chạy acceptance**
+- [x] **Step 11: Gỡ tag scenario chạy được ở Task 4 và chạy acceptance**
 
 ```bash
 f=features/hoc-vien/giao-an/hom-nay-lich-dinh-duong.feature
@@ -3030,14 +3030,14 @@ git diff --stat -- "$f"
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"`
 Expected: PASS toàn bộ, 13 scenario F11 mới chạy (BR-f11-hom-nay-lich-dinh-duong-002, 003, 004, 005, 007, 008, 009, 010, NFR-001 coach); scenario còn `@ignore` báo Skipped. Không có lỗi "ambiguous step" hay "No matching step definition".
 
-- [ ] **Step 12: Chạy lại các test project đã chạm**
+- [x] **Step 12: Chạy lại các test project đã chạm**
 
 Run (từng lệnh một):
 - `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj`
 - `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~Client|FullyQualifiedName~MyPhaseConclusions|FullyQualifiedName~Architecture"`
 Expected: PASS hết.
 
-- [ ] **Step 13: Commit**
+- [x] **Step 13: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Client/StudentPlanReader.cs backend/src/Coaching.Application/Client/MyPlanDtos.cs \
