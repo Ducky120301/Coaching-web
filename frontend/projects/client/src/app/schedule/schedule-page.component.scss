@@ -1,0 +1,59 @@
+// prototype HvLich — giá trị chép từ inline style của tpl/factory (.kv/sdd/f11-prototype-HvLich.txt)
+:host { display: contents; } // main của shell đã là cột gap 20px (như màn Hôm nay)
+
+.head { display: flex; flex-direction: column; gap: 6px; }
+h1 { margin: 0; font-family: var(--font-head); font-weight: 800; line-height: 1; letter-spacing: -.01em; font-size: 38px; }
+.head p { margin: 0; font-size: 14px; color: var(--ink2); }
+.empty { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink2); } // *(suy ra)*
+
+.weeks { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { height: 44px; padding: 0 16px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--field); }
+.chip.on { background: var(--primary); color: var(--onPrimary); border: 0; font-weight: 600; }
+
+.cols { display: grid; align-items: start; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+
+.days { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.day { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; font: inherit; color: var(--ink);
+  cursor: pointer; text-align: left; background: var(--surface); border: 1px solid var(--line); }
+.day.on { background: var(--soft); border: 1.5px solid var(--primary); }
+.dcol { width: 52px; flex-shrink: 0; display: flex; flex-direction: column; }
+.dow { font-size: 12px; color: var(--muted); }
+.dnum { font-family: var(--font-head); font-weight: 700; font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.dmain { flex: 1; min-width: 0; text-align: left; }
+.dname { display: block; font-weight: 600; font-size: 15px; }
+.dmeta { display: block; font-size: 13px; color: var(--muted); }
+.badge { flex-shrink: 0; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
+.badge.b-today { background: var(--primary); color: var(--onPrimary); }
+.badge.b-todo { background: var(--soft); color: var(--navInk); }
+.badge.b-rest, .badge.b-paused { background: var(--pausedBg); color: var(--ink2); } // paused *(suy ra)*
+
+.detail { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: flex; flex-direction: column;
+  gap: 14px; min-width: 0; }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.when { margin: 0; font-size: 13px; color: var(--primary); font-weight: 600; }
+h2 { margin: 2px 0 0; font-family: var(--font-head); font-weight: 800; font-size: 34px; line-height: 1.1; }
+.moved { margin: 4px 0 0; font-size: 13px; color: var(--muted); } // *(suy ra)*
+.body { display: flex; flex-direction: column; gap: 10px; }
+.gear { margin: 0; font-size: 14px; color: var(--ink2); }
+.snote { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink2); } // *(suy ra — ghi chú buổi cho học viên)*
+.exercises { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.exercises li { background: var(--bg); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.erow { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.ename { font-weight: 600; font-size: 15px; }
+.erow a { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; white-space: nowrap; }
+.rx { font-size: 13px; color: var(--ink2); }
+.enote { font-size: 13px; color: var(--muted); }
+.move { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.move label { font-size: 14px; font-weight: 600; }
+.move select { height: 44px; border-radius: 12px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); padding: 0 10px;
+  font: inherit; font-size: 14px; }
+.move .note { font-size: 12px; color: var(--muted); }
+.rest { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink2); }
+.ok { margin: 0; font-size: 13px; color: var(--ok); } // *(suy ra)*
+.err { margin: 0; font-size: 13px; color: var(--alert); } // *(suy ra)*
+
+@media (min-width: 880px) {
+  h1 { font-size: 54px; } // S.h1 của HvLich
+  .cols { gap: 28px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+}

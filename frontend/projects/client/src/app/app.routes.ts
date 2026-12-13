@@ -24,6 +24,11 @@ export const routes: Routes = [
         loadComponent: () => import('./home/client-home.component').then((m) => m.ClientHomeComponent),
         title: 'Hôm nay — Duobexiuuu Coaching',
       },
+      {
+        path: 'lich-tap',
+        loadComponent: () => import('./schedule/schedule-page.component').then((m) => m.SchedulePageComponent),
+        title: 'Lịch tập — Duobexiuuu Coaching',
+      },
     ],
   },
   { path: '**', redirectTo: '' },

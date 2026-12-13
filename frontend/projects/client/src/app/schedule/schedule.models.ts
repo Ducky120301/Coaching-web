@@ -1,0 +1,97 @@
+import { MyDay, MyPhase, MySession, MyTarget } from '../plan/my-plan.models';
+import { ddMM, targetText, weekdayLong } from '../plan/plan-format';
+
+export type DayBadge = 'today' | 'todo' | 'rest' | 'paused';
+
+// prototype HvLich BADGE; 'paused' *(suy ra)* — @BR-f11-hom-nay-lich-dinh-duong-007
+export const BADGE_TEXT: Record<DayBadge, string> = { today: 'Hôm nay', todo: 'Chưa tập', rest: 'Nghỉ', paused: 'Tạm dừng' };
+
+/** prototype `window.__CLIENT__.restDay` — dòng phụ của ngày nghỉ trong danh sách ngày. */
+export const REST_META = 'Nghỉ, đi bộ đủ số bước';
+
+function addDays(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+/** prototype: "Phase 1: PPL + Upper, 30/11–27/12. 4 buổi mỗi tuần. Mục tiêu: …" */
+export function phaseLine(p: MyPhase): string {
+  const base = `${p.name}, ${ddMM(p.startDate)}–${ddMM(p.endDate)}. ${p.sessionsPerWeek} buổi mỗi tuần.`;
+  return p.goal ? `${base} Mục tiêu: ${p.goal}.` : base;
+}
+
+/** Ngày đầu tuần n để gắn nhãn chip *(suy ra: nhãn chưa tính ngày tạm dừng; mốc tuần thật lấy từ API tuần)*. */
+export function weekStartOf(p: MyPhase, n: number): string {
+  return addDays(p.startDate, 7 * (n - 1));
+}
+
+/** prototype: "Tuần 1 (30/11), hiện tại". */
+export function weekChipLabel(p: MyPhase, n: number, current: number | null): string {
+  return `Tuần ${n} (${ddMM(weekStartOf(p, n))})${n === current ? ', hiện tại' : ''}`;
+}
+
+export function dayBadge(d: MyDay): DayBadge {
+  if (d.isPaused) return 'paused';
+  if (d.sessions.length === 0) return 'rest';
+  return d.isToday ? 'today' : 'todo';
+}
+
+/** Tên ngày: các buổi (hai buổi chỉ khi coach đổi lịch sau khi dời — tech-design §7), "Tạm dừng", "Nghỉ". */
+export function dayName(d: MyDay): string {
+  if (d.isPaused) return 'Tạm dừng';
+  return d.sessions.length ? d.sessions.map((s) => s.name).join(' + ') : 'Nghỉ';
+}
+
+/** prototype: "7 bài, Ngực + Vai + Tay sau" / restDay. */
+export function dayMeta(d: MyDay): string {
+  if (d.isPaused) return 'Phase đang tạm dừng'; // *(suy ra)*
+  if (d.sessions.length === 0) return REST_META;
+  const s = d.sessions[0];
+  return s.muscleGroups ? `${s.exercises.length} bài, ${s.muscleGroups}` : `${s.exercises.length} bài`;
+}
+
+/** prototype: "Thứ Hai 30/11, tuần 1". */
+export function sessionWhen(s: MySession, week: number): string {
+  return `${weekdayLong(s.date)} ${ddMM(s.date)}, tuần ${week}`;
+}
+
+/** prototype: "{nhóm cơ}. Dụng cụ: {dụng cụ không lặp}". */
+export function gearLine(s: MySession): string {
+  const gear = [...new Set(s.exercises.map((e) => e.equipment))].join(', ');
+  return s.muscleGroups ? `${s.muscleGroups}. Dụng cụ: ${gear}` : `Dụng cụ: ${gear}`;
+}
+
+/** @BR-f11-hom-nay-lich-dinh-duong-006 *(suy ra)*: buổi đã dời cho biết ngày gốc. */
+export function movedFromText(s: MySession): string | null {
+  return s.origin === s.date ? null : `Dời từ ${weekdayLong(s.origin)} ${ddMM(s.origin)}`;
+}
+
+/** prototype: option "Thứ Tư 02/12 (đang nghỉ)". */
+export function moveOptionLabel(iso: string): string {
+  return `${weekdayLong(iso)} ${ddMM(iso)} (đang nghỉ)`;
+}
+
+/** prototype: "Ngày nghỉ. Đi bộ đủ 8.000–10.000 bước, uống 3 lít nước, ăn theo thực đơn như ngày tập." — vế thiếu chỉ tiêu thì bỏ. */
+export function restDayText(steps: MyTarget | null, water: MyTarget | null): string {
+  const parts: string[] = [];
+  const s = targetText('steps', steps).replace(/^Từ /, 'từ '); // "8.000–10.000" | "từ 8.000"
+  const w = targetText('water', water).replace(/^Từ /, 'từ '); // "3 lít"
+  if (s) parts.push(`đi bộ đủ ${s} bước`);
+  if (w) parts.push(`uống ${w} nước`);
+  parts.push('ăn theo thực đơn như ngày tập');
+  const sentence = parts.join(', ');
+  return `Ngày nghỉ. ${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}.`;
+}
+
+/** Ngày chọn sẵn: hôm nay (nếu trong tuần), không thì ngày tập đầu tiên, không thì ngày đầu. */
+export function defaultDay(days: MyDay[]): string | null {
+  return (days.find((d) => d.isToday) ?? days.find((d) => d.sessions.length > 0) ?? days[0])?.date ?? null;
+}
+
+/** ?tuan= hợp lệ (1…số tuần) → tuần đó; không thì tuần của hôm nay; phase Đã kết thúc → tuần cuối; còn lại tuần 1. */
+export function initialWeek(p: MyPhase, requested: string | undefined): number {
+  const n = Number(requested);
+  if (Number.isInteger(n) && n >= 1 && n <= p.weeks) return n;
+  if (p.weekNumber != null) return p.weekNumber;
+  return p.status === 'Ended' ? p.weeks : 1;
+}

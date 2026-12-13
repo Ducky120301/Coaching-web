@@ -64,7 +64,7 @@ describe('ClientHomeComponent', () => {
   // @ADR-f11-hom-nay-lich-dinh-duong-009: prototype HvHomNay: "Thứ Hai, 30/11", "Chào Quân, hôm nay tập Push", "Phase 1: PPL + Upper, tuần 1/4 (30/11–06/12)",
   // dải 7 ngày, thẻ buổi hôm nay, lời dặn, buổi kế tiếp "Pull, thứ ba 01/12"; không có "Bắt đầu ghi buổi tập" (F12)
   it('renders today like the prototype', async () => {
-    const { el, text } = await setup(running);
+    const { el, text, spans } = await setup(running);
 
     expect(text('.date')).toBe('Thứ Hai, 30/11');
     expect(text('h1')).toBe('Chào Quân, hôm nay tập Push');

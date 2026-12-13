@@ -1,0 +1,108 @@
+<!-- prototype HvLich — header -->
+<header class="head">
+  <h1>Lịch và giáo án</h1>
+  @if (phase(); as p) {
+    <p>{{ phaseLine(p) }}</p>
+  }
+</header>
+
+@if (loaded() && emptyText(); as text) {
+  <p class="empty">{{ text }}</p>
+}
+
+@if (phase(); as p) {
+  <div role="tablist" aria-label="Chọn tuần" class="weeks">
+    @for (n of weekNumbers(); track n) {
+      <button type="button" role="tab" class="chip" [class.on]="n === week()?.number" [attr.aria-selected]="n === week()?.number"
+              (click)="pickWeek(n)">{{ weekChipLabel(p, n, currentWeek()) }}</button>
+    }
+  </div>
+
+  @if (week(); as w) {
+    <div class="cols">
+      <ol aria-label="Các ngày trong tuần" class="days">
+        @for (d of w.days; track d.date) {
+          <li>
+            <button type="button" class="day" [class.on]="d.date === selected()" [attr.aria-pressed]="d.date === selected()" (click)="pickDay(d.date)">
+              <span class="dcol"><span class="dow">{{ weekdayShort(d.date) }}</span><span class="dnum">{{ ddMM(d.date) }}</span></span>
+              <span class="dmain"><span class="dname">{{ dayName(d) }}</span><span class="dmeta">{{ dayMeta(d) }}</span></span>
+              <span class="badge" [class]="'badge b-' + dayBadge(d)">{{ badgeText[dayBadge(d)] }}</span>
+            </button>
+          </li>
+        }
+      </ol>
+
+      <section aria-labelledby="h-buoi" class="detail">
+        @if (selectedDay(); as d) {
+          @if (d.sessions.length === 0) {
+            <div class="top">
+              <div>
+                <p class="when">{{ d.isPaused ? 'Tạm dừng' : 'Nghỉ' }}, {{ ddMM(d.date) }}</p>
+                <h2 id="h-buoi">{{ d.isPaused ? 'Phase tạm dừng' : 'Ngày nghỉ' }}</h2>
+              </div>
+            </div>
+            @if (!d.isPaused) {
+              <p class="rest">{{ restText() }}</p>
+            }
+          }
+          @for (s of d.sessions; track s.origin; let first = $first) {
+            <div class="top">
+              <div>
+                <p class="when">{{ sessionWhen(s, w.number) }}</p>
+                <h2 [attr.id]="first ? 'h-buoi' : null">{{ s.name }}</h2>
+                @if (movedFromText(s); as moved) {
+                  <p class="moved">{{ moved }}</p>
+                }
+              </div>
+            </div>
+            <div class="body">
+              <p class="gear">{{ gearLine(s) }}</p>
+              @if (s.note) {
+                <p class="snote">{{ s.note }}</p>
+              }
+              <ol class="exercises">
+                @for (e of s.exercises; track $index) {
+                  <li>
+                    <div class="erow">
+                      <span class="ename">{{ e.name }}</span>
+                      @if (e.videoUrl) {
+                        <a [href]="e.videoUrl" target="_blank" rel="noopener"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"
+                          fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>Video mẫu</a>
+                      }
+                    </div>
+                    <span class="rx">{{ doseText(e) }}</span>
+                    @if (e.note) {
+                      <span class="enote">{{ e.note }}</span>
+                    }
+                  </li>
+                }
+              </ol>
+              @if (s.canMove && s.moveTargets.length > 0) {
+                <div class="move">
+                  <label for="move">Dời buổi sang</label>
+                  <select id="move" [disabled]="moving()" (change)="move(s, $event)">
+                    <option value="">Giữ nguyên</option>
+                    @for (t of s.moveTargets; track t) {
+                      <option [value]="t">{{ moveOptionLabel(t) }}</option>
+                    }
+                  </select>
+                  @if (p.scheduleNote) {
+                    <span class="note">{{ p.scheduleNote }}</span>
+                  }
+                </div>
+              }
+            </div>
+          }
+          @if (status(); as msg) {
+            <p role="status" class="ok">{{ msg }}</p>
+          }
+          @if (error(); as msg) {
+            <p role="alert" class="err">{{ msg }}</p>
+          }
+        }
+      </section>
+    </div>
+  }
+} @else if (error(); as msg) {
+  <p role="alert" class="err">{{ msg }}</p>
+}

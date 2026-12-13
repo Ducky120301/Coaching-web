@@ -205,6 +205,12 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
         | đang tạm dừng từ "01/12/2026" |
         | đã kết thúc ngày "30/11/2026" |
 
+    @web
+    Scenario: Học viên dời buổi trên lịch tập
+      Given học viên đó có phase "Phase 1" đang chạy từ hôm nay, 4 tuần, hôm nay tập "Push"
+      When học viên dời buổi "Push" của hôm nay sang ngày mai
+      Then hôm nay học viên nghỉ và buổi kế tiếp là "Push" vào ngày mai
+
   @BR-f11-hom-nay-lich-dinh-duong-012
   Rule: Buổi đã có nhật ký ở bất kỳ trạng thái nào không dời được
 

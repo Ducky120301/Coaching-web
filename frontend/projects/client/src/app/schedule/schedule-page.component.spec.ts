@@ -1,0 +1,184 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
+import { describe, expect, it } from 'vitest';
+import { MyDay, MyToday, MyWeek } from '../plan/my-plan.models';
+import { SchedulePageComponent } from './schedule-page.component';
+import { PHASE, PUSH } from './schedule.models.spec';
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const TODAY = '/api/client/me/today';
+const WEEK1 = '/api/client/me/phases/p1/weeks/1';
+const MOVES = '/api/client/me/phases/p1/session-moves';
+
+const today: MyToday = {
+  today: '2026-11-30', greetingName: 'Quân', phase: PHASE, upcoming: null, week: null, session: null,
+  targets: { steps: { kind: 'Range', from: 8000, to: 10000 }, sleep: null, water: { kind: 'Exact', from: 3, to: null }, salt: null },
+  menu: null, nextSession: null,
+};
+
+const day = (date: string, over: Partial<MyDay> = {}): MyDay => ({ date, isToday: false, isPaused: false, sessions: [], ...over });
+
+const week: MyWeek = {
+  phase: PHASE, number: 1, start: '2026-11-30', end: '2026-12-06',
+  days: [
+    day('2026-11-30', { isToday: true, sessions: [PUSH] }),
+    day('2026-12-01', { sessions: [{ ...PUSH, name: 'Pull', date: '2026-12-01', origin: '2026-12-01', canMove: true, moveTargets: ['2026-12-02'] }] }),
+    day('2026-12-02'), day('2026-12-03'), day('2026-12-04'), day('2026-12-05'), day('2026-12-06'),
+  ],
+};
+
+describe('SchedulePageComponent', () => {
+  async function setup(todayBody: MyToday = today, tuan?: string) {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: APP_CONFIG, useValue: { apiBaseUrl: '' } },
+        { provide: CLIENT_APP, useValue: 'client' },
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    const fixture = TestBed.createComponent(SchedulePageComponent);
+    if (tuan) fixture.componentRef.setInput('tuan', tuan);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(TODAY).flush(todayBody);
+    const el = fixture.nativeElement as HTMLElement;
+    const render = async () => {
+      await settle();
+      fixture.detectChanges();
+    };
+    await render();
+    return { fixture, http, el, render };
+  }
+
+  // prototype HvLich: tiêu đề, dòng phase, chip tuần, danh sách ngày, chi tiết buổi hôm nay
+  it('renders the week like the prototype with today selected', async () => {
+    const { http, el, render } = await setup();
+    http.expectOne(WEEK1).flush(week);
+    await render();
+
+    expect(el.querySelector('h1')?.textContent?.trim()).toBe('Lịch và giáo án');
+    expect(el.querySelector('header p')?.textContent?.trim())
+      .toBe('Phase 1: PPL + Upper, 30/11–27/12. 4 buổi mỗi tuần. Mục tiêu: Recomp · giảm mỡ, tăng cơ.');
+    const chips = [...el.querySelectorAll('[role="tab"]')].map((c) => c.textContent?.trim());
+    expect(chips).toEqual(['Tuần 1 (30/11), hiện tại', 'Tuần 2 (07/12)', 'Tuần 3 (14/12)', 'Tuần 4 (21/12)']);
+    expect(el.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim()).toBe('Tuần 1 (30/11), hiện tại');
+    const days = el.querySelectorAll('ol.days > li');
+    expect(days.length).toBe(7);
+    expect(days[0].textContent).toContain('T2');
+    expect(days[0].textContent).toContain('Hôm nay');
+    expect(days[2].textContent).toContain('Nghỉ, đi bộ đủ số bước');
+    expect(el.querySelector('ol.days button[aria-pressed="true"]')?.textContent).toContain('Push');
+    expect(el.querySelector('.when')?.textContent?.trim()).toBe('Thứ Hai 30/11, tuần 1');
+    expect(el.querySelector('#h-buoi')?.textContent?.trim()).toBe('Push');
+    expect(el.querySelector('.gear')?.textContent?.trim()).toBe('Ngực + Vai + Tay sau. Dụng cụ: Machine, Cable');
+    const rows = el.querySelectorAll('ol.exercises > li');
+    expect(rows.length).toBe(3);
+    expect(rows[0].querySelector('a')?.textContent?.trim()).toBe('Video mẫu');
+    expect(rows[1].querySelector('a')).toBeNull();
+    expect(rows[0].textContent).toContain('Ngồi sát lưng ghế');
+    // F12 mới có nhật ký: không có "Mở nhật ký buổi"
+    expect(el.textContent).not.toContain('Mở nhật ký buổi');
+  });
+
+  // @BR-f11-hom-nay-lich-dinh-duong-016 @ADR-f11-hom-nay-lich-dinh-duong-005: chỉ các ngày server cho phép, kèm "Giữ nguyên"
+  it('offers keep + the allowed days and moves the session', async () => {
+    const { http, el, render } = await setup();
+    http.expectOne(WEEK1).flush(week);
+    await render();
+
+    const select = el.querySelector('select#move') as HTMLSelectElement;
+    expect([...select.options].map((o) => o.textContent?.trim())).toEqual(['Giữ nguyên', 'Thứ Tư 02/12 (đang nghỉ)', 'Thứ Sáu 04/12 (đang nghỉ)']);
+    expect(el.querySelector('.move .note')?.textContent?.trim()).toBe('Nghỉ Thứ 4 và Chủ nhật.');
+
+    select.value = '2026-12-02';
+    select.dispatchEvent(new Event('change'));
+    const req = http.expectOne(MOVES);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ from: '2026-11-30', to: '2026-12-02' });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    await render();
+
+    const moved: MyWeek = {
+      ...week,
+      days: week.days.map((d) => d.date === '2026-11-30' ? { ...d, sessions: [] }
+        : d.date === '2026-12-02' ? { ...d, sessions: [{ ...PUSH, date: '2026-12-02', moveTargets: ['2026-11-30', '2026-12-04'] }] } : d),
+    };
+    http.expectOne(WEEK1).flush(moved);
+    await render();
+
+    expect(el.querySelector('[role="status"]')?.textContent?.trim()).toBe('Đã dời Push sang Thứ Tư 02/12.');
+    expect(el.querySelector('.when')?.textContent?.trim()).toBe('Thứ Tư 02/12, tuần 1');
+    expect(el.querySelector('.moved')?.textContent?.trim()).toBe('Dời từ Thứ Hai 30/11');
+  });
+
+  // @BR-f11-hom-nay-lich-dinh-duong-016: lỗi từ server hiện nguyên câu tiếng Việt, lựa chọn trở về "Giữ nguyên"
+  it('shows the server message when the move is refused', async () => {
+    const { http, el, render } = await setup();
+    http.expectOne(WEEK1).flush(week);
+    await render();
+
+    const select = el.querySelector('select#move') as HTMLSelectElement;
+    select.value = '2026-12-04';
+    select.dispatchEvent(new Event('change'));
+    http.expectOne(MOVES).flush({ title: 'Ngày đó đã có buổi tập.', code: 'session_move.day_taken' }, { status: 409, statusText: 'Conflict' });
+    await render();
+
+    expect(el.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Ngày đó đã có buổi tập.');
+    expect((el.querySelector('select#move') as HTMLSelectElement).value).toBe('');
+  });
+
+  // prototype: ngày nghỉ "Ngày nghỉ. Đi bộ đủ …"; buổi không dời được (đã có nhật ký) → không có khối dời
+  it('shows the rest-day text and hides the move block for a session that cannot move', async () => {
+    const { http, el, render } = await setup();
+    http.expectOne(WEEK1).flush({ ...week, days: [day('2026-11-30', { isToday: true, sessions: [{ ...PUSH, canMove: false, moveTargets: [] }] }),
+      day('2026-12-02')] });
+    await render();
+    expect(el.querySelector('select#move')).toBeNull();
+
+    (el.querySelectorAll('ol.days button')[1] as HTMLButtonElement).click();
+    await render();
+    expect(el.querySelector('#h-buoi')?.textContent?.trim()).toBe('Ngày nghỉ');
+    expect(el.querySelector('.rest')?.textContent?.trim())
+      .toBe('Ngày nghỉ. Đi bộ đủ 8.000–10.000 bước, uống 3 lít nước, ăn theo thực đơn như ngày tập.');
+  });
+
+  // chip tuần khác → tải tuần đó; ?tuan=2 mở thẳng tuần 2
+  it('loads another week from the chips and from ?tuan=', async () => {
+    const { http, el, render } = await setup(today, '2');
+    http.expectOne('/api/client/me/phases/p1/weeks/2').flush({ ...week, number: 2, start: '2026-12-07', end: '2026-12-13' });
+    await render();
+    (el.querySelectorAll('[role="tab"]')[2] as HTMLButtonElement).click();
+    http.expectOne('/api/client/me/phases/p1/weeks/3').flush({ ...week, number: 3 });
+    await render();
+    expect(el.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim()).toBe('Tuần 3 (14/12)');
+  });
+
+  // @BR-f11-hom-nay-lich-dinh-duong-002 @BR-f11-hom-nay-lich-dinh-duong-004 *(suy ra)*: chưa có phase / phase Đã lên lịch → không gọi API tuần
+  it('shows the waiting text when there is no phase with content', async () => {
+    const { http, el } = await setup({ ...today, phase: null });
+    http.expectNone((r) => r.url.includes('/weeks/'));
+    expect(el.querySelector('.empty')?.textContent?.trim()).toBe('Coach đang chuẩn bị giáo án cho bạn.');
+  });
+
+  it('tells when a scheduled phase starts', async () => {
+    const { http, el } = await setup({ ...today, phase: { ...PHASE, status: 'Scheduled', startDate: '2026-12-08', weekNumber: null } });
+    http.expectNone((r) => r.url.includes('/weeks/'));
+    expect(el.querySelector('.empty')?.textContent?.trim()).toBe('Phase 1: PPL + Upper bắt đầu 08/12.');
+  });
+  // @BR-f11-hom-nay-lich-dinh-duong-007 *(suy ra)*: backend trả ngày tạm dừng với isPaused=true và sessions rỗng — không hiện câu "Ngày nghỉ"
+  it('shows a paused day as paused, not as a rest day', async () => {
+    const { http, el, render } = await setup({ ...today, phase: { ...PHASE, status: 'Paused', pausedSince: '2026-12-02' } });
+    http.expectOne(WEEK1).flush({ ...week, days: [day('2026-11-30', { isToday: true, sessions: [PUSH] }), day('2026-12-02', { isPaused: true })] });
+    await render();
+    (el.querySelectorAll('ol.days button')[1] as HTMLButtonElement).click();
+    await render();
+    expect(el.querySelectorAll('ol.days > li')[1].textContent).toContain('Tạm dừng');
+    expect(el.querySelector('#h-buoi')?.textContent?.trim()).toBe('Phase tạm dừng');
+    expect(el.querySelector('p.rest')).toBeNull();
+  });
+});
