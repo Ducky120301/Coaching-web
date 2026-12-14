@@ -361,3 +361,30 @@ v0.14.0 qua Liquibase ở CI như các bản trước, sau v0.13.0 (F12). Rollba
 | OQ-05 | Checkbox "Cập nhật giáo án từ tuần sau" mặc định? | PO | Bỏ chọn; chọn thì sau khi gửi điều hướng sang soạn giáo án — chốt theo đề xuất, user ủy quyền 2026-12-14 |
 | OQ-06 | Review F08 cũ (không bản chụp) hiển thị sao? | Dev | Tạo bản 1 không bản chụp, hiện "Bản nộp cũ không có số liệu chụp." — chốt theo đề xuất, user ủy quyền 2026-12-14 |
 | OQ-07 | Chấm đạt/chưa đạt ở bảng "Chỉ tiêu và thực tế"? | PO | Chỉ cho buổi, bước, ngủ theo chỉ tiêu tối thiểu; cân, tuân thủ, stress không chấm (BR-f08-dashboard-tien-do-024) — chốt theo đề xuất, user ủy quyền 2026-12-14 |
+
+---
+
+## Addendum (exec-plan, 2026-12-14)
+Ghi lại chỗ code thực hiện khác / chi tiết hơn bản thiết kế ở trên (sau review toàn nhánh F09). Status giữ `ready`; phần trên không sửa, mục này là nguồn đúng khi lệch.
+
+### Chữ ký Domain / Application thực tế
+- `ADR-f09-review-tuan-004`: `WeekReportCalculator.Calculate(Phase phase, IReadOnlyList<SessionMove> moves, IReadOnlyList<SessionLog> logs, IReadOnlyList<CheckIn> checkIns, ReviewWeek week, int? stress, int? previousStress)` — thêm tham số `stress` (stress của bản đang tính: nháp khi xem trước, nội dung nộp khi chụp) để `WeekReport.Stress` nằm trong bản chụp; `previousStress` chỉ dùng khi tuần > 1.
+- `ReviewWeekLoader.LoadAsync(studentId, Phase phase, week, today)`: caller chỉ nạp phase (học viên: `StudentPlanReader.LoadOwnPhaseAsync` — kiểm quyền như `LoadPhaseAsync` nhưng không nạp lần dời / nhật ký; coach: `AdminReviewLoader`); loader nạp lần dời một lần, nhật ký **chỉ tuần n−1…n** qua `ITrackingRepository.ListLogsWithExercisesAsync(phaseId, from, to)` (kèm `ExerciseLogs` cho `Progress`, split query), check-in cùng khoảng, review tuần n−1. `ListLogsAsync` (tiến độ phase, hoạt động, lịch học viên) giữ dạng F08: chỉ kèm set (NFR-f09-review-tuan-006).
+- `ADR-f09-review-tuan-007`: `MoreInfoSuggestions.For(Phase phase, IReadOnlyList<SessionMove> moves, ReviewWeek week, IReadOnlyList<SessionLog> logs, IReadOnlyList<CheckIn> checkIns, ReviewSubmission latest, DateOnly today)` — tự dựng `StudentSchedule` / `PlannedSchedule` từ phase + lần dời (thay cho hai tham số `StudentSchedule schedule, PlannedSchedule planned`).
+- `WeeklyReview.Submit(studentId, phaseId, week, deadlineAt, ReviewContent content, string snapshotJson, at)` và `Resubmit(basedOn, content, string snapshotJson, at)` — bản chụp truyền dạng JSON đã serialize (`IReviewSnapshotSerializer`), Domain không phụ thuộc serializer.
+- `WeeklyReview.Respond(int number, ReviewFeedback feedback, IReadOnlyList<WeekExercise> weekExercises, Guid byUserId, DateTimeOffset at)` — bài nhận xét được là `WeekExercise` (id + tên, để lưu tên bài vào nhận xét) thay cho `IReadOnlyCollection<Guid> allowedExercises`.
+- `ReviewFeedback(string? WeekComment, IReadOnlyList<(Guid ExerciseId, string Comment)> Exercises, string? InternalNote)` — nhận xét bài là tuple (id, nhận xét); tên bài lấy từ `weekExercises` khi tạo `ReviewResponse`.
+- `WeeklyReview.MarkLink(int number, Guid? exerciseId, LinkMark mark)` — `null` = ảnh bốn góc, có id = video form của bài (thay cho `LinkKey key`); link không có trong bản mới nhất → `review.not_found`.
+
+### API (§3) — làm rõ
+- `PUT …/links`: mọi đầu vào sai của lệnh đánh dấu — thiếu `number`, thiếu / trống `key`, `mark` không phải `Ok` | `NoAccess` — trả **một mã** 400 `review.mark_invalid`. `number` không phải bản mới nhất → 409 `review.stale`.
+- `POST …/viewed`, `…/response`, `…/more-info`: thiếu `number` → 409 `review.stale` (coi như dựa trên bản không còn mới nhất — client luôn gửi số bản đang xem). Client `POST …/submissions` thiếu / âm `basedOn` → 409 `review.stale`.
+- `/api/client/me/reviews/{phaseId}/{week}` (GET, PUT draft, POST submissions): phase của học viên khác, Nháp hoặc Đã lên lịch → 404 `phase.not_found` (cùng kiểm tra `StudentPlanReader` của F11); phase của học viên nhưng tuần không có review (số tuần ngoài phase, tuần bắt đầu sau ngày kết thúc) → 404 `review.not_found`.
+- `GET /api/client/me/reviews`: `weeks[].respondedAt` chỉ có khi `status = "Responded"` (= lúc phản hồi gần nhất của bản mới nhất); Cần bổ sung hoặc đã nộp lại sau đó → `null` (cột `WeeklyReviews.RespondedAt` là hành động coach gần nhất của F08, không dùng thẳng).
+- `PUT|DELETE /api/admin/students/{id}/review-deadline`: 400 (`review.deadline_invalid` — số ngày ngoài 0–6 hoặc giờ sai `HH:mm`; `student.version_required`), 404 `student.not_found` (học viên của coach khác), 409 `student.version_conflict` (version cũ). Mã lỗi đọc ở extension `code` của ProblemDetails (cũng là `type`) — FE hai phía đọc `error.code`.
+
+### UI — làm rõ
+- `HvReview`: lỗi theo trường (stress, ghi chú, link / video) hiện ngay dưới trường liên quan (`role="alert"`, `--alert`), lỗi khác ở khối hành động; khối "Phản hồi của coach" có dòng ngày phản hồi `dd/MM`. 409 `review.stale` khi nộp: giữ câu lỗi, tự tải lại review (bản mới nhất) nhưng giữ nội dung đang gõ — lần nộp sau dựa trên bản mới nhất *(suy ra)*.
+- `HvTienDo`: mọi tuần trong "Review các tuần" là link tới HV05 (prototype chỉ tuần đang mở là link) *(suy ra)*; trạng thái rỗng "Chưa có tuần nào tới hạn review." chỉ khi không có cả tuần lẫn kết luận phase.
+- `Admin-Review`: hai nút đánh dấu "Mở được" / "Chưa cấp quyền" nằm **dưới** mỗi link (không bên cạnh), chỉ ở bản mới nhất *(suy ra)*. Lỗi khi tự đánh dấu Đã xem không chặn màn (giữ review đã tải). 404 `review.not_submitted` → "Học viên chưa nộp review tuần này."; 404 khác (phase / tuần không có) → "Không tìm thấy review này." *(suy ra)*.
+- `AdHoSo`: thẻ "Hạn review tuần" đặt ngay sau thẻ "Ghi chú nội bộ", trước "Lịch sử coaching"; nút "Huỷ" khoá khi đang lưu.
