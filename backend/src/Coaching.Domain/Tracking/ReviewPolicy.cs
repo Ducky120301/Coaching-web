@@ -13,6 +13,7 @@ public static class ReviewCodes
     public const string AlreadyResponded = "review.already_responded";
     public const string NotPending = "review.not_pending";
     public const string Stale = "review.stale";
+    public const string MarkInvalid = "review.mark_invalid";
     public const string StressRequired = "review.stress_required";
     public const string StressInvalid = "review.stress_invalid";
     public const string NoteTooLong = "review.note_too_long";

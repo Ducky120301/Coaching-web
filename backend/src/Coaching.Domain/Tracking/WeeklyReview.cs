@@ -115,7 +115,9 @@ public sealed class WeeklyReview : AggregateRoot<Guid>
     }
 
     /// <summary>@BR-f09-review-tuan-017: review Đã phản hồi không nhận nháp / bản mới.</summary>
-    public void EnsureDraftAllowed()
+    public void EnsureDraftAllowed() => EnsureNotResponded();
+
+    private void EnsureNotResponded()
     {
         if (Status == WeeklyReviewStatus.Responded)
             throw new DomainException(ReviewCodes.AlreadyResponded, "Review đã được phản hồi.");
@@ -143,7 +145,8 @@ public sealed class WeeklyReview : AggregateRoot<Guid>
     {
         ArgumentNullException.ThrowIfNull(feedback);
         ArgumentNullException.ThrowIfNull(weekExercises);
-        EnsureDraftAllowed(); // Đã phản hồi → review.already_responded
+        ArgumentNullException.ThrowIfNull(feedback.Exercises);
+        EnsureNotResponded(); // Đã phản hồi → review.already_responded
         EnsureLatest(number);
         var week = Clean(feedback.WeekComment);
         var comments = new List<ExerciseComment>();
@@ -219,6 +222,9 @@ public sealed class WeeklyReview : AggregateRoot<Guid>
     /// <summary>@BR-f09-review-tuan-052: đánh dấu link của bản mới nhất (mọi trạng thái); <paramref name="exerciseId"/> null = ảnh bốn góc.</summary>
     public void MarkLink(int number, Guid? exerciseId, LinkMark mark)
     {
+        // @BR-f09-review-tuan-052: dấu link chỉ là Mở được / Chưa cấp quyền
+        if (mark is not (LinkMark.Ok or LinkMark.NoAccess))
+            throw new DomainException(ReviewCodes.MarkInvalid, "Dấu link chỉ là Mở được hoặc Chưa cấp quyền.");
         EnsureLatest(number);
         var latest = Latest;
         if (exerciseId is { } id)

@@ -102,6 +102,32 @@ public sealed class WeeklyReviewCoachTests
         review.Respond(1, OnlyWeek(new string('a', 2000)), Exercises, Coach, Vn(D(11, 23), 21));
     }
 
+    // @BR-f09-review-tuan-041
+    [Fact]
+    public void BR041_Exercise_comment_up_to_2000() =>
+        Assert.Equal(ReviewCodes.CommentTooLong, Rejected(() => Submitted().Respond(1,
+            new ReviewFeedback(null, [(Shoulder.ExerciseId, new string('a', 2001))], null), Exercises, Coach, Vn(D(11, 23), 21))));
+
+    // @BR-f09-review-tuan-043
+    [Fact]
+    public void BR043_Viewed_then_respond()
+    {
+        var review = Submitted();
+        review.MarkViewed(1);
+        review.Respond(1, OnlyWeek("Tuần tốt."), Exercises, Coach, Vn(D(11, 23), 21));
+        Assert.Equal(WeeklyReviewStatus.Responded, review.Status);
+    }
+
+    // @BR-f09-review-tuan-039
+    [Fact]
+    public void BR039_Opening_new_version_after_resubmit_marks_viewed()
+    {
+        var review = Submitted();
+        review.Resubmit(1, ReviewContent.Create(5, null, null, [], Exercises), "{}", Vn(D(11, 23), 20));
+        review.MarkViewed(2);
+        Assert.Equal(WeeklyReviewStatus.Viewed, review.Status);
+    }
+
     // @BR-f09-review-tuan-042
     [Fact]
     public void BR042_Exercise_comment_only_for_week_exercises() =>
@@ -200,6 +226,17 @@ public sealed class WeeklyReviewCoachTests
         review.MarkLink(1, Incline.ExerciseId, LinkMark.Ok);
 
         Assert.Equal((LinkMark.Ok, LinkMark.Ok), (review.Latest.PhotoMark, Assert.Single(review.Latest.Videos).Mark));
+    }
+
+    // @BR-f09-review-tuan-052
+    [Theory]
+    [InlineData(LinkMark.Unchecked)]
+    [InlineData((LinkMark)99)]
+    public void BR052_Mark_must_be_ok_or_no_access(LinkMark mark)
+    {
+        var review = Submitted();
+        Assert.Equal(ReviewCodes.MarkInvalid, Rejected(() => review.MarkLink(1, null, mark)));
+        Assert.Equal(LinkMark.Unchecked, review.Latest.PhotoMark);
     }
 
     // @BR-f09-review-tuan-052
