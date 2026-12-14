@@ -12,7 +12,9 @@ public sealed class ClientDtoTests
 {
     // @ADR-f11-hom-nay-lich-dinh-duong-007: ghi chú của CHÍNH giáo án (lưu ý lịch tập, ghi chú buổi / bài) coach soạn cho học viên đọc — không phải ghi chú nội bộ
     // của coach (ghi chú hồ sơ, lý do và mục tiêu phase tiếp theo, lý do sửa phiên bản không có trong DTO nào — NFR-f11-hom-nay-lich-dinh-duong-002).
-    private static readonly HashSet<string> PlanNotesForStudent = ["Coaching.Application.Client.MyPhaseDto.ScheduleNote", "Coaching.Application.Client.MySessionDto.Note", "Coaching.Application.Client.MyExerciseDto.Note"];
+    // @ADR-f12-nhat-ky-checkin-008: ghi chú giáo án cho học viên (MyLogExerciseDto.CoachNote) / ghi chú do chính học viên viết (MyLogExerciseDto.Note)
+    private static readonly HashSet<string> PlanNotesForStudent = ["Coaching.Application.Client.MyPhaseDto.ScheduleNote", "Coaching.Application.Client.MySessionDto.Note", "Coaching.Application.Client.MyExerciseDto.Note",
+        "Coaching.Application.Client.MyLogExerciseDto.CoachNote", "Coaching.Application.Client.MyLogExerciseDto.Note"];
 
     [Fact]
     public void Client_api_dtos_never_expose_a_note()

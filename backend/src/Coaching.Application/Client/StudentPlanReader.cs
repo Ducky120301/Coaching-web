@@ -15,6 +15,9 @@ public sealed record StudentContext(Student Student, IReadOnlyList<Phase> Phases
 /// <summary>Một phase có nội dung đã nạp trọn + lịch học viên + lần dời + các ngày đã có nhật ký (mọi trạng thái).</summary>
 public sealed record StudentPhaseView(Phase Phase, StudentSchedule Schedule, IReadOnlyList<SessionMove> Moves, IReadOnlySet<DateOnly> LoggedDays);
 
+/// <summary>@ADR-f12-nhat-ky-checkin-004: phase có nội dung chứa ngày + buổi dự kiến của ngày (null = ngày không có buổi).</summary>
+public sealed record StudentDayView(StudentPhaseView Phase, StudentSession? Session);
+
 /// <summary>
 /// NFR-f11-hom-nay-lich-dinh-duong-001: phần nạp chung của mọi API học viên F11 — học viên lấy từ token (không nhận StudentId từ request), phase lọc theo
 /// học viên + coach của học viên; phase không thuộc học viên, Nháp, Đã lên lịch coi như không tồn tại (phase.not_found). Public vì handler public inject.
@@ -67,6 +70,22 @@ public sealed class StudentPlanReader(ICurrentUser currentUser, IStudentReposito
     /// <summary>@ADR-f11-hom-nay-lich-dinh-duong-004: các ngày đã có nhật ký (mọi trạng thái) của phase — lệnh dời gọi lại SAU khi khoá chương trình.</summary>
     public async Task<IReadOnlySet<DateOnly>> LoggedDaysAsync(Guid phaseId, CancellationToken ct = default) =>
         (await tracking.ListLogsAsync([phaseId], ct)).Select(l => l.Date).ToHashSet();
+
+    /// <summary>
+    /// @ADR-f12-nhat-ky-checkin-004: phase của một ngày — <paramref name="phaseId"/> có (nhật ký đã có) thì đúng phase đó; không thì phase có nội dung bắt
+    /// đầu muộn nhất mà ngày bắt đầu ≤ ngày (phase không chồng ngày). Không có → null.
+    /// </summary>
+    public async Task<StudentDayView?> LoadDayAsync(StudentContext context, DateOnly date, Guid? phaseId = null, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var candidate = phaseId is { } id
+            ? context.Phases.FirstOrDefault(p => p.Id == id)
+            : context.Phases.Where(p => StudentPhases.HasContent(p) && p.StartDate <= date).MaxBy(p => p.StartDate);
+        if (candidate is null)
+            return null;
+        var view = await LoadPhaseAsync(context, candidate.Id, ct);
+        return view.IsSuccess ? new StudentDayView(view.Value, view.Value.Schedule.SessionsOn(date).FirstOrDefault()) : null;
+    }
 
     public async Task<StudentPhaseView?> LoadCurrentAsync(StudentContext context, CancellationToken ct = default)
     {
