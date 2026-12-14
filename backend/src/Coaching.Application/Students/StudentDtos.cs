@@ -1,3 +1,4 @@
+using System.Globalization;
 using Coaching.Domain.Coaches;
 using Coaching.Domain.Students;
 
@@ -29,6 +30,9 @@ public sealed record AccountInfoDto(
             .ToList());
 }
 
+/// <summary>@ADR-f09-review-tuan-010: hạn review riêng (OffsetDays 0–6, Time HH:mm).</summary>
+public sealed record ReviewDeadlineDto(int OffsetDays, string Time);
+
 /// <summary>Hồ sơ chi tiết cho coach — CHỈ dùng ở /api/admin (có ghi chú nội bộ).</summary>
 public sealed record StudentDetailDto(
     Guid Id,
@@ -46,7 +50,8 @@ public sealed record StudentDetailDto(
     string? InternalNote,
     DateTimeOffset? InternalNoteUpdatedAt,
     IReadOnlyList<StatusChangeDto> StatusHistory,
-    AccountInfoDto Account)
+    AccountInfoDto Account,
+    ReviewDeadlineDto? ReviewDeadline)
 {
     /// <param name="now">Thời điểm hiện tại (IClock.UtcNow) — để tính mật khẩu tạm đã hết hạn chưa.</param>
     public static StudentDetailDto From(Student student, Coach coach, DateTimeOffset now) => new(
@@ -70,7 +75,8 @@ public sealed record StudentDetailDto(
             .Select(c => new StatusChangeDto(c.FromStatus.ToString(), c.ToStatus.ToString(),
                 ActorName(c.ActorUserId, coach), c.At, c.Reason))
             .ToList(),
-        AccountInfoDto.From(student, now)); // @ADR-f01-p1-tai-khoan-hoc-vien-006
+        AccountInfoDto.From(student, now), // @ADR-f01-p1-tai-khoan-hoc-vien-006
+        student.ReviewDeadline is { } d ? new ReviewDeadlineDto(d.OffsetDays, d.Time.ToString("HH:mm", CultureInfo.InvariantCulture)) : null); // @ADR-f09-review-tuan-010
 
     /// <summary>MVP chỉ có coach sở hữu hồ sơ thao tác trên hồ sơ.</summary>
     public static string ActorName(Guid userId, Coach coach) =>

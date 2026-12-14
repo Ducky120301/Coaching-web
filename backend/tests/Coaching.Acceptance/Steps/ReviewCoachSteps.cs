@@ -457,6 +457,71 @@ public sealed class ReviewCoachSteps(AcceptanceContext ctx, AdminReviewApi coach
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Lý do từ chối không có trong living doc."),
     };
 
+    // ---------- Task 13: hạn review riêng ----------
+
+    // @ADR-f09-review-tuan-010 @BR-f09-review-tuan-055: "N ngày sau, HH:mm" → body PUT; version đọc từ hồ sơ như màn sửa
+    private static object DeadlineBody(string text, string version)
+    {
+        var m = Regex.Match(text, @"^(\d+) ngày sau, (\d\d:\d\d)$");
+        if (!m.Success)
+            throw new ArgumentException($"Hạn riêng không đúng dạng \"N ngày sau, HH:mm\": {text}", nameof(text));
+        return new { offsetDays = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), time = m.Groups[2].Value, version };
+    }
+
+    private async Task SetDeadlineAsync(string student, string text)
+    {
+        var detail = await students.GetAsync(student);
+        await coach.SetDeadline(detail.Id, DeadlineBody(text, detail.Version));
+    }
+
+    [Given("^học viên đó có hạn review riêng " + Q + "$")]
+    public async Task ThatHasDeadline(string text)
+    {
+        await SetDeadlineAsync(That, text);
+        Ok(coach.LastWrite!.Value);
+    }
+
+    [Given("^học viên " + Q + " có hạn review riêng " + Q + "$")]
+    public async Task HasDeadline(string student, string text)
+    {
+        await SetDeadlineAsync(student, text);
+        Ok(coach.LastWrite!.Value);
+    }
+
+    [Given("^coach đặt hạn review riêng " + Q + " cho học viên đó$")]
+    public async Task GivenSetForThat(string text)
+    {
+        await SetDeadlineAsync(That, text);
+        Ok(coach.LastWrite!.Value);
+    }
+
+    [When("^coach đặt hạn review riêng " + Q + " cho học viên " + Q + "$")]
+    public Task SetDeadline(string text, string student) => SetDeadlineAsync(student, text);
+
+    [When("^coach bỏ hạn review riêng của học viên " + Q + "$")]
+    public async Task ClearDeadline(string student)
+    {
+        var detail = await students.GetAsync(student);
+        await coach.ClearDeadline(detail.Id, detail.Version);
+    }
+
+    [Then("^học viên " + Q + " có hạn review riêng " + Q + "$")]
+    public async Task DeadlineIs(string student, string text)
+    {
+        var detail = await students.GetAsync(student);
+        Assert.NotNull(detail.ReviewDeadline);
+        Assert.Equal($"{detail.ReviewDeadline.OffsetDays} ngày sau, {detail.ReviewDeadline.Time}", text);
+    }
+
+    // @BR-f09-review-tuan-056: hạn tuần học viên thấy sau khi coach đổi / bỏ hạn riêng
+    [Then("^review tuần (\\d+) của học viên đó có hạn " + Q + "$")]
+    public async Task ThatReviewDeadline(int week, string deadline)
+    {
+        var review = await StudentReviewAsync(string.Empty, week);
+        var expected = new DateTimeOffset(DateTime.ParseExact(deadline, "dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture), StepText.VietnamOffset);
+        Assert.Equal(expected, review.GetProperty("deadline").GetDateTimeOffset());
+    }
+
     // NFR-f09-review-tuan-004 …: lệnh của coach bị từ chối đúng mã
     [Then("^coach bị từ chối vì (.+)$")]
     public void CoachRejected(string reason) => Assert.Equal(Reason(reason), coach.LastWriteError());

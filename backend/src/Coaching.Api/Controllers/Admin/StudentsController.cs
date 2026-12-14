@@ -78,6 +78,22 @@ public sealed class StudentsController : AdminControllerBase
         CancellationToken cancellationToken) =>
         (await handler.HandleAsync(id, cancellationToken)).ToActionResult(this);
 
+    // @ADR-f09-review-tuan-010
+    [HttpPut("{id:guid}/review-deadline")]
+    [ProducesResponseType<StudentDetailDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> SetReviewDeadline(Guid id, [FromBody] SetReviewDeadlineCommand command,
+        [FromServices] SetReviewDeadlineHandler handler, CancellationToken cancellationToken) =>
+        (await handler.HandleAsync(id, command, cancellationToken)).ToActionResult(this);
+
+    // @ADR-f09-review-tuan-010
+    [HttpDelete("{id:guid}/review-deadline")]
+    [ProducesResponseType<StudentDetailDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ClearReviewDeadline(Guid id, [FromQuery] string? version,
+        [FromServices] SetReviewDeadlineHandler handler, CancellationToken cancellationToken) =>
+        (await handler.ClearAsync(id, version, cancellationToken)).ToActionResult(this);
+
     // @ADR-f08-dashboard-tien-do-005 NFR-f08-dashboard-tien-do-002: tiến độ một phase của học viên (AdminOnly; học viên / phase của coach khác → 404)
     [HttpGet("{id:guid}/phases/{phaseId:guid}/progress")]
     [ProducesResponseType<PhaseProgressDto>(StatusCodes.Status200OK)]

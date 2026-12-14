@@ -98,7 +98,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-006
   Rule: Hạn review của học viên có hạn riêng là ngày cuối tuần cộng số ngày của hạn riêng, vào giờ và phút của hạn riêng, giây 59
 
-    @ignore @chua-lam-f09
     @api
     Scenario Outline: Hạn riêng tính từ ngày cuối tuần
       Given học viên đó có hạn review riêng "<han_rieng>"
@@ -110,7 +109,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
         | 1 ngày sau, 23:59  | 24/11/2026 23:59:59 |
         | 0 ngày sau, 20:00  | 23/11/2026 20:00:59 |
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Hạn riêng của một học viên không đổi hạn của học viên khác
       Given học viên đó có hạn review riêng "1 ngày sau, 23:59"
@@ -122,7 +120,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-007
   Rule: Hạn của một review được chốt vào lúc nộp bản 1
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Đổi hạn riêng sau khi nộp không đổi hạn của review đã nộp
       Given hôm nay là "25/11/2026" theo giờ Việt Nam
@@ -132,7 +129,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
       Then review tuần 2 có hạn "23/11/2026 23:59:59"
       And review tuần 2 có nhãn "Trễ"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Đổi hạn riêng trước khi nộp thì tuần đó theo hạn mới
       Given coach đặt hạn review riêng "1 ngày sau, 23:59" cho học viên đó

@@ -51,6 +51,23 @@ public sealed class AdminReviewApi(AcceptanceContext ctx, StudentApi students)
     public Task<(HttpStatusCode Status, JsonElement Body)> MoreInfo(Guid studentId, Guid phaseId, int week, object body) =>
         WriteAsync(HttpMethod.Post, $"{ReviewUrl(studentId, phaseId, week)}/more-info", body);
 
+    /// <summary>Task 13: PUT …/review-deadline — chỉ ghi <see cref="LastWrite"/> (body là hồ sơ học viên, không phải review).</summary>
+    public async Task<(HttpStatusCode Status, JsonElement Body)> SetDeadline(Guid studentId, object body)
+    {
+        var result = await ReadAsync(await ctx.SendJsonAsync(HttpMethod.Put, $"/api/admin/students/{studentId}/review-deadline", body, Token));
+        LastWrite = result;
+        return result;
+    }
+
+    /// <summary>Task 13: DELETE …/review-deadline?version=….</summary>
+    public async Task<(HttpStatusCode Status, JsonElement Body)> ClearDeadline(Guid studentId, string version)
+    {
+        var result = await ReadAsync(await ctx.SendJsonAsync(HttpMethod.Delete,
+            $"/api/admin/students/{studentId}/review-deadline?version={Uri.EscapeDataString(version)}", null, Token));
+        LastWrite = result;
+        return result;
+    }
+
     /// <summary>Review gần nhất — phải đã đọc thành công.</summary>
     public JsonElement RequireReview() => LastReview ?? throw new InvalidOperationException("Scenario chưa đọc được review phía coach.");
 

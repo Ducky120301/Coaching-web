@@ -527,7 +527,6 @@ Feature: Coach xử lý review tuần của học viên
       When coach đặt hạn review riêng "1 ngày sau, 23:59" cho học viên "Hoàng Minh Đức"
       Then học viên "Hoàng Minh Đức" có hạn review riêng "1 ngày sau, 23:59"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Hạn riêng cùng ngày cuối tuần vào giờ sớm hơn
       When coach đặt hạn review riêng "0 ngày sau, 20:00" cho học viên "Hoàng Minh Đức"
@@ -536,7 +535,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-056
   Rule: Học viên không có hạn riêng (hoặc coach đã bỏ hạn riêng) theo hạn mặc định
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Bỏ hạn riêng thì về hạn mặc định
       Given học viên "Hoàng Minh Đức" có hạn review riêng "1 ngày sau, 23:59"
