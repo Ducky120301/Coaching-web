@@ -93,13 +93,13 @@
             <div class="rir-options" role="radiogroup" aria-labelledby="rirlbl">
               @for (v of rirs; track v) {
                 <button type="button" role="radio" [attr.aria-checked]="e.actualRir === v ? 'true' : 'false'" [disabled]="!log.canEdit"
-                        (click)="pickRir(e, v)">{{ v }}</button>
+                        (click)="pickRir(e, v, noteBox.value)">{{ v }}</button>
               }
             </div>
           </div>
           <div class="note">
             <label for="note">Ghi chú</label>
-            <textarea id="note" rows="2" placeholder="Cảm giác, đau mỏi, thay máy…" [value]="e.note ?? ''" [disabled]="!log.canEdit"
+            <textarea #noteBox id="note" rows="2" placeholder="Cảm giác, đau mỏi, thay máy…" [value]="e.note ?? ''" [disabled]="!log.canEdit"
                       (blur)="blurNote(e, $any($event.target).value)"></textarea>
           </div>
           @if (!wide()) {

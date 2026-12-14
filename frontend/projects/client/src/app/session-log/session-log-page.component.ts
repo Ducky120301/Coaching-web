@@ -14,11 +14,18 @@ const BLOCKED: Record<string, string> = {
   'training_log.not_editable': 'Nhật ký này không sửa được.',
 };
 const NUMBER_INVALID = 'Số không hợp lệ.'; // *(suy ra)*
+const OFFLINE = 'Không kết nối được máy chủ. Thử lại sau.'; // *(suy ra)*
+const RELOAD_FAILED = 'Đã lưu, nhưng chưa tải lại được nhật ký. Tải lại trang để xem số liệu mới.'; // *(suy ra)*
 const LOAD_FAILED = 'Không tải được nhật ký. Thử lại sau.'; // *(suy ra)*
 
 const dash = (code: string) => code.replace('-', '–');
-/** "22,5" → 22.5, "1.320" → 1320, "" → null, chữ → NaN. */
-const num = (text: string): number | null => (text.trim() === '' ? null : Number(text.trim().replace(/\./g, '').replace(',', '.')));
+/** "22,5" → 22.5, "22.5" → 22.5, "1.320" → 1320, "" → null, chữ → NaN. */
+const num = (text: string): number | null => {
+  const t = text.trim();
+  if (t === '') return null;
+  // '.' là phân cách nghìn chỉ khi đúng dạng 1.320 (nhóm 3 chữ số); còn lại là dấu thập phân (22.5)
+  return Number(/^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t.replace(',', '.'));
+};
 const kgText = (kg: number) => formatNumber(kg, 2);
 const setText = (kg: number | null, reps: number | null) => `${kg != null ? `${kgText(kg)} kg × ` : ''}${reps ?? ''}`;
 
@@ -47,6 +54,9 @@ export class SessionLogPageComponent {
   readonly wide = signal(typeof window !== 'undefined' && window.innerWidth >= 880);
   /** Ô đang gõ chưa lưu: key `${slot}-${n}`. */
   readonly drafts = signal<Record<string, { kg: string; reps: string }>>({});
+  /** RIR/ghi chú mới nhất theo bài (API ghi đè cả hai cùng lúc nên luôn gửi giá trị hiện tại, không lấy từ nhật ký đã tải). */
+  private readonly pendingRir = signal<Record<number, string>>({});
+  private readonly pendingNote = signal<Record<number, string | null>>({});
 
   readonly exercise = computed(() => this.log()?.exercises.find((e) => e.slot === this.current()) ?? null);
   readonly index = computed(() => (this.log()?.exercises.findIndex((e) => e.slot === this.current()) ?? -1) + 1);
@@ -106,7 +116,7 @@ export class SessionLogPageComponent {
       },
       error: (err: HttpErrorResponse) => {
         if (err.status === 404 && initial) this.notFound.set(true);
-        else this.error.set(initial ? LOAD_FAILED : this.message(err));
+        else this.error.set(initial ? LOAD_FAILED : RELOAD_FAILED); // lệnh ghi trước đó đã thành công
       },
     });
   }
@@ -178,13 +188,28 @@ export class SessionLogPageComponent {
     if (this.cell(e, n).reps.trim() !== '') this.saveSet(e, n);
   }
 
-  pickRir(e: MyLogExercise, value: string): void {
-    this.run(this.api.saveExercise(this.date, e.slot, { actualRir: value, note: e.note }));
+  private currentRir(e: MyLogExercise): string | null {
+    return this.pendingRir()[e.slot] ?? e.actualRir;
+  }
+
+  private currentNote(e: MyLogExercise): string | null {
+    const p = this.pendingNote();
+    return e.slot in p ? p[e.slot] : e.note;
+  }
+
+  /** `noteText` = nội dung ô ghi chú lúc bấm (có thể chưa rời ô). */
+  pickRir(e: MyLogExercise, value: string, noteText: string): void {
+    const note = noteText.trim() || null;
+    this.pendingRir.update((p) => ({ ...p, [e.slot]: value }));
+    this.pendingNote.update((p) => ({ ...p, [e.slot]: note }));
+    this.run(this.api.saveExercise(this.date, e.slot, { actualRir: value, note }));
   }
 
   blurNote(e: MyLogExercise, text: string): void {
     const note = text.trim() || null;
-    if (note !== e.note) this.run(this.api.saveExercise(this.date, e.slot, { actualRir: e.actualRir, note }));
+    if (note === this.currentNote(e)) return;
+    this.pendingNote.update((p) => ({ ...p, [e.slot]: note }));
+    this.run(this.api.saveExercise(this.date, e.slot, { actualRir: this.currentRir(e), note }));
   }
 
   setStatus(status: 'Draft' | 'Completed' | 'Skipped'): void {
@@ -237,7 +262,7 @@ export class SessionLogPageComponent {
 
   /** ProblemDetails của API mang câu lỗi ở `title` (ResultExtensions.ToProblem). */
   private message(err: HttpErrorResponse): string {
-    const text = err.error?.title ?? err.error?.detail ?? err.message;
+    const text = err.error?.title ?? err.error?.detail ?? OFFLINE;
     return `Chưa lưu được: ${text}`;
   }
 }

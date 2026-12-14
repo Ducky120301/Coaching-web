@@ -182,7 +182,73 @@ describe('SessionLogPageComponent', () => {
     const note = el.querySelector<HTMLTextAreaElement>('textarea#note')!;
     type(note, ' Đổi máy ');
     note.dispatchEvent(new Event('blur'));
-    expect(api.saveExercise).toHaveBeenLastCalledWith(DATE, 4, { actualRir: null, note: 'Đổi máy' });
+    expect(api.saveExercise).toHaveBeenLastCalledWith(DATE, 4, { actualRir: '1', note: 'Đổi máy' });
+  });
+
+  // review: API ghi đè cả RIR và ghi chú, nên mỗi lần gửi phải mang giá trị mới nhất của cả hai
+  it('keeps the newest note when RIR is picked after typing a note', async () => {
+    const { el, api, render, type } = await setup();
+    const note = el.querySelector<HTMLTextAreaElement>('textarea#note')!;
+    type(note, 'Đau vai');
+    note.dispatchEvent(new Event('blur'));
+    [...el.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((r) => r.textContent?.trim() === '2')!.click();
+    await render();
+    expect(api.saveExercise).toHaveBeenLastCalledWith(DATE, 4, { actualRir: '2', note: 'Đau vai' });
+  });
+
+  it('keeps the newest RIR when the note is saved after picking RIR', async () => {
+    const { el, api, render, type } = await setup();
+    [...el.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((r) => r.textContent?.trim() === '3')!.click();
+    await render();
+    const note = el.querySelector<HTMLTextAreaElement>('textarea#note')!;
+    type(note, 'Ổn');
+    note.dispatchEvent(new Event('blur'));
+    expect(api.saveExercise).toHaveBeenLastCalledWith(DATE, 4, { actualRir: '3', note: 'Ổn' });
+  });
+
+  it('parses the kg cell: decimal point, decimal comma, thousands dots, invalid', async () => {
+    const { el, api, render, type, fixture } = await setup();
+    const row = el.querySelectorAll('[role="table"] [role="row"]')[1];
+    const kg = row.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
+    const reps = row.querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;
+    for (const [text, expected] of [['22.5', 22.5], ['1.320', 1320], ['22,5', 22.5]] as const) {
+      type(reps, '10');
+      type(kg, text);
+      reps.dispatchEvent(new Event('blur'));
+      expect(api.saveSet).toHaveBeenLastCalledWith(DATE, 4, 1, { kg: expected, reps: 10 });
+    }
+    api.saveSet.mockClear();
+    type(reps, '10');
+    type(kg, 'abc');
+    reps.dispatchEvent(new Event('blur'));
+    await render();
+    fixture.detectChanges();
+    expect(api.saveSet).not.toHaveBeenCalled();
+    expect(el.querySelector('p[role="alert"]')?.textContent?.trim()).toBe('Chưa lưu được: Số không hợp lệ.');
+  });
+
+  it('does not report a failed save when only the reload after a successful write fails', async () => {
+    const api = fakeApi();
+    const { el, render, type, fixture } = await setup(api);
+    api.sessionLog.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })) as never);
+    const row = el.querySelectorAll('[role="table"] [role="row"]')[1];
+    type(row.querySelector<HTMLInputElement>('input[inputmode="numeric"]')!, '15');
+    row.querySelector<HTMLButtonElement>('button')!.click();
+    await render();
+    fixture.detectChanges();
+    expect(el.querySelector('p[role="alert"]')?.textContent).not.toContain('Chưa lưu được');
+  });
+
+  it('shows a Vietnamese line when the server cannot be reached', async () => {
+    const api = fakeApi();
+    api.saveSet.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0, statusText: 'Unknown Error' })) as never);
+    const { el, render, type, fixture } = await setup(api);
+    const row = el.querySelectorAll('[role="table"] [role="row"]')[1];
+    type(row.querySelector<HTMLInputElement>('input[inputmode="numeric"]')!, '15');
+    row.querySelector<HTMLButtonElement>('button')!.click();
+    await render();
+    fixture.detectChanges();
+    expect(el.querySelector('p[role="alert"]')?.textContent?.trim()).toBe('Chưa lưu được: Không kết nối được máy chủ. Thử lại sau.');
   });
 
   it('sets the session status from the action buttons', async () => {

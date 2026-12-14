@@ -198,6 +198,7 @@ sequenceDiagram
   - `HvHomNay` (phần F12): thẻ "Buổi hôm nay" là link `/nhat-ky/{hôm nay}` có "Bắt đầu ghi buổi tập" (Lưu dở *(suy ra)* "Ghi tiếp buổi tập"); cột phải đổi tiêu đề thành "Việc còn thiếu": thẻ "Nhật ký buổi {tên}" + "Chưa ghi 0/7 bài. Ghi sau khi tập xong." / *(suy ra)* "Lưu dở, 3/7 bài." (chấm `--warn`), thẻ "Check-in hôm nay" + "Cân nặng lúc vừa thức dậy, bước chân, giấc ngủ" (chấm `--primary`), *(suy ra)* không còn việc → "Đã xong việc hôm nay."; thẻ "Bước chân hôm nay" (số Barlow 36px, "bước, còn N", "Chỉ tiêu 8.000–10.000", thanh 8px `aria-label="Đạt N% chỉ tiêu tối thiểu"`); thẻ nước/muối F11 giữ nguyên; dải 7 ngày chấm `--ok` (Hoàn thành) / `--warn` (Lưu dở).
   - `HvLich` (phần F12): nhãn ngày *(suy ra)* "Đã tập" (`--okBg`/`--okInk`), "Lưu dở" (`--warnBg`/`--warn`), "Bỏ buổi" (`--pausedBg`), còn lại như F11; chi tiết buổi có nút "Mở nhật ký buổi" (44px, nền primary) khi ngày ≤ hôm nay.
   - Shell: rail thêm link-nút "Check-in hôm nay" (44px, radius 999px, nền primary) giữa nav và khối người dùng, đúng prototype.
+- **Bổ sung (exec-plan, PO uỷ quyền 14/12/2026):** ô kg nhận dấu phẩy thập phân; dấu chấm chỉ là phân cách nghìn khi đúng dạng 1.320 (nhóm 3 chữ số), còn lại (22.5) là dấu thập phân.
 
 ---
 
