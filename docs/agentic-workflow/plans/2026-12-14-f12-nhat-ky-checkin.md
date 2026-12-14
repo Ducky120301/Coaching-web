@@ -2426,7 +2426,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 (Task endpoint — các BR trạng thái/RIR/ghi chú thuộc Task 2; ghi comment id khi chạm.)
 
-- [ ] **Step 1: Test đỏ**
+- [x] **Step 1: Test đỏ**
 
 `SetMySessionStatusHandlerTests.cs`:
 
@@ -2442,7 +2442,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 Run → FAIL.
 
-- [ ] **Step 2: Handlers**
+- [x] **Step 2: Handlers**
 
 `backend/src/Coaching.Application/Client/Commands/SaveMyExerciseNote.cs`:
 
@@ -2520,12 +2520,12 @@ public sealed class SetMySessionStatusHandler(SessionLogWriter writer)
 
 DI: `services.AddScoped<SaveMyExerciseNoteHandler>(); services.AddScoped<SetMySessionStatusHandler>();`.
 
-- [ ] **Step 3: Chạy — xanh**
+- [x] **Step 3: Chạy — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~SetMySessionStatusHandlerTests"` → PASS.
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~MySessionStatusApiTests"` → PASS.
 
-- [ ] **Step 4: Acceptance + gỡ tag**
+- [x] **Step 4: Acceptance + gỡ tag**
 
 `MyTrackingApi`: `SaveExerciseAsync(date, slot, rir, note)`, `SetStatusAsync(date, status)`. `SessionLogSteps` bind câu Task 8 (mục "Ghép plan" 3); map trạng thái tiếng Việt: "Lưu dở" ↔ "Draft", "Hoàn thành" ↔ "Completed", "Bỏ buổi" ↔ "Skipped", "Chưa ghi" ↔ "NotStarted".
 
@@ -2542,7 +2542,7 @@ Gỡ tag (Task 8):
 
 Run acceptance → PASS. Ghi số tag còn lại.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Client/Commands/SaveMyExerciseNote.cs backend/src/Coaching.Application/Client/Commands/SetMySessionStatus.cs backend/src/Coaching.Application/DependencyInjection.cs backend/src/Coaching.Api/Controllers/Client/MyTrackingController.cs backend/tests/Coaching.Application.Tests/Client/SetMySessionStatusHandlerTests.cs backend/tests/Coaching.Api.IntegrationTests/Client/MySessionStatusApiTests.cs backend/tests/Coaching.Acceptance/Support/MyTrackingApi.cs backend/tests/Coaching.Acceptance/Steps/SessionLogSteps.cs features/hoc-vien/nhat-ky/nhat-ky-checkin.feature
