@@ -2022,7 +2022,7 @@ Màn: **HvTienDo — `/tien-do`** (tech-design §3 UI, mục 3).
 
 **Owns:** —
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Thêm vào `progress-format.spec.ts`:
 
@@ -2082,12 +2082,12 @@ it('chưa có tuần → câu trống', () => {
 
 (`renderFixture` = biến thể của `render` trả `fixture` thay vì `nativeElement`; viết `render` gọi `renderFixture(...).nativeElement`.)
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/progress/*.spec.ts"`
 Expected: FAIL — `barHeights is not a function` / không tìm thấy `section[aria-labelledby="h-chart"]`.
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 Thêm vào `progress-format.ts`:
 
@@ -2207,12 +2207,12 @@ import { METRICS, barHeights, formatValue, weekLabel } from './progress-format';
 .note { margin: 0; font-size: 13px; color: var(--ink2); }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/progress/*.spec.ts"`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/projects/client/src/app/progress/
