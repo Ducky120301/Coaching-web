@@ -27,6 +27,12 @@ public interface IPhaseRepository
     Task<IReadOnlyList<Phase>> ListByStudentAsync(Guid studentId, Guid coachId, CancellationToken ct = default);
 
     /// <summary>
+    /// @ADR-f13-tien-do-hoc-vien-004 @ADR-f13-tien-do-hoc-vien-007: meta mọi phiên bản của các phase (không Content, lý do, người tạo) — không kiểm quyền,
+    /// handler truyền đúng phase của học viên.
+    /// </summary>
+    Task<IReadOnlyList<PhaseVersionInfo>> ListVersionInfosAsync(IReadOnlyCollection<Guid> phaseIds, CancellationToken ct = default);
+
+    /// <summary>
     /// @ADR-f05c-nhan-ban-phase-004 @BR-f05c-nhan-ban-phase-001: mọi phase của coach (mọi học viên, mọi trạng thái), chỉ dòng
     /// Phases — không nạp buổi/thực đơn (chỉ đọc).
     /// </summary>

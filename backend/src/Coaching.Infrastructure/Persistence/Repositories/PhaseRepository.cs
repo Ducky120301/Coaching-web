@@ -79,6 +79,17 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
             .OrderBy(p => p.StartDate).ThenBy(p => p.Name).ThenBy(p => p.Id)
             .ToListAsync(ct);
 
+    // @ADR-f13-tien-do-hoc-vien-007: projection trên bảng PhaseVersions sẵn có (FK PhaseId), không chọn cột Content JSON — NFR-f13-tien-do-hoc-vien-004
+    public async Task<IReadOnlyList<PhaseVersionInfo>> ListVersionInfosAsync(IReadOnlyCollection<Guid> phaseIds, CancellationToken ct = default)
+    {
+        if (phaseIds.Count == 0)
+            return [];
+        return await db.Set<PhaseVersion>().AsNoTracking()
+            .Where(v => phaseIds.Contains(v.PhaseId))
+            .Select(v => new PhaseVersionInfo(v.PhaseId, v.Number, v.EffectiveDate, v.Changes, v.Status, v.CreatedAt))
+            .ToListAsync(ct);
+    }
+
     // @ADR-f05c-nhan-ban-phase-004 @BR-f05c-nhan-ban-phase-001: 1 SELECT chỉ-đọc trên dòng Phases của coach (không Include con —
     // NFR-f05c-nhan-ban-phase-002); NFR-f05c-nhan-ban-phase-003: lọc CoachId nên phase của coach khác không bao giờ ra
     public async Task<IReadOnlyList<Phase>> ListByCoachAsync(Guid coachId, CancellationToken ct = default) =>

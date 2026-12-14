@@ -49,6 +49,9 @@ internal sealed class LifecyclePhaseRepository : IPhaseRepository
         Task.FromResult<IReadOnlyList<Phase>>(Program.Where(p => p.StudentId == studentId && p.CoachId == coachId)
             .OrderBy(p => p.StartDate).ThenBy(p => p.Name).ToList());
 
+    public Task<IReadOnlyList<PhaseVersionInfo>> ListVersionInfosAsync(IReadOnlyCollection<Guid> phaseIds, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<PhaseVersionInfo>>([]);
+
     public Task<IReadOnlyList<Phase>> ListPublishedInProgramAsync(Guid programId, Guid exceptPhaseId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Phase>>(Program.Where(p => p.ProgramId == programId && p.Id != exceptPhaseId
             && p.Status is PhaseStatus.Scheduled or PhaseStatus.Running or PhaseStatus.Paused).ToList());
