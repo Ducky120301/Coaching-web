@@ -34,8 +34,8 @@ internal sealed class FakeTrackingRepository : ITrackingRepository
     public Task<IReadOnlyList<SessionMove>> ListMovesAsync(IReadOnlyCollection<Guid> phaseIds, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<SessionMove>>(Moves.Where(m => phaseIds.Contains(m.PhaseId)).ToList());
 
-    public Task<IReadOnlyList<WeeklyReview>> ListReviewsAsync(Guid studentId, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<WeeklyReview>>([]);
+    public Task<IReadOnlyList<ReviewEvent>> ListReviewEventsAsync(Guid studentId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<ReviewEvent>>([]);
 }
 
 /// <summary>

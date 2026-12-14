@@ -16,6 +16,15 @@ public interface ITrackingRepository
 
     Task<IReadOnlyList<SessionMove>> ListMovesAsync(IReadOnlyCollection<Guid> phaseIds, CancellationToken ct = default);
 
-    /// <summary>Mọi review của học viên, theo thời điểm nộp.</summary>
-    Task<IReadOnlyList<WeeklyReview>> ListReviewsAsync(Guid studentId, CancellationToken ct = default);
+    /// <summary>
+    /// @BR-f09-review-tuan-059 @ADR-f09-review-tuan-011: mọi bản nộp và mọi hành động coach (phản hồi / yêu cầu bổ sung) trên review của học viên —
+    /// không theo thứ tự (handler sắp).
+    /// </summary>
+    Task<IReadOnlyList<ReviewEvent>> ListReviewEventsAsync(Guid studentId, CancellationToken ct = default);
 }
+
+/// <summary>
+/// @BR-f09-review-tuan-059: một hoạt động trên review — <see cref="Kind"/> = "reviewSubmitted" | "reviewResponded" | "reviewMoreInfo";
+/// <see cref="Number"/> = số bản (bản nộp) hoặc bản được xử lý (hành động coach).
+/// </summary>
+public sealed record ReviewEvent(Guid ReviewId, int Week, string Kind, int Number, DateTimeOffset At);

@@ -89,11 +89,11 @@ internal sealed class DashboardSnapshotReader(AppDbContext db, IClock clock, ILo
                 .ToListAsync(ct))
             .ToLookup(m => m.PhaseId);
 
-        // 9. @BR-f08-dashboard-tien-do-008: review Đã nộp
+        // 9. @BR-f08-dashboard-tien-do-008 @BR-f09-review-tuan-057: review Đã nộp theo phase + tuần (thời điểm nộp bản mới nhất — @BR-f09-review-tuan-058)
         var submitted = await (from r in db.WeeklyReviews.AsNoTracking()
                                join s in db.Students on r.StudentId equals s.Id
                                where s.CoachId == coachId && r.Status == WeeklyReviewStatus.Submitted
-                               select new { r.StudentId, r.WeekNumber })
+                               select new { r.StudentId, r.PhaseId, r.WeekNumber, r.SubmittedAt })
             .ToListAsync(ct);
 
         // 10. @BR-f08-dashboard-tien-do-016: hành động mới nhất của học viên ở mỗi bảng (một truy vấn, OUTER APPLY TOP 1)
@@ -116,7 +116,7 @@ internal sealed class DashboardSnapshotReader(AppDbContext db, IClock clock, ILo
         var phasesOf = phases.ToLookup(p => p.StudentId);
         var checkInDays = checkIns.ToLookup(c => c.StudentId, c => c.Date);
         var loggedDays = logs.ToLookup(l => l.PhaseId, l => l.Date);
-        var reviewWeeks = submitted.ToLookup(r => r.StudentId, r => r.WeekNumber);
+        var pendingReviews = submitted.ToLookup(r => r.StudentId, r => new PendingReview(r.PhaseId, r.WeekNumber, r.SubmittedAt));
         var latestOf = latest.ToDictionary(l => l.Id);
 
         var result = students.Select(s =>
@@ -138,7 +138,7 @@ internal sealed class DashboardSnapshotReader(AppDbContext db, IClock clock, ILo
                     RunningSchedule = running is null ? null : ScheduleOf(running, templates, versioned, moves, phasePauses[running.Id].ToList(), today),
                     CheckInDays = checkInDays[s.Id].ToHashSet(),
                     LoggedDays = running is null ? new HashSet<DateOnly>() : loggedDays[running.Id].ToHashSet(),
-                    SubmittedReviewWeeks = reviewWeeks[s.Id].ToList(),
+                    SubmittedReviews = pendingReviews[s.Id].ToList(),
                     LastAction = Latest(last.Review, last.CheckIn, last.Log),
                 };
             })

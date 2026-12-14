@@ -547,7 +547,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-057
   Rule: Review chờ xem của học viên được đếm theo từng phase và tuần, không gộp hai tuần cùng số của hai phase
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Tuần cùng số ở hai phase là hai review chờ xem
       Given học viên đó có phase "Phase 1" đã kết thúc ngày "09/11/2026"
@@ -555,7 +554,6 @@ Feature: Coach xử lý review tuần của học viên
       When coach xem việc cần xử lý
       Then việc của học viên "Hoàng Minh Đức" có 2 review chờ xem
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Hai tuần cùng phase cùng chờ xem
       Given hôm nay là "30/11/2026" theo giờ Việt Nam
@@ -579,7 +577,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-059
   Rule: Hoạt động gần đây của học viên có một hoạt động cho mỗi bản nộp, mỗi lần coach phản hồi và mỗi lần coach yêu cầu bổ sung; lưu nháp không là hoạt động
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Mỗi bản nộp và mỗi hành động của coach là một hoạt động
       Given hôm nay là "26/11/2026" theo giờ Việt Nam
@@ -590,7 +587,6 @@ Feature: Coach xử lý review tuần của học viên
       When coach xem hoạt động gần đây của học viên "Hoàng Minh Đức"
       Then hoạt động gần đây lần lượt là "Coach phản hồi review tuần 2", "Nộp review tuần 2", "Coach yêu cầu bổ sung review tuần 2", "Nộp review tuần 2"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Lưu nháp không là hoạt động
       Given học viên đó đã nộp review tuần 1 lúc "17/11/2026 08:00"

@@ -89,7 +89,8 @@ public static class DashboardViews
                 _ => "pending",
             },
             t.Weeks, t.Days, t.Sessions,
-            t.NextPhase is { } next ? new NextPhaseDto(next.Name, next.Status.ToString()) : null);
+            t.NextPhase is { } next ? new NextPhaseDto(next.Name, next.Status.ToString()) : null,
+            t.Review is { } r ? new ReviewRefDto(r.PhaseId, r.Week) : null);
 
     private static LastActivityDto? Activity(StudentAction? action) =>
         action is null

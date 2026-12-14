@@ -123,14 +123,26 @@ public sealed class WeeklyReview : AggregateRoot<Guid>
             throw new DomainException(ReviewCodes.AlreadyResponded, "Review đã được phản hồi.");
     }
 
-    /// <summary>CHỈ cho seeder/test F08 (dữ liệu dashboard): đặt trạng thái cho review cũ (Submitted đặt SubmittedAt, Responded/NeedsMoreInfo đặt RespondedAt), không tạo bản/phản hồi, không kiểm invariant F09.</summary>
+    /// <summary>
+    /// CHỈ cho seeder/test F08 (dữ liệu dashboard): đặt trạng thái cho review cũ (Submitted đặt SubmittedAt, Responded/NeedsMoreInfo đặt RespondedAt
+    /// và thêm một hành động coach rỗng trên bản mới nhất — như Liquibase v0.14.0-0001 chuyển review cũ, để hoạt động gần đây đọc từ bản/hành động
+    /// vẫn thấy nó — @BR-f09-review-tuan-059), không tạo bản, không kiểm invariant F09.
+    /// </summary>
     internal void LegacyTransition(WeeklyReviewStatus to, DateTimeOffset at)
     {
         Status = to;
         if (to == WeeklyReviewStatus.Submitted)
             SubmittedAt = at;
         if (to is WeeklyReviewStatus.Responded or WeeklyReviewStatus.NeedsMoreInfo)
+        {
             RespondedAt = at;
+            _responses.Add(new ReviewResponse(Guid.CreateVersion7())
+            {
+                Kind = to == WeeklyReviewStatus.Responded ? ReviewResponseKind.Responded : ReviewResponseKind.MoreInfo,
+                SubmissionNumber = LatestNumber,
+                At = at,
+            });
+        }
     }
 
     /// <summary>@BR-f09-review-tuan-039 @ADR-f09-review-tuan-006: coach mở bản mới nhất của review Đã nộp → Đã xem; trường hợp khác không đổi.</summary>

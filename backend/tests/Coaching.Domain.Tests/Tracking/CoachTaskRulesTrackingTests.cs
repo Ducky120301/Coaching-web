@@ -78,14 +78,15 @@ public sealed class CoachTaskRulesTrackingTests
         Assert.Null(TaskOf(Tracked(running, todayOnly, checkedIn), CoachTaskKind.MissingLog));
     }
 
-    // @BR-f08-dashboard-tien-do-008: nhiều review Đã nộp → một việc, các tuần tăng dần; Tạm dừng vẫn có; đã kết thúc coaching thì không
+    // @BR-f08-dashboard-tien-do-008: nhiều review Đã nộp → một việc, các tuần theo thời điểm nộp (@BR-f09-review-tuan-058); Tạm dừng vẫn có; đã kết thúc
+    // coaching thì không
     [Fact]
     public void BR008_Submitted_reviews_make_one_task_with_their_weeks()
     {
         var running = Running(D(11, 23));
         var schedule = Fixed(running, CheckInMetric.None, MondayOnly, Today);
 
-        Assert.Equal(new[] { 2, 3 }, TaskOf(Tracked(running, schedule, reviews: [3, 2, 3]), CoachTaskKind.Review)!.Weeks);
+        Assert.Equal(new[] { 2, 3 }, TaskOf(Tracked(running, schedule, reviews: [2, 3]), CoachTaskKind.Review)!.Weeks);
         Assert.NotNull(TaskOf(Tracked(running, schedule, reviews: [2], coaching: CoachingStatus.Paused), CoachTaskKind.Review));
         Assert.Null(TaskOf(Tracked(running, schedule, reviews: [2], coaching: CoachingStatus.Ended), CoachTaskKind.Review));
     }
@@ -112,5 +113,31 @@ public sealed class CoachTaskRulesTrackingTests
             CoachTaskRules.Evaluate(Student(account: AccountStatus.PendingActivation) with { CredentialsSentAt = sent }, Today).LastActivity);
         Assert.Equal(review, CoachTaskRules.Evaluate(Student() with { LastAction = review }, Today).LastActivity);
         Assert.Null(CoachTaskRules.Evaluate(Student(), Today).LastActivity);
+    }
+
+    // @BR-f09-review-tuan-057: tuần 2 của hai phase là hai review
+    [Fact]
+    public void BR057_Same_week_number_in_two_phases_counts_twice()
+    {
+        var p1 = Guid.NewGuid();
+        var p2 = Guid.NewGuid();
+        var student = Student() with { SubmittedReviews = [new PendingReview(p1, 2, Vn(D(11, 9))), new PendingReview(p2, 2, Vn(D(11, 23)))] };
+
+        var task = Assert.Single(CoachTaskRules.Evaluate(student, D(11, 23)).Tasks, t => t.Kind == CoachTaskKind.Review);
+
+        Assert.Equal([2, 2], task.Weeks!);
+    }
+
+    // @BR-f09-review-tuan-058: đích là review nộp sớm nhất
+    [Fact]
+    public void BR058_Target_is_earliest_submitted()
+    {
+        var phase = Guid.NewGuid();
+        var student = Student() with { SubmittedReviews = [new PendingReview(phase, 3, Vn(D(11, 30))), new PendingReview(phase, 2, Vn(D(11, 23)))] };
+
+        var task = Assert.Single(CoachTaskRules.Evaluate(student, D(11, 30)).Tasks, t => t.Kind == CoachTaskKind.Review);
+
+        Assert.Equal(new ReviewRef(phase, 2), task.Review);
+        Assert.Equal([2, 3], task.Weeks!);
     }
 }

@@ -30,13 +30,9 @@ public sealed class ListStudentActivitiesHandler(CurrentCoach currentCoach, IStu
         var own = await phases.ListByStudentAsync(studentId, coach.Id, ct);
         var items = new List<ActivityItem>();
 
-        foreach (var review in await tracking.ListReviewsAsync(studentId, ct))
-        {
-            items.Add(Item(review.Id.ToString(), review.SubmittedAt, "reviewSubmitted", "student", week: review.WeekNumber));
-            if (review.RespondedAt is { } responded)
-                items.Add(Item($"{review.Id}:coach", responded, review.Status == WeeklyReviewStatus.Responded ? "reviewResponded" : "reviewMoreInfo",
-                    "coach", week: review.WeekNumber));
-        }
+        // @BR-f09-review-tuan-059: mỗi bản nộp, mỗi phản hồi, mỗi yêu cầu bổ sung là một hoạt động (nháp không có ở đây)
+        foreach (var e in await tracking.ListReviewEventsAsync(studentId, ct))
+            items.Add(Item($"{e.ReviewId}:{e.Kind}:{e.Number}", e.At, e.Kind, e.Kind == "reviewSubmitted" ? "student" : "coach", week: e.Week));
 
         foreach (var checkIn in await tracking.ListCheckInsAsync(studentId, DateOnly.MinValue, DateOnly.MaxValue, ct))
             items.Add(Item(checkIn.Id.ToString(), checkIn.UpdatedAt, "checkIn", "student", date: checkIn.Date));

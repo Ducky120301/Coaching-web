@@ -29,6 +29,9 @@ public enum StudentActionKind
     CredentialsSent,
 }
 
+/// <summary>@BR-f09-review-tuan-057 @BR-f09-review-tuan-058: một review Đã nộp — phase + tuần, thời điểm nộp bản mới nhất.</summary>
+public sealed record PendingReview(Guid PhaseId, int Week, DateTimeOffset SubmittedAt);
+
 public sealed record StudentAction(StudentActionKind Kind, DateTimeOffset At, int? Week = null, string? Session = null);
 
 /// <summary>
@@ -67,8 +70,8 @@ public sealed record StudentSnapshot
     /// <summary>@BR-f08-dashboard-tien-do-007: ngày có nhật ký (Lưu dở / Hoàn thành / Bỏ buổi) của phase đang chạy trong hôm kia / hôm qua.</summary>
     public IReadOnlySet<DateOnly> LoggedDays { get; init; } = new HashSet<DateOnly>();
 
-    /// <summary>@BR-f08-dashboard-tien-do-008: tuần của các review đang Đã nộp.</summary>
-    public IReadOnlyList<int> SubmittedReviewWeeks { get; init; } = [];
+    /// <summary>@BR-f08-dashboard-tien-do-008 @BR-f09-review-tuan-057: các review đang Đã nộp, theo phase + tuần.</summary>
+    public IReadOnlyList<PendingReview> SubmittedReviews { get; init; } = [];
 
     /// <summary>@BR-f08-dashboard-tien-do-016: hành động mới nhất do học viên làm (nộp review, check-in, ghi / cập nhật nhật ký) theo thời điểm thao tác.</summary>
     public StudentAction? LastAction { get; init; }

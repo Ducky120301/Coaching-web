@@ -329,7 +329,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
       Then coach thấy tuần 2 chưa nộp
       And coach không thấy "Vai trái hơi mỏi"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Tuần chỉ có nháp không vào nhóm review chờ xem
       Given học viên đã lưu nháp review tuần 2 với stress 4

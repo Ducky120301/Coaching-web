@@ -20,7 +20,7 @@ namespace Coaching.Acceptance.Steps;
 /// </summary>
 [Binding]
 public sealed class ReviewCoachSteps(AcceptanceContext ctx, AdminReviewApi coach, MyReviewApi mine, MyPlanApi myPlan, MyTrackingApi tracking,
-    StudentApi students, PhaseApi phases, DashboardApi dashboard, RunningPhaseSetup planSetup)
+    StudentApi students, PhaseApi phases, DashboardApi dashboard, RunningPhaseSetup planSetup, ProgressApi progress)
 {
     private const string Q = @"""([^""]*)""";
 
@@ -473,6 +473,41 @@ public sealed class ReviewCoachSteps(AcceptanceContext ctx, AdminReviewApi coach
         var detail = await students.GetAsync(student);
         await coach.SetDeadline(detail.Id, DeadlineBody(text, detail.Version));
     }
+
+    // ---------- Task 14: dashboard (review chờ xem) + hoạt động gần đây ----------
+
+    // @BR-f09-review-tuan-057: hai review cùng số tuần ở hai phase, cùng Đã nộp — dựng qua API học viên
+    [Given(@"^học viên đó có review tuần (\d+) của phase " + Q + @" và review tuần (\d+) của phase " + Q + " cùng Đã nộp$")]
+    public async Task SubmittedInTwoPhases(int firstWeek, string firstPhase, int secondWeek, string secondPhase)
+    {
+        Ok(await mine.Submit(phases.IdOf(firstPhase), firstWeek, new { basedOn = 0, stress = 4, videos = Array.Empty<object>() }, That));
+        Ok(await mine.Submit(phases.IdOf(secondPhase), secondWeek, new { basedOn = 0, stress = 4, videos = Array.Empty<object>() }, That));
+    }
+
+    // @BR-f09-review-tuan-059: hành động coach lúc nêu — tua đồng hồ (để đồng hồ ở đó) rồi phản hồi "Tuần tốt." / yêu cầu bổ sung "Cấp quyền xem video form"
+    [Given(@"^coach đã (phản hồi|yêu cầu bổ sung) review tuần (\d+) lúc " + Q + "$")]
+    public async Task CoachActedAt(string action, int week, string at)
+    {
+        var parts = at.Split(' ');
+        var time = TimeOnly.ParseExact(parts[1], "HH:mm", CultureInfo.InvariantCulture);
+        await students.MoveClockToAsync(StepText.VietnamTime(parts[0], time.Hour, time.Minute));
+        Ok(action == "phản hồi"
+            ? await RespondAsync(null, week, " với nhận xét tuần \"Tuần tốt.\"")
+            : await MoreInfoAsync(week, "với mục \"Cấp quyền xem video form\""));
+    }
+
+    // @BR-f09-review-tuan-057: số review trong việc "Review chờ xem" (tuần cùng số của hai phase không gộp); @BR-f09-review-tuan-058: có review đích
+    [Then("^việc của học viên " + Q + @" có (\d+) review chờ xem$")]
+    public void PendingReviewCount(string student, int count)
+    {
+        var task = dashboard.Row(student).Tasks.Single(t => t.Kind == "review");
+        Assert.Equal(count, task.Weeks!.Count);
+        Assert.NotNull(task.Review);
+    }
+
+    // @BR-f09-review-tuan-059
+    [Then("^hoạt động gần đây mới nhất là " + Q + "$")]
+    public void LatestActivity(string text) => Assert.Equal(text, ProgressText.Activity(progress.LastActivities!.First()));
 
     [Given("^học viên đó có hạn review riêng " + Q + "$")]
     public async Task ThatHasDeadline(string text)

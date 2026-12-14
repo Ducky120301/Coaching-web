@@ -30,7 +30,11 @@ public sealed record DashboardPhaseDto(Guid Id, string Name, string Status, Date
 public sealed record PhasePositionDto(string Kind, int? Week, int? Weeks, DateOnly? From, DateOnly? To, DateOnly? Date, int? Days);
 
 /// <summary>Kind: review | overdue | missingCheckIn | missingLog | ending | noNext | noPhase | pending.</summary>
-public sealed record CoachTaskDto(string Kind, IReadOnlyList<int>? Weeks, int? Days, int? Sessions, NextPhaseDto? NextPhase);
+/// <remarks>@BR-f09-review-tuan-058: Review = review đích của "Mở review" (kind review).</remarks>
+public sealed record CoachTaskDto(string Kind, IReadOnlyList<int>? Weeks, int? Days, int? Sessions, NextPhaseDto? NextPhase, ReviewRefDto? Review);
+
+/// <summary>@BR-f09-review-tuan-058: phase + tuần của review đích.</summary>
+public sealed record ReviewRefDto(Guid PhaseId, int Week);
 
 /// <summary>Status: tên PhaseStatus (Draft | Scheduled).</summary>
 public sealed record NextPhaseDto(string Name, string Status);

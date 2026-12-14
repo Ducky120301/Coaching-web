@@ -103,7 +103,9 @@ public sealed class MyPlanApi(AcceptanceContext ctx, StudentApi students, PhaseA
         Assert.True((await users.AddPasswordAsync(user, StudentPassword)).Succeeded);
         if (student.AccountStatus != AccountStatus.Activated)
         {
-            student.Activate(sp.GetRequiredService<IClock>().UtcNow);
+            // kích hoạt trước hành động đầu tiên của học viên (một phút trước đồng hồ) — không trùng thời điểm với bản nộp đầu tiên trong hoạt động
+            // gần đây (@BR-f09-review-tuan-059: cùng thời điểm thì "account" đứng trước "reviewSubmitted")
+            student.Activate(sp.GetRequiredService<IClock>().UtcNow.AddMinutes(-1));
             await db.SaveChangesAsync();
         }
         _emails[fullName] = user.Email!;

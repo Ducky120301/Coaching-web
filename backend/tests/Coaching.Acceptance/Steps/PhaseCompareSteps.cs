@@ -268,13 +268,18 @@ public sealed class PhaseCompareSteps(ProgressApi progress, DashboardApi dashboa
     [Then("^ngủ trung bình không có thay đổi giữa hai phase$")]
     public void NoSleepChange() => Assert.Null(progress.Last!.Comparison.Single(c => c.Code == "sleep").Change);
 
-    // @BR-f08-dashboard-tien-do-028: các hoạt động đã nêu xuất hiện đúng thứ tự (mới nhất trước) trong danh sách
+    // @BR-f08-dashboard-tien-do-028: các hoạt động đã nêu xuất hiện đúng thứ tự (mới nhất trước) trong danh sách — tìm lần lượt sau hoạt động trước
+    // (@BR-f09-review-tuan-059: cùng một câu có thể lặp, vd. hai lần "Nộp review tuần 2")
     [Then("^hoạt động gần đây lần lượt là (.+)$")]
     public void ActivitiesInOrder(string list)
     {
         var texts = progress.LastActivities!.Select(ProgressText.Activity).ToList();
-        var positions = StepText.Quoted(list).Select(expected => texts.IndexOf(expected)).ToList();
-        Assert.DoesNotContain(-1, positions);
-        Assert.Equal(positions.Order(), positions);
+        var from = 0;
+        foreach (var expected in StepText.Quoted(list))
+        {
+            var at = texts.IndexOf(expected, from);
+            Assert.True(at >= 0, $"Không thấy \"{expected}\" từ vị trí {from}: {string.Join(" | ", texts)}");
+            from = at + 1;
+        }
     }
 }

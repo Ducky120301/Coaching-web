@@ -27,9 +27,14 @@ public static class CoachTaskRules
         if (student.CoachingStatus == CoachingStatus.Ended)
             return new StudentTasks(current, position, tasks, lastActivity);
 
-        // @BR-f08-dashboard-tien-do-008: review Đã nộp — một việc cho mọi review, nêu số review và các tuần
-        if (student.SubmittedReviewWeeks.Count > 0)
-            tasks.Add(new CoachTask(CoachTaskKind.Review, Weeks: student.SubmittedReviewWeeks.Distinct().Order().ToList()));
+        // @BR-f08-dashboard-tien-do-008 @BR-f09-review-tuan-057 @BR-f09-review-tuan-058: một việc cho mọi review Đã nộp, không gộp tuần cùng số của hai
+        // phase; đích = review nộp sớm nhất
+        if (student.SubmittedReviews.Count > 0)
+        {
+            var ordered = student.SubmittedReviews.OrderBy(r => r.SubmittedAt).ToList();
+            tasks.Add(new CoachTask(CoachTaskKind.Review, Weeks: ordered.Select(r => r.Week).ToList(),
+                Review: new ReviewRef(ordered[0].PhaseId, ordered[0].Week)));
+        }
 
         if (running is not null)
         {

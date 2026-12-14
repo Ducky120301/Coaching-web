@@ -27,9 +27,12 @@ public enum CoachTaskGroup
     Pending,
 }
 
-/// <summary>Một việc kèm tham số: tuần review, số ngày (quá hạn / thiếu check-in), số buổi thiếu nhật ký, phase kế tiếp.</summary>
+/// <summary>
+/// Một việc kèm tham số: tuần review, số ngày (quá hạn / thiếu check-in), số buổi thiếu nhật ký, phase kế tiếp, review đích của "Mở review"
+/// (@BR-f09-review-tuan-058).
+/// </summary>
 public sealed record CoachTask(CoachTaskKind Kind, IReadOnlyList<int>? Weeks = null, int? Days = null, int? Sessions = null,
-    PhaseSnapshot? NextPhase = null)
+    PhaseSnapshot? NextPhase = null, ReviewRef? Review = null)
 {
     public CoachTaskGroup Group => Kind switch
     {
@@ -42,6 +45,9 @@ public sealed record CoachTask(CoachTaskKind Kind, IReadOnlyList<int>? Weeks = n
         _ => throw new ArgumentOutOfRangeException(nameof(Kind), Kind, null),
     };
 }
+
+/// <summary>@BR-f09-review-tuan-058: review (phase + tuần) mà việc "Review chờ xem" mở tới.</summary>
+public sealed record ReviewRef(Guid PhaseId, int Week);
 
 /// <summary>@BR-f08-dashboard-tien-do-017: loại câu "Phase và tuần".</summary>
 public enum PositionKind

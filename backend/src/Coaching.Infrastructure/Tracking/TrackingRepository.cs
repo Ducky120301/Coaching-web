@@ -29,9 +29,16 @@ internal sealed class TrackingRepository(AppDbContext db) : ITrackingRepository
             .OrderBy(m => m.FromDate)
             .ToListAsync(ct);
 
-    public async Task<IReadOnlyList<WeeklyReview>> ListReviewsAsync(Guid studentId, CancellationToken ct = default) =>
-        await db.WeeklyReviews.AsNoTracking()
-            .Where(r => r.StudentId == studentId)
-            .OrderBy(r => r.SubmittedAt).ThenBy(r => r.Id)
+    // @ADR-f09-review-tuan-011 @BR-f09-review-tuan-059: projection — không kéo JSON Snapshot / nhận xét
+    public async Task<IReadOnlyList<ReviewEvent>> ListReviewEventsAsync(Guid studentId, CancellationToken ct = default)
+    {
+        var submissions = await db.WeeklyReviews.AsNoTracking().Where(r => r.StudentId == studentId)
+            .SelectMany(r => r.Submissions.Select(s => new ReviewEvent(r.Id, r.WeekNumber, "reviewSubmitted", s.Number, s.SubmittedAt)))
             .ToListAsync(ct);
+        var responses = await db.WeeklyReviews.AsNoTracking().Where(r => r.StudentId == studentId)
+            .SelectMany(r => r.Responses.Select(x => new ReviewEvent(r.Id, r.WeekNumber,
+                x.Kind == ReviewResponseKind.Responded ? "reviewResponded" : "reviewMoreInfo", x.SubmissionNumber, x.At)))
+            .ToListAsync(ct);
+        return [.. submissions, .. responses];
+    }
 }

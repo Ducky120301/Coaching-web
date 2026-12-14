@@ -53,8 +53,8 @@ public sealed class TrackingRepositoryTests(ApiFactory factory)
         Assert.Equal(7.25m, checkIn.SleepHours);
         Assert.Equal(At, checkIn.UpdatedAt);
         Assert.Empty(await tracking.ListCheckInsAsync(studentId, Day.AddDays(1), Day.AddDays(3)));
-        var review = Assert.Single(await tracking.ListReviewsAsync(studentId));
-        Assert.Equal((2, WeeklyReviewStatus.Submitted), (review.WeekNumber, review.Status));
+        var review = Assert.Single(await tracking.ListReviewEventsAsync(studentId));
+        Assert.Equal((2, "reviewSubmitted", 1, At), (review.Week, review.Kind, review.Number, review.At));
         var move = Assert.Single(await tracking.ListMovesAsync([phaseId]));
         Assert.Equal((Day, Day.AddDays(1)), (move.FromDate, move.ToDate));
     }

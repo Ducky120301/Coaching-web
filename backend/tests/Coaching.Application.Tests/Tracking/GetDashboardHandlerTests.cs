@@ -37,7 +37,7 @@ public sealed class GetDashboardHandlerTests
             CoachingStatus = coaching,
             AccountStatus = account,
             Phases = phases ?? [Phase(PhaseStatus.Running, new DateOnly(2026, 11, 30)), Phase(PhaseStatus.Draft, new DateOnly(2026, 12, 28), "Phase 3")],
-            SubmittedReviewWeeks = reviews ?? [],
+            SubmittedReviews = (reviews ?? []).Select(w => new PendingReview(Guid.NewGuid(), w, DateTimeOffset.UnixEpoch)).ToList(),
         };
         _reader.Students.Add(student);
         return student;
