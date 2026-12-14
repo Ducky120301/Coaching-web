@@ -68,6 +68,15 @@ public sealed class ProgramPhasesTests
         Assert.Equal(["Accumulation 1", "Accumulation 2", "Intensification"], result.Items.Select(i => i.Phase.Name));
     }
 
+    // @BR-f13-tien-do-hoc-vien-002 @BR-f13-tien-do-hoc-vien-003: cùng ngày bắt đầu → theo tên (thứ tự byte)
+    [Fact]
+    public void BR003_Same_start_date_is_ordered_by_name()
+    {
+        var result = ProgramPhases.Of([Scheduled("B phase", D(12, 8), Today), Scheduled("A phase", D(12, 8), Today)], Today);
+
+        Assert.Equal([("A phase", 1), ("B phase", 2)], result.Items.Select(i => (i.Phase.Name, i.Number)));
+    }
+
     // @BR-f13-tien-do-hoc-vien-003: "Phase n" = vị trí trong danh sách không có phase Nháp
     [Fact]
     public void BR003_Number_is_the_position_without_drafts()
@@ -119,6 +128,7 @@ public sealed class ProgramPhasesTests
         var item = ProgramPhases.Of([Running("Accumulation 2", D(11, 10))], D(12, 9)).Items.Single();
 
         Assert.Equal(((int?)null, (int?)2), (item.Week, item.OverdueDays));
+        Assert.Equal((PhaseStage.Running, D(11, 10), (DateOnly?)D(12, 7), true), (item.Stage, item.Start, item.End, item.IsCurrent));
     }
 
     // @BR-f13-tien-do-hoc-vien-007: phase Tạm dừng → ngày bắt đầu tạm dừng
@@ -131,6 +141,30 @@ public sealed class ProgramPhasesTests
         var item = ProgramPhases.Of([phase], Today).Items.Single();
 
         Assert.Equal((PhaseStage.Paused, (DateOnly?)D(11, 20), (int?)null, true), (item.Stage, item.PausedSince, item.Week, item.IsCurrent));
+    }
+
+    // @BR-f13-tien-do-hoc-vien-007 @BR-f13-tien-do-hoc-vien-005: phase Tạm dừng nêu ngày kết thúc dự kiến đã lùi theo khoảng dừng đang mở
+    [Fact]
+    public void BR007_Paused_phase_end_is_the_shifted_expected_end()
+    {
+        var phase = Running("Accumulation 2", D(11, 10));
+        phase.Pause(D(11, 20));
+
+        var item = ProgramPhases.Of([phase], Today).Items.Single();
+
+        Assert.Equal(phase.TimelineOn(Today).EndDate, item.End);
+        Assert.True(item.End > D(12, 7));
+    }
+
+    // @BR-f13-tien-do-hoc-vien-008: phase Đã lên lịch (đã tới hẹn) vẫn chờ khi phase sống đang Tạm dừng
+    [Fact]
+    public void BR008_Scheduled_phase_waits_for_a_paused_phase()
+    {
+        var paused = Running("Accumulation 2", D(11, 10));
+        paused.Pause(D(11, 20));
+        var result = ProgramPhases.Of([paused, Scheduled("Intensification", D(12, 8), Today)], D(12, 10));
+
+        Assert.Equal((int?)1, result.Items[1].WaitsForNumber);
     }
 
     // @BR-f13-tien-do-hoc-vien-008: phase Đã lên lịch nêu ngày hẹn; tới hẹn mà còn phase đang chạy → chờ phase đó (số của phase đó)

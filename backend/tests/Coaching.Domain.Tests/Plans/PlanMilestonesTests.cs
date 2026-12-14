@@ -107,4 +107,37 @@ public sealed class PlanMilestonesTests
         Assert.Equal([PlanMilestones.GenericChange], milestones[0].Lines);
         Assert.Equal(created, milestones[0].CreatedAt);
     }
+
+    // @BR-f13-tien-do-hoc-vien-019: dòng thực đơn gốc lẫn với dòng khác → chỉ bỏ dòng thực đơn gốc, giữ thứ tự các dòng còn lại
+    [Fact]
+    public void BR019_Changed_milestone_keeps_other_lines_in_order()
+    {
+        var phase = Running("Accumulation 2", D(11, 10));
+
+        var milestones = PlanMilestones.Of(ProgramPhases.Of([phase], Today),
+        [
+            V(phase, 2, D(11, 24), PhaseVersionStatus.Pending, At(D(11, 23)), "Machine shoulder press: 3 → 4 set", PhaseContentDiff.OriginalMenuLine,
+                "Bỏ buổi Legs"),
+        ]);
+
+        Assert.Equal(["Machine shoulder press: 3 → 4 set", "Bỏ buổi Legs"], milestones[0].Lines);
+    }
+
+    // @BR-f13-tien-do-hoc-vien-016 @BR-f13-tien-do-hoc-vien-018: phase Đã lên lịch không có mốc phát hành, phiên bản của nó không là mốc
+    [Fact]
+    public void BR016_Scheduled_phase_has_no_milestone()
+    {
+        var running = Running("Accumulation 2", D(11, 10));
+        var scheduled = PhaseFixtures.Publishable(D(12, 8), name: "Intensification");
+        scheduled.Publish(Today, programHasRunning: true, startToday: false);
+        Assert.Equal(PhaseStatus.Scheduled, scheduled.Status);
+
+        var milestones = PlanMilestones.Of(ProgramPhases.Of([running, scheduled], Today),
+        [
+            V(scheduled, 1, D(12, 8), PhaseVersionStatus.Pending, At(Today)),
+            V(scheduled, 2, D(12, 9), PhaseVersionStatus.Pending, At(Today), "Đổi mục tiêu"),
+        ]);
+
+        Assert.Equal(["Phát hành phase 1: Accumulation 2."], milestones.Select(m => m.Lines[0]));
+    }
 }

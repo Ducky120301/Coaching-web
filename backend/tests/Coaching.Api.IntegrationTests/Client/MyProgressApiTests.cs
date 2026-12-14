@@ -55,8 +55,12 @@ public sealed class MyProgressApiTests(ApiFactory factory)
         // JSON escape tiếng Việt thành \uXXXX → so trên chuỗi đã giải mã (ClientRequests.Strings), tên property so trên JSON thô
         var strings = ClientRequests.Strings(json);
         Assert.DoesNotContain(strings, s => s.Contains("vai trái mỏi ở set cuối", StringComparison.Ordinal) || s.Contains("Peak bí mật", StringComparison.Ordinal));
-        foreach (var property in new[] { "reason", "createdBy", "nextPhaseNote", "versionId", "\"number\":2" })
+        foreach (var property in new[] { "reason", "createdBy", "nextPhaseNote", "versionId" })
             Assert.DoesNotContain(property, json, StringComparison.OrdinalIgnoreCase);
+        // mốc không có số bản phiên bản (phase có "number" riêng — chỉ soi thuộc tính của từng mốc)
+        var milestones = JsonDocument.Parse(json).RootElement.GetProperty("milestones").EnumerateArray().ToList();
+        Assert.NotEmpty(milestones);
+        Assert.All(milestones, m => Assert.DoesNotContain(m.EnumerateObject(), p => p.Name.Equals("number", StringComparison.OrdinalIgnoreCase)));
     }
 
     // NFR-f13-tien-do-hoc-vien-003: trung bình tuần = số coach thấy ở tab tiến độ (cùng PhaseProgressLoader)
