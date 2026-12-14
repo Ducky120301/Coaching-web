@@ -1,0 +1,79 @@
+<a class="back" routerLink="/hom-nay"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+  stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>Hôm nay</a>
+
+<header>
+  <h1>{{ title() }}</h1>
+  @if (data()) {
+    <p>{{ subtitle() }}</p>
+  }
+  @if (blockedText(); as reason) {
+    <p class="blocked">{{ reason }}</p>
+  }
+</header>
+
+@if (data(); as d) {
+  <div class="cols">
+    <form (submit)="save($event)" novalidate>
+      <div class="metrics">
+        <div class="field"><label for="kg">Cân nặng (kg)</label><input id="kg" inputmode="decimal" [value]="weight()"
+          [disabled]="!canEdit()" (input)="weight.set(value($event))"></div>
+        <div class="field"><label for="buoc">Bước</label><input id="buoc" inputmode="numeric" [value]="steps()"
+          [disabled]="!canEdit()" (input)="steps.set(value($event))"></div>
+        <div class="field"><label for="ngu">Ngủ (giờ)</label><input id="ngu" inputmode="decimal" [value]="sleep()"
+          [disabled]="!canEdit()" (input)="sleep.set(value($event))"></div>
+      </div>
+      <p class="hint">Bước chân có thể cập nhật lại vào cuối ngày.</p>
+      <fieldset>
+        <legend>Tuân thủ tập (1–10)</legend>
+        <div class="scale" role="radiogroup">
+          @for (v of scale; track v) {
+            <button type="button" role="radio" [attr.aria-checked]="training() === v" [disabled]="!canEdit()"
+              (click)="training.set(v)">{{ v }}</button>
+          }
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Tuân thủ ăn (1–10)</legend>
+        <div class="scale" role="radiogroup">
+          @for (v of scale; track v) {
+            <button type="button" role="radio" [attr.aria-checked]="diet() === v" [disabled]="!canEdit()"
+              (click)="diet.set(v)">{{ v }}</button>
+          }
+        </div>
+      </fieldset>
+      @if (askWaist()) {
+        <!-- *(suy ra)* ô vòng eo khi coach yêu cầu chỉ số Waist (F05b) -->
+        <div class="field"><label for="eo">Vòng eo (cm)</label><input id="eo" inputmode="decimal" [value]="waist()"
+          [disabled]="!canEdit()" (input)="waist.set(value($event))"></div>
+      }
+      <div class="session">{{ sessionText() }}</div>
+      <div class="field"><label for="gc">Ghi chú</label><textarea id="gc" rows="3" placeholder="Đau mỏi, ăn ngoài, ngủ không sâu…"
+        [value]="note()" [disabled]="!canEdit()" (input)="note.set(value($event))"></textarea></div>
+      @if (saved()) {
+        <p class="ok" role="status">Đã lưu check-in {{ ddMM(d.date) }} lên máy chủ.</p>
+      }
+      @if (error(); as message) {
+        <p class="failed" role="alert">{{ message }}</p>
+      }
+      @if (canEdit()) {
+        <div class="actions"><button type="submit" class="btn-primary">Lưu check-in</button></div>
+      }
+    </form>
+    <section class="recent" aria-labelledby="h-7">
+      <h2 id="h-7">7 ngày gần nhất</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Ngày</th><th scope="col" class="num">Cân</th><th scope="col" class="num">Bước</th><th scope="col" class="num">Ngủ</th></tr></thead>
+          <tbody>
+            @for (r of recent(); track r.date) {
+              <!-- @BR-f12-nhat-ky-checkin-039 *(suy ra)* dòng là link sửa check-in ngày đó -->
+              <tr><th scope="row"><a routerLink="/check-in" [queryParams]="{ ngay: r.date }">{{ r.day }}</a></th><td>{{ r.kg }}</td><td>{{ r.steps }}</td><td>{{ r.sleep }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+} @else if (error(); as message) {
+  <p class="failed" role="alert">{{ message }}</p>
+}

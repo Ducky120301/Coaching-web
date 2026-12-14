@@ -15,7 +15,7 @@ interface NavItem {
 
 /**
  * @ADR-f11-hom-nay-lich-dinh-duong-009: shell web học viên — prototype HvHomNay (rail ≥ 880px, tab bar < 880px). 4 mục theo thứ tự prototype
- * (Hôm nay, Lịch tập, Dinh dưỡng, Thuật ngữ); "Tiến độ" và nút "Check-in hôm nay" chờ F12. Tab bar giữ 5 cột: 4 mục + menu người dùng.
+ * (Hôm nay, Lịch tập, Dinh dưỡng, Thuật ngữ); "Tiến độ" chờ F09. Rail có nút "Check-in hôm nay" (F12). Tab bar giữ 5 cột: 4 mục + menu người dùng.
  */
 @Component({
   selector: 'app-client-shell',
@@ -31,6 +31,8 @@ interface NavItem {
                    stroke-linecap="round" stroke-linejoin="round" [innerHTML]="item.icon"></svg>{{ item.label }}</a>
           }
         </nav>
+        <!-- @ADR-f12-nhat-ky-checkin-009: nút "Check-in hôm nay" giữa nav và khối người dùng (prototype, chỉ rail) -->
+        <a class="checkin-cta" routerLink="/check-in">Check-in hôm nay</a>
         <div class="user-block">
           <dbx-user-menu [name]="auth.user()?.fullName ?? ''" roleLabel="Học viên" />
         </div>
@@ -68,6 +70,8 @@ interface NavItem {
     .rail nav { display: flex; flex-direction: column; gap: 4px; }
     .rail nav a { text-decoration: none; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; font-size: 15px; }
     .rail nav a[aria-current='page'] { font-weight: 600; }
+    .checkin-cta { display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 999px; background: var(--primary);
+      color: var(--onPrimary); text-decoration: none; font-weight: 600; font-size: 14px; }
     .user-block { margin-top: auto; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,7 +88,8 @@ export class ClientShellComponent {
 
   // @ADR-f11-hom-nay-lich-dinh-duong-009: route tiếng Việt (ADR-f01-p1-tai-khoan-hoc-vien-010)
   protected readonly items: NavItem[] = [
-    { path: '/hom-nay', label: 'Hôm nay', icon: this.icon(ICONS.today) },
+    // @ADR-f12-nhat-ky-checkin-009: prototype HvCheckIn đánh dấu "Hôm nay" (S.side.homnay) ở màn check-in
+    { path: '/hom-nay', label: 'Hôm nay', icon: this.icon(ICONS.today), also: ['/check-in'] },
     // @ADR-f12-nhat-ky-checkin-009: prototype HvNhatKy đánh dấu "Lịch tập" (S.side.lich) khi ghi nhật ký buổi
     { path: '/lich-tap', label: 'Lịch tập', icon: this.icon(ICONS.calendar), also: ['/nhat-ky/'] },
     { path: '/dinh-duong', label: 'Dinh dưỡng', icon: this.icon(ICONS.bowl) },

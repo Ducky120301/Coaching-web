@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { ddMM, formatNumber, weekdayLong } from '../plan/plan-format';
 import { MyTrackingApi } from '../tracking/my-tracking.api';
+import { parseNumber, problemText } from '../tracking/number-input';
 import { MyLogExercise, MySessionLog, MySessionLogSummary } from '../tracking/my-tracking.models';
 
 // *(suy ra)* câu theo mã lỗi khi nhật ký chỉ xem — tech-design §3 UI
@@ -14,18 +15,10 @@ const BLOCKED: Record<string, string> = {
   'training_log.not_editable': 'Nhật ký này không sửa được.',
 };
 const NUMBER_INVALID = 'Số không hợp lệ.'; // *(suy ra)*
-const OFFLINE = 'Không kết nối được máy chủ. Thử lại sau.'; // *(suy ra)*
 const RELOAD_FAILED = 'Đã lưu, nhưng chưa tải lại được nhật ký. Tải lại trang để xem số liệu mới.'; // *(suy ra)*
 const LOAD_FAILED = 'Không tải được nhật ký. Thử lại sau.'; // *(suy ra)*
 
 const dash = (code: string) => code.replace('-', '–');
-/** "22,5" → 22.5, "22.5" → 22.5, "1.320" → 1320, "" → null, chữ → NaN. */
-const num = (text: string): number | null => {
-  const t = text.trim();
-  if (t === '') return null;
-  // '.' là phân cách nghìn chỉ khi đúng dạng 1.320 (nhóm 3 chữ số); còn lại là dấu thập phân (22.5)
-  return Number(/^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t.replace(',', '.'));
-};
 const kgText = (kg: number) => formatNumber(kg, 2);
 const setText = (kg: number | null, reps: number | null) => `${kg != null ? `${kgText(kg)} kg × ` : ''}${reps ?? ''}`;
 
@@ -231,8 +224,8 @@ export class SessionLogPageComponent {
 
   private saveSet(e: MyLogExercise, n: number): void {
     const c = this.cell(e, n);
-    const reps = num(c.reps);
-    const kg = num(c.kg);
+    const reps = parseNumber(c.reps);
+    const kg = parseNumber(c.kg);
     if (reps == null) return;
     if (Number.isNaN(reps) || (kg != null && Number.isNaN(kg))) {
       this.error.set(`Chưa lưu được: ${NUMBER_INVALID}`);
@@ -260,9 +253,7 @@ export class SessionLogPageComponent {
     });
   }
 
-  /** ProblemDetails của API mang câu lỗi ở `title` (ResultExtensions.ToProblem). */
   private message(err: HttpErrorResponse): string {
-    const text = err.error?.title ?? err.error?.detail ?? OFFLINE;
-    return `Chưa lưu được: ${text}`;
+    return `Chưa lưu được: ${problemText(err)}`;
   }
 }

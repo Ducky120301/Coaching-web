@@ -45,6 +45,12 @@ export const routes: Routes = [
         loadComponent: () => import('./session-log/session-log-page.component').then((m) => m.SessionLogPageComponent),
         title: 'Nhật ký buổi tập — Duobexiuuu Coaching',
       },
+      // @ADR-f12-nhat-ky-checkin-009: check-in một ngày ?ngay=yyyy-MM-dd, mặc định hôm nay
+      {
+        path: 'check-in',
+        loadComponent: () => import('./check-in/check-in-page.component').then((m) => m.CheckInPageComponent),
+        title: 'Check-in ngày — Duobexiuuu Coaching',
+      },
     ],
   },
   { path: '**', redirectTo: '' },

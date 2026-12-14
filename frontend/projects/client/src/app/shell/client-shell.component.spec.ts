@@ -31,7 +31,53 @@ describe('ClientShellComponent', () => {
     expect(el.querySelectorAll('nav[aria-label="Điều hướng chính"]').length).toBe(2);
     expect(el.querySelector('.rail svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(el.textContent).not.toContain('Tiến độ');
-    expect(el.textContent).not.toContain('Check-in hôm nay');
+  });
+
+  // @ADR-f12-nhat-ky-checkin-009: rail rộng có link-nút "Check-in hôm nay" giữa nav và khối người dùng (prototype HvHomNay); tab bar không có
+  it('shows the "Check-in hôm nay" button in the rail only', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: APP_CONFIG, useValue: { apiBaseUrl: '' } },
+        { provide: CLIENT_APP, useValue: 'client' },
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    const fixture = TestBed.createComponent(ClientShellComponent);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const cta = el.querySelector<HTMLAnchorElement>('.rail a.checkin-cta');
+    expect(cta?.textContent?.trim()).toBe('Check-in hôm nay');
+    expect(cta?.getAttribute('href')).toBe('/check-in');
+    expect(cta?.previousElementSibling?.tagName).toBe('NAV');
+    expect(cta?.nextElementSibling?.classList.contains('user-block')).toBe(true);
+    expect(el.querySelector('.tabbar')?.textContent).not.toContain('Check-in hôm nay');
+  });
+
+  // @ADR-f12-nhat-ky-checkin-009: màn check-in thuộc nhóm "Hôm nay" (prototype HvCheckIn: S.side.homnay / S.tab.homnay active)
+  it('marks "Hôm nay" active on the check-in screen', async () => {
+    @Component({ template: '' })
+    class Blank {}
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: APP_CONFIG, useValue: { apiBaseUrl: '' } },
+        { provide: CLIENT_APP, useValue: 'client' },
+        provideRouter([{ path: 'check-in', component: Blank }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    const fixture = TestBed.createComponent(ClientShellComponent);
+    await TestBed.inject(Router).navigateByUrl('/check-in?ngay=2026-11-20');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const current = (selector: string) =>
+      [...el.querySelectorAll<HTMLAnchorElement>(`${selector} a[aria-current="page"]`)].map((a) => a.textContent?.trim());
+    expect(current('.rail nav')).toEqual(['Hôm nay']);
+    expect(current('.tabbar')).toEqual(['Hôm nay']);
   });
 
   // @ADR-f12-nhat-ky-checkin-009: màn nhật ký thuộc nhóm "Lịch tập" (prototype HvNhatKy: S.side.lich / S.tab.lich active)
