@@ -56,9 +56,11 @@ interface NavItem {
     main { flex: 1; min-width: 0; width: 100%; max-width: 1160px; box-sizing: border-box; display: flex; flex-direction: column;
       gap: 20px; padding: 16px 20px 24px; }
     .tabbar { position: sticky; bottom: 0; margin-top: auto; border-top: 1px solid var(--line); background: var(--chrome);
-      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 6px 4px 14px; z-index: 2; }
+      display: grid; grid-template-columns: repeat(6, minmax(max-content, 1fr)); padding: 6px 4px 14px; z-index: 2; }
+    /* 6 cột (thêm menu người dùng) hẹp hơn 5 cột prototype: ở 390px "Dinh dưỡng" (~66px) > cột 1fr (~64px) sẽ xuống dòng làm tab bar
+       cao 93px thay vì 78px. Cột tối thiểu max-content + nhãn một dòng giữ đúng chiều cao prototype, không đổi cỡ chữ. */
     .tabbar a { text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0;
-      font-size: 12px; color: var(--muted); }
+      font-size: 12px; color: var(--muted); white-space: nowrap; }
     .tabbar a[aria-current='page'] { color: var(--primary); font-weight: 600; }
     @media (min-width: 880px) {
       .root { flex-direction: row; }

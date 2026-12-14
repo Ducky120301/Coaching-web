@@ -127,9 +127,15 @@ When('coach phản hồi review tuần {int} với nhận xét tuần {string}',
 // @BR-f09-review-tuan-047
 When('coach yêu cầu bổ sung review tuần {int} với mục {string}', async function (this: E2EWorld, _week: number, item: string) {
   await this.page.getByRole('button', { name: 'Yêu cầu bổ sung', exact: true }).click();
+  // "với mục X" = yêu cầu đúng một mục X (như bước @api). Gợi ý chọn sẵn (tech-design AD06) tính trên dữ liệu thật của compose: tuần 2 chưa
+  // check-in, chưa ghi buổi → 7 + 5 = 12 gợi ý; giữ cả thì gửi 13 mục và bị từ chối (@BR-f09-review-tuan-045) → bỏ chọn hết gợi ý trước.
+  const ask = this.page.getByRole('group', { name: 'Cần học viên bổ sung' });
+  const checked = ask.getByRole('checkbox', { checked: true });
+  while ((await checked.count()) > 0) await checked.first().uncheck();
   await this.page.getByLabel('Thêm mục khác', { exact: true }).fill(item);
   await this.page.getByRole('button', { name: 'Thêm', exact: true }).click();
   await expect(this.page.getByLabel(item, { exact: true })).toBeChecked();
+  await expect(checked).toHaveCount(1);
   await this.page.getByRole('button', { name: 'Gửi yêu cầu bổ sung', exact: true }).click();
 });
 
