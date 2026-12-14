@@ -197,7 +197,7 @@ public sealed class CheckInSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyTrac
         var dto = tracking.LastCheckIn!;
         Assert.Null(dto.Values.WeightKg);
         var json = await tracking.LastResponse.Content.ReadAsStringAsync();
-        Assert.False(string.IsNullOrWhiteSpace(student));
+        _ = student; // phản hồi đã đọc bằng token của học viên đó ở bước When
         Assert.DoesNotContain(Number(kg).ToString(CultureInfo.InvariantCulture), json);
     }
 

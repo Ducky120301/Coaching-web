@@ -50,7 +50,7 @@ public sealed class GetMySessionLogHandler(StudentPlanReader reader, ISessionLog
         var past = await logs.ListPastSetsAsync(student.Id, date, rows.Select(e => e.ExerciseId).Distinct().ToList(), ct);
         var items = rows.Select(e => new MyLogExerciseDto(e.Slot, e.ExerciseId, e.Name, e.VideoUrl, e.PlannedSets, e.PlannedReps,
                 e.PlannedRir, e.RestSeconds, e.CoachNote, e.Rir, e.Note,
-                e.Sets.Select(s => new MyLogSetDto(s.SetNumber ?? 0, s.Kg, s.Reps ?? 0)).ToList(), e.Volume,
+                e.Sets.Select((s, i) => new MyLogSetDto(s.SetNumber ?? i + 1, s.Kg, s.Reps ?? 0)).ToList(), e.Volume,
                 SessionLogHistory.Previous(e.ExerciseId, date, past) is { } p
                     ? new MyPreviousDto(p.Date, p.Sets.Select(s => new MyPreviousSetDto(s.Kg, s.Reps)).ToList())
                     : null))
@@ -76,7 +76,7 @@ public sealed class GetMySessionLogHandler(StudentPlanReader reader, ISessionLog
         }
     }
 
-    // nhật ký F08 cũ: bài dựng từ set theo ExerciseId, không có chỉ tiêu
+    // nhật ký F08 cũ: bài dựng từ set theo ExerciseId, không có chỉ tiêu; set không có số → số thứ tự trong bài (1, 2, …)
     private static List<Row> Legacy(SessionLog log) =>
         log.Sets.GroupBy(s => s.ExerciseId)
             .Select((g, i) => new Row(i + 1, g.Key, g.First().ExerciseName, null, 0, "", "", 0, null, null, null, g.ToList(), ProgressMath.Volume(g)))

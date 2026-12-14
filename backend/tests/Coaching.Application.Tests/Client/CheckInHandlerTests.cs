@@ -215,4 +215,36 @@ public sealed class CheckInHandlerTests
 
         Assert.Equal(new SaveCheckInCommand(72.2m, 8000, 7.5m, 8, 9, 80m, "ok"), result.Value);
     }
+    // NFR-f12-nhat-ky-checkin-004: máy kia vừa tạo check-in ngày này → lần lưu đầu va unique → lần hai Correct: một dòng, giá trị thay toàn bộ
+    [Fact]
+    public async Task NFR004_UniqueCollision_RetriesWithCorrect()
+    {
+        var unitOfWork = new CollidingUnitOfWork
+        {
+            OnCollision = () =>
+            {
+                _checkIns.CheckIns.Clear(); // bản của lệnh này bị rollback
+                _checkIns.Add(CheckIn.Record(_f.Student.Id, D(11, 30), new CheckInValues(71m, 5000, null, null, null, null, null), At));
+            },
+        };
+        var handler = new SaveMyCheckInHandler(_f.Reader(D(11, 30)), _checkIns, unitOfWork, new FakeClock(D(11, 30)), Get(D(11, 30)));
+
+        var result = await handler.HandleAsync(D(11, 30), Weight(72.2m));
+
+        Assert.True(result.IsSuccess, result.Error?.Code);
+        Assert.Equal((2, 1), (unitOfWork.Attempts, unitOfWork.SaveCount));
+        var row = Assert.Single(_checkIns.CheckIns);
+        Assert.Equal((72.2m, (int?)null), (row.WeightKg, row.Steps));
+    }
+
+    // NFR-f12-nhat-ky-checkin-004: chỉ chạy lại một lần — va lần hai thì ném ra
+    [Fact]
+    public async Task NFR004_SecondCollision_Propagates()
+    {
+        var unitOfWork = new CollidingUnitOfWork { Collisions = 2, OnCollision = _checkIns.CheckIns.Clear };
+        var handler = new SaveMyCheckInHandler(_f.Reader(D(11, 30)), _checkIns, unitOfWork, new FakeClock(D(11, 30)), Get(D(11, 30)));
+
+        await Assert.ThrowsAsync<UniqueConstraintException>(() => handler.HandleAsync(D(11, 30), Weight(72.2m)));
+        Assert.Equal(2, unitOfWork.Attempts);
+    }
 }

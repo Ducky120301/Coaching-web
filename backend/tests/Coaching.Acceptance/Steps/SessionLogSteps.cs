@@ -25,6 +25,13 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
 {
     private const string Q = @"""([^""]*)""";
 
+    private const string Feature = "Nhật ký buổi tập và check-in ngày của học viên";
+
+    /// <summary>Phản hồi của lệnh đổi trạng thái buổi chưa được bước "bị từ chối" kiểm — bước sau đó phải thấy nó thành công.</summary>
+    private HttpResponseMessage? _uncheckedStatus;
+
+    private bool _statusJustSent;
+
     /// <summary>Bài thứ 2…5 của buổi dựng ở Background (sau bài đầu do scenario nêu).</summary>
     private static readonly string[] MoreExercises =
         ["Machine shoulder press", "Cable lateral raise", "Pec deck", "Overhead cable triceps extension"];
@@ -62,7 +69,7 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
             PlanExerciseApi.Drafts(detail, s => s.Name == session ? rows : PlanExerciseApi.Ordered(s).Select(PlanExerciseApi.Keep))));
     }
 
-    // @NFR-f12-nhat-ky-checkin-002: phiên bản 2 (hiệu lực sau hôm nay) có lý do sửa + người sửa — học viên không bao giờ thấy
+    // NFR-f12-nhat-ky-checkin-002: phiên bản 2 (hiệu lực sau hôm nay) có lý do sửa + người sửa — học viên không bao giờ thấy
     [Given("^phase " + Q + " có Bản 2 với lý do sửa " + Q + "$")]
     public Task SecondVersionWithReason(string phase, string reason) =>
         myPlan.CreateVersionAsync(phases.IdOf(phase), myPlan.Today.AddDays(7), content => content with { Goal = "Mục tiêu bản 2" }, reason);
@@ -335,8 +342,8 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
     [Given("^học viên chưa ghi gì cho buổi " + Q + " ngày " + Q + "$")]
     public async Task NothingSaved(string session, string date)
     {
-        Assert.False(string.IsNullOrWhiteSpace(session));
         Assert.Equal(0, await LogCountAsync(MeId, Date(date)));
+        Assert.Equal(session, (await tracking.SessionLogAsync(Date(date))).SessionName); // buổi dự kiến của ngày, chưa ghi
     }
 
     // NFR-f12-nhat-ky-checkin-001: học viên khác có nhật ký (dựng thẳng DB — nhật ký F08 không có bản chụp)
@@ -384,8 +391,36 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
     [When("^học viên (hoàn thành|bỏ|lưu dở) buổi " + Q + " ngày " + Q + "$")]
     public async Task ChangeStatus(string verb, string session, string date)
     {
-        Assert.False(string.IsNullOrWhiteSpace(session));
-        await tracking.SetStatusAsync(Date(date), verb switch { "hoàn thành" => "Completed", "bỏ" => "Skipped", _ => "Draft" });
+        _ = session; // buổi của ngày; lệnh chỉ cần ngày
+        _uncheckedStatus = await tracking.SetStatusAsync(Date(date), verb switch { "hoàn thành" => "Completed", "bỏ" => "Skipped", _ => "Draft" });
+        _statusJustSent = true;
+    }
+
+    /// <summary>
+    /// Lệnh đổi trạng thái phải thành công trừ khi bước ngay sau là "học viên bị từ chối vì …" (bước đó kiểm mã lỗi và xoá <see cref="_uncheckedStatus"/>).
+    /// </summary>
+    [AfterStep]
+    [Scope(Feature = Feature)]
+    public async Task StatusChangeMustSucceed()
+    {
+        if (_statusJustSent)
+        {
+            _statusJustSent = false;
+            return;
+        }
+        await AssertStatusSucceededAsync();
+    }
+
+    [AfterScenario]
+    [Scope(Feature = Feature)]
+    public Task StatusChangeMustSucceedAtEnd() => AssertStatusSucceededAsync();
+
+    private async Task AssertStatusSucceededAsync()
+    {
+        if (_uncheckedStatus is not { } response)
+            return;
+        _uncheckedStatus = null;
+        Assert.True(response.StatusCode == HttpStatusCode.OK, $"Đổi trạng thái buổi: {(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");
     }
 
     // @BR-f12-nhat-ky-checkin-015: PUT RIR thực tế, giữ ghi chú hiện có của bài (như màn hình gửi cả hai)
@@ -410,8 +445,8 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
     [When("^học viên cùng lúc ghi set (\\d+) của bài " + Q + " từ điện thoại và set (\\d+) từ máy tính cho buổi " + Q + " ngày " + Q + "$")]
     public async Task WriteConcurrently(int first, string exercise, int second, string session, string date)
     {
-        Assert.False(string.IsNullOrWhiteSpace(session));
         var day = Date(date);
+        Assert.Equal(session, (await tracking.SessionLogAsync(day)).SessionName);
         var slot = await tracking.SlotOfAsync(day, exercise);
         var token = await myPlan.TokenAsync(); // một token cho cả hai request song song
         var responses = await Task.WhenAll(
@@ -427,6 +462,7 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
     [Then("^học viên bị từ chối vì (ngày \"[^\"]*\" không có buổi tập|ngày \"[^\"]*\" chưa tới|phase không đang chạy|đã kết thúc coaching|kg không hợp lệ|reps không hợp lệ|set phải có reps|mỗi bài tối đa 10 set|bài không có trong buổi|buổi chưa có set nào)$")]
     public async Task Rejected(string reason)
     {
+        _uncheckedStatus = null; // bước này kiểm chính phản hồi bị từ chối
         var (status, code) = Regex.IsMatch(reason, "^ngày .* không có buổi tập$") ? (HttpStatusCode.NotFound, "training_log.no_session")
             : Regex.IsMatch(reason, "^ngày .* chưa tới$") ? (HttpStatusCode.BadRequest, "training_log.future_day")
             : Reasons[reason];
@@ -461,7 +497,7 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
     [Then("^học viên " + Q + " không thấy nhật ký nào ngày " + Q + "$")]
     public void OtherSeesNoLog(string student, string date)
     {
-        Assert.False(string.IsNullOrWhiteSpace(student + date));
+        _ = (student, date); // phản hồi đã gửi bằng token của học viên đó ở bước When
         Assert.Equal(HttpStatusCode.NotFound, tracking.LastResponse!.StatusCode);
         Assert.Null(tracking.LastLog);
     }
@@ -488,7 +524,7 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
     [Then("^nhật ký buổi " + Q + " ngày " + Q + @" có (\d+) set của bài " + Q + "$")]
     public async Task LogHasSetsOfExercise(string session, string date, int count, string exercise)
     {
-        Assert.False(string.IsNullOrWhiteSpace(session));
+        Assert.Equal(session, (await tracking.SessionLogAsync(Date(date))).SessionName);
         Assert.Equal(count, (await ExerciseOnAsync(exercise, date)).Sets.Count);
     }
 

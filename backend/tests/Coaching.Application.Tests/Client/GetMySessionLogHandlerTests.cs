@@ -141,9 +141,10 @@ public sealed class GetMySessionLogHandlerTests
     [Fact]
     public async Task LegacyLog_ReadOnly()
     {
+        var squat = Guid.NewGuid();
         var phase = _f.Add(LifecyclePhases.Running(_f.Program, "Phase 1", D(11, 30)));
         _logs.Add(SessionLog.Record(_f.Student.Id, phase.Id, D(11, 30), "Push", SessionLogStatus.Completed,
-            [new SetEntry(Guid.NewGuid(), "Squat", 80m, 5)], At));
+            [new SetEntry(squat, "Squat", 80m, 5), new SetEntry(squat, "Squat", 80m, 4)], At));
 
         var result = await GetAsync(D(12, 7), D(11, 30));
 
@@ -151,6 +152,7 @@ public sealed class GetMySessionLogHandlerTests
         Assert.Equal((false, "training_log.not_editable", "Completed"), (result.Value.CanEdit, result.Value.BlockedCode, result.Value.Status));
         var exercise = Assert.Single(result.Value.Exercises);
         Assert.Equal(("Squat", 0, "", ""), (exercise.Name, exercise.PlannedSets, exercise.PlannedReps, exercise.PlannedRir));
-        Assert.Equal(400m, exercise.Volume);
+        Assert.Equal(720m, exercise.Volume);
+        Assert.Equal([(1, 5), (2, 4)], exercise.Sets.Select(x => (x.Number, x.Reps)).ToArray()); // set F08 không có số → 1, 2 theo thứ tự
     }
 }

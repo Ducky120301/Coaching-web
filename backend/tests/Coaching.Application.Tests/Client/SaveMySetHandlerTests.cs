@@ -165,4 +165,42 @@ public sealed class SaveMySetHandlerTests
         Assert.Equal(new MyLogProgressDto(0, 1), result.Value.Progress);
         Assert.Empty(Assert.Single(_logs.Logs).Sets);
     }
+    // NFR-f12-nhat-ky-checkin-004: máy kia vừa tạo nhật ký (set 2) → lần lưu đầu va unique → chạy lại đi đường sửa: một nhật ký, giữ cả hai set
+    [Fact]
+    public async Task NFR004_UniqueCollision_RetriesOnEditPath_KeepsBothSets()
+    {
+        var phase = _f.Add(LifecyclePhases.Running(_f.Program, "Phase 1", D(11, 30)));
+        var unitOfWork = new CollidingUnitOfWork
+        {
+            OnCollision = () =>
+            {
+                _logs.Logs.Clear(); // bản của lệnh này bị rollback
+                var other = SessionLog.Start(_f.Student.Id, phase.Id, D(11, 30), D(11, 30),
+                    StudentSchedule.Of(phase, [], D(11, 30)).SessionsOn(D(11, 30)).First().Content, At);
+                other.RecordSet(1, 2, 26m, 8, At);
+                _logs.Add(other);
+            },
+        };
+        var writer = new SessionLogWriter(_f.Reader(D(11, 30)), _f.Phases, _moves, _logs, unitOfWork, new FakeClock(D(11, 30)));
+
+        var result = await new SaveMySetHandler(writer).HandleAsync(D(11, 30), 1, 1, new SaveSetCommand(26m, 9));
+
+        Assert.True(result.IsSuccess, result.Error?.Code);
+        Assert.Equal((2, 1), (unitOfWork.Attempts, unitOfWork.SaveCount));
+        var log = Assert.Single(_logs.Logs);
+        Assert.Equal(new (int?, int?)[] { (1, 9), (2, 8) }, log.Sets.OrderBy(x => x.SetNumber).Select(x => (x.SetNumber, x.Reps)).ToArray());
+    }
+
+    // NFR-f12-nhat-ky-checkin-004: chỉ chạy lại một lần — va lần hai thì ném ra (API trả 409 chung)
+    [Fact]
+    public async Task NFR004_SecondCollision_Propagates()
+    {
+        _f.Add(LifecyclePhases.Running(_f.Program, "Phase 1", D(11, 30)));
+        var unitOfWork = new CollidingUnitOfWork { Collisions = 2, OnCollision = _logs.Logs.Clear };
+        var writer = new SessionLogWriter(_f.Reader(D(11, 30)), _f.Phases, _moves, _logs, unitOfWork, new FakeClock(D(11, 30)));
+
+        await Assert.ThrowsAsync<UniqueConstraintException>(() =>
+            new SaveMySetHandler(writer).HandleAsync(D(11, 30), 1, 1, new SaveSetCommand(26m, 9)));
+        Assert.Equal(2, unitOfWork.Attempts);
+    }
 }

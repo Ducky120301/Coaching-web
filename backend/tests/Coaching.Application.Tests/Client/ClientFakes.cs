@@ -1,4 +1,6 @@
+using Coaching.Application.Abstractions;
 using Coaching.Application.Client;
+using Coaching.Application.Common;
 using Coaching.Application.Plans;
 using Coaching.Application.Tests.Plans;
 using Coaching.Application.Tracking;
@@ -82,4 +84,33 @@ internal sealed class ClientFixture
         var activation = new PhaseActivation(clock, UnitOfWork, Programs, Students, Phases, new FakeAuditLog());
         return new StudentPlanReader(new FakeCurrentUser(anonymous ? null : userId ?? Student.UserId), Students, Phases, Tracking, activation, clock);
     }
+}
+
+/// <summary>
+/// NFR-f12-nhat-ky-checkin-004: unit of work giả mô phỏng hai thiết bị cùng tạo — <see cref="Collisions"/> lần SaveChanges đầu chạy
+/// <see cref="OnCollision"/> (request kia vừa ghi; bản của lệnh này bị rollback) rồi ném <see cref="UniqueConstraintException"/>.
+/// </summary>
+internal sealed class CollidingUnitOfWork : IUnitOfWork
+{
+    public int Collisions { get; set; } = 1;
+
+    public Action? OnCollision { get; set; }
+
+    public int SaveCount { get; private set; }
+
+    public int Attempts { get; private set; }
+
+    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        if (Attempts++ < Collisions)
+        {
+            OnCollision?.Invoke();
+            throw new UniqueConstraintException(new InvalidOperationException("2601"));
+        }
+        SaveCount++;
+        return Task.FromResult(1);
+    }
+
+    public Task<Result<T>> ExecuteInTransactionAsync<T>(Func<CancellationToken, Task<Result<T>>> operation,
+        CancellationToken cancellationToken = default) => operation(cancellationToken);
 }

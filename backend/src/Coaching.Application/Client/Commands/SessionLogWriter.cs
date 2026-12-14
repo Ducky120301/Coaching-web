@@ -30,7 +30,8 @@ public sealed class SessionLogWriter(
         var context = loaded.Value;
         var student = context.Student;
         var existing = await logs.GetAsync(student.Id, date, ct);
-        var day = await reader.LoadDayAsync(context, date, existing?.PhaseId, ct);
+        // NFR-f12-nhat-ky-checkin-003: nội dung ngày chỉ cần khi tạo nhật ký mới; nhật ký không bao giờ bị xoá nên đã có thì không nạp phase
+        var day = existing is null ? await reader.LoadDayAsync(context, date, null, ct) : null;
 
         for (var attempt = 0; ; attempt++)
         {
