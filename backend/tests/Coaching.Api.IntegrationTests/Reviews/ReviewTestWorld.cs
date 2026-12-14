@@ -1,7 +1,11 @@
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Coaching.Api.IntegrationTests.Client;
 using Coaching.Api.IntegrationTests.Plans;
+using Coaching.Application.Abstractions;
+using Coaching.Infrastructure.Audit;
 using Coaching.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
@@ -27,14 +31,24 @@ internal sealed record ReviewTestWorld(HttpClient Coach, HttpClient Student, Gui
         return new ReviewTestWorld(admin, student, studentId, phase.Id, coachUserId, start);
     }
 
-    /// <summary>Dòng AuditLogs (Action, ActorUserId) của một loại entity.</summary>
-    public static async Task<IReadOnlyList<(string Action, Guid? ActorUserId)>> AuditAsync(ApiFactory factory, string entityType)
+    /// <summary>Dòng AuditLogs của MỘT entity (loại + id), cũ trước.</summary>
+    public static async Task<IReadOnlyList<AuditLogEntry>> AuditAsync(ApiFactory factory, string entityType, Guid entityId)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        var rows = await scope.ServiceProvider.GetRequiredService<AppDbContext>().AuditLogs.AsNoTracking()
-            .Where(a => a.EntityType == entityType).Select(a => new { a.Action, a.ActorUserId }).ToListAsync();
-        return rows.Select(r => (r.Action, r.ActorUserId)).ToList();
+        var id = entityId.ToString();
+        return await scope.ServiceProvider.GetRequiredService<AppDbContext>().AuditLogs.AsNoTracking()
+            .Where(a => a.EntityType == entityType && a.EntityId == id).OrderBy(a => a.OccurredAt).ToListAsync();
     }
+
+    /// <summary>Id review của tuần (đã nộp).</summary>
+    public async Task<Guid> ReviewIdAsync(ApiFactory factory, int week)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<AppDbContext>().WeeklyReviews.AsNoTracking()
+            .Where(r => r.StudentId == StudentId && r.PhaseId == PhaseId && r.WeekNumber == week).Select(r => r.Id).SingleAsync();
+    }
+
+    public static DateTimeOffset Now(ApiFactory factory) => factory.Services.GetRequiredService<IClock>().UtcNow;
 
     /// <summary>Route template của mọi endpoint /api/admin.</summary>
     public static IReadOnlyList<string> AdminRouteTemplates(ApiFactory factory) =>
@@ -66,6 +80,13 @@ internal static class ReviewHttp
     public static Task<HttpResponseMessage> PostBodyAsync(this HttpClient client, string url, object body) => client.PostAsJsonAsync(url, body);
 
     public static Task<HttpResponseMessage> PutBodyAsync(this HttpClient client, string url, object body) => client.PutAsJsonAsync(url, body);
+
+    /// <summary>(status, code của ProblemDetails) — ResultExtensions đặt extension "code".</summary>
+    public static async Task<(HttpStatusCode Status, string? Code)> ErrorOf(HttpResponseMessage response)
+    {
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        return (response.StatusCode, body.TryGetProperty("code", out var code) ? code.GetString() : null);
+    }
 
     public static async Task<T> DeleteJsonAsync<T>(this HttpClient client, string url)
     {

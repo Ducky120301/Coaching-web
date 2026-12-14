@@ -25,7 +25,7 @@ public sealed class ListMyReviewsHandler(StudentPlanReader reader, IWeeklyReview
                 var deadline = review?.DeadlineAt ?? student.EffectiveReviewDeadline.DeadlineFor(week.LastDay);
                 weeks.Add(new MyReviewWeekDto(phase.Id, phase.Name, week.Number, week.Start, week.LastDay, deadline,
                     MyReviewStatus.Of(review, draftKeys.Contains((phase.Id, week.Number))), review?.IsLate ?? false,
-                    review?.SubmittedAt, review?.RespondedAt));
+                    review?.SubmittedAt, RespondedAt(review)));
             }
         }
         var phaseName = context.Value.Phases.ToDictionary(p => p.Id, p => p.Name);
@@ -39,6 +39,14 @@ public sealed class ListMyReviewsHandler(StudentPlanReader reader, IWeeklyReview
             .ToList();
         return new MyReviewListDto(weeks, feedback);
     }
+
+    /// <summary>
+    /// @BR-f09-review-tuan-026: ngày coach phản hồi chỉ khi review Đã phản hồi (= phản hồi gần nhất của bản mới nhất). WeeklyReview.RespondedAt là hành
+    /// động coach gần nhất (cả yêu cầu bổ sung) và nộp lại không xoá → không dùng thẳng cho Cần bổ sung / bản nộp lại.
+    /// </summary>
+    private static DateTimeOffset? RespondedAt(WeeklyReview? review) => review?.Status == WeeklyReviewStatus.Responded
+        ? review.LatestResponse is { Kind: ReviewResponseKind.Responded } response ? response.At : review.RespondedAt // review cũ F08 không có phản hồi chi tiết
+        : null;
 }
 
 /// <summary>@BR-f09-review-tuan-025: trạng thái học viên thấy — chưa có review: Nháp nếu có nháp, không thì Chưa nộp.</summary>

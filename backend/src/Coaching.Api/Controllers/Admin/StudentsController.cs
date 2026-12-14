@@ -82,6 +82,7 @@ public sealed class StudentsController : AdminControllerBase
     [HttpPut("{id:guid}/review-deadline")]
     [ProducesResponseType<StudentDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> SetReviewDeadline(Guid id, [FromBody] SetReviewDeadlineCommand command,
         [FromServices] SetReviewDeadlineHandler handler, CancellationToken cancellationToken) =>
@@ -90,6 +91,9 @@ public sealed class StudentsController : AdminControllerBase
     // @ADR-f09-review-tuan-010
     [HttpDelete("{id:guid}/review-deadline")]
     [ProducesResponseType<StudentDetailDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> ClearReviewDeadline(Guid id, [FromQuery] string? version,
         [FromServices] SetReviewDeadlineHandler handler, CancellationToken cancellationToken) =>
         (await handler.ClearAsync(id, version, cancellationToken)).ToActionResult(this);

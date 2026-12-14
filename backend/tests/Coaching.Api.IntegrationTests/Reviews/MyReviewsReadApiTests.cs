@@ -95,6 +95,29 @@ public sealed class MyReviewsReadApiTests(ApiFactory factory)
         Assert.True(review.GetProperty("canEdit").GetBoolean());
     }
 
+    // @BR-f09-review-tuan-026: danh sách chỉ có ngày coach phản hồi khi review Đã phản hồi — yêu cầu bổ sung và bản nộp lại không có
+    [Fact]
+    public async Task BR026_List_responded_at_only_when_responded()
+    {
+        var world = await ReviewTestWorld.CreateAsync(factory);
+        await SeedReviewAsync(world, 1, (review, _, at) => review.RequestMoreInfo(1, ["Cấp quyền xem video form"], world.CoachUserId, at));
+        await SeedReviewAsync(world, 2, (review, exercises, at) =>
+            review.Respond(1, new ReviewFeedback("Cân giảm đúng nhịp.", [], null), exercises, world.CoachUserId, at));
+
+        var weeks = await WeeksAsync(world);
+        Assert.Equal(("NeedsMoreInfo", JsonValueKind.Null), (weeks[1].GetProperty("status").GetString(), weeks[1].GetProperty("respondedAt").ValueKind));
+        Assert.Equal(("Responded", JsonValueKind.String), (weeks[2].GetProperty("status").GetString(), weeks[2].GetProperty("respondedAt").ValueKind));
+
+        await world.Student.PostJsonAsync<JsonElement>($"/api/client/me/reviews/{world.PhaseId}/1/submissions", new { basedOn = 1, stress = 4, videos = Array.Empty<object>() });
+
+        weeks = await WeeksAsync(world);
+        Assert.Equal(("Submitted", JsonValueKind.Null), (weeks[1].GetProperty("status").GetString(), weeks[1].GetProperty("respondedAt").ValueKind));
+    }
+
+    private static async Task<Dictionary<int, JsonElement>> WeeksAsync(ReviewTestWorld world) =>
+        (await world.Student.GetJsonAsync<JsonElement>("/api/client/me/reviews")).GetProperty("weeks").EnumerateArray()
+            .ToDictionary(w => w.GetProperty("week").GetInt32());
+
     /// <summary>Review tuần đã nộp (stress 4, bản chụp thật) rồi coach xử lý bằng Domain — API coach có ở Task 11–12.</summary>
     private async Task SeedReviewAsync(ReviewTestWorld world, int week, Action<WeeklyReview, IReadOnlyList<WeekExercise>, DateTimeOffset> handle)
     {
