@@ -317,8 +317,9 @@ public sealed class MyPlanApi(AcceptanceContext ctx, StudentApi students, PhaseA
     }
 
     /// <summary>
-    /// Như Phase.End (@BR-f06b-phien-ban-giao-an-016) cho phase kết thúc bằng DB (PhaseStateSeeder.EndedAsync): bản chờ hiệu lực sau ngày kết thúc không
-    /// bao giờ được áp dụng. Phase chưa có bản chờ → không đổi gì.
+    /// Một phần của Phase.End (@BR-f06b-phien-ban-giao-an-016) cho phase kết thúc bằng DB (PhaseStateSeeder.EndedAsync): bản chờ hiệu lực SAU ngày kết thúc
+    /// → Không áp dụng. KHÔNG làm phần "áp dụng bản đã tới hạn" của Phase.End (ApplyDueVersion) — bản chờ hiệu lực ≤ ngày kết thúc vẫn Chờ; kịch bản dùng
+    /// helper này không có bản như vậy. Phase chưa có bản chờ → không đổi gì.
     /// </summary>
     public async Task PendingNotAppliedAfterAsync(Guid phaseId, DateOnly endedOn)
     {
