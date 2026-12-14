@@ -1,0 +1,210 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
+import { describe, expect, it, vi } from 'vitest';
+import { ReviewEntryComponent } from './review-entry.component';
+import { ReviewPageComponent } from './review-page.component';
+import { AdminReview, AdminReviewWeek } from './review.models';
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const BASE = '/api/admin/students/s1/reviews';
+
+const REVIEW: AdminReview = {
+  student: { id: 's1', fullName: 'Hoàng Minh Đức' }, phaseId: 'p2', phaseName: 'Phase 2: Accumulation 2', week: 2, weekCount: 4,
+  from: '2026-11-17', to: '2026-11-23', deadline: '2026-11-23T23:59:59+07:00', late: false, status: 'Submitted', latestNumber: 1, number: 1,
+  submittedAt: '2026-11-23T00:30:00Z', versions: [{ number: 1, submittedAt: '2026-11-23T00:30:00Z' }], stress: 4,
+  note: 'Push 2 chủ nhật hết giờ nên còn 2 bài.', links: [{ key: 'photo', label: 'Ảnh bốn góc tuần 2 (Drive)', url: 'https://drive.google.com/x', mark: 'Ok' }],
+  report: {
+    schemaVersion: 1, sessions: { completed: 4, planned: 5, notCompleted: [{ date: '2026-11-22', name: 'Push 2', status: 'Draft' }] },
+    metrics: [{ metric: 'Steps', average: 10840, days: 6, dayCount: 7, targetFrom: 10000, targetTo: 12000, targetText: null, previous: 9620, change: 1220 }],
+    stress: 4, previousStress: 5, hasPrevious: true,
+    days: [{ date: '2026-11-22', session: { name: 'Push 2', status: 'Draft', logged: 3, total: 5 }, weightKg: 72.2, steps: 10900, sleepHours: 7, trainingAdherence: 8, dietAdherence: null }],
+    exercises: [{ exerciseId: 'e1', name: 'Incline dumbbell press', previousSets: [{ kg: 24, reps: 10 }], sets: [{ kg: 26, reps: 9 }], previousVolume: 648, volume: 650, changePercent: 0.3 }],
+  },
+  exercises: [{ exerciseId: 'e1', name: 'Machine shoulder press' }], response: null, moreInfo: null,
+  suggestions: ['Thêm check-in thứ Sáu 20/11'],
+};
+
+const WEEKS: AdminReviewWeek[] = [
+  { phaseId: 'p2', phaseName: 'Phase 2', week: 1, weekCount: 4, from: '2026-11-10', to: '2026-11-16', status: 'Responded', late: false, latestNumber: 1, submittedAt: '2026-11-16T01:00:00Z' },
+  { phaseId: 'p2', phaseName: 'Phase 2', week: 2, weekCount: 4, from: '2026-11-17', to: '2026-11-23', status: 'Submitted', late: false, latestNumber: 1, submittedAt: '2026-11-23T00:30:00Z' },
+  { phaseId: 'p2', phaseName: 'Phase 2', week: 3, weekCount: 4, from: '2026-11-24', to: '2026-11-30', status: 'NotSubmitted', late: false, latestNumber: 0, submittedAt: null },
+];
+
+function configure() {
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: APP_CONFIG, useValue: { apiBaseUrl: '' } },
+      { provide: CLIENT_APP, useValue: 'admin' },
+      provideRouter([]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+    ],
+  });
+  return TestBed.inject(HttpTestingController);
+}
+
+describe('ReviewPageComponent (AD06)', () => {
+  async function open(review: AdminReview = REVIEW, ban?: string) {
+    const http = configure();
+    const fixture = TestBed.createComponent(ReviewPageComponent);
+    fixture.componentRef.setInput('id', 's1');
+    fixture.componentRef.setInput('phaseId', 'p2');
+    fixture.componentRef.setInput('tuan', '2');
+    if (ban) fixture.componentRef.setInput('ban', ban);
+    fixture.detectChanges();
+    http.expectOne(BASE).flush(WEEKS);
+    http.expectOne((r) => r.url === `${BASE}/p2/2`).flush(review);
+    const el = fixture.nativeElement as HTMLElement;
+    const render = async () => {
+      await settle();
+      fixture.detectChanges();
+    };
+    await render();
+    return { http, fixture, el, render };
+  }
+
+  // @ADR-f09-review-tuan-006 @BR-f09-review-tuan-039: mở bản mới nhất Đã nộp → gọi viewed
+  it('gọi viewed khi mở bản mới nhất Đã nộp', async () => {
+    const { http } = await open();
+    const viewed = http.expectOne(`${BASE}/p2/2/viewed`);
+    expect(viewed.request.method).toBe('POST');
+    expect(viewed.request.body).toEqual({ number: 1 });
+  });
+
+  // @ADR-f09-review-tuan-006: bản cũ (?ban) hoặc review đã xem → không gọi viewed
+  it('không gọi viewed khi xem bản cũ', async () => {
+    const { http } = await open({ ...REVIEW, number: 1, latestNumber: 2, versions: [{ number: 1, submittedAt: REVIEW.submittedAt }, { number: 2, submittedAt: REVIEW.submittedAt }] }, '1');
+    http.expectNone(`${BASE}/p2/2/viewed`);
+  });
+
+  it('hiện tiêu đề, bảng số liệu, ghi chú, stress, link và chọn tuần theo prototype', async () => {
+    const { http, el, render } = await open();
+    http.expectOne(`${BASE}/p2/2/viewed`).flush({ ...REVIEW, status: 'Viewed' });
+    await render();
+    const text = el.textContent!;
+    expect(el.querySelector('h1')?.textContent?.trim()).toBe('Hoàng Minh Đức');
+    expect(text).toContain('Phase 2: Accumulation 2, tuần 2/4 (17–23/11).');
+    expect(text).toContain('Stress tuần: 4/10');
+    expect(text).toContain('Mở được');
+    expect(text).toContain('4 (Push 2 lưu dở)');
+    expect(text).toContain('10.840 (6/7 ngày)');
+    expect(text).toContain('CN 22/11');
+    expect(text).toContain('Push 2, 3/5 bài');
+    expect(text).toContain('7,0');
+    expect(text).toContain('24 kg × 10');
+    expect(text).toContain('648 → 650 kg');
+    expect(text).toContain('+0,3%');
+    expect(text).toContain('Cập nhật giáo án từ tuần 3. Mở Soạn giáo án sau khi gửi, thay đổi có ngày hiệu lực 24/11.');
+    const weeks = [...el.querySelectorAll<HTMLButtonElement>('[aria-label="Chọn tuần"] button')];
+    expect(weeks.map((b) => b.textContent?.trim())).toEqual(['Tuần 1', 'Tuần 2', 'Tuần 3']);
+    expect(weeks[1].getAttribute('aria-pressed')).toBe('true');
+    expect(weeks[2].disabled).toBe(true);
+    const steps = [...el.querySelectorAll('ol.steps li')];
+    expect(steps[2].classList).toContain('now');
+    expect(steps[2].textContent).toContain('Đã xem');
+  });
+
+  // @BR-f09-review-tuan-040: gửi phản hồi theo tuần
+  it('gửi phản hồi với nhận xét tuần', async () => {
+    const { http, el, render } = await open();
+    http.expectOne(`${BASE}/p2/2/viewed`).flush({ ...REVIEW, status: 'Viewed' });
+    await render();
+    const area = el.querySelector<HTMLTextAreaElement>('#fbw')!;
+    area.value = 'Tuần tốt.';
+    area.dispatchEvent(new Event('input'));
+    el.querySelector<HTMLButtonElement>('button.send')!.click();
+    const req = http.expectOne(`${BASE}/p2/2/response`);
+    expect(req.request.body).toEqual({ number: 1, weekComment: 'Tuần tốt.', exercises: [], internalNote: null });
+    req.flush({ ...REVIEW, status: 'Responded', response: { weekComment: 'Tuần tốt.', exercises: [], internalNote: null, at: '2026-11-23T03:00:00Z', by: 'c1' } });
+    await render();
+    expect(el.textContent).toContain('Đã gửi phản hồi. Học viên xem được trên trang Tiến độ.');
+    expect(el.querySelector('button.send')).toBeNull();
+  });
+
+  it('gửi phản hồi theo bài và ghi chú nội bộ', async () => {
+    const { http, el, render } = await open();
+    http.expectOne(`${BASE}/p2/2/viewed`).flush({ ...REVIEW, status: 'Viewed' });
+    await render();
+    [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')][1].click();
+    await render();
+    const fbe = el.querySelector<HTMLTextAreaElement>('#fbe')!;
+    fbe.value = 'Hạ ghế 1 nấc.';
+    fbe.dispatchEvent(new Event('input'));
+    const nb = el.querySelector<HTMLTextAreaElement>('#nb')!;
+    nb.value = 'Theo dõi vai trái.';
+    nb.dispatchEvent(new Event('input'));
+    el.querySelector<HTMLButtonElement>('button.send')!.click();
+    expect(http.expectOne(`${BASE}/p2/2/response`).request.body).toEqual({
+      number: 1, weekComment: null, exercises: [{ exerciseId: 'e1', comment: 'Hạ ghế 1 nấc.' }], internalNote: 'Theo dõi vai trái.',
+    });
+  });
+
+  // @BR-f09-review-tuan-044: yêu cầu bổ sung với các mục đã chọn
+  it('gửi yêu cầu bổ sung', async () => {
+    const { http, el, render } = await open();
+    http.expectOne(`${BASE}/p2/2/viewed`).flush({ ...REVIEW, status: 'Viewed' });
+    await render();
+    el.querySelector<HTMLButtonElement>('button.ask-btn')!.click();
+    await render();
+    expect(el.querySelector('fieldset.ask')?.textContent).toContain('Thêm check-in thứ Sáu 20/11');
+    el.querySelector<HTMLButtonElement>('button.ask-send')!.click();
+    const req = http.expectOne(`${BASE}/p2/2/more-info`);
+    expect(req.request.body).toEqual({ number: 1, items: ['Thêm check-in thứ Sáu 20/11'] });
+    req.flush({ ...REVIEW, status: 'NeedsMoreInfo' });
+    await render();
+    expect(el.textContent).toContain('Đã gửi yêu cầu bổ sung. Review chuyển sang Cần bổ sung và chờ học viên nộp lại bản mới.');
+    expect([...el.querySelectorAll('ol.steps li')][3].textContent).toContain('Cần bổ sung');
+  });
+
+  // @BR-f09-review-tuan-052: đánh dấu link
+  it('đánh dấu link chưa cấp quyền', async () => {
+    const { http, el, render } = await open();
+    http.expectOne(`${BASE}/p2/2/viewed`).flush({ ...REVIEW, status: 'Viewed' });
+    await render();
+    const btn = [...el.querySelectorAll<HTMLButtonElement>('.marks button')].find((b) => b.textContent?.trim() === 'Chưa cấp quyền')!;
+    btn.click();
+    const req = http.expectOne((r) => r.method === 'PUT' && r.url === `${BASE}/p2/2/links`);
+    expect(req.request.body).toEqual({ number: 1, key: 'photo', mark: 'NoAccess' });
+  });
+
+  it('tuần chưa nộp (404) → câu trống', async () => {
+    const http = configure();
+    const fixture = TestBed.createComponent(ReviewPageComponent);
+    fixture.componentRef.setInput('id', 's1');
+    fixture.componentRef.setInput('phaseId', 'p2');
+    fixture.componentRef.setInput('tuan', '3');
+    fixture.detectChanges();
+    http.expectOne(BASE).flush(WEEKS);
+    http.expectOne(`${BASE}/p2/3`).flush({ title: 'not found' }, { status: 404, statusText: 'Not Found' });
+    await settle();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Học viên chưa nộp review tuần này.');
+  });
+});
+
+// @ADR-f09-review-tuan-012: /hoc-vien/:id/review mở review cần xử lý
+describe('ReviewEntryComponent', () => {
+  it('chuyển tới review Đã nộp sớm nhất', async () => {
+    const http = configure();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(ReviewEntryComponent);
+    fixture.componentRef.setInput('id', 's1');
+    fixture.detectChanges();
+    http.expectOne(BASE).flush(WEEKS);
+    expect(navigate).toHaveBeenCalledWith(['/hoc-vien', 's1', 'review', 'p2', 2], { replaceUrl: true });
+  });
+
+  it('không có review → câu trống', async () => {
+    const http = configure();
+    const fixture = TestBed.createComponent(ReviewEntryComponent);
+    fixture.componentRef.setInput('id', 's1');
+    fixture.detectChanges();
+    http.expectOne(BASE).flush([WEEKS[2]]);
+    await settle();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Học viên chưa nộp review nào.');
+  });
+});

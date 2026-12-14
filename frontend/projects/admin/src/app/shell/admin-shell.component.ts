@@ -45,6 +45,8 @@ interface CoachProfile { id: string; displayName: string; email: string; }
               </div>
               <a class="sub" [routerLink]="['/hoc-vien', v.id]" routerLinkActive [routerLinkActiveOptions]="{ exact: true }"
                  ariaCurrentWhenActive="page">Hồ sơ</a>
+              <!-- F09 @ADR-f09-review-tuan-012: thứ tự prototype Admin-Review — Hồ sơ, Review tuần, Giáo án -->
+              <a class="sub" [routerLink]="['/hoc-vien', v.id, 'review']" [attr.aria-current]="section() === 'review' ? 'page' : null">Review tuần</a>
               <a class="sub" [routerLink]="['/hoc-vien', v.id, 'giao-an']" [attr.aria-current]="section() === 'giao-an' ? 'page' : null">Giáo án</a>
               <!-- @ADR-f10-chuyen-phase-006: mục prototype AdChuyenPhase — trỏ tới phase sống (Đang chạy / Tạm dừng); không có → ẩn -->
               @if (livePhaseId(); as phaseId) {

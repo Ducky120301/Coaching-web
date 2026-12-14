@@ -1,0 +1,86 @@
+// Giá trị nguyên văn prototype "Admin-Review" (tpl + factory) — .kv/sdd/f09-prototype-Admin-Review.txt. Phần *(suy ra)* ghi rõ.
+:host { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 40px) 48px; }
+.col { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+.crumb { font-size: 14px; color: var(--muted); display: flex; gap: 8px; a { color: var(--muted); } .cur { color: var(--ink); } }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: flex-end; }
+h1 { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 46px; line-height: 1.05; }
+@media (max-width: 879.98px) { h1 { font-size: 38px; } }
+.sub { margin: 6px 0 0; font-size: 15px; color: var(--ink2); }
+.weeks { display: flex; gap: 6px; flex-wrap: wrap; // flex-wrap *(suy ra)* cho màn hẹp
+  button, a { height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--field); background: transparent; color: var(--ink);
+    font: inherit; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; box-sizing: border-box; text-decoration: none; }
+  .on { border: 0; background: var(--ink); color: var(--bg); font-weight: 600; }
+  .off { border: 1px dashed var(--field); color: var(--faint); cursor: default; } }
+.versions { display: flex; flex-direction: column; } // *(suy ra)*
+.steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+  li { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; font-size: 14px; background: transparent; color: var(--faint); border: 1px dashed var(--line); }
+  li.done { background: var(--surface); color: var(--ink2); border: 0; }
+  li.now { background: var(--soft); color: var(--navInk); font-weight: 600; border: 0; }
+  .num { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
+    flex-shrink: 0; box-sizing: border-box; border: 1px solid var(--field); }
+  li.done .num { background: var(--line); color: var(--ink); border: 0; }
+  li.now .num { background: var(--primary); color: var(--onPrimary); border: 0; } }
+section { display: flex; flex-direction: column; gap: 10px; }
+h2 { margin: 0; font-family: var(--font-head); font-weight: 700; font-size: 26px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--tableBg); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.t560 { min-width: 560px; }
+table.t640 { min-width: 640px; }
+table.t600 { min-width: 600px; }
+table.num { font-variant-numeric: tabular-nums; }
+thead tr { text-align: left; color: var(--muted); font-size: 13px; }
+thead th { padding: 12px; font-weight: 500; border-bottom: 1px solid var(--line);
+  &:first-child, &:last-child { padding-left: 16px; padding-right: 16px; }
+  &.now { font-weight: 600; color: var(--primary); }
+  &.r { text-align: right; } }
+tbody th { padding: 11px 16px; text-align: left; font-weight: 500; border-bottom: 1px solid var(--rowLine); }
+tbody td { padding: 11px 12px; border-bottom: 1px solid var(--rowLine); &:last-child { padding-left: 16px; padding-right: 16px; } &.r { text-align: right; } }
+// bảng theo ngày: ô 10px, cột ngày không xuống dòng
+table.days tbody { th { padding: 10px 16px; white-space: nowrap; } td { padding-top: 10px; padding-bottom: 10px; } }
+td.goal, .ink2 { color: var(--ink2); }
+td.val { font-weight: 600; }
+td.ok { color: var(--ok); }
+td.warn { color: var(--warn); }
+td.faint { color: var(--faint); }
+.v { display: inline-flex; gap: 8px; align-items: center; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: transparent; flex-shrink: 0; &.ok { background: var(--ok); } &.warn { background: var(--warn); } }
+.nowrap { white-space: nowrap; }
+.delta { margin-left: 4px; color: var(--ok); font-weight: 600; &.down { color: var(--warn); } } // margin = khoảng trắng giữa 2 span prototype; màu giảm *(suy ra)*
+.pair { flex-direction: row; flex-wrap: wrap; gap: 16px;
+  .half { flex: 1 1 300px; display: flex; flex-direction: column; gap: 8px; }
+  .half2 { flex: 1 1 260px; display: flex; flex-direction: column; gap: 8px; } }
+blockquote { margin: 0; padding: 14px 16px; border-radius: 12px; background: var(--surface); font-size: 15px; line-height: 1.6; color: var(--ink);
+  footer { margin-top: 8px; font-size: 13px; color: var(--muted); } }
+.link-row { display: flex; flex-direction: column; gap: 6px; } // *(suy ra)* hàng nút đánh dấu dưới link
+.link { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--surface); text-decoration: none; color: var(--ink); font-size: 14px;
+  svg { color: var(--primary); flex-shrink: 0; } .grow { flex: 1; } }
+.mark { font-size: 12px; &.ok { color: var(--ok); } &.warn { color: var(--warn); } &.faint { color: var(--faint); } }
+.marks { display: flex; gap: 6px; flex-wrap: wrap; } // *(suy ra)*
+.mini { height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--field); background: transparent; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; } // *(suy ra)* nút phụ 36px
+.fb { flex: 1 1 340px; max-width: 460px; box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px; gap: 16px;
+  h2 { font-weight: 800; font-size: 31px; } }
+.tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: var(--bg); border-radius: 999px; padding: 4px;
+  button { height: 40px; border-radius: 999px; border: 0; font: inherit; font-size: 14px; cursor: pointer; background: transparent; color: var(--ink2); }
+  .on { background: var(--primary); color: var(--onPrimary); font-weight: 600; } }
+.field { display: flex; flex-direction: column; gap: 8px;
+  label { font-size: 14px; font-weight: 600; }
+  .mt4 { margin-top: 4px; }
+  textarea { border-radius: 14px; border: 1px solid var(--field); background: var(--bg); color: var(--ink); padding: 12px 14px; font: inherit; font-size: 15px; line-height: 1.55; resize: vertical; }
+  #nb { padding: 10px 14px; font-size: 14px; line-height: normal; }
+  select { height: 46px; border-radius: 14px; border: 1px solid var(--field); background: var(--bg); color: var(--ink); padding: 0 12px; font: inherit; font-size: 15px; } }
+textarea::placeholder, input::placeholder { color: var(--faint); }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5; cursor: pointer;
+  input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--primary); flex-shrink: 0; } }
+.ask { margin: 0; border: 1px solid var(--field); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  legend { padding: 0 6px; font-size: 14px; font-weight: 600; }
+  .item { display: flex; gap: 10px; font-size: 14px; input { accent-color: var(--primary); width: 18px; height: 18px; margin: 0; flex-shrink: 0; } }
+  .extra { display: flex; gap: 6px; // *(suy ra)*
+    input { flex: 1; min-width: 0; height: 36px; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); padding: 0 12px; font: inherit; font-size: 14px; } } }
+.ask-send { height: 44px; border-radius: 999px; border: 1px solid var(--primary); background: transparent; color: var(--primary); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+.notice { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--okBg); color: var(--okInk); font-size: 14px; line-height: 1.5; }
+.err { margin: 0; color: var(--alert); font-size: 14px; } // *(suy ra)*
+.sent { margin: 0; font-size: 15px; line-height: 1.6; } // *(suy ra)*
+.acts { display: flex; flex-direction: column; gap: 8px; }
+.send { height: 52px; border-radius: 999px; border: 0; background: var(--primary); color: var(--onPrimary); font-family: var(--font-head); font-weight: 700; font-size: 22px; cursor: pointer; }
+.ask-btn { height: 46px; border-radius: 999px; border: 1px solid var(--field); background: transparent; color: var(--ink); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+button:disabled { cursor: default; }

@@ -66,6 +66,17 @@ export const routes: Routes = [
         loadComponent: () => import('./plans/phase-summary.component').then((m) => m.PhaseSummaryComponent),
         title: 'Tổng kết và chuyển phase — Khu vực coach',
       },
+      // F09: màn Admin-Review (@ADR-f09-review-tuan-012 — route tiếng Việt dưới /hoc-vien/:id/…)
+      {
+        path: 'hoc-vien/:id/review',
+        loadComponent: () => import('./reviews/review-entry.component').then((m) => m.ReviewEntryComponent),
+        title: 'Review tuần — Khu vực coach',
+      },
+      {
+        path: 'hoc-vien/:id/review/:phaseId/:tuan',
+        loadComponent: () => import('./reviews/review-page.component').then((m) => m.ReviewPageComponent),
+        title: 'Review tuần — Khu vực coach',
+      },
       // F03: route tiếng Việt theo @ADR-f02-ho-so-hoc-vien-008
       {
         path: 'thu-vien/bai-tap',

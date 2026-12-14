@@ -27,4 +27,12 @@ describe('viewedSection', () => {
     expect(viewedSection('/hoc-vien/s1/giao-an?x=1')).toBe('giao-an');
     expect(viewedSection('/hoc-vien/s1')).toBeNull();
   });
+
+  // @ADR-f09-review-tuan-012: rail đánh dấu "Review tuần" trên /hoc-vien/:id/review/**
+  it('marks Review tuần on the review screens', () => {
+    expect(viewedSection('/hoc-vien/s1/review/p2/2')).toBe('review');
+    expect(viewedSection('/hoc-vien/s1/review')).toBe('review');
+    expect(viewedSection('/hoc-vien/s1/review/p2/2?ban=1')).toBe('review');
+    expect(viewedSection('/hoc-vien/s1/reviewx')).toBeNull();
+  });
 });

@@ -90,13 +90,15 @@ describe('AdminShellComponent', () => {
     expect(current()).toEqual(['Thư viện bài tập']);
   });
 
-  it('shows the viewed student block with Hồ sơ and Giáo án on student routes only', async () => {
+  // @ADR-f09-review-tuan-012: khối có thêm "Review tuần" giữa Hồ sơ và Giáo án (thứ tự prototype Admin-Review)
+  it('shows the viewed student block with Hồ sơ, Review tuần and Giáo án on student routes only', async () => {
     const { fixture, http, el } = setup([
       { path: 'dashboard', component: BlankPage },
       { path: 'hoc-vien/moi', component: BlankPage },
       { path: 'hoc-vien/:id', component: BlankPage },
       { path: 'hoc-vien/:id/giao-an', component: BlankPage },
       { path: 'hoc-vien/:id/giao-an/:phaseId', component: BlankPage },
+      { path: 'hoc-vien/:id/review/:phaseId/:tuan', component: BlankPage },
     ]);
     const router = TestBed.inject(Router);
     const block = () => el.querySelector('nav[aria-label="Admin"] .viewing');
@@ -112,6 +114,7 @@ describe('AdminShellComponent', () => {
     expect(block()?.querySelector('.ava')?.textContent?.trim()).toBe('PQ');
     expect([...block()!.querySelectorAll('a')].map((a) => [a.textContent?.trim(), a.getAttribute('href')])).toEqual([
       ['Hồ sơ', '/hoc-vien/s1'],
+      ['Review tuần', '/hoc-vien/s1/review'],
       ['Giáo án', '/hoc-vien/s1/giao-an'],
     ]);
     expect(current()).toEqual(['Giáo án']);
@@ -124,6 +127,10 @@ describe('AdminShellComponent', () => {
     await fixture.whenStable();
     http.expectNone('/api/admin/students/s1'); // cùng học viên → không tải lại tên
     expect(current()).toEqual(['Hồ sơ']);
+
+    await router.navigateByUrl('/hoc-vien/s1/review/p2/2');
+    await fixture.whenStable();
+    expect(current()).toEqual(['Review tuần']);
 
     await router.navigateByUrl('/hoc-vien/moi');
     await fixture.whenStable();
@@ -154,6 +161,7 @@ describe('AdminShellComponent', () => {
     const links = [...el.querySelectorAll('.viewing a')];
     expect(links.map((a) => [a.textContent?.trim(), a.getAttribute('href')])).toEqual([
       ['Hồ sơ', '/hoc-vien/s1'],
+      ['Review tuần', '/hoc-vien/s1/review'],
       ['Giáo án', '/hoc-vien/s1/giao-an'],
       ['Tổng kết và chuyển phase', '/hoc-vien/s1/giao-an/p2/tong-ket'],
     ]);
@@ -184,7 +192,7 @@ describe('AdminShellComponent', () => {
     ]);
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(links().map((a) => a.textContent?.trim())).toEqual(['Hồ sơ', 'Giáo án']);
+    expect(links().map((a) => a.textContent?.trim())).toEqual(['Hồ sơ', 'Review tuần', 'Giáo án']);
   });
 
   // @BR-f08-dashboard-tien-do-014 @BR-f08-dashboard-tien-do-015: mục con dưới Dashboard theo prototype — nhãn, số đếm, link ?nhom=, mục đang chọn
