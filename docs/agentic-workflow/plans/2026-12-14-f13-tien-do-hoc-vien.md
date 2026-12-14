@@ -1272,7 +1272,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** — (chỉ test tự động cho BR/NFR đã có chủ)
 
-- [ ] **Step 1: Tách tag living doc**
+- [x] **Step 1: Tách tag living doc**
 
 Xoá dòng 1 `@ignore @chua-lam-f13` của `features/hoc-vien/tien-do/tien-do-hoc-vien.feature`; thêm dòng `    @ignore @chua-lam-f13` ngay TRÊN mỗi dòng `    @web` (6 scenario):
 
@@ -1283,12 +1283,12 @@ awk '/^    @web$/ { print "    @ignore @chua-lam-f13" } { print }' "$f" > "$f.tm
 grep -c "@chua-lam-f13" "$f"   # Expected: 6
 ```
 
-- [ ] **Step 2: Run acceptance to verify it fails**
+- [x] **Step 2: Run acceptance to verify it fails**
 
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual&FullyQualifiedName~TienDoHocVien"`
 Expected: FAIL — các scenario `@api` báo step undefined (`missingOrPendingStepsOutcome: Error`), vd. `No matching step definition found for … "When học viên xem trang tiến độ"`.
 
-- [ ] **Step 3: Write the bindings**
+- [x] **Step 3: Write the bindings**
 
 Trước khi thêm, với mỗi câu dưới đây chạy `grep -rn "<đoạn đầu câu>" backend/tests/Coaching.Acceptance/Steps` — câu đã có binding thì KHÔNG thêm (tránh ambiguous). Nếu binding sẵn có thuộc ngữ cảnh khác ("học viên đó" của DashboardSteps không phải học viên đăng nhập web học viên — DashboardSteps.cs:117 dùng `dashboard.ThatStudent`), sửa binding sẵn có để khi `myPlan.HasMe` thì dựng cho `myPlan.Me` bằng `myPlan.SeedAsync(..., PhaseLifecycleApi.FullSessions, PhaseStatus.Running)`, giữ nguyên nhánh cũ.
 
@@ -1661,12 +1661,12 @@ Helper bổ sung vào `backend/tests/Coaching.Acceptance/Support/MyPlanApi.cs` (
 
 Đăng ký `MyProgressApi` như các Support khác (Reqnroll DI tự tạo theo constructor — không cần đăng ký nếu các Support khác không đăng ký; kiểm `grep -rn "RegisterTypeAs\|BeforeScenario" backend/tests/Coaching.Acceptance/Support/AcceptanceContext.cs`).
 
-- [ ] **Step 4: Run acceptance to verify it passes**
+- [x] **Step 4: Run acceptance to verify it passes**
 
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"`
 Expected: PASS — mọi scenario `@api` của `tien-do-hoc-vien.feature` xanh; 6 scenario `@web` bị bỏ qua (`@ignore`); không scenario cũ nào đỏ (không ambiguous step).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/tests/Coaching.Acceptance/Support/MyProgressApi.cs backend/tests/Coaching.Acceptance/Steps/StudentProgressSteps.cs backend/tests/Coaching.Acceptance/Support/MyPlanApi.cs features/hoc-vien/tien-do/tien-do-hoc-vien.feature
