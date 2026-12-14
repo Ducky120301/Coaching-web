@@ -153,8 +153,18 @@ public sealed class SessionReschedulerTests
         var phase = Running();
         var error = Assert.Throws<DomainException>(() => Plan(phase, D(11, 30), D(12, 1), D(12, 3)));
 
-        Assert.Equal((SessionMoveCodes.DayTaken, "Ngày đó đã có buổi tập."), (error.Code, error.Message));
+        Assert.Equal((SessionMoveCodes.DayTaken, "Ngày này đã có buổi."), (error.Code, error.Message));
         Assert.Equal(SessionMoveCodes.DayTaken, Rejected(phase, D(11, 30), D(12, 1), D(12, 2), Moved(phase, D(11, 30), D(12, 2))));
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-007: dời vào ngày đã có buổi → "Ngày này đã có buổi."
+    [Fact]
+    public void BR007_Day_taken_message()
+    {
+        var phase = Running();
+        var error = Assert.Throws<DomainException>(() => Plan(phase, D(11, 30), D(12, 1), D(12, 3)));
+
+        Assert.Equal((SessionMoveCodes.DayTaken, "Ngày này đã có buổi."), (error.Code, error.Message));
     }
 
     // @BR-f11-hom-nay-lich-dinh-duong-016: ngày nghỉ thứ Tư 02/12 đã có nhật ký → từ chối

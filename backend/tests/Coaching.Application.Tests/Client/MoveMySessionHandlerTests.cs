@@ -85,16 +85,18 @@ public sealed class MoveMySessionHandlerTests
         Assert.Equal(0, _f.UnitOfWork.SaveCount);
     }
 
-    // NFR-f11-hom-nay-lich-dinh-duong-003: lần lưu đụng dòng vừa bị sửa / xoá ở nơi khác (ConcurrencyConflictException) → 409 phase.conflict, không phải 500
+    // NFR-f11-hom-nay-lich-dinh-duong-003 @BR-f14-chinh-hanh-vi-nho-003 @ADR-f14-chinh-hanh-vi-nho-002: lần lưu đụng dòng vừa bị sửa / xoá ở nơi khác
+    // (ConcurrencyConflictException) → 409 session_move.schedule_changed, không phải 500
     [Fact]
-    public async Task NFR003_Concurrency_conflict_on_save_is_a_409()
+    public async Task BR003_Concurrency_conflict_returns_schedule_changed()
     {
         var phase = _f.Add(LifecyclePhases.Running(_f.Program, "Phase 1", ClientFixture.D(11, 30)));
         _f.UnitOfWork.Throw = new ConcurrencyConflictException(new InvalidOperationException("row changed"));
 
         var result = await Handler().HandleAsync(phase.Id, new MoveSessionCommand(ClientFixture.D(11, 30), ClientFixture.D(12, 2)));
 
-        Assert.Equal(("phase.conflict", ErrorKind.Conflict), (result.Error!.Code, result.Error.Kind));
+        Assert.Equal(("session_move.schedule_changed", ErrorKind.Conflict), (result.Error!.Code, result.Error.Kind));
+        Assert.Equal("Lịch vừa thay đổi, tải lại để xem mới nhất.", result.Error.Message);
     }
 
     /// <summary>Lần đọc theo token (trước khoá) thấy hồ sơ gốc; lần đọc theo Id (trong transaction, sau khoá) thấy <paramref name="afterLock"/>.</summary>

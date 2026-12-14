@@ -80,8 +80,8 @@ public sealed class MoveMySessionHandler(
         }
         catch (ConcurrencyConflictException)
         {
-            // NFR-f11-hom-nay-lich-dinh-duong-003: dòng dời vừa bị sửa / xoá ở nơi khác (vd. coach tạm dừng huỷ lần dời) → 409 như các lệnh vòng đời phase
-            return Result.Failure(PhaseErrors.Conflict);
+            // @BR-f14-chinh-hanh-vi-nho-003 @ADR-f14-chinh-hanh-vi-nho-002: dòng dời vừa bị sửa / xoá ở nơi khác (vd. coach tạm dừng huỷ lần dời)
+            return Result.Failure(MyPlanErrors.ScheduleChanged);
         }
 
         if (!moved.IsSuccess)

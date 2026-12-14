@@ -82,7 +82,7 @@ public static class SessionRescheduler
 
         // @BR-f11-hom-nay-lich-dinh-duong-016: ngày mới chưa có buổi (theo lịch hoặc đã dời tới) và chưa có nhật ký
         if (schedule.SessionsOn(to).Count > 0)
-            throw new DomainException(SessionMoveCodes.DayTaken, "Ngày đó đã có buổi tập.");
+            throw new DomainException(SessionMoveCodes.DayTaken, "Ngày này đã có buổi."); // @BR-f14-chinh-hanh-vi-nho-007
         if (loggedDays.Contains(to))
             throw new DomainException(SessionMoveCodes.DayLogged, "Ngày đó đã có nhật ký.");
 

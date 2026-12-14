@@ -523,7 +523,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f14-chinh-hanh-vi-nho-003
   Rule: Lần dời buổi của học viên bị từ chối vì lịch dời vừa thay đổi ở nơi khác cùng lúc được báo "Lịch vừa thay đổi, tải lại để xem mới nhất."
 
-    @ignore @chua-lam-f14
     @manual
     Scenario: Coach tạm dừng phase đúng lúc học viên dời tiếp buổi đã dời
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push"
@@ -604,7 +603,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f14-chinh-hanh-vi-nho-007
   Rule: Lần dời buổi vào ngày đã có buổi bị từ chối với câu "Ngày này đã có buổi."
 
-    @ignore @chua-lam-f14
     @api
     Scenario: Học viên được báo ngày này đã có buổi
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Ba tập "Pull", thứ Năm tập "Legs"

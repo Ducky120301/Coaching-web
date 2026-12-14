@@ -118,6 +118,15 @@ public sealed class SessionMoveSteps(AcceptanceContext ctx, MyPlanApi myPlan, Ph
         Assert.Equal(code, await StudentApi.ErrorCodeAsync(_last));
     }
 
+    // @BR-f14-chinh-hanh-vi-nho-007: câu báo (title của ProblemDetails) của lần dời gần nhất
+    [Then("^học viên được báo " + Q + "$")]
+    public async Task Told(string message)
+    {
+        Assert.NotNull(_last);
+        using var json = JsonDocument.Parse(await _last!.Content.ReadAsStringAsync());
+        Assert.Equal(message, json.RootElement.GetProperty("title").GetString());
+    }
+
     // NFR-f11-hom-nay-lich-dinh-duong-003: đúng một 204, lần còn lại 409 session_move.day_taken
     [Then("^đúng một lần dời thành công, lần còn lại bị từ chối vì ngày đó đã có buổi$")]
     public void ExactlyOneMoved()

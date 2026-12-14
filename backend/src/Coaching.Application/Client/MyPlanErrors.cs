@@ -37,6 +37,11 @@ public static class MyPlanErrors
     }
 
     /// <summary>NFR-f11-hom-nay-lich-dinh-duong-003: lưới an toàn khi UX_SessionMoves_PhaseId_FromDate vẫn bắn (đã khoá nên không xảy ra).</summary>
+    // @BR-f14-chinh-hanh-vi-nho-007
     public static readonly Error MoveConflict =
-        new(SessionMoveCodes.DayTaken, "Ngày đó đã có buổi tập.", ErrorKind.Conflict);
+        new(SessionMoveCodes.DayTaken, "Ngày này đã có buổi.", ErrorKind.Conflict);
+
+    // @BR-f14-chinh-hanh-vi-nho-003 @ADR-f14-chinh-hanh-vi-nho-002: xung đột đồng thời phía học viên — câu riêng, không dùng câu của coach
+    public static readonly Error ScheduleChanged =
+        new("session_move.schedule_changed", "Lịch vừa thay đổi, tải lại để xem mới nhất.", ErrorKind.Conflict);
 }
