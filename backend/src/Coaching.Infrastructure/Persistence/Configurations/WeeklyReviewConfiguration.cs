@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Coaching.Infrastructure.Persistence.Configurations;
 
-/// <summary>@ADR-f08-dashboard-tien-do-001: bảng WeeklyReviews — trạng thái hiện tại, thời điểm nộp và phản hồi.</summary>
+/// <summary>@ADR-f08-dashboard-tien-do-001 @ADR-f09-review-tuan-001: bảng WeeklyReviews (Liquibase v0.11.0-0001, v0.14.0-0001 — index/CHECK do Liquibase quản).</summary>
 internal sealed class WeeklyReviewConfiguration : IEntityTypeConfiguration<WeeklyReview>
 {
     public void Configure(EntityTypeBuilder<WeeklyReview> builder)
@@ -20,14 +20,16 @@ internal sealed class WeeklyReviewConfiguration : IEntityTypeConfiguration<Weekl
         builder.Property(r => r.RespondedAt);
         builder.HasOne<Student>().WithMany().HasForeignKey(r => r.StudentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Phase>().WithMany().HasForeignKey(r => r.PhaseId).OnDelete(DeleteBehavior.Restrict);
-        builder.Ignore(r => r.DomainEvents);
-        // F09 T3 — tạm bỏ qua tới khi Liquibase v0.14.0 (Task 8) có cột/bảng
-        builder.Ignore(r => r.DeadlineAt);
-        builder.Ignore(r => r.IsLate);
-        builder.Ignore(r => r.LatestNumber);
-        builder.Ignore(r => r.Submissions);
-        builder.Ignore(r => r.Responses);
+        // @ADR-f09-review-tuan-001: hạn chốt, Trễ, số bản mới nhất; bản nộp + phản hồi là entity con (bảng riêng, xoá theo review)
+        builder.Property(r => r.DeadlineAt);
+        builder.Property(r => r.IsLate).IsRequired();
+        builder.Property(r => r.LatestNumber).IsRequired();
+        builder.HasMany(r => r.Submissions).WithOne().HasForeignKey("WeeklyReviewId").IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(r => r.Submissions).UsePropertyAccessMode(PropertyAccessMode.Field); // field _submissions
+        builder.HasMany(r => r.Responses).WithOne().HasForeignKey("WeeklyReviewId").IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(r => r.Responses).UsePropertyAccessMode(PropertyAccessMode.Field); // field _responses
         builder.Ignore(r => r.Latest);
         builder.Ignore(r => r.LatestResponse);
+        builder.Ignore(r => r.DomainEvents);
     }
 }

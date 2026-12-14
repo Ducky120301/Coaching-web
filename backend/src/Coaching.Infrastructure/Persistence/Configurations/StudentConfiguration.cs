@@ -35,7 +35,10 @@ internal sealed class StudentConfiguration : IEntityTypeConfiguration<Student>
         builder.OwnsOne(s => s.Registration, r => r.ToJson("Registration"));
         builder.Navigation(s => s.Registration).IsRequired();
         builder.Ignore(s => s.MissingRequiredFields);
-        builder.Ignore(s => s.ReviewDeadline);          // F09 T1 — Task 8 ánh xạ cột ReviewDeadline*
+        // @ADR-f09-review-tuan-010: hạn review riêng — hai cột tách, value object dựng lại khi đọc
+        builder.Property<byte?>("_reviewDeadlineOffsetDays").HasColumnName("ReviewDeadlineOffsetDays").HasColumnType("tinyint");
+        builder.Property<TimeOnly?>("_reviewDeadlineTime").HasColumnName("ReviewDeadlineTime").HasColumnType("time(0)");
+        builder.Ignore(s => s.ReviewDeadline);
         builder.Ignore(s => s.EffectiveReviewDeadline);
 
         // @ADR-f02-ho-so-hoc-vien-004: rowversion là concurrency token của mọi lệnh sửa

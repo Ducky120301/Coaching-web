@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+  <!-- @ADR-f09-review-tuan-001 @ADR-f09-review-tuan-002 @ADR-f09-review-tuan-010: bản nộp, phản hồi, nháp, hạn review riêng + dữ liệu F08 cũ -->
+  <changeSet id="v0.14.0-0001-weekly-review" author="duc.hm4@kiotviet.com">
+    <preConditions onFail="HALT" onFailMessage="Có WeeklyReviews trùng (StudentId, PhaseId, WeekNumber) — xoá dòng trùng (chỉ dữ liệu test) rồi chạy lại.">
+      <sqlCheck expectedResult="0">SELECT COUNT(*) FROM (SELECT [StudentId],[PhaseId],[WeekNumber] FROM [WeeklyReviews] GROUP BY [StudentId],[PhaseId],[WeekNumber] HAVING COUNT(*) &gt; 1) d</sqlCheck>
+    </preConditions>
+    <comment>F09: WeeklyReviews.DeadlineAt/IsLate/LatestNumber + unique tuần, bảng WeeklyReviewSubmissions/WeeklyReviewResponses/WeeklyReviewDrafts, Students.ReviewDeadline*, chuyển review F08 cũ</comment>
+    <sqlFile path="scripts/0001-weekly-review.sql" relativeToChangelogFile="true" splitStatements="true" endDelimiter="\nGO" stripComments="false"/>
+    <rollback>
+      <sqlFile path="rollback/0001-weekly-review.rollback.sql" relativeToChangelogFile="true" splitStatements="true" endDelimiter="\nGO"/>
+    </rollback>
+  </changeSet>
+</databaseChangeLog>

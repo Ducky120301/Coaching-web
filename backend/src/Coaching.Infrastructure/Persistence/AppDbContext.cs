@@ -45,6 +45,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<WeeklyReview> WeeklyReviews => Set<WeeklyReview>();
 
+    // @ADR-f09-review-tuan-002: nháp review tuần (bảng WeeklyReviewDrafts)
+    public DbSet<ReviewDraft> ReviewDrafts => Set<ReviewDraft>();
+
     public DbSet<SessionMove> SessionMoves => Set<SessionMove>();
 
     // @ADR-f02-ho-so-hoc-vien-001: execution strategy (retry) bọc cả transaction; commit chỉ khi kết quả thành công

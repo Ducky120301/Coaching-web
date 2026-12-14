@@ -61,8 +61,14 @@ public sealed class Student : AggregateRoot<Guid>
     /// <summary>@BR-f02-ho-so-hoc-vien-014: thời điểm sửa ghi chú, tách khỏi UpdatedAt của hồ sơ.</summary>
     public DateTimeOffset? InternalNoteUpdatedAt { get; private set; }
 
+    // @ADR-f09-review-tuan-010: lưu hai cột tách (Students.ReviewDeadlineOffsetDays / ReviewDeadlineTime), null cả hai = mặc định
+    private byte? _reviewDeadlineOffsetDays;
+    private TimeOnly? _reviewDeadlineTime;
+
     /// <summary>@ADR-f09-review-tuan-010: hạn review riêng; null = mặc định.</summary>
-    public ReviewDeadline? ReviewDeadline { get; private set; }
+    public ReviewDeadline? ReviewDeadline => _reviewDeadlineOffsetDays is { } d && _reviewDeadlineTime is { } t
+        ? Tracking.ReviewDeadline.Create(d, t)
+        : null;
 
     /// <summary>@BR-f09-review-tuan-056: không có hạn riêng → hạn mặc định.</summary>
     public ReviewDeadline EffectiveReviewDeadline => ReviewDeadline ?? Tracking.ReviewDeadline.Default;
@@ -70,7 +76,8 @@ public sealed class Student : AggregateRoot<Guid>
     /// <summary>@BR-f09-review-tuan-055 @BR-f09-review-tuan-056: đặt hoặc bỏ (null) hạn review riêng.</summary>
     public void SetReviewDeadline(ReviewDeadline? deadline, DateTimeOffset at)
     {
-        ReviewDeadline = deadline;
+        _reviewDeadlineOffsetDays = deadline is null ? null : (byte)deadline.OffsetDays;
+        _reviewDeadlineTime = deadline?.Time;
         UpdatedAt = at;
     }
 

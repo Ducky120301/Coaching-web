@@ -81,6 +81,8 @@ public static class DependencyInjection
         services.AddScoped<ISessionMoveRepository, SessionMoveRepository>(); // @ADR-f11-hom-nay-lich-dinh-duong-004
         services.AddScoped<ISessionLogRepository, SessionLogRepository>(); // @ADR-f12-nhat-ky-checkin-003
         services.AddScoped<ICheckInRepository, CheckInRepository>(); // @ADR-f12-nhat-ky-checkin-006
+        services.AddScoped<IWeeklyReviewRepository, WeeklyReviewRepository>(); // @ADR-f09-review-tuan-001
+        services.AddScoped<IReviewDraftRepository, ReviewDraftRepository>(); // @ADR-f09-review-tuan-002
         services.AddScoped<IDashboardSnapshotReader, DashboardSnapshotReader>(); // @ADR-f08-dashboard-tien-do-004
         services.AddScoped<IStudentAccounts, StudentAccounts>();
         services.AddScoped<IAccountCredentials, AccountCredentials>();
