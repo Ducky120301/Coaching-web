@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MyExercise } from './my-plan.models';
-import { ddMM, doseText, firstName, formatNumber, restText, targetText, weekRange, weekdayLong, weekdayShort } from './plan-format';
+import { ddMM, doseText, formatNumber, restText, targetText, weekRange, weekdayLong, weekdayShort } from './plan-format';
 
 const exercise = (over: Partial<MyExercise> = {}): MyExercise => ({
   name: 'Incline Chest Press', muscleGroup: 'Ngực', equipment: 'Máy', videoUrl: null, sets: 3, reps: '8-10', rir: '1-2', rpe: '8-9',
@@ -40,10 +40,5 @@ describe('plan-format', () => {
     expect(doseText(exercise())).toBe('3 sets × 8–10 reps · RIR 1–2 · nghỉ 2 phút');
     expect(doseText(exercise({ sets: 2, reps: 'AMRAP', rir: '0', restSeconds: 90 }))).toBe('2 sets × AMRAP reps · RIR 0 · nghỉ 90 giây');
     expect(restText(60)).toBe('1 phút');
-  });
-
-  it('takes the given name from the full name', () => {
-    expect(firstName('Phạm Hoàng Quân')).toBe('Quân');
-    expect(firstName('  ')).toBe('');
   });
 });
