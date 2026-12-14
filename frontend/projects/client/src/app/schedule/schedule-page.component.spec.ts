@@ -124,10 +124,10 @@ describe('SchedulePageComponent', () => {
     const select = el.querySelector('select#move-0') as HTMLSelectElement;
     select.value = '2026-12-04';
     select.dispatchEvent(new Event('change'));
-    http.expectOne(MOVES).flush({ title: 'Ngày đó đã có buổi tập.', code: 'session_move.day_taken' }, { status: 409, statusText: 'Conflict' });
+    http.expectOne(MOVES).flush({ title: 'Ngày này đã có buổi.', code: 'session_move.day_taken' }, { status: 409, statusText: 'Conflict' });
     await render();
 
-    expect(el.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Ngày đó đã có buổi tập.');
+    expect(el.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Ngày này đã có buổi.');
     expect((el.querySelector('select#move-0') as HTMLSelectElement).value).toBe('');
   });
 
@@ -135,7 +135,7 @@ describe('SchedulePageComponent', () => {
   it('shows the rest-day text and hides the move block for a session that cannot move', async () => {
     const { http, el, render } = await setup();
     http.expectOne(WEEK1).flush({ ...week, days: [day('2026-11-30', { isToday: true, sessions: [{ ...PUSH, canMove: false, moveTargets: [] }] }),
-      day('2026-12-02')] });
+      day('2026-12-02', { targets: today.targets })] });
     await render();
     expect(el.querySelector('select#move-0')).toBeNull();
 
@@ -257,5 +257,39 @@ describe('SchedulePageComponent', () => {
     expect(el.querySelector('.when')?.textContent?.trim()).toBe('Thứ Tư 02/12, tuần 1');
     expect(el.querySelector('#h-buoi')?.textContent?.trim()).toBe('Phase tạm dừng');
     expect(el.querySelector('p.rest')).toBeNull();
+  });
+
+  // @BR-f14-chinh-hanh-vi-nho-009 @ADR-f14-chinh-hanh-vi-nho-004: tải tuần mới lỗi → báo lỗi, không còn lịch tuần cũ; chip đang chọn là tuần mới
+  it('does not keep the previous week when the newly picked week fails to load', async () => {
+    const { http, el, render } = await setup();
+    http.expectOne(WEEK1).flush(week);
+    await render();
+    [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')][1].click();
+    await render();
+    http.expectOne('/api/client/me/phases/p1/weeks/2').flush({}, { status: 500, statusText: 'Error' });
+    await render();
+    expect(el.querySelector('[role="alert"], .error')?.textContent?.trim()).toBe('Không tải được lịch tập. Thử lại sau.');
+    expect(el.querySelectorAll('ol.days > li').length).toBe(0);
+    expect(el.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim()).toBe('Tuần 2 (07/12)');
+  });
+
+  // @BR-f14-chinh-hanh-vi-nho-010: lời nhắc ngày nghỉ theo chỉ tiêu của chính ngày đó
+  it('reminds rest-day targets of that day', async () => {
+    const { http, el, render } = await setup();
+    const restDay = day('2026-12-02', { targets: { steps: { kind: 'Range', from: 6000, to: 8000 }, sleep: null, water: null, salt: null } });
+    http.expectOne(WEEK1).flush({ ...week, days: week.days.map((d) => (d.date === '2026-12-02' ? restDay : d)) });
+    await render();
+    [...el.querySelectorAll<HTMLButtonElement>('ol.days button')][2].click();
+    await render();
+    expect(el.querySelector('.rest')?.textContent?.trim()).toBe('Ngày nghỉ. Đi bộ đủ 6.000–8.000 bước, ăn theo thực đơn như ngày tập.');
+  });
+
+  // @BR-f14-chinh-hanh-vi-nho-005: phase quá hạn → chip tuần 5 "hiện tại" và mở sẵn tuần 5
+  it('shows overdue week chips and opens the week of today', async () => {
+    const overdue = { ...PHASE, weekNumber: null, weekStarts: [...PHASE.weekStarts, '2026-12-28'] };
+    const { http, el, render } = await setup({ ...today, today: '2026-12-29', phase: overdue });
+    http.expectOne('/api/client/me/phases/p1/weeks/5').flush({ ...week, phase: overdue, number: 5, start: '2026-12-28', end: '2027-01-03' });
+    await render();
+    expect([...el.querySelectorAll('[role="tab"]')].at(-1)?.textContent?.trim()).toBe('Tuần 5 (28/12), hiện tại');
   });
 });

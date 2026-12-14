@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MyDay } from '../plan/my-plan.models';
 import {
-  dayBadge, dayMeta, dayName, defaultDay, gearLine, initialWeek, moveOptionLabel, movedFromText, phaseLine, restDayText, sessionWhen, weekChipLabel,
+  currentWeekOf, dayBadge, dayMeta, dayName, defaultDay, gearLine, initialWeek, moveOptionLabel, movedFromText, phaseLine, restDayText, sessionWhen,
+  weekChipLabel,
 } from './schedule.models';
 import { PHASE, PUSH } from './schedule.fixtures';
 
@@ -64,24 +65,41 @@ describe('schedule.models', () => {
   });
 
   it('starts on the requested week, else the current week, else the last week (overdue / ended phase)', () => {
-    expect(initialWeek(PHASE, '3')).toBe(3);
-    expect(initialWeek(PHASE, '9')).toBe(1);
-    expect(initialWeek({ ...PHASE, weekNumber: 2 }, undefined)).toBe(2);
-    expect(initialWeek({ ...PHASE, weekNumber: null, status: 'Ended' }, undefined)).toBe(4);
-    expect(initialWeek({ ...PHASE, weekNumber: null }, undefined)).toBe(4); // quá hạn (đang chạy, hôm nay sau ngày kết thúc dự kiến)
+    expect(initialWeek(PHASE, '3', '2026-11-30')).toBe(3);
+    expect(initialWeek(PHASE, '9', '2026-11-30')).toBe(1);
+    expect(initialWeek({ ...PHASE, weekNumber: 2 }, undefined, '2026-11-30')).toBe(2);
+    expect(initialWeek({ ...PHASE, weekNumber: null, status: 'Ended' }, undefined, '2026-11-30')).toBe(4);
+    expect(initialWeek({ ...PHASE, weekNumber: null }, undefined, '2026-11-30')).toBe(4); // quá hạn (đang chạy, hôm nay sau ngày kết thúc dự kiến)
   });
 
   // phase Đã kết thúc sớm → mở tuần chứa ngày kết thúc thực tế (không mở tuần trống sau đó); ngày kết thúc ngoài các tuần → kẹp 1…số tuần
   it('opens an ended phase on the week of its actual end date', () => {
     const ended = { ...PHASE, status: 'Ended' as const, weekNumber: null };
-    expect(initialWeek({ ...ended, endedOn: '2026-12-10' }, undefined)).toBe(2);
-    expect(initialWeek({ ...ended, endedOn: '2026-12-07' }, undefined)).toBe(2);
-    expect(initialWeek({ ...ended, endedOn: '2026-12-06' }, undefined)).toBe(1);
-    expect(initialWeek({ ...ended, endedOn: '2026-12-10', weekNumber: 4 }, undefined)).toBe(2); // hôm nay còn trong tuần 4 nhưng phase đã kết thúc
-    expect(initialWeek({ ...ended, endedOn: '2027-01-05' }, undefined)).toBe(4);
-    expect(initialWeek({ ...ended, endedOn: '2026-11-29' }, undefined)).toBe(1);
+    expect(initialWeek({ ...ended, endedOn: '2026-12-10' }, undefined, '2026-11-30')).toBe(2);
+    expect(initialWeek({ ...ended, endedOn: '2026-12-07' }, undefined, '2026-11-30')).toBe(2);
+    expect(initialWeek({ ...ended, endedOn: '2026-12-06' }, undefined, '2026-11-30')).toBe(1);
+    expect(initialWeek({ ...ended, endedOn: '2026-12-10', weekNumber: 4 }, undefined, '2026-11-30')).toBe(2); // hôm nay còn trong tuần 4 nhưng phase đã kết thúc
+    expect(initialWeek({ ...ended, endedOn: '2027-01-05' }, undefined, '2026-11-30')).toBe(4);
+    expect(initialWeek({ ...ended, endedOn: '2026-11-29' }, undefined, '2026-11-30')).toBe(1);
     // tuần 2 lùi 3 ngày vì tạm dừng → 08/12 vẫn thuộc tuần 1
-    expect(initialWeek({ ...ended, endedOn: '2026-12-08', weekStarts: ['2026-11-30', '2026-12-10', '2026-12-17', '2026-12-24'] }, undefined)).toBe(1);
-    expect(initialWeek({ ...ended, endedOn: '2026-12-10' }, '3')).toBe(3); // ?tuan= hợp lệ vẫn ưu tiên
+    expect(initialWeek({ ...ended, endedOn: '2026-12-08', weekStarts: ['2026-11-30', '2026-12-10', '2026-12-17', '2026-12-24'] }, undefined, '2026-11-30')).toBe(1);
+    expect(initialWeek({ ...ended, endedOn: '2026-12-10' }, '3', '2026-11-30')).toBe(3); // ?tuan= hợp lệ vẫn ưu tiên
+  });
+
+  // @BR-f14-chinh-hanh-vi-nho-005 @ADR-f14-chinh-hanh-vi-nho-004: phase Đang chạy quá hạn mở tuần chứa hôm nay (mốc tuần của server)
+  it('opens the week of today for an overdue running phase', () => {
+    const overdue = { ...PHASE, weekNumber: null, weekStarts: [...PHASE.weekStarts, '2026-12-28'] };
+    expect(initialWeek(overdue, undefined, '2026-12-29')).toBe(5);
+    expect(initialWeek(overdue, '5', '2026-12-29')).toBe(5);
+    expect(initialWeek(overdue, '6', '2026-12-29')).toBe(5); // ngoài khoảng → mặc định
+    expect(currentWeekOf(overdue, '2026-12-29')).toBe(5);
+    expect(currentWeekOf(PHASE, '2026-12-01')).toBe(1);
+    expect(currentWeekOf(PHASE, '2026-11-29')).toBeNull();
+  });
+
+  // @BR-f14-chinh-hanh-vi-nho-008: phase Đã kết thúc mở tuần chứa ngày kết thúc, kể cả tuần sau số tuần dự kiến
+  it('opens the week of the actual end for an ended phase', () => {
+    const ended = { ...PHASE, status: 'Ended' as const, weekNumber: null, endedOn: '2026-12-29', weekStarts: [...PHASE.weekStarts, '2026-12-28'] };
+    expect(initialWeek(ended, undefined, '2026-12-30')).toBe(5);
   });
 });

@@ -7,8 +7,8 @@ import { MyPlanApi } from '../plan/my-plan.api';
 import { MyPhase, MySession, MyToday, MyWeek } from '../plan/my-plan.models';
 import { ddMM, doseText, upcomingText, weekdayLong, weekdayShort } from '../plan/plan-format';
 import {
-  BADGE_TEXT, dayBadge, dayMeta, dayName, defaultDay, gearLine, initialWeek, moveOptionLabel, movedFromText, phaseLine, restDayText, sessionWhen,
-  weekChipLabel,
+  BADGE_TEXT, currentWeekOf, dayBadge, dayMeta, dayName, defaultDay, gearLine, initialWeek, moveOptionLabel, movedFromText, phaseLine, restDayText,
+  sessionWhen, visibleWeeks, weekChipLabel,
 } from './schedule.models';
 
 const LOAD_ERROR = 'Không tải được lịch tập. Thử lại sau.'; // *(suy ra)*
@@ -30,6 +30,8 @@ export class SchedulePageComponent implements OnInit {
   private readonly router = inject(Router);
   /** Mỗi lần tải tuần huỷ lần trước — phản hồi cũ không ghi đè tuần mới chọn. */
   private readonly weekLoad = new Subject<{ phaseId: string; n: number; select?: string }>();
+  /** @ADR-f14-chinh-hanh-vi-nho-004: tuần học viên vừa chọn (chip đang chọn theo đây, không theo tuần đã tải). */
+  protected readonly requested = signal<number | null>(null);
 
   constructor() {
     this.weekLoad.pipe(
@@ -40,6 +42,8 @@ export class SchedulePageComponent implements OnInit {
           this.loaded.set(true);
         }),
         catchError(() => {
+          // @BR-f14-chinh-hanh-vi-nho-009: không giữ lịch tuần cũ dưới nhãn tuần mới
+          this.week.set(null);
           this.loaded.set(true);
           this.error.set(LOAD_ERROR);
           return EMPTY;
@@ -60,17 +64,23 @@ export class SchedulePageComponent implements OnInit {
   protected readonly status = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
 
-  protected readonly phase = computed<MyPhase | null>(() => this.week()?.phase ?? null);
+  protected readonly phase = computed<MyPhase | null>(() => this.week()?.phase ?? this.todayData()?.phase ?? null);
   protected readonly weekNumbers = computed(() => {
     const p = this.phase();
-    return p ? Array.from({ length: p.weeks }, (_, i) => i + 1) : [];
+    return p ? Array.from({ length: visibleWeeks(p) }, (_, i) => i + 1) : [];
   });
-  protected readonly currentWeek = computed(() => this.todayData()?.phase?.weekNumber ?? null);
+  /** @BR-f14-chinh-hanh-vi-nho-005: tuần hiện tại kể cả tuần quá hạn (weekNumber null). */
+  protected readonly currentWeek = computed(() => {
+    const d = this.todayData();
+    const p = this.phase();
+    return d?.phase?.weekNumber ?? (p && d ? currentWeekOf(p, d.today) : null);
+  });
   /** Ngày hôm nay theo server (giờ Việt Nam) — "Mở nhật ký buổi" chỉ cho ngày ≤ hôm nay (tech-design §3 UI HvLich). */
   protected readonly todayDate = computed(() => this.todayData()?.today ?? null);
   protected readonly selectedDay = computed(() => this.week()?.days.find((d) => d.date === this.selected()) ?? null);
+  /** @BR-f14-chinh-hanh-vi-nho-010: chỉ tiêu của chính ngày nghỉ đang chọn. */
   protected readonly restText = computed(() => {
-    const t = this.todayData()?.targets;
+    const t = this.selectedDay()?.targets;
     return restDayText(t?.steps ?? null, t?.water ?? null);
   });
 
@@ -108,7 +118,7 @@ export class SchedulePageComponent implements OnInit {
           this.loaded.set(true);
           return;
         }
-        this.load(p.id, initialWeek(p, this.tuan()));
+        this.load(p.id, initialWeek(p, this.tuan(), today.today));
       },
       error: () => {
         this.loaded.set(true);
@@ -119,7 +129,7 @@ export class SchedulePageComponent implements OnInit {
 
   protected pickWeek(n: number): void {
     const p = this.phase();
-    if (!p || n === this.week()?.number) return;
+    if (!p || n === this.requested()) return;
     this.status.set(null);
     this.error.set(null);
     this.router.navigate([], { queryParams: { tuan: n }, queryParamsHandling: 'merge', replaceUrl: true }).catch(() => false);
@@ -155,6 +165,7 @@ export class SchedulePageComponent implements OnInit {
   }
 
   private load(phaseId: string, n: number, select?: string): void {
+    this.requested.set(n);
     this.weekLoad.next({ phaseId, n, select });
   }
 }

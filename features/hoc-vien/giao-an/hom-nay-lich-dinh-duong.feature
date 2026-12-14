@@ -616,7 +616,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f14-chinh-hanh-vi-nho-009
   Rule: Khi tải lịch của tuần học viên vừa chọn thất bại, học viên được báo lỗi cho tuần đó và không còn thấy lịch của tuần trước như thể là tuần vừa chọn
 
-    @ignore @chua-lam-f14
     @manual
     Scenario: Tải tuần mới lỗi không giữ lịch tuần cũ
       Given học viên đang xem lịch tuần 1 của phase "Phase 1"

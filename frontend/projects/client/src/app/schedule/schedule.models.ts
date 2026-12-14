@@ -95,19 +95,33 @@ export function defaultDay(days: MyDay[]): string | null {
   return (days.find((d) => d.isToday) ?? days.find((d) => d.sessions.length > 0) ?? days[0])?.date ?? null;
 }
 
+/** Số tuần xem được = số mốc tuần server gửi (@BR-f14-chinh-hanh-vi-nho-004 — có thể quá số tuần dự kiến). */
+export const visibleWeeks = (p: MyPhase): number => Math.max(p.weekStarts.length, p.weeks);
+
 /**
- * ?tuan= hợp lệ (1…số tuần) → tuần đó; phase Đã kết thúc → tuần chứa ngày kết thúc thực tế (@BR-f11-hom-nay-lich-dinh-duong-009: sau ngày đó không còn
- * buổi — không mở tuần trống), kẹp 1…số tuần; còn lại tuần của hôm nay; phase quá hạn (hôm nay ngoài các tuần) → tuần cuối.
+ * @ADR-f14-chinh-hanh-vi-nho-004: tuần chứa `today` theo mốc tuần của server (đã lùi theo tạm dừng) — tuần có mốc ≤ today lớn nhất, khi today chưa quá
+ * 6 ngày sau mốc đó (ngày dừng có thể kéo dài tuần, server mới biết chắc — chỉ dùng để chọn mặc định và gắn nhãn "hiện tại").
  */
-export function initialWeek(p: MyPhase, requested: string | undefined): number {
-  const n = Number(requested);
-  if (Number.isInteger(n) && n >= 1 && n <= p.weeks) return n;
-  if (p.status === 'Ended' && p.endedOn) {
-    let week = 1;
-    for (let i = 2; i <= p.weeks; i++) {
-      if (weekStartOf(p, i) <= p.endedOn) week = i; // ngày ISO yyyy-MM-dd so sánh được dạng chuỗi
-    }
-    return week;
+export function currentWeekOf(p: MyPhase, today: string): number | null {
+  let found: number | null = null;
+  for (let n = 1; n <= visibleWeeks(p); n++) {
+    if (weekStartOf(p, n) <= today) found = n; // ngày ISO so sánh được dạng chuỗi
   }
-  return p.weekNumber ?? p.weeks;
+  return found;
+}
+
+/**
+ * ?tuan= hợp lệ (1…số tuần xem được) → tuần đó; phase Đã kết thúc → tuần chứa ngày kết thúc thực tế (@BR-f14-chinh-hanh-vi-nho-008); phase Đang chạy quá
+ * hạn → tuần chứa hôm nay (@BR-f14-chinh-hanh-vi-nho-005); còn lại tuần của hôm nay hoặc tuần cuối.
+ */
+export function initialWeek(p: MyPhase, requested: string | undefined, today: string): number {
+  const n = Number(requested);
+  const last = visibleWeeks(p);
+  if (Number.isInteger(n) && n >= 1 && n <= last) return n;
+  // @BR-f14-chinh-hanh-vi-nho-008
+  if (p.status === 'Ended' && p.endedOn) return currentWeekOf(p, p.endedOn) ?? 1;
+  if (p.weekNumber !== null) return p.weekNumber;
+  // @BR-f14-chinh-hanh-vi-nho-005
+  if (p.status === 'Running' && today > p.endDate) return currentWeekOf(p, today) ?? last;
+  return last;
 }
