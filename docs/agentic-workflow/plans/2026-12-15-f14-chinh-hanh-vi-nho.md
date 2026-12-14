@@ -100,7 +100,7 @@ features/**.feature             M (chỉ xoá dòng tag `@ignore @chua-lam-f14`)
 
 **Owns:** `@BR-f14-chinh-hanh-vi-nho-002` | `@ADR-f14-chinh-hanh-vi-nho-001`
 
-- [ ] **Step 1: Sửa test Domain cũ + thêm test (đỏ)**
+- [x] **Step 1: Sửa test Domain cũ + thêm test (đỏ)**
 
 Trong `TrainingLogPolicyTests.cs`, test `BR003_PausedOrEndedPhase_CannotStart` và `ADR005_PausedPhaseAndFutureDay_RejectsPhaseNotRunning`: đổi assert của nhánh `ended` từ `TrainingLogCodes.PhaseNotRunning` sang `TrainingLogCodes.PhaseEnded` (nhánh `paused` giữ). Thêm:
 
@@ -120,12 +120,12 @@ Trong `TrainingLogPolicyTests.cs`, test `BR003_PausedOrEndedPhase_CannotStart` v
     }
 ```
 
-- [ ] **Step 2: Chạy, xác nhận đỏ**
+- [x] **Step 2: Chạy, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~TrainingLogPolicy"`
 Expected: FAIL — `TrainingLogCodes.PhaseEnded` không tồn tại (lỗi build).
 
-- [ ] **Step 3: Cài đặt**
+- [x] **Step 3: Cài đặt**
 
 `TrainingLogPolicy.cs` — thêm hằng vào `TrainingLogCodes`:
 
@@ -147,12 +147,12 @@ Trong `CheckStart`, thay khối kiểm phase:
 
 `MyTrackingErrors.cs` — thêm vào `Kinds`: `[TrainingLogCodes.PhaseEnded] = ErrorKind.Conflict, // @ADR-f14-chinh-hanh-vi-nho-001`.
 
-- [ ] **Step 4: Chạy lại, xác nhận xanh**
+- [x] **Step 4: Chạy lại, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~TrainingLogPolicy"`
 Expected: PASS.
 
-- [ ] **Step 5: Web — câu chặn (test đỏ rồi xanh)**
+- [x] **Step 5: Web — câu chặn (test đỏ rồi xanh)**
 
 Thêm vào `session-log-page.component.spec.ts` (trong `describe`):
 
@@ -173,7 +173,7 @@ Run: `cd frontend && npx ng test client --watch=false --include="**/session-log/
 
 Chạy lại → PASS.
 
-- [ ] **Step 6: Acceptance**
+- [x] **Step 6: Acceptance**
 
 `SessionLogSteps.cs`: thêm `phase đã kết thúc` vào nhóm lựa chọn của binding `^học viên bị từ chối vì (…)$` (ngay sau `phase không đang chạy`) và thêm vào từ điển `Reasons` (cạnh `["phase không đang chạy"]`):
 
@@ -186,7 +186,7 @@ Trong `features/hoc-vien/nhat-ky/nhat-ky-checkin.feature`, Rule `@BR-f14-chinh-h
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"`
 Expected: PASS (0 failed; Outline `@BR-f12-nhat-ky-checkin-003` chỉ còn dòng tạm dừng).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/TrainingLogPolicy.cs backend/src/Coaching.Application/Client/MyTrackingErrors.cs backend/tests/Coaching.Domain.Tests/Tracking/TrainingLogPolicyTests.cs backend/tests/Coaching.Acceptance/Steps/SessionLogSteps.cs frontend/projects/client/src/app/session-log/session-log-page.component.ts frontend/projects/client/src/app/session-log/session-log-page.component.spec.ts features/hoc-vien/nhat-ky/nhat-ky-checkin.feature
