@@ -532,7 +532,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @NFR-f09-review-tuan-006
   Rule: API p95 dưới 500 ms; riêng nộp review (tính bản chụp) p95 dưới 1 giây
 
-    @ignore @chua-lam-f09
     @manual
     Scenario: Nộp và xem review nhanh
       Given học viên đã ghi nhật ký và check-in đủ tuần 1 và tuần 2

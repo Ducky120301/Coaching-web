@@ -16,7 +16,9 @@ namespace Coaching.Acceptance.Steps;
 /// F09 Task 11 — coach xem review (bản chụp, các bản, gợi ý bổ sung), đánh dấu đã xem (@ADR-f09-review-tuan-006: "mở/xem" = GET rồi POST viewed như
 /// màn AD06), đánh dấu link; coach không sửa được số liệu học viên (@BR-f09-review-tuan-054); phân quyền hai phía (NFR-f09-review-tuan-001).
 /// Task 12: phản hồi / yêu cầu bổ sung qua API coach (@ADR-f09-review-tuan-013), tiền đề trạng thái review, học viên đọc phản hồi / mục cần bổ sung.
-/// Task 13–14 thêm hạn riêng / dashboard vào lớp này.
+/// Task 13–14 thêm hạn riêng / dashboard vào lớp này. Một số câu do Task 9 sở hữu (plan "Ghép plan") cũng nằm ở lớp này vì cần API coach:
+/// tiền đề "review tuần N của học viên đó ở trạng thái …" / "… đã được coach phản hồi với nhận xét tuần …", "học viên thấy nhận xét / cần bổ sung …",
+/// "dữ liệu học viên nhận không chứa …", "học viên đó có hạn review riêng …", "coach đặt hạn review riêng … cho học viên đó".
 /// </summary>
 [Binding]
 public sealed class ReviewCoachSteps(AcceptanceContext ctx, AdminReviewApi coach, MyReviewApi mine, MyPlanApi myPlan, MyTrackingApi tracking,
@@ -237,6 +239,9 @@ public sealed class ReviewCoachSteps(AcceptanceContext ctx, AdminReviewApi coach
     /// "với một nhận xét cho mỗi bài "…", "…"", "với nhận xét tuần dài N ký tự". CÓ CHỦ Ý: bài nêu tên chưa có trong tuần → thêm vào buổi đầu của
     /// phase (như ReviewSubmitSteps.WriteAsync — phase Background chỉ có "Bench press"); vì vậy bước này không thử được review.exercise_not_in_week.
     /// </summary>
+    /// <summary>Nhận xét tuần của lần phản hồi gần nhất trong kịch bản (đối chứng của NFR-f09-review-tuan-002).</summary>
+    private string? _lastWeekComment;
+
     private async Task<(HttpStatusCode Status, JsonElement Body)> RespondAsync(int? number, int week, string tail)
     {
         var studentId = students.Ids[That];
@@ -256,6 +261,7 @@ public sealed class ReviewCoachSteps(AcceptanceContext ctx, AdminReviewApi coach
             : Regex.Match(tail, @"nhận xét tuần dài (\d+) ký tự") is { Success: true } l ? LongText(int.Parse(l.Groups[1].Value, CultureInfo.InvariantCulture))
             : null;
         var internalNote = Regex.Match(tail, "ghi chú nội bộ " + Q) is { Success: true } n ? n.Groups[1].Value : null;
+        _lastWeekComment = weekComment;
         var exercises = comments.Select(c => new { exerciseId = ExerciseIdOf(review, c.Name)!.Value, comment = c.Comment }).ToList();
         return await coach.Respond(studentId, PhaseId, week,
             new { number = number ?? review.GetProperty("latestNumber").GetInt32(), weekComment, exercises, internalNote });
@@ -324,7 +330,8 @@ public sealed class ReviewCoachSteps(AcceptanceContext ctx, AdminReviewApi coach
     public void NoInternalData(string first, string second, string third, string mark)
     {
         var strings = new[] { mine.RequireReview(), mine.RequireList() }.SelectMany(b => MyPlanApi.Strings(b.GetRawText())).ToList();
-        Assert.Contains("Tuần tốt.", strings); // đối chứng: đã nhận phản hồi của coach
+        // đối chứng: học viên đã nhận phản hồi của coach (nhận xét tuần nêu trong kịch bản)
+        Assert.Contains(_lastWeekComment ?? throw new InvalidOperationException("Kịch bản chưa có phản hồi của coach."), strings);
         foreach (var hidden in new[] { first, second, third, mark, Mark(mark) })
             Assert.DoesNotContain(hidden, strings);
         foreach (var key in new[] { "internalNote", "mark", "photoMark", "nextPhaseNote", "suggestions" })
