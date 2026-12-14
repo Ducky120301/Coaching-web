@@ -32,7 +32,16 @@ describe('PhaseProgressComponent', () => {
     expect(rows[0]).toEqual(['Buổi tập', '5 buổi/tuần', '5', '4', '4,8']);
     expect(rows[1]).toEqual(['Cân nặng TB', 'Giảm 0,2–0,4 kg/tuần', '72,7 kg 5/7 ngày', '72,4 kg 6/7 ngày', '73,4 kg']);
     expect(rows[2]).toEqual(['Bước TB', '10.000–12.000', '9.620 5/7 ngày', '— 0/7 ngày', '9.400']);
-    expect(rows[3]).toEqual(['Tuân thủ ăn', '—', '8,2 5/7 ngày', '7,9 6/7 ngày', '8']);
+    expect(rows[3]).toEqual(['Tuân thủ ăn', '—', '8,2 5/7 ngày', '7,9 6/7 ngày', '8,0']); // @BR-f14-chinh-hanh-vi-nho-018
+  });
+
+  // @BR-f14-chinh-hanh-vi-nho-017: tiêu đề theo phase vừa chọn khi số liệu chưa về / lỗi
+  it('titles the progress with the selected phase while loading or failed', async () => {
+    const { fixture, el } = setup(); // progress của "Phase 2", phases [Phase 1, Phase 2]
+    fixture.componentRef.setInput('selectedId', 'p1');
+    fixture.componentRef.setInput('failed', true);
+    fixture.detectChanges();
+    expect(el.querySelector('#h-ss')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế phase 1');
   });
 
   it('lets the coach pick another running or ended phase', () => {

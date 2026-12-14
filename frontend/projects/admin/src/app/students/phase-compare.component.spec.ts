@@ -34,7 +34,7 @@ describe('PhaseCompareComponent', () => {
     expect(rows(el)).toEqual([
       ['Cân nặng TB', '73,4 kg', '72,6 kg', '−0,8 kg'],
       ['Bước TB', '9.400', '10.230', '+830'],
-      ['Ngủ TB', '—', '7 giờ', '—'],
+      ['Ngủ TB', '—', '7,0 giờ', '—'], // @BR-f14-chinh-hanh-vi-nho-018
       ['Volume Lat pulldown / tuần', '1.480 kg', '1.638 kg', '+10,7%'],
       ['Buổi hoàn thành', '19/20', '9/10', '19/20 → 9/10'],
     ]);

@@ -11,11 +11,24 @@ describe('progress-format', () => {
   // @BR-f08-dashboard-tien-do-020: số kiểu Việt, không có giá trị → "—"
   it('formats metric values the Vietnamese way', () => {
     expect(metricValue('weight', 72.7)).toBe('72,7 kg');
-    expect(metricValue('weight', 72)).toBe('72 kg');
+    expect(metricValue('weight', 72)).toBe('72,0 kg'); // @BR-f14-chinh-hanh-vi-nho-018
     expect(metricValue('steps', 6666.67)).toBe('6.667');
-    expect(metricValue('sleep', 7)).toBe('7 giờ');
+    expect(metricValue('sleep', 7)).toBe('7,0 giờ'); // @BR-f14-chinh-hanh-vi-nho-018
     expect(metricValue('dietAdherence', 8.2)).toBe('8,2');
     expect(metricValue('sleep', null)).toBe('—');
+  });
+
+  // @BR-f14-chinh-hanh-vi-nho-018: đúng một chữ số thập phân (prototype AdHoSo "8,0", "7,0 giờ", "4,8"); bước số nguyên
+  it('shows averages with exactly one decimal', () => {
+    expect(metricValue('dietAdherence', 8)).toBe('8,0');
+    expect(metricValue('sleep', 7)).toBe('7,0 giờ');
+    expect(metricValue('weight', 72.66)).toBe('72,7 kg');
+    expect(metricValue('steps', 9620)).toBe('9.620');
+    expect(metricValue('weight', null)).toBe('—');
+    expect(perWeek({ completed: 24, planned: 25 }, 5)).toBe('4,8');
+    expect(perWeek({ completed: 20, planned: 20 }, 5)).toBe('4,0');
+    expect(changeText(0.2, 'hours')).toBe('+0,2 giờ');
+    expect(changeText(1, 'kg')).toBe('+1 kg'); // thay đổi giữ quy tắc cũ (spec OQ-07)
   });
 
   // @BR-f08-dashboard-tien-do-024: cân nặng nguyên văn, bước theo khoảng, tuân thủ "—"

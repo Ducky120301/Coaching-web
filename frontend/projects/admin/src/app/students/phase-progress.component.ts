@@ -12,7 +12,7 @@ import { MetricCode, PhaseProgress, ProgressMetric, ProgressWeek } from './stude
   template: `
     <section aria-labelledby="h-ss">
       <div class="head">
-        <h2 id="h-ss">Chỉ tiêu và thực tế {{ lower(progress().phase.name) }}</h2>
+        <h2 id="h-ss">Chỉ tiêu và thực tế {{ lower(title()) }}</h2>
         @if (phases().length > 1) {
           <label class="pick">Phase
             <select (change)="selected.emit($any($event.target).value)">
@@ -111,6 +111,11 @@ export class PhaseProgressComponent {
   protected readonly value = metricValue;
   protected readonly perWeek = perWeek;
   protected readonly lower = lowerFirst;
+  /** @BR-f14-chinh-hanh-vi-nho-017 @ADR-f14-chinh-hanh-vi-nho-010: tên theo phase coach vừa chọn, không theo số liệu đã tải. */
+  protected readonly title = computed(() => {
+    const id = this.selectedId();
+    return this.phases().find((p) => p.id === id)?.name ?? this.progress().phase.name;
+  });
   protected readonly lastWeek = computed(() => this.progress().weeks.at(-1) ?? null);
   /** @BR-f08-dashboard-tien-do-025: chỉ chỉ số phase theo dõi (hợp mọi tuần, theo thứ tự hiển thị). */
   protected readonly codes = computed(() => {

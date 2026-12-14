@@ -244,7 +244,6 @@ Feature: Tiến độ phase của học viên
   @BR-f14-chinh-hanh-vi-nho-017
   Rule: Tiến độ phase coach đang xem luôn được gọi bằng tên phase coach vừa chọn, kể cả khi số liệu của phase đó chưa tải xong hoặc tải lỗi
 
-    @ignore @chua-lam-f14
     @manual
     Scenario: Đổi phase khi số liệu chưa về
       Given coach đang xem tiến độ phase "Phase 2" của học viên "Hoàng Minh Đức"

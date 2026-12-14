@@ -4,6 +4,8 @@ import { Activity, ComparisonRow, MetricCode, ProgressMetric, SessionCount } fro
 /** NFR-f08-dashboard-tien-do-004: frontend chỉ định dạng số do API tính — không tính lại trung bình / volume. */
 const ONE = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 const WHOLE = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
+/** @BR-f14-chinh-hanh-vi-nho-018 @ADR-f14-chinh-hanh-vi-nho-010: giá trị trung bình luôn một chữ số thập phân ("8,0", "7,0 giờ"). */
+const ONE_FIXED = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export const METRIC_ORDER: readonly MetricCode[] = ['weight', 'steps', 'sleep', 'trainingAdherence', 'dietAdherence', 'waist'];
 
@@ -19,20 +21,20 @@ export const METRIC_LABEL: Record<MetricCode, string> = {
 
 export const lowerFirst = (text: string): string => (text ? text[0].toLowerCase() + text.slice(1) : text);
 
-/** @BR-f08-dashboard-tien-do-020: "72,7 kg", "9.620", "7 giờ", "8,2"; không có giá trị → "—". */
+/** @BR-f08-dashboard-tien-do-020 @BR-f14-chinh-hanh-vi-nho-018: "72,7 kg", "9.620", "7,0 giờ", "8,0"; không có giá trị → "—". */
 export function metricValue(code: MetricCode, value: number | null): string {
   if (value === null) return '—';
   switch (code) {
     case 'weight':
-      return `${ONE.format(value)} kg`;
+      return `${ONE_FIXED.format(value)} kg`;
     case 'steps':
       return WHOLE.format(value);
     case 'sleep':
-      return `${ONE.format(value)} giờ`;
+      return `${ONE_FIXED.format(value)} giờ`;
     case 'waist':
-      return `${ONE.format(value)} cm`;
+      return `${ONE_FIXED.format(value)} cm`;
     default:
-      return ONE.format(value);
+      return ONE_FIXED.format(value);
   }
 }
 
@@ -59,9 +61,9 @@ export function ratio(s: SessionCount): string {
   return `${s.completed}/${s.planned}`;
 }
 
-/** Buổi hoàn thành trung bình mỗi tuần của phase trước ("4,8" như prototype). */
+/** Buổi hoàn thành trung bình mỗi tuần của phase trước ("4,8" như prototype) — @BR-f14-chinh-hanh-vi-nho-018 luôn một chữ số thập phân. */
 export function perWeek(s: SessionCount, weeks: number): string {
-  return weeks > 0 ? ONE.format(s.completed / weeks) : '—';
+  return weeks > 0 ? ONE_FIXED.format(s.completed / weeks) : '—';
 }
 
 export function volumeKg(kg: number | null): string {
