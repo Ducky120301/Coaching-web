@@ -1494,7 +1494,7 @@ Màn: `Admin-Dashboard` `/dashboard` và rail của mọi trang admin.
 
 **Owns:** `@BR-f14-chinh-hanh-vi-nho-013`, `@BR-f14-chinh-hanh-vi-nho-014`, `@BR-f14-chinh-hanh-vi-nho-015`, `@BR-f14-chinh-hanh-vi-nho-016` | `@ADR-f14-chinh-hanh-vi-nho-009`
 
-- [ ] **Step 1: Test store (đỏ)**
+- [x] **Step 1: Test store (đỏ)**
 
 `dashboard-groups.store.spec.ts`:
 
@@ -1540,7 +1540,7 @@ describe('DashboardGroupsStore', () => {
 
 (Kiểm `CLIENT_APP` giá trị admin đúng như các spec admin khác dùng.) Run: `cd frontend && npx ng test admin --watch=false --include="**/dashboard/dashboard-groups.store.spec.ts"` → FAIL.
 
-- [ ] **Step 2: Cài đặt store**
+- [x] **Step 2: Cài đặt store**
 
 ```ts
 import { Injectable, inject, signal } from '@angular/core';
@@ -1578,7 +1578,7 @@ export class DashboardGroupsStore {
 
 Run store spec → PASS.
 
-- [ ] **Step 3: Test shell + dashboard (đỏ)**
+- [x] **Step 3: Test shell + dashboard (đỏ)**
 
 `admin-shell.component.spec.ts`:
 
@@ -1619,7 +1619,7 @@ Các test shell cũ có `http.verify()`/không mong đợi request dashboard: fl
 
 (`setupWithoutFlush` = biến thể của helper `setup` sẵn có trong spec bỏ bước `expectOne(...).flush(DATA)`; viết trong spec.) Test BR-014 đã có ("Không tìm thấy học viên phù hợp.") — thêm comment `// @BR-f14-chinh-hanh-vi-nho-014` lên hai test đó. Run admin dashboard + shell specs → FAIL.
 
-- [ ] **Step 4: Cài đặt shell + dashboard**
+- [x] **Step 4: Cài đặt shell + dashboard**
 
 `admin-shell.component.ts` template: thay `@if (groups(); as list) { … }` bằng khối luôn hiện:
 
@@ -1663,11 +1663,11 @@ Lớp:
 
 `dashboard.component.ts`: comment `// @BR-f14-chinh-hanh-vi-nho-014` trên `emptyText`; `dashboard.component.html` comment `<!-- @BR-f14-chinh-hanh-vi-nho-016 -->` trên link tên.
 
-- [ ] **Step 5: Chạy test**
+- [x] **Step 5: Chạy test**
 
 `npx ng test admin --watch=false --include="**/dashboard/*.spec.ts" --include="**/shell/*.spec.ts"` → PASS; `npx ng build admin` → OK.
 
-- [ ] **Step 6: Living doc + commit**
+- [x] **Step 6: Living doc + commit**
 
 `features/theo-doi/dashboard/viec-can-xu-ly.feature`: xoá `@ignore @chua-lam-f14` của scenario `@manual` Rule `@BR-f14-chinh-hanh-vi-nho-013`.
 
