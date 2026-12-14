@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-12-14-f12-nhat-ky-checkin
-status: ready
+status: completed
 ---
 
 # Spec: F12 — Nhật ký buổi tập và Check-in ngày (web học viên)
