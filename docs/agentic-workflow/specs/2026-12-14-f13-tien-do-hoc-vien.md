@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-12-14-f13-tien-do-hoc-vien
-status: ready
+status: completed
 ---
 
 # Spec: F13 — Trang Tiến độ học viên (HV07), phần còn lại
