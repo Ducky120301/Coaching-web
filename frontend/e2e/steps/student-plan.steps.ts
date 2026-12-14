@@ -1,6 +1,7 @@
 import { Given, Then, When } from '@cucumber/cucumber';
 import { expect } from '../support/expect';
 import { ADMIN, ADMIN_URL, CLIENT_URL } from '../support/env';
+import { apiWeekday, vnDate } from '../support/feature-dates';
 import { createExercise, saveAndPublish } from '../support/phase-api';
 import { E2EWorld } from '../support/world';
 
@@ -8,7 +9,6 @@ import { E2EWorld } from '../support/world';
  * F11 — web học viên: Hôm nay, Lịch tập (prototype HvHomNay, HvLich), Thuật ngữ (HvThuatNgu). Compose chạy đồng hồ thật nên @web dùng "hôm nay"
  * thật (bước "hôm nay là … theo giờ Việt Nam" là no-op ở phase-summary.steps). DB compose giữ dữ liệu → email / tên bài có hậu tố duy nhất.
  */
-export interface Category { id: string; name: string; }
 interface CapturedMail { to: string; subject: string; textBody: string; sentAt: string; }
 
 const CREDENTIALS_SUBJECT = 'Thông tin đăng nhập Duobexiuuu Coaching';
@@ -26,17 +26,6 @@ export const FULL_REGISTRATION = {
 };
 
 export const unique = () => `e2e${Date.now()}${Math.floor(Math.random() * 1000)}`;
-
-/** Ngày nghiệp vụ theo giờ Việt Nam (UTC+7) cộng `days`, dạng yyyy-MM-dd. */
-export function vnDate(days = 0): string {
-  return new Date(Date.now() + 7 * 3600_000 + days * 86_400_000).toISOString().slice(0, 10);
-}
-
-/** weekday của API (0 = Thứ Hai … 6 = Chủ nhật). */
-export function apiWeekday(iso: string): number {
-  const [y, m, d] = iso.split('-').map(Number);
-  return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
-}
 
 export const ddMM = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const weekdayLong = (iso: string) => {

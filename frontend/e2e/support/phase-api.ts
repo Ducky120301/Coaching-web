@@ -1,13 +1,14 @@
 import { expect } from './expect';
 import { ADMIN_URL } from './env';
 import { E2EWorld } from './world';
-import { Category, apiWeekday } from '../steps/student-plan.steps';
+import { apiWeekday } from './feature-dates';
 
 /**
  * Dựng phase qua API admin cho e2e @web (dùng chung F09/F10/F11/F12/F13): tạo bài trong thư viện, lưu nháp buổi + bài rồi phát hành,
  * tạo phiên bản giáo án (F06b). Bên gọi tự đặt tên duy nhất (DB compose giữ dữ liệu).
  */
 type Headers = Record<string, string>;
+interface Category { id: string; name: string; }
 
 export interface PhaseInfo {
   name: string;
@@ -40,10 +41,22 @@ export interface SessionRow {
 }
 
 /** Bài mới trong thư viện (nhóm cơ `muscleGroup`, dụng cụ Machine); trả id. */
-export async function createExercise(world: E2EWorld, headers: Headers, name: string, muscleGroup = 'Ngực'): Promise<string> {
+interface Categories { muscleGroups: Category[]; equipment: Category[]; }
+const categoriesOf = new WeakMap<E2EWorld, Categories>();
+
+/** Nhóm cơ / dụng cụ của thư viện — đọc một lần mỗi scenario. */
+async function categories(world: E2EWorld, headers: Headers): Promise<Categories> {
+  const cached = categoriesOf.get(world);
+  if (cached) return cached;
   const cats = await world.page.request.get(`${ADMIN_URL}/api/admin/exercise-categories`, { headers });
   expect(cats.ok()).toBe(true);
-  const { muscleGroups, equipment } = (await cats.json()) as { muscleGroups: Category[]; equipment: Category[] };
+  const loaded = (await cats.json()) as Categories;
+  categoriesOf.set(world, loaded);
+  return loaded;
+}
+
+export async function createExercise(world: E2EWorld, headers: Headers, name: string, muscleGroup = 'Ngực'): Promise<string> {
+  const { muscleGroups, equipment } = await categories(world, headers);
   const created = await world.page.request.post(`${ADMIN_URL}/api/admin/exercises`, {
     headers,
     data: { name, muscleGroupId: muscleGroups.find((c) => c.name === muscleGroup)!.id, equipmentId: equipment.find((c) => c.name === 'Machine')!.id },

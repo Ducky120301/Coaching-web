@@ -16,11 +16,11 @@ import { adminHeaders, unique } from './student-plan.steps';
 const EXERCISE = 'Machine shoulder press';
 const EXERCISE_SETS = 3;
 
-/** Tên viết trong feature (phase, bài) → tên thật; phase → id. */
-interface ProgressState { names: Record<string, string>; phaseIds: Record<string, string>; }
+/** Tên viết trong feature (phase, bài) → tên thật; phase → id; phase → tên thật bài của phase đó (mỗi phase một bài riêng). */
+interface ProgressState { names: Record<string, string>; phaseIds: Record<string, string>; exercises: Record<string, string>; }
 const states = new WeakMap<E2EWorld, ProgressState>();
 const state = (w: E2EWorld) => {
-  if (!states.has(w)) states.set(w, { names: {}, phaseIds: {} });
+  if (!states.has(w)) states.set(w, { names: {}, phaseIds: {}, exercises: {} });
   return states.get(w)!;
 };
 const re = (s: string) => new RegExp(`^${s}$`);
@@ -44,6 +44,7 @@ async function publishPhase(world: E2EWorld, featureName: string, featureStart: 
   const { draft, info } = await createDraft(world, headers, featureName, featureStart, weeks);
   const exercise = `${EXERCISE} ${unique()}`;
   expect(await fillPublishablePhase(world, headers, draft, info, exercise, EXERCISE_SETS)).toBe(expected);
+  state(world).exercises[featureName] = exercise;
   state(world).names[EXERCISE] = exercise;
 }
 
@@ -62,8 +63,9 @@ Given(re('học viên đó chỉ có phase nháp "([^"]*)"'), async function (th
 // Phiên bản tạo hôm nay thật (ngày tạo của feature = "hôm nay" của feature); hiệu lực dời như mọi ngày feature — API phiên bản F06b
 Given(re('coach đã tạo phiên bản giáo án của phase "([^"]*)" ngày "([^"]*)" hiệu lực từ "([^"]*)", đổi "([^"]*)" từ (\\d+) lên (\\d+) set'),
   async function (this: E2EWorld, n: string, _createdOn: string, effective: string, exercise: string, from: string, to: string) {
-    const real = state(this).names[exercise];
-    if (!real) throw new Error(`Phase chưa có bài "${exercise}" (phase phát hành được chỉ có "${EXERCISE}")`);
+    const real = exercise === EXERCISE ? state(this).exercises[n] : undefined;
+    if (!real) throw new Error(`Phase "${n}" chưa có bài "${exercise}" (phase phát hành được chỉ có "${EXERCISE}")`);
+    state(this).names[EXERCISE] = real; // câu feature nhắc bài → bài của phase vừa có phiên bản
     await createSetsVersion(this, await adminHeaders(this), state(this).phaseIds[n], shiftFeatureDate(effective), real, Number(from), Number(to), 'Kịch bản F13');
   });
 

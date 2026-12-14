@@ -3,8 +3,22 @@ const FEATURE_TODAY = '23/11/2026';
 const iso = (vn: string) => vn.split('/').reverse().join('-');
 const dayNumber = (isoDate: string) => Date.parse(`${isoDate}T00:00:00Z`) / 86_400_000;
 const addDays = (isoDate: string, days: number) => new Date((dayNumber(isoDate) + days) * 86_400_000).toISOString().slice(0, 10);
+let scenarioNow: number | undefined;
+/**
+ * Mốc giờ của scenario: chốt ở lần dùng đầu tiên, `resetScenarioClock` (Before trong world.ts) xoá — mọi bước của một scenario dùng cùng "hôm nay"
+ * kể cả khi scenario chạy qua nửa đêm giờ Việt Nam.
+ */
+const now = () => (scenarioNow ??= Date.now());
+export const resetScenarioClock = () => { scenarioNow = undefined; };
 /** Hôm nay thật theo giờ Việt Nam, `yyyy-MM-dd`. */
-export const realToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+export const realToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(now()));
+/** Ngày nghiệp vụ theo giờ Việt Nam (UTC+7) cộng `days`, dạng yyyy-MM-dd. */
+export const vnDate = (days = 0): string => new Date(now() + 7 * 3600_000 + days * 86_400_000).toISOString().slice(0, 10);
+/** weekday của API (0 = Thứ Hai … 6 = Chủ nhật). */
+export function apiWeekday(isoDate: string): number {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+}
 /** "dd/MM/yyyy" của feature → `yyyy-MM-dd` thật. */
 export const shiftFeatureDate = (featureVn: string, featureToday = FEATURE_TODAY) =>
   addDays(realToday(), dayNumber(iso(featureVn)) - dayNumber(iso(featureToday)));

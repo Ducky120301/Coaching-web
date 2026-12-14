@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Browser, BrowserContext, Page, chromium } from 'playwright';
 import { ADMIN_URL, CLIENT_URL } from './env';
+import { resetScenarioClock } from './feature-dates';
 import type { ImportedLearner, ImportFile, ImportResultBody, SkippedLine } from '../steps/import.steps';
 
 setDefaultTimeout(60_000);
@@ -65,6 +66,7 @@ setWorldConstructor(E2EWorld);
 BeforeAll(async () => { browser = await chromium.launch(); });
 AfterAll(async () => { await browser?.close(); });
 Before(async function (this: E2EWorld) {
+  resetScenarioClock();
   this.context = await browser.newContext({ reducedMotion: 'reduce' });
   this.page = await this.context.newPage();
   this.pages = [this.page];

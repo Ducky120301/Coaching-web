@@ -4,7 +4,8 @@ import { ADMIN_URL, CLIENT_URL } from '../support/env';
 import { createExercise, saveAndPublish } from '../support/phase-api';
 import { E2EWorld } from '../support/world';
 import { expectStudentReviewStatus } from './student-review.steps';
-import { FULL_REGISTRATION, OWN_PASSWORD, adminHeaders, apiWeekday, tempPasswordFor, unique, vnDate } from './student-plan.steps';
+import { apiWeekday, vnDate } from '../support/feature-dates';
+import { FULL_REGISTRATION, OWN_PASSWORD, adminHeaders, tempPasswordFor, unique } from './student-plan.steps';
 
 /**
  * F09 — coach xử lý review tuần (AD06, prototype Admin-Review), thẻ "Hạn review tuần" trên hồ sơ (AdHoSo), "Mở review" trên Dashboard.

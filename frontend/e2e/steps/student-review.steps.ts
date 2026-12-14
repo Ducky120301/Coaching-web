@@ -4,7 +4,8 @@ import { expect } from '../support/expect';
 import { ADMIN_URL, CLIENT_URL } from '../support/env';
 import { createExercise, saveAndPublish } from '../support/phase-api';
 import { E2EWorld } from '../support/world';
-import { OWN_PASSWORD, adminHeaders, apiWeekday, ddMM, unique, vnDate } from './student-plan.steps';
+import { apiWeekday, vnDate } from '../support/feature-dates';
+import { OWN_PASSWORD, adminHeaders, ddMM, unique } from './student-plan.steps';
 import { backgroundPhase } from './student-tracking.steps';
 
 /**
