@@ -20,7 +20,8 @@ public sealed class GetMyWeekHandler(StudentPlanReader reader)
             return viewed.Error!;
         var view = viewed.Value;
         var schedule = view.Schedule;
-        if (week < 1 || week > schedule.Timeline.Weeks)
+        // @BR-f14-chinh-hanh-vi-nho-004: tuần 1 … tuần xem được (có thể quá số tuần dự kiến)
+        if (week < 1 || week > schedule.VisibleWeeks)
             return MyPlanErrors.WeekInvalid;
 
         var range = schedule.Week(week);

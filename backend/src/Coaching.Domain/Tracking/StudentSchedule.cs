@@ -83,6 +83,26 @@ public sealed class StudentSchedule
     /// <summary>Tuần 1…số tuần chứa <paramref name="day"/>; ngày dừng, trước ngày bắt đầu hoặc sau tuần cuối (quá hạn) → null.</summary>
     public int? WeekOf(DateOnly day) => Timeline.WeekOf(day) is { } week && week <= Timeline.Weeks ? week : null;
 
+    /// <summary>
+    /// @BR-f14-chinh-hanh-vi-nho-004 @ADR-f14-chinh-hanh-vi-nho-003: số tuần lịch học viên xem được — max(số tuần dự kiến, tuần chứa ngày mốc). Mốc: Đang chạy
+    /// → ngày muộn hơn giữa hôm nay và buổi kế tiếp; Tạm dừng → ngày liền trước ngày tạm dừng; Đã kết thúc → ngày kết thúc thực tế.
+    /// </summary>
+    public int VisibleWeeks
+    {
+        get
+        {
+            DateOnly? anchor = Phase.Status switch
+            {
+                PhaseStatus.Running => Next() is { } next && next.Date > Today ? next.Date : Today,
+                PhaseStatus.Paused => Phase.PausedSince is { } since && since > Phase.StartDate ? since.AddDays(-1) : null,
+                PhaseStatus.Ended => Phase.EndedOn,
+                _ => null,
+            };
+            var week = anchor is { } day ? Timeline.WeekOf(day) : null;
+            return Math.Max(Timeline.Weeks, week ?? 0);
+        }
+    }
+
     public PhaseWeek Week(int number) => Timeline.WeekRange(number);
 
     /// <summary>@BR-f11-hom-nay-lich-dinh-duong-005: chỉ tiêu, thực đơn, thực phẩm bổ sung của một ngày.</summary>

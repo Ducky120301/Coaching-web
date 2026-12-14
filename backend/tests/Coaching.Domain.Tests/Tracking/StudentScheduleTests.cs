@@ -234,4 +234,51 @@ public sealed class StudentScheduleTests
         Assert.Equal(1, schedule.WeekOf(D(12, 6)));
         Assert.Equal(2, schedule.WeekOf(D(12, 7)));
     }
+
+    // @BR-f14-chinh-hanh-vi-nho-004: chưa quá hạn, buổi kế tiếp ≤ ngày kết thúc dự kiến → N tuần
+    [Fact]
+    public void BR004_Not_overdue_shows_planned_weeks() =>
+        Assert.Equal(4, StudentSchedule.Of(Running(), [], D(12, 16)).VisibleWeeks);
+
+    // @BR-f14-chinh-hanh-vi-nho-004: hôm nay 26/12 (Upper), buổi kế tiếp Push 28/12 thuộc tuần 5
+    [Fact]
+    public void BR004_Next_session_after_planned_end_opens_week_5() =>
+        Assert.Equal(5, StudentSchedule.Of(Running(), [], D(12, 26)).VisibleWeeks);
+
+    // @BR-f14-chinh-hanh-vi-nho-004: quá hạn, hôm nay 28/12 tuần 5; buổi kế tiếp Pull 29/12 cũng tuần 5
+    [Fact]
+    public void BR004_Overdue_running_phase_shows_the_week_of_today() =>
+        Assert.Equal(5, StudentSchedule.Of(Running(), [], D(12, 28)).VisibleWeeks);
+
+    // @BR-f14-chinh-hanh-vi-nho-004: Chủ nhật 03/01 (cuối tuần 5), buổi kế tiếp Push 04/01 → tuần 6
+    [Fact]
+    public void BR004_Overdue_next_session_in_the_following_week_opens_it() =>
+        Assert.Equal(6, StudentSchedule.Of(Running(), [], D(1, 3, 2027)).VisibleWeeks);
+
+    // @BR-f14-chinh-hanh-vi-nho-004: Đã kết thúc 29/12 (sau dự kiến) → tuần chứa ngày kết thúc
+    [Fact]
+    public void BR004_Ended_after_planned_end_shows_the_week_of_the_actual_end()
+    {
+        var phase = Running();
+        phase.End(D(12, 29), "Đạt mục tiêu");
+        Assert.Equal(5, StudentSchedule.Of(phase, [], D(12, 30)).VisibleWeeks);
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-004: Đã kết thúc sớm → vẫn N tuần
+    [Fact]
+    public void BR004_Ended_early_keeps_planned_weeks()
+    {
+        var phase = Running();
+        phase.End(D(12, 10), "Đạt mục tiêu");
+        Assert.Equal(4, StudentSchedule.Of(phase, [], D(12, 11)).VisibleWeeks);
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-004: Tạm dừng từ 29/12 (đang quá hạn) → tuần chứa 28/12
+    [Fact]
+    public void BR004_Paused_shows_the_week_before_the_pause()
+    {
+        var phase = Running();
+        phase.Pause(D(12, 29));
+        Assert.Equal(5, StudentSchedule.Of(phase, [], D(12, 31)).VisibleWeeks);
+    }
 }

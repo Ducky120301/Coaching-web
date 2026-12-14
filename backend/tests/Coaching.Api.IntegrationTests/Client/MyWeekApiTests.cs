@@ -49,6 +49,7 @@ public sealed class MyWeekApiTests(ApiFactory factory)
         var draft = await PhaseRequests.CreateAsync(admin, studentId, PhaseRequests.Command("Phase nháp", PhaseLifecycleRequests.Today(factory).AddDays(60)));
 
         await PhaseRequests.AssertProblemAsync(await client.GetAsync(ClientRequests.WeekUrl(draft.Id, 1)), HttpStatusCode.NotFound, "phase.not_found");
-        await PhaseRequests.AssertProblemAsync(await client.GetAsync(ClientRequests.WeekUrl(running.Id, 2)), HttpStatusCode.BadRequest, "plan.week_invalid");
+        // @BR-f14-chinh-hanh-vi-nho-004: phase 1 tuần bắt đầu hôm nay — buổi kế tiếp (≤ hôm nay + 7) có thể mở tuần 2; tuần 3 luôn ngoài tuần xem được
+        await PhaseRequests.AssertProblemAsync(await client.GetAsync(ClientRequests.WeekUrl(running.Id, 3)), HttpStatusCode.BadRequest, "plan.week_invalid");
     }
 }
