@@ -4595,7 +4595,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** @ADR-f09-review-tuan-010
 
-- [ ] **Step 1: Integration test đỏ**
+- [x] **Step 1: Integration test đỏ**
 
 `backend/tests/Coaching.Api.IntegrationTests/Reviews/ReviewDeadlineApiTests.cs`:
 
@@ -4641,9 +4641,9 @@ public sealed class ReviewDeadlineApiTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ** — `dotnet test … --filter "FullyQualifiedName~ReviewDeadlineApiTests"` → FAIL (404).
+- [x] **Step 2: Chạy test, xác nhận đỏ** — `dotnet test … --filter "FullyQualifiedName~ReviewDeadlineApiTests"` → FAIL (404).
 
-- [ ] **Step 3: Cài đặt**
+- [x] **Step 3: Cài đặt**
 
 `backend/src/Coaching.Application/Students/Commands/SetReviewDeadline.cs`:
 
@@ -4728,7 +4728,7 @@ public sealed class SetReviewDeadlineHandler(CurrentCoach currentCoach, IStudent
 ```
 (inject `SetReviewDeadlineHandler reviewDeadline`; DI `AddScoped`.)
 
-- [ ] **Step 4: Acceptance + gỡ tag** — bind câu Task 13 ("Ghép plan" 3; Given `học viên đó có hạn review riêng "N ngày sau, HH:mm"` và `coach đặt hạn review riêng "…" cho học viên đó` gọi PUT với version đọc từ GET hồ sơ). Gỡ tag (hàm `untag` ở Global Constraints; danh sách đúng bảng "Lịch tag" dòng Task 13):
+- [x] **Step 4: Acceptance + gỡ tag** — bind câu Task 13 ("Ghép plan" 3; Given `học viên đó có hạn review riêng "N ngày sau, HH:mm"` và `coach đặt hạn review riêng "…" cho học viên đó` gọi PUT với version đọc từ GET hồ sơ). Gỡ tag (hàm `untag` ở Global Constraints; danh sách đúng bảng "Lịch tag" dòng Task 13):
 
 ```bash
 H=features/hoc-vien/review/nop-review-tuan.feature
@@ -4742,9 +4742,9 @@ untag $C "Bỏ hạn riêng thì về hạn mặc định"
 grep -c "@chua-lam-f09" $H $C
 ```
 
-- [ ] **Step 5: Chạy test** — integration `FullyQualifiedName~ReviewDeadlineApiTests|FullyQualifiedName~Students` PASS; acceptance PASS.
+- [x] **Step 5: Chạy test** — integration `FullyQualifiedName~ReviewDeadlineApiTests|FullyQualifiedName~Students` PASS; acceptance PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Students/Commands/SetReviewDeadline.cs backend/src/Coaching.Application/Students/StudentDtos.cs backend/src/Coaching.Api/Controllers/Admin/StudentsController.cs backend/src/Coaching.Application/DependencyInjection.cs backend/tests/Coaching.Api.IntegrationTests/Reviews/ReviewDeadlineApiTests.cs backend/tests/Coaching.Acceptance/Steps/ReviewCoachSteps.cs features/hoc-vien/review/nop-review-tuan.feature features/theo-doi/review/xu-ly-review-tuan.feature
