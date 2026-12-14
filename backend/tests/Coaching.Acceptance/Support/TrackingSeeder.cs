@@ -106,7 +106,7 @@ public sealed class TrackingSeeder(AcceptanceContext ctx)
         return review.Id;
     }
 
-    /// <summary>Đổi trạng thái review bằng method nghiệp vụ (MarkViewed / Respond / RequestMoreInfo / Resubmit).</summary>
+    /// <summary>Đổi trạng thái review F08 bằng LegacyTransition (bỏ qua invariant F09, chỉ dùng cho dữ liệu dashboard).</summary>
     public async Task ChangeReviewAsync(Guid reviewId, Action<WeeklyReview> change)
     {
         await using var scope = ctx.Host.Services.CreateAsyncScope();

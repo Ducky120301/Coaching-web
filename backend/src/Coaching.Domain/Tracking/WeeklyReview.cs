@@ -62,6 +62,7 @@ public sealed class WeeklyReview : AggregateRoot<Guid>
         string snapshotJson, DateTimeOffset at)
     {
         Owner(studentId, phaseId, week);
+        ArgumentNullException.ThrowIfNull(snapshotJson);
         ArgumentNullException.ThrowIfNull(content);
         content.EnsureSubmittable();
         var review = new WeeklyReview(Guid.CreateVersion7())
@@ -103,6 +104,7 @@ public sealed class WeeklyReview : AggregateRoot<Guid>
     public void Resubmit(int basedOn, ReviewContent content, string snapshotJson, DateTimeOffset at)
     {
         ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(snapshotJson);
         EnsureDraftAllowed();
         EnsureLatest(basedOn);
         content.EnsureSubmittable();
@@ -119,8 +121,8 @@ public sealed class WeeklyReview : AggregateRoot<Guid>
             throw new DomainException(ReviewCodes.AlreadyResponded, "Review đã được phản hồi.");
     }
 
-    /// <summary>CHỈ cho seeder/test F08 (dữ liệu dashboard): đặt trạng thái + RespondedAt cho review cũ, không tạo bản/phản hồi, không kiểm invariant F09.</summary>
-    public void LegacyTransition(WeeklyReviewStatus to, DateTimeOffset at)
+    /// <summary>CHỈ cho seeder/test F08 (dữ liệu dashboard): đặt trạng thái cho review cũ (Submitted đặt SubmittedAt, Responded/NeedsMoreInfo đặt RespondedAt), không tạo bản/phản hồi, không kiểm invariant F09.</summary>
+    internal void LegacyTransition(WeeklyReviewStatus to, DateTimeOffset at)
     {
         Status = to;
         if (to == WeeklyReviewStatus.Submitted)

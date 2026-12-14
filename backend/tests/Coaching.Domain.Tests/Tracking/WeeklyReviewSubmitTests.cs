@@ -108,16 +108,30 @@ public sealed class WeeklyReviewSubmitTests
 
     // @BR-f09-review-tuan-010: nộp phải có stress
     [Fact]
-    public void Submit_requires_stress() =>
+    public void BR010_Submit_requires_stress() =>
         Assert.Equal(ReviewCodes.StressRequired, Rejected(() => WeeklyReview.Submit(Guid.NewGuid(), Guid.NewGuid(), 2, Deadline,
             ReviewContent.Create(null, "Ok", null, [], []), "{}", Vn(D(11, 23), 8))));
+
+    // @BR-f09-review-tuan-017
+    [Theory]
+    [InlineData(WeeklyReviewStatus.Submitted)]
+    [InlineData(WeeklyReviewStatus.Viewed)]
+    [InlineData(WeeklyReviewStatus.NeedsMoreInfo)]
+    public void BR017_Draft_allowed_until_responded(WeeklyReviewStatus status)
+    {
+        var review = Submitted(Vn(D(11, 23), 7, 30));
+        review.ForceStatus(status);
+
+        review.EnsureDraftAllowed();
+
+        Assert.Equal(status, review.Status);
+    }
 
     // @BR-f09-review-tuan-017
     [Fact]
     public void BR017_Draft_not_allowed_after_responded()
     {
         var review = Submitted(Vn(D(11, 23), 7, 30));
-        review.EnsureDraftAllowed();
         review.ForceStatus(WeeklyReviewStatus.Responded);
 
         Assert.Equal(ReviewCodes.AlreadyResponded, Rejected(review.EnsureDraftAllowed));

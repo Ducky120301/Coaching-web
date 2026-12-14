@@ -26,17 +26,21 @@ public sealed class ReviewSubmission : Entity<Guid>
     /// <summary>@ADR-f09-review-tuan-004: JSON bản chụp WeekReport; null = bản F08 cũ.</summary>
     public string? Snapshot { get; private set; }
 
-    internal static ReviewSubmission Create(int number, ReviewContent content, string snapshotJson, DateTimeOffset at) => new(Guid.CreateVersion7())
+    internal static ReviewSubmission Create(int number, ReviewContent content, string snapshotJson, DateTimeOffset at)
     {
-        Number = number,
-        SubmittedAt = at,
-        Stress = content.Stress,
-        Note = content.Note,
-        PhotoUrl = content.Photo?.Url,
-        PhotoMark = LinkMark.Unchecked, // @BR-f09-review-tuan-053
-        Videos = content.Videos.Select(v => v with { Mark = LinkMark.Unchecked }).ToList(),
-        Snapshot = snapshotJson,
-    };
+        ArgumentNullException.ThrowIfNull(snapshotJson);
+        return new(Guid.CreateVersion7())
+        {
+            Number = number,
+            SubmittedAt = at,
+            Stress = content.Stress,
+            Note = content.Note,
+            PhotoUrl = content.Photo?.Url,
+            PhotoMark = LinkMark.Unchecked, // @BR-f09-review-tuan-053
+            Videos = content.Videos.Select(v => v with { Mark = LinkMark.Unchecked }).ToList(),
+            Snapshot = snapshotJson,
+        };
+    }
 
     internal static ReviewSubmission Legacy(DateTimeOffset at) => new(Guid.CreateVersion7()) { Number = 1, SubmittedAt = at };
 

@@ -29,6 +29,10 @@ public sealed class ReviewDraft : AggregateRoot<Guid>
 
     public static ReviewDraft Create(Guid studentId, Guid phaseId, int week, ReviewContent content, DateTimeOffset at)
     {
+        if (studentId == Guid.Empty || phaseId == Guid.Empty)
+            throw new DomainException("review.owner_required", "Review phải thuộc phase của một học viên.");
+        if (week < 1)
+            throw new DomainException("review.week_invalid", "Tuần của review bắt đầu từ 1.");
         var draft = new ReviewDraft(Guid.CreateVersion7()) { StudentId = studentId, PhaseId = phaseId, WeekNumber = week };
         draft.Save(content, at);
         return draft;

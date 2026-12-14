@@ -2,5 +2,7 @@
   <!-- Domain: KHÔNG phụ thuộc package hạ tầng nào (EF Core, ASP.NET...) -->
   <ItemGroup>
     <InternalsVisibleTo Include="Coaching.Domain.Tests" />
+    <InternalsVisibleTo Include="Coaching.Acceptance" />
+    <InternalsVisibleTo Include="Coaching.Api.IntegrationTests" />
   </ItemGroup>
 </Project>
