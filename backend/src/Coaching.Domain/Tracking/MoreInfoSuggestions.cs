@@ -1,3 +1,4 @@
+using System.Globalization;
 using Coaching.Domain.Plans;
 
 namespace Coaching.Domain.Tracking;
@@ -49,5 +50,5 @@ public static class MoreInfoSuggestions
     }
 
     /// <summary>"thứ Sáu 20/11", "Chủ nhật 22/11".</summary>
-    public static string DayLabel(DateOnly day) => $"{Weekdays[((int)day.DayOfWeek + 6) % 7]} {day:dd/MM}";
+    public static string DayLabel(DateOnly day) => $"{Weekdays[((int)day.DayOfWeek + 6) % 7]} {day.ToString("dd/MM", CultureInfo.InvariantCulture)}";
 }

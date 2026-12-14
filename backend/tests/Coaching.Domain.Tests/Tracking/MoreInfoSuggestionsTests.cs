@@ -94,6 +94,33 @@ public sealed class MoreInfoSuggestionsTests
         Assert.DoesNotContain(suggestions, s => s.StartsWith("Thêm check-in", StringComparison.Ordinal));
     }
 
+    // @BR-f09-review-tuan-048 @BR-f09-review-tuan-049: ngày tương lai trong tuần không bị gợi ý
+    [Fact]
+    public void BR048_BR049_Future_days_not_suggested()
+    {
+        var suggestions = MoreInfoSuggestions.For(Phase, [], Week2, [], [], Latest(LinkMark.Ok, LinkMark.Ok), D(11, 18));
+
+        Assert.DoesNotContain(suggestions, s => s.Contains("20/11") || s.Contains("21/11") || s.Contains("22/11") || s.Contains("23/11"));
+    }
+
+    // @BR-f09-review-tuan-049: nhật ký của phase khác bị bỏ qua
+    [Fact]
+    public void BR049_Logs_of_other_phase_ignored()
+    {
+        var other = Phase2();
+        var session = StudentSchedule.Of(other, [], D(11, 17)).SessionsOn(D(11, 17)).Single();
+        var foreign = SessionLog.Start(other.StudentId, other.Id, D(11, 17), session.Origin, session.Content, Vn(D(11, 17), 18));
+        foreign.RecordSet(1, 1, 20m, 10, Vn(D(11, 17), 18));
+        foreign.Complete(Vn(D(11, 17), 19));
+
+        var suggestions = Suggest([foreign], CheckInsExcept());
+
+        Assert.Contains(suggestions, s => s.StartsWith("Ghi nhật ký buổi", StringComparison.Ordinal) && s.EndsWith("17/11", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void DayLabel_sunday() => Assert.Equal("Chủ nhật 22/11", MoreInfoSuggestions.DayLabel(D(11, 22)));
+
     private static Phase PhaseWithoutDailyMetrics()
     {
         var phase = Coaching.Domain.Tests.Plans.PhaseFixtures.WithSessions(Coaching.Domain.Tests.Plans.PhaseFixtures.Draft(D(11, 10), 4, 1, "Phase 2"), ("Pull", 1, 1));
