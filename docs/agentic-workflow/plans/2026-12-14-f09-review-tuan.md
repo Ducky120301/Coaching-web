@@ -4927,7 +4927,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 Màn hình: **Admin-Review** (tech-design §3 "Thiết kế giao diện (UI)" — bản trích `.kv/sdd/f09-prototype-Admin-Review.txt`).
 
-- [ ] **Step 1: Test format đỏ**
+- [x] **Step 1: Test format đỏ**
 
 `frontend/projects/admin/src/app/reviews/review-format.spec.ts`:
 
@@ -4970,9 +4970,9 @@ describe('review-format', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy, xác nhận đỏ** — `cd frontend && npx ng test admin --watch=false --include="**/reviews/review-format.spec.ts"` → FAIL (module chưa có).
+- [x] **Step 2: Chạy, xác nhận đỏ** — `cd frontend && npx ng test admin --watch=false --include="**/reviews/review-format.spec.ts"` → FAIL (module chưa có).
 
-- [ ] **Step 3: Models, API, format**
+- [x] **Step 3: Models, API, format**
 
 `frontend/projects/admin/src/app/reviews/review.models.ts`:
 
@@ -5108,7 +5108,7 @@ export function pickEntry(weeks: AdminReviewWeek[]): { phaseId: string; week: nu
 }
 ```
 
-- [ ] **Step 4: Test component đỏ**
+- [x] **Step 4: Test component đỏ**
 
 `frontend/projects/admin/src/app/reviews/review-page.component.spec.ts` (theo cách `students/student-profile.component.spec.ts` dựng `RouterTestingHarness` + `HttpTestingController`):
 
@@ -5186,7 +5186,7 @@ describe('ReviewPageComponent (AD06)', () => {
 });
 ```
 
-- [ ] **Step 5: Component** — `frontend/projects/admin/src/app/reviews/review-page.component.ts`:
+- [x] **Step 5: Component** — `frontend/projects/admin/src/app/reviews/review-page.component.ts`:
 
 ```ts
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
@@ -5620,11 +5620,11 @@ export function viewedSection(url: string): 'giao-an' | 'tong-ket' | 'review' | 
               <a class="sub" [routerLink]="['/hoc-vien', v.id, 'review']" [attr.aria-current]="section() === 'review' ? 'page' : null">Review tuần</a>
 ```
 
-- [ ] **Step 6: Chạy test** — `cd frontend && npx ng test admin --watch=false --include="**/reviews/**" --include="**/shell/**"` → PASS; `npx tsc -p projects/admin/tsconfig.app.json --noEmit && npx ng build admin` → 0 lỗi.
+- [x] **Step 6: Chạy test** — `cd frontend && npx ng test admin --watch=false --include="**/reviews/**" --include="**/shell/**"` → PASS; `npx tsc -p projects/admin/tsconfig.app.json --noEmit && npx ng build admin` → 0 lỗi.
 
-- [ ] **Step 7: So ảnh** — chạy compose, mở `/hoc-vien/<id>/review/<phase>/2` ở 1280px và 390px cạnh prototype `Admin-Review`; khớp cỡ chữ, khoảng cách, màu, câu chữ (ghi lệch *(suy ra)* trong report).
+- [x] **Step 7: So ảnh** — chạy compose, mở `/hoc-vien/<id>/review/<phase>/2` ở 1280px và 390px cạnh prototype `Admin-Review`; khớp cỡ chữ, khoảng cách, màu, câu chữ (ghi lệch *(suy ra)* trong report).
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add frontend/projects/admin/src/app/reviews frontend/projects/admin/src/app/app.routes.ts frontend/projects/admin/src/app/shell/viewed-student.ts frontend/projects/admin/src/app/shell/viewed-student.spec.ts frontend/projects/admin/src/app/shell/admin-shell.component.ts
