@@ -4359,7 +4359,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** @ADR-f09-review-tuan-013
 
-- [ ] **Step 1: Integration test đỏ**
+- [x] **Step 1: Integration test đỏ**
 
 `backend/tests/Coaching.Api.IntegrationTests/Reviews/ReviewResponseApiTests.cs`:
 
@@ -4403,12 +4403,12 @@ public sealed class ReviewResponseApiTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~ReviewResponseApiTests"`
 Expected: FAIL — 404/405.
 
-- [ ] **Step 3: Cài đặt**
+- [x] **Step 3: Cài đặt**
 
 `backend/src/Coaching.Application/Reviews/Commands/RespondReview.cs`:
 
@@ -4533,7 +4533,7 @@ public sealed class RequestReviewMoreInfoHandler(AdminReviewLoader loader, IUnit
 ```
 (thêm `RespondReviewHandler respond, RequestReviewMoreInfoHandler moreInfo` vào constructor; DI `AddScoped` hai handler.)
 
-- [ ] **Step 4: Acceptance + gỡ tag** — bind câu Task 12 ("Ghép plan" 3); lý do từ chối phía coach (binding `coach bị từ chối vì …` một binding): "phản hồi cần ít nhất một nhận xét"→`review.feedback_empty`, "review tuần N đã được phản hồi"→`review.already_responded`, "cần ít nhất một mục bổ sung"→`review.items_empty`, "tối đa 10 mục bổ sung"→`review.items_too_many`, "review tuần N không còn chờ xử lý"→`review.not_pending`, "review tuần N đã có bản mới"/"bản 1 không còn là bản mới nhất"→`review.stale`, "hạn riêng không hợp lệ"→`review.deadline_invalid`. Gỡ tag (hàm `untag` ở Global Constraints; danh sách đúng bảng "Lịch tag" dòng Task 12):
+- [x] **Step 4: Acceptance + gỡ tag** — bind câu Task 12 ("Ghép plan" 3); lý do từ chối phía coach (binding `coach bị từ chối vì …` một binding): "phản hồi cần ít nhất một nhận xét"→`review.feedback_empty`, "review tuần N đã được phản hồi"→`review.already_responded`, "cần ít nhất một mục bổ sung"→`review.items_empty`, "tối đa 10 mục bổ sung"→`review.items_too_many`, "review tuần N không còn chờ xử lý"→`review.not_pending`, "review tuần N đã có bản mới"/"bản 1 không còn là bản mới nhất"→`review.stale`, "hạn riêng không hợp lệ"→`review.deadline_invalid`. Gỡ tag (hàm `untag` ở Global Constraints; danh sách đúng bảng "Lịch tag" dòng Task 12):
 
 ```bash
 H=features/hoc-vien/review/nop-review-tuan.feature
@@ -4568,9 +4568,9 @@ untag $C "Phản hồi dựa trên bản cũ bị từ chối"
 grep -c "@chua-lam-f09" $H $C
 ```
 
-- [ ] **Step 5: Chạy test** — `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~Review"` PASS; acceptance PASS.
+- [x] **Step 5: Chạy test** — `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~Review"` PASS; acceptance PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Reviews/Commands/RespondReview.cs backend/src/Coaching.Application/Reviews/Commands/RequestReviewMoreInfo.cs backend/src/Coaching.Api/Controllers/Admin/StudentReviewsController.cs backend/src/Coaching.Application/DependencyInjection.cs backend/tests/Coaching.Api.IntegrationTests/Reviews/ReviewResponseApiTests.cs backend/tests/Coaching.Acceptance/Steps/ReviewCoachSteps.cs features/hoc-vien/review/nop-review-tuan.feature features/theo-doi/review/xu-ly-review-tuan.feature
