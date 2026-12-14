@@ -26,6 +26,47 @@ public sealed class MyTrackingApi(MyPlanApi myPlan)
         return response;
     }
 
+    public static string SetUrl(DateOnly date, int slot, int setNumber) => $"{SessionLogUrl(date)}/exercises/{slot}/sets/{setNumber}";
+
+    /// <summary>Mã lỗi (ProblemDetails.code) của phản hồi ghi gần nhất; null khi thành công hoặc lỗi ràng buộc dữ liệu của model binding (không có code).</summary>
+    public Task<string?> LastErrorAsync() =>
+        LastResponse is null || LastResponse.IsSuccessStatusCode ? Task.FromResult<string?>(null) : StudentApi.ErrorCodeAsync(LastResponse);
+
+    /// <summary>
+    /// Slot của bài theo tên trong nhật ký / buổi dự kiến của ngày (đọc bằng GET, không đổi <see cref="LastLog"/>). Bài không có trong buổi → 99 (API trả
+    /// training_log.exercise_not_found); ngày không có buổi → 1 (API trả training_log.no_session trước khi xét bài).
+    /// </summary>
+    public async Task<int> SlotOfAsync(DateOnly date, string exercise, string? fullName = null)
+    {
+        var response = await myPlan.GetAsync(SessionLogUrl(date), fullName);
+        if (response.StatusCode != HttpStatusCode.OK)
+            return 1;
+        var log = (await response.Content.ReadFromJsonAsync<MySessionLogDto>())!;
+        return log.Exercises.FirstOrDefault(e => e.Name == exercise)?.Slot ?? 99;
+    }
+
+    /// <summary>PUT một set bằng token học viên (kg / reps là số JSON; reps thập phân để thử lỗi dữ liệu). Nhớ phản hồi.</summary>
+    public async Task<HttpResponseMessage> PutSetAsync(DateOnly date, string exercise, int setNumber, decimal? kg, decimal? reps, string? fullName = null)
+    {
+        var slot = await SlotOfAsync(date, exercise, fullName);
+        LastResponse = await myPlan.SendAsync(HttpMethod.Put, SetUrl(date, slot, setNumber), new { kg, reps }, fullName);
+        return LastResponse;
+    }
+
+    /// <summary>Như <see cref="PutSetAsync"/> nhưng phải thành công (200).</summary>
+    public async Task SaveSetOkAsync(DateOnly date, string exercise, int setNumber, decimal? kg, decimal? reps, string? fullName = null)
+    {
+        var response = await PutSetAsync(date, exercise, setNumber, kg, reps, fullName);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+    }
+
+    public async Task<HttpResponseMessage> DeleteSetAsync(DateOnly date, string exercise, int setNumber, string? fullName = null)
+    {
+        var slot = await SlotOfAsync(date, exercise, fullName);
+        LastResponse = await myPlan.SendAsync(HttpMethod.Delete, SetUrl(date, slot, setNumber), null, fullName);
+        return LastResponse;
+    }
+
     public async Task<MySessionLogDto> SessionLogAsync(DateOnly date)
     {
         var response = await TrySessionLogAsync(date);
