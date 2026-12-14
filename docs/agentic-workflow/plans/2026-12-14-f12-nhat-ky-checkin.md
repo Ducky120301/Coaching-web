@@ -3305,7 +3305,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 (Không sở hữu id — UI cho BR check-in thuộc Task 4, 9; ghi comment id khi chạm.)
 
-- [ ] **Step 1: Test đỏ**
+- [x] **Step 1: Test đỏ**
 
 `check-in-page.component.spec.ts` (API giả trả `MyCheckIn` mẫu prototype: 23/11, tuần 2, ngày nghỉ, cân 72,2, bước 4210, ngủ 7, tuân thủ 9/8, 7 ngày gần nhất):
 
@@ -3329,7 +3329,7 @@ Shell spec: rail rộng có link "Check-in hôm nay" `routerLink="/check-in"`.
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/check-in/*.spec.ts" --include="**/shell/*.spec.ts"` → FAIL.
 
-- [ ] **Step 2: Component + shell**
+- [x] **Step 2: Component + shell**
 
 `check-in-page.component.ts` — standalone, OnPush, Signals: `date` = query `ngay` ?? hôm nay (giờ VN — dùng helper "hôm nay" của F11 `plan-format`/`MyPlanApi.today().today` nếu có, nếu không `new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())`); `data = signal<MyCheckIn|null>`; form là các signal chuỗi (`weight`, `steps`, `sleep`, `waist`, `note`) + số (`training`, `diet`); `save()` parse dấu phẩy và dấu chấm hàng nghìn (`'4.210'` → 4210, `'72,2'` → 72.2; chuỗi rỗng → null), gọi `saveCheckIn`, cập nhật `data`, `saved.set(true)`; lắng nghe `queryParamMap` để đổi ngày khi bấm dòng bảng.
 
@@ -3389,13 +3389,13 @@ Shell (`client-shell.component.ts`) — thêm trong rail (chỉ rộng), sau `na
 .checkin-cta { display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 999px; background: var(--primary); color: var(--onPrimary); text-decoration: none; font-weight: 600; font-size: 14px; }
 ```
 
-- [ ] **Step 3: Chạy — xanh**
+- [x] **Step 3: Chạy — xanh**
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/check-in/*.spec.ts" --include="**/shell/*.spec.ts"` → PASS; tổng `npx ng test client --watch=false && npx tsc -p projects/client/tsconfig.app.json --noEmit && npx ng build client` → PASS.
 
-- [ ] **Step 4: So ảnh** `/check-in` với prototype `HvCheckIn` ở 390px và 1280px (cỡ h1, lưới 3 ô, thang 10 nút 44px radius 10px, nút "Lưu check-in" 50px, bảng). Ảnh vào report.
+- [x] **Step 4: So ảnh** `/check-in` với prototype `HvCheckIn` ở 390px và 1280px (cỡ h1, lưới 3 ô, thang 10 nút 44px radius 10px, nút "Lưu check-in" 50px, bảng). Ảnh vào report.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/projects/client/src/app/check-in frontend/projects/client/src/app/shell frontend/projects/client/src/app/app.routes.ts
