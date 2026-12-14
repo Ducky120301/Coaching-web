@@ -20,7 +20,7 @@ const today: MyToday = {
   todos: { log: null, checkIn: false }, steps: { today: 0, min: 8000, remaining: 8000, percent: 0 },
 };
 
-const day = (date: string, over: Partial<MyDay> = {}): MyDay => ({ date, isToday: false, isPaused: false, sessions: [], ...over });
+const day = (date: string, over: Partial<MyDay> = {}): MyDay => ({ date, isToday: false, isPaused: false, sessions: [], targets: null, ...over });
 
 const week: MyWeek = {
   phase: PHASE, number: 1, start: '2026-11-30', end: '2026-12-06',

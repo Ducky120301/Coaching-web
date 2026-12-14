@@ -48,8 +48,11 @@ public sealed record MyStepsDto(int Today, decimal? Min, decimal? Remaining, int
 public sealed record MyTodayDto(DateOnly Today, string GreetingName, MyPhaseDto? Phase, MyUpcomingDto? Upcoming, MyWeekStripDto? Week,
     MySessionDto? Session, MyTargetsDto? Targets, MyMenuSummaryDto? Menu, MyNextSessionDto? NextSession, MyTodosDto Todos, MyStepsDto Steps);
 
-/// <summary>Một ngày của lịch tuần: IsPaused = ngày phase đang / đã tạm dừng (@BR-f11-hom-nay-lich-dinh-duong-007). Nhiều buổi chỉ khi coach đổi lịch sau khi dời.</summary>
-public sealed record MyDayDto(DateOnly Date, bool IsToday, bool IsPaused, IReadOnlyList<MySessionDto> Sessions);
+/// <summary>
+/// Một ngày của lịch tuần: IsPaused = ngày phase đang / đã tạm dừng (@BR-f11-hom-nay-lich-dinh-duong-007). Nhiều buổi chỉ khi coach đổi lịch sau khi dời.
+/// @BR-f14-chinh-hanh-vi-nho-010: Targets = chỉ tiêu của phiên bản có hiệu lực vào chính ngày đó; ngày tạm dừng → null.
+/// </summary>
+public sealed record MyDayDto(DateOnly Date, bool IsToday, bool IsPaused, IReadOnlyList<MySessionDto> Sessions, MyTargetsDto? Targets);
 
 /// <summary>GET /api/client/me/phases/{phaseId}/weeks/{week} — các ngày lịch của tuần (tuần có ngày dừng dài hơn 7 ngày lịch).</summary>
 public sealed record MyWeekDto(MyPhaseDto Phase, int Number, DateOnly Start, DateOnly End, IReadOnlyList<MyDayDto> Days);

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Coaching.Api.IntegrationTests.Plans;
 using Coaching.Application.Client;
+using Coaching.Application.Plans.Commands;
 
 namespace Coaching.Api.IntegrationTests.Client;
 
@@ -75,5 +76,34 @@ public sealed class MyWeekApiTests(ApiFactory factory)
         Assert.Equal(today, week.Phase.WeekStarts[4]);
         Assert.Equal(4, week.Phase.Weeks);
         await PhaseRequests.AssertProblemAsync(await client.GetAsync(ClientRequests.WeekUrl(phase.Id, 7)), HttpStatusCode.BadRequest, "plan.week_invalid");
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-010 @ADR-f14-chinh-hanh-vi-nho-005: ngày nghỉ (ngày thứ 7 của tuần 1) theo bản 1 (8.000–10.000 bước, 3 lít) dù hôm nay đã theo bản 2 (từ 10.000 bước)
+    [Fact]
+    public async Task BR010_Rest_day_carries_the_targets_of_its_own_version()
+    {
+        var admin = await factory.AdminClientAsync();
+        var (client, studentId) = await ClientRequests.StudentAsync(factory);
+        var today = PhaseLifecycleRequests.Today(factory);
+        var start = today.AddDays(-16);
+        var draft = await PhaseLifecycleRequests.PublishableDraftAsync(admin, studentId, start, 3);
+        draft = await PhaseRequests.SaveOkAsync(admin, draft, c => c with
+        {
+            Targets = new TargetsCommand(new TargetCommand("Range", 8000, 10000), null, new TargetCommand("Exact", 3, null), null, null),
+        });
+        var phase = await PhaseLifecycleRequests.PublishOkAsync(admin, draft);
+        var v2 = await PhaseVersionRequests.CreateAsync(admin, phase, today, "tăng bước", PhaseRequests.SaveCommand(phase) with
+        {
+            Targets = new TargetsCommand(new TargetCommand("AtLeast", 10000, null), null, new TargetCommand("Exact", 3, null), null, null),
+        });
+        Assert.Equal(HttpStatusCode.Created, v2.StatusCode);
+
+        var week = (await client.GetFromJsonAsync<MyWeekDto>(ClientRequests.WeekUrl(phase.Id, 1), JsonSerializerOptions.Web))!;
+
+        var restDay = week.Days.Single(d => d.Date == start.AddDays(6));
+        Assert.Equal(new MyTargetDto("Range", 8000m, 10000m), restDay.Targets!.Steps);
+        Assert.Equal(3m, restDay.Targets.Water!.From);
+        var thisWeek = (await client.GetFromJsonAsync<MyWeekDto>(ClientRequests.WeekUrl(phase.Id, 3), JsonSerializerOptions.Web))!;
+        Assert.Equal("AtLeast", thisWeek.Days.Single(d => d.Date == today).Targets!.Steps!.Kind);
     }
 }

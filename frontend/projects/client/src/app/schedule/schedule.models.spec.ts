@@ -5,7 +5,7 @@ import {
 } from './schedule.models';
 import { PHASE, PUSH } from './schedule.fixtures';
 
-const day = (date: string, over: Partial<MyDay> = {}): MyDay => ({ date, isToday: false, isPaused: false, sessions: [], ...over });
+const day = (date: string, over: Partial<MyDay> = {}): MyDay => ({ date, isToday: false, isPaused: false, sessions: [], targets: null, ...over });
 
 describe('schedule.models', () => {
   // prototype HvLich: "Phase 1: PPL + Upper, 30/11–27/12. 4 buổi mỗi tuần. Mục tiêu: Recomp · giảm mỡ, tăng cơ."

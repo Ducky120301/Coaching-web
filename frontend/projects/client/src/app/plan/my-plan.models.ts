@@ -145,6 +145,8 @@ export interface MyDay {
   isToday: boolean;
   isPaused: boolean;
   sessions: MySession[];
+  /** @BR-f14-chinh-hanh-vi-nho-010: chỉ tiêu của phiên bản ngày đó; ngày tạm dừng → null. */
+  targets: MyTargets | null;
 }
 
 export interface MyWeek {

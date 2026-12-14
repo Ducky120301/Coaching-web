@@ -107,6 +107,26 @@ public sealed class StudentPlanSteps(AcceptanceContext ctx, MyPlanApi myPlan, St
     public Task ThatEndedWith(string phase, string start, int weeks, string schedule, string endedOn) =>
         myPlan.SeedAsync(myPlan.Me, phase, Date(start), weeks, Schedule(schedule), PhaseStatus.Ended, endedOn: Date(endedOn));
 
+    // @BR-f14-chinh-hanh-vi-nho-010
+    [Given("^học viên đó có phase " + Q + " đang chạy từ " + Q + @", (\d+) tuần, chỉ tiêu bước " + Q + " và nước " + Q + "$")]
+    public Task ThatRunningStepsAndWater(string phase, string start, int weeks, string steps, string water) =>
+        myPlan.SeedAsync(myPlan.Me, phase, Date(start), weeks, PhaseLifecycleApi.FullSessions, PhaseStatus.Running,
+            targets: new TargetsCommand(Coaching.Acceptance.Support.TargetText.Parse("bước", steps), null,
+                Coaching.Acceptance.Support.TargetText.Parse("nước", water), null, null));
+
+    // @BR-f14-chinh-hanh-vi-nho-010
+    [Given("^học viên đó có phase " + Q + " đang chạy từ " + Q + @", (\d+) tuần, chỉ tiêu bước " + Q + ", không có chỉ tiêu nước$")]
+    public Task ThatRunningStepsNoWater(string phase, string start, int weeks, string steps) =>
+        myPlan.SeedAsync(myPlan.Me, phase, Date(start), weeks, PhaseLifecycleApi.FullSessions, PhaseStatus.Running,
+            targets: new TargetsCommand(Coaching.Acceptance.Support.TargetText.Parse("bước", steps), null, null, null, null));
+
+    // @BR-f14-chinh-hanh-vi-nho-010: bản 2 tạo ngay ngày hiệu lực (createdOn) — tạo "hôm nay" 16/12 với hiệu lực 14/12 bị Phase.CheckEffectiveDate từ chối
+    [Given("^phase đó có bản 2 hiệu lực từ " + Q + " với chỉ tiêu bước " + Q + "$")]
+    public Task Version2Steps(string effective, string steps) =>
+        myPlan.CreateVersionAsync(ThatPhase, Date(effective),
+            c => c with { Targets = c.Targets with { Steps = new ActivityTarget(TargetKind.AtLeast, Number(steps.Replace("từ ", "")), null) } },
+            createdOn: Date(effective));
+
     [Given("^học viên đó có phase " + Q + " bắt đầu " + Q + @", (\d+) tuần, đã kết thúc ngày " + Q + "$")]
     public Task ThatEnded(string phase, string start, int weeks, string endedOn) =>
         myPlan.SeedAsync(myPlan.Me, phase, Date(start), weeks, PhaseLifecycleApi.FullSessions, PhaseStatus.Ended, endedOn: Date(endedOn));
@@ -368,5 +388,25 @@ public sealed class StudentPlanSteps(AcceptanceContext ctx, MyPlanApi myPlan, St
             Assert.DoesNotContain(hidden, strings);
         foreach (var key in new[] { "reason", "createdBy", "createdByUserId", "updatedBy", "originalMeals", "nextPhaseNote", "internalNote" })
             Assert.DoesNotContain(strings, s => string.Equals(s, key, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-010
+    [Then("^ngày nghỉ " + W + " " + Q + " nhắc chỉ tiêu bước " + Q + " và nước " + Q + "$")]
+    public void RestDayTargets(string weekday, string date, string steps, string water)
+    {
+        AssertWeekday(weekday, Date(date));
+        var day = myPlan.LastWeek!.Days.Single(d => d.Date == Date(date));
+        Assert.Equal(steps, TargetText(day.Targets!.Steps!));
+        Assert.Equal(water, $"{TargetText(day.Targets.Water!)} lít");
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-010
+    [Then("^ngày nghỉ " + W + " " + Q + " nhắc chỉ tiêu bước " + Q + " và không nhắc nước$")]
+    public void RestDayNoWater(string weekday, string date, string steps)
+    {
+        AssertWeekday(weekday, Date(date));
+        var day = myPlan.LastWeek!.Days.Single(d => d.Date == Date(date));
+        Assert.Equal(steps, TargetText(day.Targets!.Steps!));
+        Assert.Null(day.Targets.Water);
     }
 }

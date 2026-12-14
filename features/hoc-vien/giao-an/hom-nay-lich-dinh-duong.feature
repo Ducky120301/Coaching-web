@@ -627,7 +627,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f14-chinh-hanh-vi-nho-010
   Rule: Lời nhắc của một ngày nghỉ trong lịch dùng chỉ tiêu bước và nước của phiên bản giáo án có hiệu lực vào chính ngày nghỉ đó; chỉ tiêu nào phiên bản không đặt thì không nhắc
 
-    @ignore @chua-lam-f14
     @api
     Scenario: Ngày nghỉ tuần cũ nhắc chỉ tiêu của phiên bản cũ
       Given hôm nay là "16/12/2026" theo giờ Việt Nam
@@ -636,7 +635,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       When học viên xem lịch tuần 1 của phase "Phase 1"
       Then ngày nghỉ Chủ nhật "06/12/2026" nhắc chỉ tiêu bước "8.000–10.000" và nước "3 lít"
 
-    @ignore @chua-lam-f14
     @api
     Scenario: Phiên bản không đặt chỉ tiêu nước thì không nhắc nước
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, chỉ tiêu bước "8.000–10.000", không có chỉ tiêu nước

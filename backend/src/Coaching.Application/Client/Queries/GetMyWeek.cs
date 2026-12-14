@@ -38,7 +38,10 @@ public sealed class GetMyWeekHandler(StudentPlanReader reader)
                 return MyPlanViews.Session(session, targets.Count > 0, targets,
                     view.LogStatuses.TryGetValue(session.Date, out var status) ? status.ToString() : null);
             }).ToList();
-            days.Add(new MyDayDto(day, day == context.Today, schedule.IsPausedOn(day), sessions));
+            var paused = schedule.IsPausedOn(day);
+            // @BR-f14-chinh-hanh-vi-nho-010 @ADR-f14-chinh-hanh-vi-nho-005
+            var targets = paused ? null : MyPlanViews.Targets(schedule.ContentOn(day).Targets);
+            days.Add(new MyDayDto(day, day == context.Today, paused, sessions, targets));
         }
 
         return new MyWeekDto(MyPlanViews.Phase(view.Phase, MyPlanViews.ContentShown(schedule), schedule), week, range.Start, range.End, days);
