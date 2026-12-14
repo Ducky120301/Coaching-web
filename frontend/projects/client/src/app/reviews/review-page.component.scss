@@ -1,0 +1,78 @@
+// Giá trị nguyên văn prototype HvReview (inline style + S.*) — mobile-first, mốc 880px; dòng *(suy ra)* không có trong prototype.
+:host { display: flex; flex-direction: column; gap: 20px; }
+.back { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; font-size: 14px; color: var(--muted); min-height: 32px; align-self: flex-start; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
+h1 { margin: 0; font-family: 'Barlow Condensed', 'Be Vietnam Pro', sans-serif; font-weight: 800; line-height: 1; letter-spacing: -.01em; font-size: 38px; }
+.sub { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; } // *(suy ra)* chip Trễ cạnh chip trạng thái
+.chip { border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; background: var(--soft); color: var(--navInk);
+  &.ok { background: var(--okBg); color: var(--okInk); }
+  &.warn { background: var(--warnBg); color: var(--warn); } // *(suy ra)*
+}
+.cols { display: grid; align-items: start; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.left { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.sec10 { display: flex; flex-direction: column; gap: 10px; }
+.sec8 { display: flex; flex-direction: column; gap: 8px; }
+.sec6 { display: flex; flex-direction: column; gap: 6px; }
+h2, .h2like { margin: 0; font-family: 'Barlow Condensed', 'Be Vietnam Pro', sans-serif; font-weight: 700; font-size: 24px; }
+h2.small { font-size: 20px; } // *(suy ra)*
+.h-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+.hint { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.cols3 { margin: 0; display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px;
+  dt { font-size: 12px; color: var(--muted); }
+  .v { margin: 0; font-family: 'Barlow Condensed', 'Be Vietnam Pro', sans-serif; font-weight: 800; font-size: 29px; line-height: 1.15; color: var(--primary);
+    font-variant-numeric: tabular-nums; }
+  .s { margin: 0; font-size: 12px; color: var(--ink2); }
+}
+.lifts { margin: 0; padding: 0; list-style: none;
+  li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .delta { color: var(--ok); font-weight: 600; white-space: nowrap; }
+}
+.form-col { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+// *(suy ra)* khối "Coach cần bạn bổ sung" / "Phản hồi của coach" — prototype HvReview không có
+.ask { background: var(--warnBg); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;
+  ul { margin: 0; padding-left: 18px; font-size: 14px; }
+}
+.fb { background: var(--soft); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px;
+  p { margin: 0; font-size: 15px; line-height: 1.6; }
+}
+.stress { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px;
+  button { height: 44px; border-radius: 999px; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; background: var(--surface); color: var(--ink);
+    border: 1px solid var(--field); }
+  .on { background: var(--primary); color: var(--onPrimary); border: 0; }
+  button:disabled { cursor: default; } // *(suy ra)*
+}
+.scale { margin: 0; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+textarea { box-sizing: border-box; width: 100%; border-radius: 14px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); padding: 12px 14px;
+  font: inherit; font-size: 15px; line-height: 1.5; resize: vertical; }
+.lbl { font-size: 14px; font-weight: 600; }
+input[type='url'], select { box-sizing: border-box; width: 100%; height: 48px; border-radius: 14px; border: 1px solid var(--field); background: var(--surface);
+  color: var(--ink); padding: 0 14px; font: inherit; font-size: 15px; }
+.video { background: var(--soft); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px;
+  .vt { font-size: 14px; font-weight: 600; color: var(--navInk); }
+  .vu { font-size: 12px; color: var(--ink2); word-break: break-all; }
+}
+.dashed { height: 46px; border-radius: 999px; border: 1px dashed var(--dashed); background: transparent; color: var(--primary); font: inherit; font-size: 14px;
+  font-weight: 600; cursor: pointer; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } // *(suy ra)*
+.add { height: 44px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--primary); color: var(--onPrimary); font: inherit; font-weight: 600;
+  font-size: 14px; cursor: pointer; } // *(suy ra)* theo nút chính
+.link-btn { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--primary); font: inherit; font-size: 13px; cursor: pointer; } // *(suy ra)*
+.actions { position: sticky; bottom: 0; margin: 0 -20px -24px; padding: 12px 20px 20px; background: var(--chrome); border-top: 1px solid var(--line); display: flex;
+  flex-direction: column; gap: 8px; z-index: 2; }
+.ok-msg { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--okBg); color: var(--okInk); font-size: 13px; width: 100%; box-sizing: border-box; }
+.err { margin: 0; color: var(--alert); font-size: 13px; width: 100%; } // *(suy ra)*
+.submit { height: 50px; padding: 0 26px; border-radius: 999px; border: 0; background: var(--primary); color: var(--onPrimary);
+  font-family: 'Barlow Condensed', 'Be Vietnam Pro', sans-serif; font-weight: 700; font-size: 20px; cursor: pointer; }
+.draft { height: 44px; border-radius: 999px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; padding: 0 16px; }
+.submit:disabled, .draft:disabled { cursor: default; opacity: .6; } // *(suy ra)* đang gửi
+
+@media (min-width: 880px) {
+  .back { display: none; }
+  h1 { font-size: 54px; }
+  .cols { gap: 28px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .form-col { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+  .actions { position: static; margin: 0; padding: 0; background: none; border-top: 0; flex-direction: row; flex-wrap: wrap; gap: 10px; align-items: center; z-index: auto; }
+}

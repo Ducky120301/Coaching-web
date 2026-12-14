@@ -1,0 +1,114 @@
+<a class="back" routerLink="/hom-nay"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+  stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>Hôm nay</a>
+
+@if (loadError()) {
+  <p role="alert" class="err">{{ loadError() }}</p>
+}
+
+@if (review(); as r) {
+  <header class="head">
+    <div><h1>Review tuần {{ r.week }}</h1><p class="sub">{{ subtitle() }}</p></div>
+    <div class="chips">
+      <span class="chip" [class.ok]="chip().tone === 'ok'" [class.warn]="chip().tone === 'warn'">{{ chip().text }}</span>
+      @if (r.late) { <span class="chip warn">Trễ</span> }
+    </div>
+  </header>
+  <div class="cols">
+    <div class="left">
+      <section aria-labelledby="h-sl" class="sec10">
+        <div class="h-row"><h2 id="h-sl">Số liệu tuần</h2><span class="hint">Tự tổng hợp từ nhật ký và check-in</span></div>
+        @if (r.report) {
+          <dl class="cols3">
+            @for (s of stats(); track s.label) {
+              <div class="stat"><dt>{{ s.label }}</dt><dd class="v">{{ s.value }}</dd><dd class="s">{{ s.sub }}</dd></div>
+            }
+          </dl>
+        } @else {
+          <p class="hint">Bản nộp cũ không có số liệu chụp.</p>
+        }
+      </section>
+      <section aria-labelledby="h-tt" class="sec8">
+        <h2 id="h-tt">Tiến triển bài tập</h2>
+        @if (lifts().length) {
+          <ul class="lifts">
+            @for (l of lifts(); track l.name) { <li><span>{{ l.name }}</span><span class="delta">{{ l.delta }}</span></li> }
+          </ul>
+        } @else {
+          <p class="hint">Chưa có bài nào được ghi trong tuần.</p>
+        }
+      </section>
+    </div>
+    <div class="form-col">
+      @if (r.moreInfo; as ask) {
+        <section class="ask" aria-labelledby="h-ask">
+          <h2 id="h-ask" class="small">Coach cần bạn bổ sung:</h2>
+          <ul>@for (i of ask.items; track $index) { <li>{{ i }}</li> }</ul>
+        </section>
+      }
+      @if (r.feedback; as fb) {
+        <section class="fb" aria-labelledby="h-fb">
+          <h2 id="h-fb" class="small">Phản hồi của coach</h2>
+          @if (fb.weekComment) { <p>{{ fb.weekComment }}</p> }
+          @for (c of fb.exercises; track c.name) { <p><b>{{ c.name }}:</b> {{ c.comment }}</p> }
+        </section>
+      }
+      <section aria-labelledby="h-st" class="sec10">
+        <h2 id="h-st">Mức stress tuần này</h2>
+        <div role="radiogroup" aria-labelledby="h-st" class="stress">
+          @for (v of stressOptions; track v) {
+            <button type="button" role="radio" [attr.aria-checked]="stress() === v" [class.on]="stress() === v" [disabled]="!r.canEdit"
+              (click)="stress.set(v)">{{ v }}</button>
+          }
+        </div>
+        <p class="scale"><span>1 rất thoải mái</span><span>10 rất căng thẳng</span></p>
+      </section>
+      <div class="sec8">
+        <label for="gc" class="h2like">Ghi chú cho coach</label>
+        <textarea id="gc" rows="4" [attr.maxlength]="noteMax" [value]="note()" [disabled]="!r.canEdit" (input)="note.set(value($event))"></textarea>
+      </div>
+      <section aria-labelledby="h-dk" class="sec10">
+        <h2 id="h-dk">Ảnh và video</h2>
+        <div class="sec6">
+          <label for="dr" class="lbl">Link thư mục Drive ảnh bốn góc</label>
+          <input id="dr" type="url" [attr.maxlength]="linkMax" [value]="photoUrl()" [disabled]="!r.canEdit" (input)="photoUrl.set(value($event))">
+          <p class="hint">Chia sẻ quyền xem cho email coach trước khi nộp. Coach sẽ báo nếu chưa mở được.</p>
+        </div>
+        @for (v of videos(); track v.exerciseId) {
+          <div class="video">
+            <span class="vt">Video form: {{ v.name }}</span><span class="vu">{{ v.url }}</span>
+            @if (r.canEdit) { <button type="button" class="link-btn" (click)="removeVideo(v.exerciseId)">Xoá</button> }
+          </div>
+        }
+        @if (r.canEdit && freeExercises().length) {
+          @if (adding()) {
+            <div class="sec6">
+              <label for="vb" class="lbl">Bài</label>
+              <select id="vb" (change)="newExercise.set(value($event))">
+                <option value="">Chọn bài</option>
+                @for (e of freeExercises(); track e.exerciseId) { <option [value]="e.exerciseId">{{ e.name }}</option> }
+              </select>
+              <label for="vl" class="lbl">Link video Drive</label>
+              <input id="vl" type="url" [attr.maxlength]="linkMax" [value]="newUrl()" (input)="newUrl.set(value($event))">
+              <div class="row">
+                <button type="button" class="add" (click)="addVideo()">Thêm</button>
+                <button type="button" class="draft" (click)="cancelVideo()">Huỷ</button>
+              </div>
+            </div>
+          } @else {
+            <button type="button" class="dashed" (click)="adding.set(true)">Thêm video theo bài</button>
+          }
+        }
+      </section>
+      @if (r.canEdit) {
+        <div class="actions">
+          @if (notice()) { <p role="status" class="ok-msg">{{ notice() }}</p> }
+          @if (error()) { <p role="alert" class="err">{{ error() }}</p> }
+          <button type="button" class="submit" [disabled]="busy()" (click)="submit()">{{ submitText() }}</button>
+          <button type="button" class="draft" [disabled]="busy()" (click)="saveDraft()">Lưu nháp</button>
+        </div>
+      } @else if (blockedText()) {
+        <p class="hint">{{ blockedText() }}</p>
+      }
+    </div>
+  </div>
+}

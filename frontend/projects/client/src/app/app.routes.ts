@@ -51,6 +51,12 @@ export const routes: Routes = [
         loadComponent: () => import('./check-in/check-in-page.component').then((m) => m.CheckInPageComponent),
         title: 'Check-in ngày — Duobexiuuu Coaching',
       },
+      // @ADR-f09-review-tuan-012: review một tuần của phase
+      {
+        path: 'review/:phaseId/:tuan',
+        loadComponent: () => import('./reviews/review-page.component').then((m) => m.ReviewPageComponent),
+        title: 'Review tuần — Duobexiuuu Coaching',
+      },
     ],
   },
   { path: '**', redirectTo: '' },
