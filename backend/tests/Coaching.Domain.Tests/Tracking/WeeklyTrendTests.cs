@@ -97,4 +97,14 @@ public sealed class WeeklyTrendTests
 
         Assert.Equal(((decimal?)73.8m, (decimal?)9297m, (decimal?)7.0m), (week.Weight, week.Steps, week.Sleep));
     }
+
+    // @BR-f13-tien-do-hoc-vien-015: đúng điểm giữa → làm tròn ra xa 0 (ToEven sẽ cho 72,4 và 9.296)
+    [Fact]
+    public void BR015_Midpoints_round_up_not_to_even()
+    {
+        var week = WeeklyTrend.Of([P(1, Week(2, D(11, 17), (TrackedMetric.Weight, 72.45m), (TrackedMetric.Steps, 9296.5m), (TrackedMetric.Sleep, 6.85m)))])
+            .Weeks.Single();
+
+        Assert.Equal(((decimal?)72.5m, (decimal?)9297m, (decimal?)6.9m), (week.Weight, week.Steps, week.Sleep));
+    }
 }

@@ -73,6 +73,7 @@ public sealed class WeeklyTrend
     {
         TrackedMetric.Weight => "kg",
         TrackedMetric.Steps => "bước",
-        _ => "giờ",
+        TrackedMetric.Sleep => "giờ",
+        _ => throw new ArgumentOutOfRangeException(nameof(metric), metric, "Biểu đồ học viên chỉ có cân nặng, bước, giấc ngủ."),
     };
 }
