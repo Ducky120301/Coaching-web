@@ -631,7 +631,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** `@BR-f13-tien-do-hoc-vien-016`, `@BR-f13-tien-do-hoc-vien-017`, `@BR-f13-tien-do-hoc-vien-018`, `@BR-f13-tien-do-hoc-vien-019` | `@ADR-f13-tien-do-hoc-vien-004`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `backend/tests/Coaching.Domain.Tests/Plans/PlanMilestonesTests.cs`:
 
@@ -747,12 +747,12 @@ public sealed class PlanMilestonesTests
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PlanMilestonesTests"`
 Expected: FAIL — build error `'PlanMilestones' could not be found` / `'PhaseContentDiff' does not contain a definition for 'OriginalMenuLine'`.
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `backend/src/Coaching.Domain/Plans/PhaseContentDiff.cs` — thêm hằng ngay đầu class và thay literal ở dòng 40:
 
@@ -831,12 +831,12 @@ public static class PlanMilestones
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PlanMilestonesTests|FullyQualifiedName~PhaseContentDiffTests"`
 Expected: PASS (5 test mới + test `PhaseContentDiffTests` cũ vẫn xanh).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/PhaseVersionInfo.cs backend/src/Coaching.Domain/Plans/PlanMilestones.cs backend/src/Coaching.Domain/Plans/PhaseContentDiff.cs backend/tests/Coaching.Domain.Tests/Plans/PlanMilestonesTests.cs
