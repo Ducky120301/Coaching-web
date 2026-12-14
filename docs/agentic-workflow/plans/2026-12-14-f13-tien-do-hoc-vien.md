@@ -2239,7 +2239,7 @@ Màn: **HvTienDo — `/tien-do`** (tech-design §3 UI, mục 4 + Lỗi + Respons
 
 **Owns:** —
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Thêm vào `progress-format.spec.ts`:
 
@@ -2290,12 +2290,12 @@ it('lỗi tải tiến độ không che phần review', () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/progress/*.spec.ts"`
 Expected: FAIL — `milestoneDate is not a function` / không có `section[aria-labelledby="h-ch"]`.
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 Thêm vào `progress-format.ts`:
 
@@ -2355,12 +2355,12 @@ import { editedLine, milestoneDate } from './progress-format';
 }
 ```
 
-- [ ] **Step 4: Run unit test**
+- [x] **Step 4: Run unit test**
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/progress/*.spec.ts"`
 Expected: PASS. Rồi `npx ng test client --watch=false && npx tsc -p projects/client/tsconfig.app.json --noEmit && npx ng build client` xanh.
 
-- [ ] **Step 5: e2e `@web` — dời ngày feature về đồng hồ thật**
+- [x] **Step 5: e2e `@web` — dời ngày feature về đồng hồ thật**
 
 Compose chạy đồng hồ thật; "hôm nay" của feature là 23/11/2026 (Background). Mọi ngày "dd/MM/yyyy" trong step dời cùng khoảng `realToday − 23/11/2026` (như F09 `student-review.steps.ts`).
 
@@ -2493,13 +2493,13 @@ Run (compose đã `up`, `AUTH_PERMIT_PER_MINUTE=1000`):
 `cd frontend && npm run e2e -- --name "Phase đang chạy nêu tuần hiện tại" --name "Phase sắp tới nêu tên và ngày hẹn" --name "Học viên chưa có phase nào được phát hành" --name "Biểu đồ chỉ giữ 6 tuần gần nhất" --name "Phiên bản đang chờ có mốc hiệu lực" --name "Mốc phát hành của phase"`
 Expected: 7 scenario (Outline 2 dòng) PASS. Rồi `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"` vẫn xanh (scenario `@web` có Category=web).
 
-- [ ] **Step 6: So ảnh với prototype (Manual verification — tech-design §6)**
+- [x] **Step 6: So ảnh với prototype (Manual verification — tech-design §6)**
 
 Mở `/tien-do` (học viên có Accumulation 1 đã kết thúc + Accumulation 2 tuần 2 + Intensification đã lên lịch, dựng bằng API admin như Step 5) và prototype `HvTienDo` ở 390px và 1280px; đối chiếu px/màu/khoảng cách từng khối với tech-design §3 UI. Khác biệt được chấp nhận: không dòng "Lý do", thẻ phase 3 có tên phase, câu nhận xét theo BR-f13-tien-do-hoc-vien-014, câu tóm tắt theo `Changes` thật. Nếu repo có bước so ảnh tự động (`frontend/e2e/steps/visual.steps.ts`), chạy với page `HvTienDo` như F09 đã làm (`grep -n "HvTienDo\|tien-do" frontend/e2e/steps/visual.steps.ts`).
 
 Truy vết: `bash "D:/project/kv-engineering/kv-engineering/hooks/trace-coverage" 2026-12-14-f13-tien-do-hoc-vien` → mọi BR/ADR F13 có code + test.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add frontend/projects/client/src/app/progress/ frontend/e2e/support/feature-dates.ts frontend/e2e/steps/student-progress.steps.ts features/hoc-vien/tien-do/tien-do-hoc-vien.feature
