@@ -1025,7 +1025,7 @@ Màn: `HvHomNay` `/hom-nay`, `HvDinhDuong` `/dinh-duong`.
 
 **Owns:** `@BR-f14-chinh-hanh-vi-nho-022`, `@BR-f14-chinh-hanh-vi-nho-011`
 
-- [ ] **Step 1: Test (đỏ)**
+- [x] **Step 1: Test (đỏ)**
 
 `client-home.component.spec.ts` — thêm (dùng dữ liệu `today` sẵn có của spec có `session`):
 
@@ -1060,7 +1060,7 @@ Màn: `HvHomNay` `/hom-nay`, `HvDinhDuong` `/dinh-duong`.
 
 (giữ phần còn lại của test như cũ). Run hai spec → FAIL.
 
-- [ ] **Step 2: Cài đặt**
+- [x] **Step 2: Cài đặt**
 
 `client-home.component.ts` `sessionText`:
 
@@ -1083,11 +1083,11 @@ Màn: `HvHomNay` `/hom-nay`, `HvDinhDuong` `/dinh-duong`.
     .map((g) => ({ title: GROUP_TITLE[g.group], days: `${GROUP_TITLE[g.group]}, ${SCHEDULE_TEXT[g.items[0].schedule]}`, items: g.items }));
 ```
 
-- [ ] **Step 3: Chạy test**
+- [x] **Step 3: Chạy test**
 
 Run: `npx ng test client --watch=false --include="**/home/*.spec.ts" --include="**/nutrition/*.spec.ts"` → PASS; sửa assert cũ nếu có spec kiểm chip "Chỉ ngày tập" đứng một mình.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add frontend/projects/client/src/app/home frontend/projects/client/src/app/nutrition
