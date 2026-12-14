@@ -1778,7 +1778,7 @@ Màn: `Admin-Review` `/hoc-vien/:id/review/:phaseId/:tuan`.
 
 **Owns:** `@BR-f14-chinh-hanh-vi-nho-012` | `@ADR-f14-chinh-hanh-vi-nho-011`
 
-- [ ] **Step 1: Test (đỏ)**
+- [x] **Step 1: Test (đỏ)**
 
 ```ts
   // @BR-f14-chinh-hanh-vi-nho-012: "Đã nhận xét: …" theo thứ tự bài của tuần, bỏ nhận xét trống
@@ -1810,7 +1810,7 @@ Màn: `Admin-Review` `/hoc-vien/:id/review/:phaseId/:tuan`.
 
 Run: `npx ng test admin --watch=false --include="**/reviews/review-page.component.spec.ts"` → FAIL (không có `.commented`).
 
-- [ ] **Step 2: Cài đặt**
+- [x] **Step 2: Cài đặt**
 
 `review-page.component.ts`:
 
@@ -1843,11 +1843,11 @@ Run: `npx ng test admin --watch=false --include="**/reviews/review-page.componen
 
 (Thay dòng `.link-row { display: flex; flex-direction: column; gap: 6px; }` cũ.)
 
-- [ ] **Step 3: Chạy test**
+- [x] **Step 3: Chạy test**
 
 Review spec → PASS; `npx ng build admin` → OK (budget SCSS chỉ cảnh báo).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add frontend/projects/admin/src/app/reviews
