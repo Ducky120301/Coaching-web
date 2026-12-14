@@ -44,7 +44,7 @@
     </ol>
 
     <div class="col">
-      @if (exercise(); as e) {
+      @for (e of currentBlock(); track e.slot) {
         <section class="current" aria-label="Bài đang ghi">
           <div class="current-top">
             <div>
@@ -99,7 +99,7 @@
           </div>
           <div class="note">
             <label for="note">Ghi chú</label>
-            <textarea #noteBox id="note" rows="2" placeholder="Cảm giác, đau mỏi, thay máy…" [value]="e.note ?? ''" [disabled]="!log.canEdit"
+            <textarea #noteBox id="note" rows="2" placeholder="Cảm giác, đau mỏi, thay máy…" [value]="currentNote(e) ?? ''" [disabled]="!log.canEdit"
                       (blur)="blurNote(e, $any($event.target).value)"></textarea>
           </div>
           @if (!wide()) {

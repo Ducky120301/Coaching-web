@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MyTrackingApi } from '../tracking/my-tracking.api';
 import { MyLogExercise, MySessionLog, MySessionLogSummary } from '../tracking/my-tracking.models';
@@ -33,12 +33,18 @@ const LOG: MySessionLog = {
 
 const SUMMARY: MySessionLogSummary = { status: 'Draft', progress: { logged: 4, total: 5 }, savedAt: '2026-11-22T14:52:00+00:00', exerciseVolume: 825 };
 
+/** API giả; RIR/ghi chú đã lưu có trong lần tải lại sau (như máy chủ). */
 function fakeApi(log: MySessionLog | Observable<never> = LOG) {
+  const state = log instanceof Observable ? null : structuredClone(log);
   return {
-    sessionLog: vi.fn(() => (log instanceof Observable ? log : of(structuredClone(log)))),
+    sessionLog: vi.fn(() => (state ? of(structuredClone(state)) : (log as Observable<never>))),
     saveSet: vi.fn(() => of(SUMMARY)),
     deleteSet: vi.fn(() => of(SUMMARY)),
-    saveExercise: vi.fn(() => of(SUMMARY)),
+    saveExercise: vi.fn((_date: string, slot: number, body: { actualRir: string | null; note: string | null }) => {
+      const e = state?.exercises.find((x) => x.slot === slot);
+      if (e) Object.assign(e, { actualRir: body.actualRir, note: body.note });
+      return of(SUMMARY);
+    }),
     setStatus: vi.fn(() => of(SUMMARY)),
   };
 }
@@ -237,6 +243,81 @@ describe('SessionLogPageComponent', () => {
     await render();
     fixture.detectChanges();
     expect(el.querySelector('p[role="alert"]')?.textContent).not.toContain('Chưa lưu được');
+  });
+
+  // review: lần tải lại sau set 1 về muộn hơn lần tải lại sau set 2 thì bị bỏ, không xoá set 2
+  it('ignores a stale reload that lands after a newer one', async () => {
+    const api = fakeApi();
+    const { el, render, type, fixture } = await setup(api);
+    const first = new Subject<MySessionLog>();
+    const second = new Subject<MySessionLog>();
+    api.sessionLog.mockReturnValueOnce(first as never).mockReturnValueOnce(second as never);
+    const rows = () => el.querySelectorAll('[role="table"] [role="row"]');
+    type(rows()[1].querySelector<HTMLInputElement>('input[inputmode="numeric"]')!, '15');
+    rows()[1].querySelector<HTMLButtonElement>('button')!.click();
+    type(rows()[2].querySelector<HTMLInputElement>('input[inputmode="numeric"]')!, '14');
+    rows()[2].querySelector<HTMLButtonElement>('button')!.click();
+    expect(api.saveSet).toHaveBeenCalledTimes(2);
+    const withSets = (sets: { number: number; kg: number | null; reps: number }[]) => {
+      const log = structuredClone(LOG);
+      log.exercises[3].sets = sets;
+      return log;
+    };
+    second.next(withSets([{ number: 1, kg: null, reps: 15 }, { number: 2, kg: null, reps: 14 }]));
+    first.next(withSets([{ number: 1, kg: null, reps: 15 }]));
+    await render();
+    fixture.detectChanges();
+    expect(rows()[2].querySelector('button')?.getAttribute('aria-pressed')).toBe('true');
+    expect(rows()[2].querySelector<HTMLInputElement>('input[inputmode="numeric"]')!.value).toBe('14');
+  });
+
+  // review: ghi chú lưu hỏng thì rời ô lần sau gửi lại (chữ vẫn giữ trong ô)
+  it('resends a note whose save failed on the next blur', async () => {
+    const api = fakeApi();
+    api.saveExercise.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })) as never);
+    const { el, render, type, fixture } = await setup(api);
+    const note = el.querySelector<HTMLTextAreaElement>('textarea#note')!;
+    type(note, 'Đau vai');
+    note.dispatchEvent(new Event('blur'));
+    await render();
+    fixture.detectChanges();
+    const again = el.querySelector<HTMLTextAreaElement>('textarea#note')!;
+    expect(again.value).toBe('Đau vai');
+    again.dispatchEvent(new Event('blur'));
+    expect(api.saveExercise).toHaveBeenCalledTimes(2);
+    expect(api.saveExercise).toHaveBeenLastCalledWith(DATE, 4, { actualRir: null, note: 'Đau vai' });
+  });
+
+  // review: nhật ký tải lại là nguồn đúng cho RIR/ghi chú (vd. máy khác vừa sửa) — bỏ giá trị chờ cũ
+  it('takes RIR and note from the reloaded log', async () => {
+    const api = fakeApi();
+    const { el, render, type, fixture } = await setup(api);
+    const fromServer = structuredClone(LOG);
+    fromServer.exercises[3].actualRir = '2';
+    fromServer.exercises[3].note = 'Máy khác';
+    api.sessionLog.mockReturnValue(of(fromServer) as never);
+    [...el.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((r) => r.textContent?.trim() === '3')!.click();
+    await render();
+    fixture.detectChanges();
+    const note = el.querySelector<HTMLTextAreaElement>('textarea#note')!;
+    expect(note.value).toBe('Máy khác');
+    type(note, 'Ổn');
+    note.dispatchEvent(new Event('blur'));
+    expect(api.saveExercise).toHaveBeenLastCalledWith(DATE, 4, { actualRir: '2', note: 'Ổn' });
+  });
+
+  // review: đổi bài thì ô ghi chú hiện ghi chú của bài đó, không mang chữ bài trước
+  it('shows the selected exercise note when switching exercises', async () => {
+    const { el, render, type } = await setup();
+    type(el.querySelector<HTMLTextAreaElement>('textarea#note')!, 'Chưa rời ô');
+    const items = el.querySelectorAll<HTMLButtonElement>('ol[aria-label="Bài trong buổi"] button');
+    items[4].click();
+    await render();
+    expect(el.querySelector('section[aria-label="Bài đang ghi"] h2')?.textContent?.trim()).toBe('Overhead cable triceps extension');
+    expect(el.querySelector<HTMLTextAreaElement>('textarea#note')!.value).toBe('');
+    items[0].click();
+    await render();
+    expect(el.querySelector<HTMLTextAreaElement>('textarea#note')!.value).toBe('');
   });
 
   it('shows a Vietnamese line when the server cannot be reached', async () => {

@@ -50,8 +50,21 @@ export class SessionLogPageComponent {
   /** RIR/ghi chú mới nhất theo bài (API ghi đè cả hai cùng lúc nên luôn gửi giá trị hiện tại, không lấy từ nhật ký đã tải). */
   private readonly pendingRir = signal<Record<number, string>>({});
   private readonly pendingNote = signal<Record<number, string | null>>({});
+  /** Lần tải lại mới nhất; phản hồi của lần tải cũ hơn bị bỏ (tránh ghi đè set vừa lưu sau). */
+  private loadSeq = 0;
+  /** Số lệnh ghi đang chờ máy chủ trả lời. */
+  private inflight = 0;
+  /** Việc chờ lần tải lại mới nhất về (bỏ ô nháp của set đã lưu/xoá) — chạy khi dữ liệu mới đã có để không nháy giá trị cũ. */
+  private afterReload: (() => void)[] = [];
+  /** Bài có ghi chú lưu hỏng: giữ chữ đang gõ trong ô, lần rời ô sau gửi lại dù chữ không đổi. */
+  private readonly unsavedNote = new Set<number>();
 
   readonly exercise = computed(() => this.log()?.exercises.find((e) => e.slot === this.current()) ?? null);
+  /** Khối bài đang ghi dựng lại theo bài (track slot) để ô nhập/ghi chú không mang chữ của bài trước sang. */
+  readonly currentBlock = computed(() => {
+    const e = this.exercise();
+    return e ? [e] : [];
+  });
   readonly index = computed(() => (this.log()?.exercises.findIndex((e) => e.slot === this.current()) ?? -1) + 1);
   /** Prototype: hẹp chỉ liệt kê bài đã có set. */
   readonly listed = computed(() => {
@@ -97,17 +110,25 @@ export class SessionLogPageComponent {
     this.load(true);
   }
 
-  load(initial = false, done?: () => void): void {
+  load(initial = false): void {
+    const seq = ++this.loadSeq;
     this.api.sessionLog(this.date).subscribe({
       next: (log) => {
+        if (seq !== this.loadSeq) return; // đã có lần tải mới hơn (sau một lệnh ghi khác)
         this.log.set(log);
         if (initial) {
           this.savedAt.set(log.savedAt);
           this.current.set(log.exercises.find((e) => e.sets.length === 0)?.slot ?? log.exercises[0]?.slot ?? 1);
         }
-        done?.();
+        if (this.inflight === 0) {
+          // nhật ký vừa tải đã chứa mọi lệnh ghi → RIR/ghi chú lấy lại từ máy chủ
+          this.pendingRir.set({});
+          this.pendingNote.update((p) => Object.fromEntries(Object.entries(p).filter(([slot]) => this.unsavedNote.has(+slot))));
+        }
+        this.afterReload.splice(0).forEach((f) => f());
       },
       error: (err: HttpErrorResponse) => {
+        if (seq !== this.loadSeq) return;
         if (err.status === 404 && initial) this.notFound.set(true);
         else this.error.set(initial ? LOAD_FAILED : RELOAD_FAILED); // lệnh ghi trước đó đã thành công
       },
@@ -185,24 +206,34 @@ export class SessionLogPageComponent {
     return this.pendingRir()[e.slot] ?? e.actualRir;
   }
 
-  private currentNote(e: MyLogExercise): string | null {
+  currentNote(e: MyLogExercise): string | null {
     const p = this.pendingNote();
     return e.slot in p ? p[e.slot] : e.note;
   }
 
   /** `noteText` = nội dung ô ghi chú lúc bấm (có thể chưa rời ô). */
   pickRir(e: MyLogExercise, value: string, noteText: string): void {
-    const note = noteText.trim() || null;
-    this.pendingRir.update((p) => ({ ...p, [e.slot]: value }));
-    this.pendingNote.update((p) => ({ ...p, [e.slot]: note }));
-    this.run(this.api.saveExercise(this.date, e.slot, { actualRir: value, note }));
+    this.saveExercise(e, value, noteText.trim() || null);
   }
 
   blurNote(e: MyLogExercise, text: string): void {
     const note = text.trim() || null;
-    if (note === this.currentNote(e)) return;
+    if (note === this.currentNote(e) && !this.unsavedNote.has(e.slot)) return;
+    this.saveExercise(e, this.currentRir(e), note);
+  }
+
+  /**
+   * Ghi nhận RIR/ghi chú mới ngay (lệnh sau mang giá trị mới nhất). Lưu hỏng: RIR trả về giá trị cũ; ghi chú giữ chữ đang gõ nhưng đánh dấu
+   * chưa lưu để lần rời ô sau gửi lại.
+   */
+  private saveExercise(e: MyLogExercise, actualRir: string | null, note: string | null): void {
+    const rirBefore = this.pendingRir();
+    if (actualRir != null) this.pendingRir.update((p) => ({ ...p, [e.slot]: actualRir }));
     this.pendingNote.update((p) => ({ ...p, [e.slot]: note }));
-    this.run(this.api.saveExercise(this.date, e.slot, { actualRir: this.currentRir(e), note }));
+    this.run(this.api.saveExercise(this.date, e.slot, { actualRir, note }), undefined, () => {
+      this.pendingRir.set(rirBefore);
+      this.unsavedNote.add(e.slot);
+    }, () => this.unsavedNote.delete(e.slot));
   }
 
   setStatus(status: 'Draft' | 'Completed' | 'Skipped'): void {
@@ -241,15 +272,26 @@ export class SessionLogPageComponent {
     });
   }
 
-  /** Mỗi lệnh ghi xong thì tải lại nhật ký (tiến độ, volume, tóm tắt); bỏ ô nháp sau khi có dữ liệu mới để không nháy giá trị cũ. */
-  private run(call: Observable<MySessionLogSummary>, done?: () => void): void {
+  /**
+   * Mỗi lệnh ghi xong thì tải lại nhật ký (tiến độ, volume, tóm tắt). `done` chạy khi lần tải lại MỚI NHẤT về (lần tải cũ về muộn bị bỏ),
+   * để ô nháp của set vừa lưu không bị xoá bởi dữ liệu cũ.
+   */
+  private run(call: Observable<MySessionLogSummary>, done?: () => void, failed?: () => void, ok?: () => void): void {
     this.error.set(null);
+    this.inflight++;
     call.subscribe({
       next: (summary) => {
+        this.inflight--;
+        ok?.();
         this.savedAt.set(summary.savedAt);
-        this.load(false, done);
+        if (done) this.afterReload.push(done);
+        this.load(false);
       },
-      error: (err: HttpErrorResponse) => this.error.set(this.message(err)),
+      error: (err: HttpErrorResponse) => {
+        this.inflight--;
+        failed?.();
+        this.error.set(this.message(err));
+      },
     });
   }
 

@@ -10,6 +10,8 @@ interface TargetCard {
   text: string;
 }
 
+const LOG_HINT = 'Ghi tạ và reps từng set ngay sau mỗi bài.'; // prototype HvHomNay, câu cuối mô tả thẻ buổi hôm nay
+
 const TARGET_TITLE: Record<Exclude<TargetField, 'sleep' | 'steps'>, string> = {
   water: 'Nước hôm nay', // (suy ra) — prototype chỉ có thẻ bước
   salt: 'Muối hôm nay', // (suy ra)
@@ -85,13 +87,16 @@ export class ClientHomeComponent implements OnInit {
     return u ? upcomingText(u) : null;
   });
 
-  /** "Mở đầu bằng A, B, C." khi buổi không có ghi chú (prototype dùng 3 bài đầu). */
+  /**
+   * "Mở đầu bằng A, B, C." khi buổi không có ghi chú (prototype dùng 3 bài đầu), rồi câu prototype "Ghi tạ và reps từng set ngay sau mỗi bài."
+   * (F12 có nhật ký — PO uỷ quyền 14/12/2026 khôi phục câu này).
+   */
   protected readonly sessionText = computed(() => {
     const s = this.data()?.session;
     if (!s) return '';
-    if (s.note) return s.note;
     const first = s.exercises.slice(0, 3).map((e) => e.name);
-    return first.length ? `Mở đầu bằng ${first.join(', ')}.` : '';
+    const intro = s.note ? s.note.trim() : first.length ? `Mở đầu bằng ${first.join(', ')}.` : '';
+    return [intro, LOG_HINT].filter(Boolean).join(' ');
   });
 
   protected readonly targets = computed<TargetCard[]>(() => {

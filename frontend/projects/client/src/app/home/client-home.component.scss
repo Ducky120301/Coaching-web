@@ -44,9 +44,9 @@ h1 { margin: 0; font-family: var(--font-head); font-weight: 800; line-height: 1;
 .aside { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .aside h2 { margin: 0; font-family: var(--font-head); font-weight: 700; font-size: 24px; }
 // prototype HvHomNay — thẻ việc còn thiếu
-.todo { text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+.todo, .menu { text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
   padding: 16px 18px; display: flex; align-items: center; gap: 12px; }
-.todo .grow { flex: 1; }
+.todo .grow, .menu .grow { flex: 1; }
 .todo-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .todo-dot.warn { background: var(--warn); }
 .todo-dot.primary { background: var(--primary); }
@@ -69,9 +69,6 @@ h1 { margin: 0; font-family: var(--font-head); font-weight: 800; line-height: 1;
 .t-title { font-weight: 600; font-size: 15px; }
 .t-target { font-size: 13px; color: var(--muted); }
 
-.menu { text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-  padding: 16px 18px; display: flex; align-items: center; gap: 12px; }
-.menu .grow { flex: 1; }
 .small { display: block; font-size: 13px; color: var(--muted); }
 .strong { display: block; font-weight: 600; font-size: 15px; }
 .chev { color: var(--muted); display: inline-flex; }

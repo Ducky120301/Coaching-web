@@ -81,7 +81,7 @@ describe('ClientHomeComponent', () => {
     expect(el.querySelector('.strip li.today')?.textContent).toContain('30');
     expect(text('.hero .count')).toBe('Buổi hôm nay, 4 bài');
     expect(text('.hero .name')).toBe('Push: Ngực + Vai + Tay sau');
-    expect(text('.hero .desc')).toBe('Mở đầu bằng Incline Chest Press, Chest Press, 45° Incline Chest Fly.');
+    expect(text('.hero .desc')).toBe('Mở đầu bằng Incline Chest Press, Chest Press, 45° Incline Chest Fly. Ghi tạ và reps từng set ngay sau mỗi bài.');
     expect(text('.coach-note .label')).toBe('Lời dặn của coach cho Phase 1: PPL + Upper');
     expect(text('.coach-note .body')).toBe('Nghỉ Thứ 4 và Chủ nhật.');
     // F12: bước chân thành thẻ riêng (thẻ .steps); nước/muối F11 giữ nguyên
