@@ -29,5 +29,22 @@ article {
   p { margin: 0; font-size: 15px; line-height: 1.6; }
   &.latest { background: var(--soft); border: 0; .ft { color: var(--navInk); } }
 }
+// F13 — @ADR-f13-tien-do-hoc-vien-006: giá trị lấy từ tpl prototype HvTienDo
+.sub { margin: 0; font-size: 14px; color: var(--ink2); }
+.phases {
+  margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;
+  li {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px;
+    display: flex; flex-direction: column; gap: 4px;
+    .pl { font-size: 12px; color: var(--muted); }
+    .pn { font-weight: 600; font-size: 16px; }
+    .pc { align-self: flex-start; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+    .pc.ended { background: var(--pausedBg); color: var(--ink2); }
+    .pc.running { background: var(--primary); color: var(--onPrimary); }
+    .pc.paused { background: var(--warnBg); color: var(--warn); } // *(suy ra)* tech-design OQ-01
+    &.current { background: var(--soft); border: 1.5px solid var(--primary); .pl { color: var(--navInk); } }
+    &.scheduled { background: transparent; border: 1px dashed var(--dashed); color: var(--ink2); .pl { color: inherit; } }
+  }
+}
 .empty { margin: 0; font-size: 14px; color: var(--muted); }
 .err { margin: 0; font-size: 14px; color: var(--alert); }

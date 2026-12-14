@@ -16,6 +16,17 @@ const LIST: MyReviewList = {
   feedback: [{ phaseId: 'p2', phaseName: 'Phase 2', week: 1, respondedAt: '2026-11-17T13:15:00Z', weekComment: 'Cân giảm đúng nhịp.', exercises: [] }],
 };
 
+const EMPTY_PROGRESS = { today: '2026-11-23', programStart: null, phases: [], trend: { weeks: [], remarks: { weight: null, steps: null, sleep: null } }, milestones: [] };
+const PROGRESS = {
+  ...EMPTY_PROGRESS,
+  programStart: '2026-10-13',
+  phases: [
+    { number: 1, name: 'Accumulation 1', stage: 'Ended', start: '2026-10-13', end: '2026-11-09', weeks: 4, week: null, overdueDays: null, pausedSince: null, waitsForNumber: null, isCurrent: false },
+    { number: 2, name: 'Accumulation 2', stage: 'Running', start: '2026-11-10', end: '2026-12-07', weeks: 4, week: 2, overdueDays: null, pausedSince: null, waitsForNumber: null, isCurrent: true },
+    { number: 3, name: 'Intensification', stage: 'Scheduled', start: '2026-12-08', end: null, weeks: 4, week: null, overdueDays: null, pausedSince: null, waitsForNumber: null, isCurrent: false },
+  ],
+};
+
 describe('ProgressPageComponent (HV07 phần F09)', () => {
   let http: HttpTestingController;
   beforeEach(() => {
@@ -36,11 +47,12 @@ describe('ProgressPageComponent (HV07 phần F09)', () => {
     vi.useRealTimers();
   });
 
-  function render(list: MyReviewList, conclusions: unknown[] = []) {
+  function render(list: MyReviewList, conclusions: unknown[] = [], progress: unknown = EMPTY_PROGRESS) {
     const fixture = TestBed.createComponent(ProgressPageComponent);
     fixture.detectChanges();
     http.expectOne((r) => r.url.endsWith('/api/client/me/reviews')).flush(list);
     http.expectOne((r) => r.url.endsWith('/api/client/me/phase-conclusions')).flush(conclusions);
+    http.expectOne((r) => r.url.endsWith('/api/client/me/progress')).flush(progress as object);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -105,6 +117,7 @@ describe('ProgressPageComponent (HV07 phần F09)', () => {
     fixture.detectChanges();
     http.expectOne((r) => r.url.endsWith('/api/client/me/reviews')).flush(LIST);
     http.expectOne((r) => r.url.endsWith('/api/client/me/phase-conclusions')).flush(null, { status: 500, statusText: 'Server Error' });
+    http.expectOne((r) => r.url.endsWith('/api/client/me/progress')).flush(EMPTY_PROGRESS);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Tuần 2, phase 2');
@@ -117,7 +130,25 @@ describe('ProgressPageComponent (HV07 phần F09)', () => {
     http.expectOne((r) => r.url.endsWith('/api/client/me/reviews'))
       .flush({ title: 'Không tìm thấy học viên.' }, { status: 404, statusText: 'Not Found' });
     http.expectOne((r) => r.url.endsWith('/api/client/me/phase-conclusions')).flush([]);
+    http.expectOne((r) => r.url.endsWith('/api/client/me/progress')).flush(EMPTY_PROGRESS);
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent).toContain('Không tìm thấy học viên.');
+  });
+
+  // @BR-f13-tien-do-hoc-vien-001 @BR-f13-tien-do-hoc-vien-002 @BR-f13-tien-do-hoc-vien-008 @ADR-f13-tien-do-hoc-vien-006: dòng chương trình + ba thẻ phase
+  it('hiện dòng chương trình và thẻ các phase', () => {
+    const el = render(LIST, [], PROGRESS);
+    expect(el.querySelector('header p')!.textContent).toBe('Chương trình bắt đầu 13/10/2026.');
+    const cards = [...el.querySelectorAll('ol[aria-label="Các phase"] > li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim());
+    expect(cards).toEqual(['Phase 1, 13/10–09/11 Accumulation 1 Đã kết thúc', 'Phase 2, 10/11–07/12 Accumulation 2 Đang chạy, tuần 2/4', 'Phase 3, từ 08/12 Intensification']);
+    expect(el.querySelector('ol[aria-label="Các phase"] > li.current')!.textContent).toContain('Accumulation 2');
+  });
+
+  // @BR-f13-tien-do-hoc-vien-009: chưa có phase → câu coach đang chuẩn bị, không dòng chương trình
+  it('chưa có phase → "Coach đang chuẩn bị giáo án."', () => {
+    const el = render(LIST, [], EMPTY_PROGRESS);
+    expect(el.querySelector('header p')).toBeNull();
+    expect(el.querySelector('ol[aria-label="Các phase"]')).toBeNull();
+    expect(el.textContent).toContain('Coach đang chuẩn bị giáo án.');
   });
 });

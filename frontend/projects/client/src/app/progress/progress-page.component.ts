@@ -5,10 +5,14 @@ import { RouterLink } from '@angular/router';
 import { MyReviewApi } from '../reviews/my-review.api';
 import { MyPhaseConclusion, MyReviewList, MyReviewWeek, statusChip } from '../reviews/my-review.models';
 import { problemText } from '../tracking/number-input';
+import { MyProgressApi } from './my-progress.api';
+import { MyProgress } from './my-progress.models';
+import { phaseChip, phaseLine, programLine } from './progress-format';
 
 const TZ = 'Asia/Ho_Chi_Minh';
 const LOAD_FAILED = 'Không tải được review các tuần. Thử lại sau.'; // *(suy ra)*
 const CONCLUSIONS_FAILED = 'Không tải được kết luận phase. Thử lại sau.'; // *(suy ra)*
+const PROGRESS_FAILED = 'Không tải được tiến độ. Thử lại sau.'; // *(suy ra)*
 const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 /** Ngày theo giờ Việt Nam, `yyyy-MM-dd`. */
 const vnDate = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
@@ -17,7 +21,8 @@ const vnTime = (d: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hou
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /**
- * F09 — HV07 "HvTienDo" chỉ phần "Review các tuần" + "Phản hồi của coach" (spec OQ-02); thẻ phase, biểu đồ, thay đổi giáo án ngoài phạm vi.
+ * F09 — HV07 "HvTienDo" phần "Review các tuần" + "Phản hồi của coach" (spec OQ-02).
+ * F13: dòng chương trình, thẻ phase (Task 7), biểu đồ (Task 8), thay đổi giáo án (Task 9). @ADR-f13-tien-do-hoc-vien-006
  * @BR-f09-review-tuan-024 @BR-f09-review-tuan-025 @BR-f09-review-tuan-026
  */
 @Component({
@@ -34,6 +39,14 @@ export class ProgressPageComponent {
   readonly loadError = signal('');
   readonly conclusionsError = signal('');
   protected readonly chip = statusChip;
+
+  // F13 (HvTienDo phần còn lại) — @ADR-f13-tien-do-hoc-vien-001: một lần gọi /api/client/me/progress; lỗi không che phần F09
+  readonly progress = signal<MyProgress | null>(null);
+  readonly progressError = signal('');
+  readonly program = computed(() => { const s = this.progress()?.programStart; return s ? programLine(s) : ''; });
+  readonly phaseCards = computed(() => (this.progress()?.phases ?? []).map((p) => ({
+    key: `${p.number}`, line: phaseLine(p), name: p.name, chip: phaseChip(p), current: p.isCurrent, scheduled: p.stage === 'Scheduled',
+  })));
 
   // @BR-f09-review-tuan-024: thứ tự tuần (mới nhất trước) do server trả; @BR-f09-review-tuan-025: chip theo trạng thái
   readonly weeks = computed(() => (this.list()?.weeks ?? []).map((w) => ({ ...w, title: `Tuần ${w.week}, ${lower(w.phaseName)}`, line: this.line(w) })));
@@ -58,6 +71,10 @@ export class ProgressPageComponent {
     api.phaseConclusions().pipe(takeUntilDestroyed()).subscribe({
       next: (c) => this.conclusions.set(c),
       error: (err: HttpErrorResponse) => this.conclusionsError.set(problemText(err, CONCLUSIONS_FAILED)),
+    });
+    inject(MyProgressApi).get().pipe(takeUntilDestroyed()).subscribe({
+      next: (p) => this.progress.set(p),
+      error: (err: HttpErrorResponse) => this.progressError.set(problemText(err, PROGRESS_FAILED)),
     });
   }
 

@@ -1,4 +1,25 @@
-<header class="head"><h1>Tiến độ</h1></header>
+<header class="head">
+  <h1>Tiến độ</h1>
+  @if (program()) { <p class="sub">{{ program() }}</p> }
+</header>
+@if (progressError()) { <p role="alert" class="err">{{ progressError() }}</p> }
+@if (progress()) {
+  @if (phaseCards().length) {
+    <!-- @ADR-f13-tien-do-hoc-vien-006: dải thẻ phase theo tpl prototype HvTienDo -->
+    <ol aria-label="Các phase" class="phases">
+      @for (c of phaseCards(); track c.key) {
+        <li [class.current]="c.current" [class.scheduled]="c.scheduled" ngPreserveWhitespaces>
+          <span class="pl">{{ c.line }}</span>
+          <span class="pn">{{ c.name }}</span>
+          @if (c.chip) { <span [class]="'pc ' + c.chip.tone">{{ c.chip.text }}</span> }
+        </li>
+      }
+    </ol>
+  } @else {
+    <!-- @BR-f13-tien-do-hoc-vien-009 *(suy ra — prototype không có trạng thái rỗng)* -->
+    <p class="empty">Coach đang chuẩn bị giáo án.</p>
+  }
+}
 <div class="cols">
   <div class="col">
     <section aria-labelledby="h-rv" class="sec">
