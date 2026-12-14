@@ -34,7 +34,8 @@
                   <span class="dow">{{ weekdayShort(day.date) }}</span>
                   <span class="num">{{ ddMM(day.date).slice(0, 2) }}</span>
                   <span class="label">{{ day.sessionName ?? (day.isPaused ? 'Tạm dừng' : 'Nghỉ') }}</span>
-                  <span aria-hidden="true" class="dot"></span>
+                  <!-- @BR-f12-nhat-ky-checkin-043: chấm --ok (Hoàn thành) / --warn (Lưu dở) -->
+                  <span aria-hidden="true" class="dot" [class.done]="day.logStatus === 'Completed'" [class.draft]="day.logStatus === 'Draft'"></span>
                 </li>
               }
             </ol>
@@ -42,13 +43,14 @@
         }
 
         @if (d.session; as s) {
-          <section class="hero" aria-label="Buổi hôm nay">
+          <a class="hero" [routerLink]="['/nhat-ky', d.today]">
             <span class="count">Buổi hôm nay, {{ s.exercises.length }} bài</span>
             <span class="name">{{ sessionTitle() }}</span>
             @if (sessionText()) {
               <span class="desc">{{ sessionText() }}</span>
             }
-          </section>
+            <span class="cta">{{ sessionCta() }}</span>
+          </a>
         }
 
         @if (d.phase.scheduleNote) {
@@ -61,14 +63,37 @@
       </div>
 
       <div class="aside">
-        @if (targets().length) {
-          <!-- (suy ra) prototype "Việc còn thiếu" để F12; F11 chỉ có chỉ tiêu hôm nay -->
-          <h2>Chỉ tiêu hôm nay</h2>
-          @for (t of targets(); track t.title) {
-            <div class="target">
-              <span class="t-title">{{ t.title }}</span><span class="t-target">{{ t.text }}</span>
+        <h2>Việc còn thiếu</h2>
+        @for (t of todos(); track t.title) {
+          <a class="todo" [routerLink]="t.link">
+            <span aria-hidden="true" [class]="'todo-dot ' + t.dot"></span>
+            <span class="grow"><span class="strong">{{ t.title }}</span><span class="small">{{ t.text }}</span></span>
+            <span class="chev"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></span>
+          </a>
+        } @empty {
+          <p class="all-done">Đã xong việc hôm nay.</p>
+        }
+        @if (steps(); as st) {
+          <div class="steps">
+            <div class="s-head">
+              <span class="s-title">Bước chân hôm nay</span>
+              @if (st.target) {
+                <span class="s-target">{{ st.target }}</span>
+              }
             </div>
-          }
+            <div class="s-row"><span class="s-num">{{ st.count }}</span><span class="s-rest">{{ st.rest }}</span></div>
+            @if (st.percent !== null) {
+              <div role="img" class="s-bar" [attr.aria-label]="'Đạt ' + st.percent + '% chỉ tiêu tối thiểu'">
+                <div class="s-fill" [style.width.%]="st.percent"></div>
+              </div>
+            }
+          </div>
+        }
+        @for (t of targets(); track t.title) {
+          <div class="target">
+            <span class="t-title">{{ t.title }}</span><span class="t-target">{{ t.text }}</span>
+          </div>
         }
         @if (menuText(); as menu) {
           <a class="menu" routerLink="/dinh-duong">

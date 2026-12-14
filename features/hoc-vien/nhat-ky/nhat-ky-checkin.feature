@@ -270,7 +270,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
       Then học viên thấy đủ các set của 3 bài đã ghi
       And nhật ký buổi "Push" ngày "23/11/2026" ở trạng thái "Lưu dở"
 
-    @ignore @chua-lam-f12
     @web
     Scenario: Học viên ghi set trên điện thoại rồi mở máy tính vẫn thấy
       Given học viên đã ghi set 1 của bài "Incline dumbbell press" ngày "23/11/2026" là 26 kg × 10 reps trên điện thoại
@@ -569,7 +568,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
       When học viên check-in ngày "23/11/2026" với cân nặng "72,2" kg
       Then check-in ngày "23/11/2026" có cân nặng "72,2" kg và chưa nhập giờ ngủ
 
-    @ignore @chua-lam-f12
     @web
     Scenario: Học viên check-in hôm nay rồi sửa cân nặng
       Given học viên đã check-in hôm nay với cân nặng "72,2" kg
@@ -814,7 +812,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
       When học viên xem việc còn thiếu hôm nay
       Then việc còn thiếu không có check-in hôm nay
 
-    @ignore @chua-lam-f12
     @web
     Scenario: Học viên thấy việc còn thiếu rồi check-in
       Given học viên chưa check-in hôm nay

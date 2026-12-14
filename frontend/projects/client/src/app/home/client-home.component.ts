@@ -10,16 +10,23 @@ interface TargetCard {
   text: string;
 }
 
-const TARGET_TITLE: Record<Exclude<TargetField, 'sleep'>, string> = {
-  steps: 'Bước chân hôm nay',
+const TARGET_TITLE: Record<Exclude<TargetField, 'sleep' | 'steps'>, string> = {
   water: 'Nước hôm nay', // (suy ra) — prototype chỉ có thẻ bước
   salt: 'Muối hôm nay', // (suy ra)
 };
 
+/** Thẻ việc còn thiếu (prototype HvHomNay cột phải). */
+interface TodoCard {
+  title: string;
+  text: string;
+  link: string[];
+  dot: 'warn' | 'primary';
+}
+
 /**
  * Prototype HvHomNay (`.kv/sdd/f11-prototype-HvHomNay.txt`) — @ADR-f11-hom-nay-lich-dinh-duong-009 `/hom-nay`. Gọi đúng một API
  * (NFR-f11-hom-nay-lich-dinh-duong-004). Mọi quyết định (phase hiện tại, buổi hôm nay theo phiên bản, buổi kế tiếp) ở server; màn chỉ trình bày.
- * Bỏ so với prototype (F12): nút "Bắt đầu ghi buổi tập", nhóm "Việc còn thiếu", số bước thực tế + thanh tiến độ.
+ * F12 (@ADR-f12-nhat-ky-checkin-007): thẻ "Buổi hôm nay" mở nhật ký, cột "Việc còn thiếu", thẻ bước chân, chấm trạng thái dải tuần — số liệu do server tính.
  */
 @Component({
   selector: 'app-client-home',
@@ -90,9 +97,51 @@ export class ClientHomeComponent implements OnInit {
   protected readonly targets = computed<TargetCard[]>(() => {
     const t = this.data()?.targets;
     if (!t) return [];
-    return (['steps', 'water', 'salt'] as const)
+    return (['water', 'salt'] as const)
       .filter((k) => t[k])
       .map((k) => ({ title: TARGET_TITLE[k], text: `Chỉ tiêu ${targetText(k, t[k])}` }));
+  });
+
+  /** @BR-f12-nhat-ky-checkin-040 @BR-f12-nhat-ky-checkin-041: việc còn thiếu do server tính; câu "Lưu dở, n/m bài." *(suy ra)*. */
+  protected readonly todos = computed<TodoCard[]>(() => {
+    const t = this.data()?.todos;
+    if (!t) return [];
+    const cards: TodoCard[] = [];
+    if (t.log) {
+      const progress = `${t.log.logged}/${t.log.total} bài`;
+      cards.push({
+        title: `Nhật ký buổi ${t.log.sessionName}`,
+        text: t.log.status === 'Draft' ? `Lưu dở, ${progress}.` : `Chưa ghi ${progress}. Ghi sau khi tập xong.`,
+        link: ['/nhat-ky', t.log.date],
+        dot: 'warn',
+      });
+    }
+    if (t.checkIn) {
+      cards.push({ title: 'Check-in hôm nay', text: 'Cân nặng lúc vừa thức dậy, bước chân, giấc ngủ', link: ['/check-in'], dot: 'primary' });
+    }
+    return cards;
+  });
+
+  /** @BR-f12-nhat-ky-checkin-042: thẻ "Bước chân hôm nay" — "còn N" và thanh chỉ khi có chỉ tiêu tối thiểu. */
+  protected readonly steps = computed(() => {
+    const d = this.data();
+    if (!d) return null;
+    const s = d.steps;
+    const target = targetText('steps', d.targets?.steps ?? null);
+    return {
+      target: target ? `Chỉ tiêu ${target}` : null,
+      count: formatNumber(s.today),
+      rest: s.min !== null && s.remaining !== null ? `bước, còn ${formatNumber(s.remaining)}` : 'bước',
+      percent: s.min !== null ? s.percent : null,
+    };
+  });
+
+  /** Chip thẻ "Buổi hôm nay": Lưu dở *(suy ra)* "Ghi tiếp buổi tập"; Hoàn thành / Bỏ buổi *(suy ra)* "Xem nhật ký buổi". */
+  protected readonly sessionCta = computed(() => {
+    const status = this.data()?.session?.logStatus;
+    if (status === 'Draft') return 'Ghi tiếp buổi tập';
+    if (status === 'Completed' || status === 'Skipped') return 'Xem nhật ký buổi';
+    return 'Bắt đầu ghi buổi tập';
   });
 
   protected readonly menuText = computed(() => {

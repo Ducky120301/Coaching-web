@@ -46,11 +46,15 @@ export interface MyUpcoming {
   waitsForCurrent: boolean;
 }
 
+/** @BR-f12-nhat-ky-checkin-043: trạng thái nhật ký của ngày/buổi; null = chưa có nhật ký. */
+export type MyLogStatus = 'Draft' | 'Completed' | 'Skipped';
+
 export interface MyStripDay {
   date: string;
   sessionName: string | null;
   isToday: boolean;
   isPaused: boolean;
+  logStatus: MyLogStatus | null;
 }
 
 export interface MyWeekStrip {
@@ -86,6 +90,7 @@ export interface MySession {
   exercises: MyExercise[];
   canMove: boolean;
   moveTargets: string[];
+  logStatus: MyLogStatus | null;
 }
 
 export interface MyMenuSummary {
@@ -108,6 +113,31 @@ export interface MyToday {
   targets: MyTargets | null;
   menu: MyMenuSummary | null;
   nextSession: MyNextSession | null;
+  todos: MyTodos;
+  steps: MySteps;
+}
+
+/** @BR-f12-nhat-ky-checkin-040: việc nhật ký còn thiếu hôm nay; logged / total = số bài đã ghi / số bài của buổi. */
+export interface MyLogTodo {
+  sessionName: string;
+  date: string;
+  status: 'NotStarted' | 'Draft';
+  logged: number;
+  total: number;
+}
+
+/** @BR-f12-nhat-ky-checkin-040 @BR-f12-nhat-ky-checkin-041: log null = không còn việc nhật ký; checkIn true = hôm nay chưa check-in. */
+export interface MyTodos {
+  log: MyLogTodo | null;
+  checkIn: boolean;
+}
+
+/** @BR-f12-nhat-ky-checkin-042: today = số bước check-in hôm nay (0 nếu chưa); min / remaining / percent null khi không có chỉ tiêu bước. */
+export interface MySteps {
+  today: number;
+  min: number | null;
+  remaining: number | null;
+  percent: number | null;
 }
 
 export interface MyDay {

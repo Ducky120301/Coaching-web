@@ -54,6 +54,12 @@
                   <p class="moved">{{ moved }}</p>
                 }
               </div>
+              <!-- prototype HvLich: "Mở nhật ký buổi" — F12 chỉ cho ngày ≤ hôm nay (ADR-f12-nhat-ky-checkin-009 /nhat-ky/:ngay) -->
+              @if (todayDate(); as t) {
+                @if (s.date <= t) {
+                  <a class="open-log" [routerLink]="['/nhat-ky', s.date]">Mở nhật ký buổi</a>
+                }
+              }
             </div>
             <div class="body">
               <p class="gear">{{ gearLine(s) }}</p>

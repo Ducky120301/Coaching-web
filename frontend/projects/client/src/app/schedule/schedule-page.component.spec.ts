@@ -17,6 +17,7 @@ const today: MyToday = {
   today: '2026-11-30', greetingName: 'Quân', phase: PHASE, upcoming: null, week: null, session: null,
   targets: { steps: { kind: 'Range', from: 8000, to: 10000 }, sleep: null, water: { kind: 'Exact', from: 3, to: null }, salt: null },
   menu: null, nextSession: null,
+  todos: { log: null, checkIn: false }, steps: { today: 0, min: 8000, remaining: 8000, percent: 0 },
 };
 
 const day = (date: string, over: Partial<MyDay> = {}): MyDay => ({ date, isToday: false, isPaused: false, sessions: [], ...over });
@@ -81,8 +82,6 @@ describe('SchedulePageComponent', () => {
     expect(rows[0].querySelector('a')?.textContent?.trim()).toBe('Video mẫu');
     expect(rows[1].querySelector('a')).toBeNull();
     expect(rows[0].textContent).toContain('Ngồi sát lưng ghế');
-    // F12 mới có nhật ký: không có "Mở nhật ký buổi"
-    expect(el.textContent).not.toContain('Mở nhật ký buổi');
   });
 
   // @BR-f11-hom-nay-lich-dinh-duong-016 @ADR-f11-hom-nay-lich-dinh-duong-005: chỉ các ngày server cho phép, kèm "Giữ nguyên"
@@ -209,6 +208,44 @@ describe('SchedulePageComponent', () => {
     await render();
     expect(el.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim()).toBe('Tuần 3 (14/12)');
   });
+  // @BR-f12-nhat-ky-checkin-043 *(suy ra)*: nhãn ngày theo nhật ký — "Đã tập" (--okBg/--okInk), "Lưu dở" (--warnBg/--warn), "Bỏ buổi" (--pausedBg);
+  // chưa có nhật ký giữ nhãn F11
+  it('labels days by their log status', async () => {
+    const { http, el, render } = await setup({ ...today, today: '2026-12-03' });
+    http.expectOne(WEEK1).flush({
+      ...week,
+      days: [
+        day('2026-11-30', { sessions: [{ ...PUSH, logStatus: 'Completed' }] }),
+        day('2026-12-01', { sessions: [{ ...PUSH, name: 'Pull', date: '2026-12-01', origin: '2026-12-01', logStatus: 'Draft' }] }),
+        day('2026-12-02', { sessions: [{ ...PUSH, name: 'Legs', date: '2026-12-02', origin: '2026-12-02', logStatus: 'Skipped' }] }),
+        day('2026-12-03', { isToday: true, sessions: [{ ...PUSH, name: 'Upper', date: '2026-12-03', origin: '2026-12-03' }] }),
+        day('2026-12-04', { sessions: [{ ...PUSH, name: 'Arms', date: '2026-12-04', origin: '2026-12-04' }] }),
+        day('2026-12-05'),
+      ],
+    });
+    await render();
+
+    const badges = [...el.querySelectorAll('ol.days .badge')];
+    expect(badges.map((b) => b.textContent?.trim())).toEqual(['Đã tập', 'Lưu dở', 'Bỏ buổi', 'Hôm nay', 'Chưa tập', 'Nghỉ']);
+    expect(badges.map((b) => [...b.classList].find((c) => c.startsWith('b-')))).toEqual(['b-done', 'b-draft', 'b-skipped', 'b-today', 'b-todo', 'b-rest']);
+  });
+
+  // tech-design §3 UI HvLich: "Mở nhật ký buổi" (link /nhat-ky/{ngày}) khi ngày ≤ hôm nay; ngày sau hôm nay không có
+  it('links a session up to today to its log', async () => {
+    const { http, el, render } = await setup();
+    http.expectOne(WEEK1).flush(week);
+    await render();
+
+    const open = [...el.querySelectorAll<HTMLAnchorElement>('.detail a')].find((a) => a.textContent?.trim() === 'Mở nhật ký buổi');
+    expect(open?.getAttribute('href')).toBe('/nhat-ky/2026-11-30');
+    expect(open?.classList).toContain('open-log');
+
+    (el.querySelectorAll('ol.days button')[1] as HTMLButtonElement).click();
+    await render();
+    expect(el.querySelector('#h-buoi')?.textContent?.trim()).toBe('Pull');
+    expect(el.textContent).not.toContain('Mở nhật ký buổi');
+  });
+
   // @BR-f11-hom-nay-lich-dinh-duong-007 *(suy ra)*: backend trả ngày tạm dừng với isPaused=true và sessions rỗng — không hiện câu "Ngày nghỉ"
   it('shows a paused day as paused, not as a rest day', async () => {
     const { http, el, render } = await setup({ ...today, phase: { ...PHASE, status: 'Paused', pausedSince: '2026-12-02' } });

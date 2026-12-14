@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, switchMap, tap } from 'rxjs';
 import { MyPlanApi } from '../plan/my-plan.api';
 import { MyPhase, MySession, MyToday, MyWeek } from '../plan/my-plan.models';
@@ -20,6 +20,7 @@ const MOVE_ERROR = 'Không dời được buổi. Thử lại sau.'; // *(suy ra
  */
 @Component({
   selector: 'app-schedule-page',
+  imports: [RouterLink],
   templateUrl: './schedule-page.component.html',
   styleUrl: './schedule-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +66,8 @@ export class SchedulePageComponent implements OnInit {
     return p ? Array.from({ length: p.weeks }, (_, i) => i + 1) : [];
   });
   protected readonly currentWeek = computed(() => this.todayData()?.phase?.weekNumber ?? null);
+  /** Ngày hôm nay theo server (giờ Việt Nam) — "Mở nhật ký buổi" chỉ cho ngày ≤ hôm nay (tech-design §3 UI HvLich). */
+  protected readonly todayDate = computed(() => this.todayData()?.today ?? null);
   protected readonly selectedDay = computed(() => this.week()?.days.find((d) => d.date === this.selected()) ?? null);
   protected readonly restText = computed(() => {
     const t = this.todayData()?.targets;

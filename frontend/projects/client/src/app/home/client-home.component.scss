@@ -25,11 +25,16 @@ h1 { margin: 0; font-family: var(--font-head); font-weight: 800; line-height: 1;
 .strip .num { font-family: var(--font-head); font-weight: 700; font-size: 23px; line-height: 1; font-variant-numeric: tabular-nums; }
 .strip .label { font-size: 11px; line-height: 1.2; text-align: center; }
 .strip .dot { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+.strip .dot.done { background: var(--ok); }
+.strip .dot.draft { background: var(--warn); }
 
-.hero { background: var(--primary); color: var(--onPrimary); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+.hero { text-decoration: none; background: var(--primary); color: var(--onPrimary); border-radius: 12px; padding: 24px; display: flex;
+  flex-direction: column; gap: 12px; }
 .hero .count { font-size: 14px; font-weight: 600; }
 .hero .name { font-family: var(--font-head); font-weight: 800; font-size: 41px; line-height: 1; }
 .hero .desc { font-size: 15px; line-height: 1.55; max-width: 52ch; }
+.hero .cta { align-self: flex-start; background: var(--onPrimary); color: var(--primary); border-radius: 999px; padding: 10px 18px; font-weight: 600;
+  font-size: 15px; }
 
 .coach-note { background: var(--soft); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
 .coach-note .label { font-size: 13px; color: var(--navInk); font-weight: 600; }
@@ -38,6 +43,27 @@ h1 { margin: 0; font-family: var(--font-head); font-weight: 800; line-height: 1;
 
 .aside { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .aside h2 { margin: 0; font-family: var(--font-head); font-weight: 700; font-size: 24px; }
+// prototype HvHomNay — thẻ việc còn thiếu
+.todo { text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: 16px 18px; display: flex; align-items: center; gap: 12px; }
+.todo .grow { flex: 1; }
+.todo-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.todo-dot.warn { background: var(--warn); }
+.todo-dot.primary { background: var(--primary); }
+.all-done { margin: 0; font-size: 14px; color: var(--muted); } // *(suy ra)*
+
+// prototype HvHomNay — thẻ bước chân
+.steps { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex;
+  flex-direction: column; gap: 10px; }
+.s-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.s-title { font-weight: 600; font-size: 15px; }
+.s-target { font-size: 13px; color: var(--muted); }
+.s-row { display: flex; align-items: baseline; gap: 6px; }
+.s-num { font-family: var(--font-head); font-weight: 800; font-size: 36px; line-height: 1; font-variant-numeric: tabular-nums; }
+.s-rest { font-size: 13px; color: var(--muted); }
+.s-bar { height: 8px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.s-fill { height: 100%; background: var(--primary); border-radius: 999px; }
+
 .target { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex;
   justify-content: space-between; align-items: baseline; gap: 8px; }
 .t-title { font-weight: 600; font-size: 15px; }

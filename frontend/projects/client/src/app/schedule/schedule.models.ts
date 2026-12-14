@@ -1,10 +1,14 @@
-import { MyDay, MyPhase, MySession, MyTarget } from '../plan/my-plan.models';
+import { MyDay, MyLogStatus, MyPhase, MySession, MyTarget } from '../plan/my-plan.models';
 import { ddMM, targetText, weekdayLong } from '../plan/plan-format';
 
-export type DayBadge = 'today' | 'todo' | 'rest' | 'paused';
+export type DayBadge = 'today' | 'todo' | 'rest' | 'paused' | 'done' | 'draft' | 'skipped';
 
-// prototype HvLich BADGE; 'paused' *(suy ra)* — @BR-f11-hom-nay-lich-dinh-duong-007
-export const BADGE_TEXT: Record<DayBadge, string> = { today: 'Hôm nay', todo: 'Chưa tập', rest: 'Nghỉ', paused: 'Tạm dừng' };
+// prototype HvLich BADGE; 'paused' *(suy ra)* — @BR-f11-hom-nay-lich-dinh-duong-007; 'done'/'draft'/'skipped' *(suy ra)* — @BR-f12-nhat-ky-checkin-043
+export const BADGE_TEXT: Record<DayBadge, string> = {
+  today: 'Hôm nay', todo: 'Chưa tập', rest: 'Nghỉ', paused: 'Tạm dừng', done: 'Đã tập', draft: 'Lưu dở', skipped: 'Bỏ buổi',
+};
+
+const LOG_BADGE: Record<MyLogStatus, DayBadge> = { Completed: 'done', Draft: 'draft', Skipped: 'skipped' };
 
 /** prototype `window.__CLIENT__.restDay` — dòng phụ của ngày nghỉ trong danh sách ngày. */
 export const REST_META = 'Nghỉ, đi bộ đủ số bước';
@@ -33,6 +37,9 @@ export function weekChipLabel(p: MyPhase, n: number, current: number | null): st
 export function dayBadge(d: MyDay): DayBadge {
   if (d.isPaused) return 'paused';
   if (d.sessions.length === 0) return 'rest';
+  // @BR-f12-nhat-ky-checkin-043: ngày đã có nhật ký mang nhãn theo trạng thái nhật ký (buổi đầu tiên có nhật ký)
+  const log = d.sessions.find((s) => s.logStatus)?.logStatus;
+  if (log) return LOG_BADGE[log];
   return d.isToday ? 'today' : 'todo';
 }
 

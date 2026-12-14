@@ -27,6 +27,10 @@ h1 { margin: 0; font-family: var(--font-head); font-weight: 800; line-height: 1;
 .badge.b-today { background: var(--primary); color: var(--onPrimary); }
 .badge.b-todo { background: var(--soft); color: var(--navInk); }
 .badge.b-rest, .badge.b-paused { background: var(--pausedBg); color: var(--ink2); } // paused *(suy ra)*
+// @BR-f12-nhat-ky-checkin-043 *(suy ra — tech-design §3 UI HvLich)*: nhãn theo nhật ký
+.badge.b-done { background: var(--okBg); color: var(--okInk); }
+.badge.b-draft { background: var(--warnBg); color: var(--warn); }
+.badge.b-skipped { background: var(--pausedBg); color: var(--ink2); }
 
 .detail { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: flex; flex-direction: column;
   gap: 14px; min-width: 0; }
@@ -34,6 +38,8 @@ h1 { margin: 0; font-family: var(--font-head); font-weight: 800; line-height: 1;
 .when { margin: 0; font-size: 13px; color: var(--primary); font-weight: 600; }
 h2 { margin: 2px 0 0; font-family: var(--font-head); font-weight: 800; font-size: 34px; line-height: 1.1; }
 .moved { margin: 4px 0 0; font-size: 13px; color: var(--muted); } // *(suy ra)*
+.open-log { display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 999px; background: var(--primary);
+  color: var(--onPrimary); text-decoration: none; font-weight: 600; font-size: 14px; }
 .body { display: flex; flex-direction: column; gap: 10px; }
 .gear { margin: 0; font-size: 14px; color: var(--ink2); }
 .snote { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink2); } // *(suy ra — ghi chú buổi cho học viên)*

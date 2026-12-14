@@ -7,11 +7,11 @@ import { E2EWorld } from '../support/world';
  * F11 — web học viên: Hôm nay, Lịch tập (prototype HvHomNay, HvLich), Thuật ngữ (HvThuatNgu). Compose chạy đồng hồ thật nên @web dùng "hôm nay"
  * thật (bước "hôm nay là … theo giờ Việt Nam" là no-op ở phase-summary.steps). DB compose giữ dữ liệu → email / tên bài có hậu tố duy nhất.
  */
-interface Category { id: string; name: string; }
+export interface Category { id: string; name: string; }
 interface CapturedMail { to: string; subject: string; textBody: string; sentAt: string; }
 
 const CREDENTIALS_SUBJECT = 'Thông tin đăng nhập Duobexiuuu Coaching';
-const OWN_PASSWORD = 'Coach2025';
+export const OWN_PASSWORD = 'Coach2025';
 const WEEKDAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 
 /** Hồ sơ đủ trường bắt buộc — thiếu thì API gửi thông tin đăng nhập trả 400 (BR-f01-p1-tai-khoan-hoc-vien-002). */
@@ -24,26 +24,26 @@ const FULL_REGISTRATION = {
   expectations: 'Giáo án rõ ràng', previousCoaching: 'Chưa từng', investmentReason: 'Muốn khỏe hơn',
 };
 
-const unique = () => `e2e${Date.now()}${Math.floor(Math.random() * 1000)}`;
+export const unique = () => `e2e${Date.now()}${Math.floor(Math.random() * 1000)}`;
 
 /** Ngày nghiệp vụ theo giờ Việt Nam (UTC+7) cộng `days`, dạng yyyy-MM-dd. */
-function vnDate(days = 0): string {
+export function vnDate(days = 0): string {
   return new Date(Date.now() + 7 * 3600_000 + days * 86_400_000).toISOString().slice(0, 10);
 }
 
 /** weekday của API (0 = Thứ Hai … 6 = Chủ nhật). */
-function apiWeekday(iso: string): number {
+export function apiWeekday(iso: string): number {
   const [y, m, d] = iso.split('-').map(Number);
   return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
 }
 
-const ddMM = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+export const ddMM = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const weekdayLong = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number);
   return WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
 };
 
-async function adminHeaders(world: E2EWorld): Promise<Record<string, string>> {
+export async function adminHeaders(world: E2EWorld): Promise<Record<string, string>> {
   const res = await world.page.request.post(`${ADMIN_URL}/api/auth/login`,
     { data: { email: ADMIN.email, password: ADMIN.password, app: 'admin' } });
   expect(res.ok()).toBe(true);

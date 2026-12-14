@@ -15,7 +15,7 @@ const push: MySession = {
   exercises: ['Incline Chest Press', 'Chest Press', '45° Incline Chest Fly', 'Lateral Raise'].map((name) => ({
     name, muscleGroup: 'Ngực', equipment: 'Máy', videoUrl: null, sets: 3, reps: '8-10', rir: '1-2', rpe: '8-9', restSeconds: 120, note: null,
   })),
-  canMove: false, moveTargets: [],
+  canMove: false, moveTargets: [], logStatus: null,
 };
 
 const days = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'];
@@ -29,14 +29,19 @@ const running: MyToday = {
     weekStarts: ['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21'],
   },
   upcoming: null,
-  week: { number: 1, start: '2026-11-30', end: '2026-12-06', days: days.map((date, i) => ({ date, sessionName: names[i], isToday: i === 0, isPaused: false })) },
+  week: { number: 1, start: '2026-11-30', end: '2026-12-06', days: days.map((date, i) => ({ date, sessionName: names[i], isToday: i === 0, isPaused: false, logStatus: null })) },
   session: push,
   targets: { steps: { kind: 'Range', from: 8000, to: 10000 }, sleep: null, water: { kind: 'Exact', from: 3, to: null }, salt: { kind: 'Exact', from: 5, to: null } },
   menu: { kcal: 2204, protein: 166 },
   nextSession: { name: 'Pull', date: '2026-12-01' },
+  todos: { log: { sessionName: 'Push', date: '2026-11-30', status: 'NotStarted', logged: 0, total: 7 }, checkIn: true },
+  steps: { today: 3150, min: 8000, remaining: 4850, percent: 39 },
 };
 
-const empty: MyToday = { ...running, phase: null, upcoming: null, week: null, session: null, targets: null, menu: null, nextSession: null };
+const empty: MyToday = {
+  ...running, phase: null, upcoming: null, week: null, session: null, targets: null, menu: null, nextSession: null,
+  todos: { log: null, checkIn: true }, steps: { today: 0, min: null, remaining: null, percent: null },
+};
 
 describe('ClientHomeComponent', () => {
   async function setup(today: MyToday) {
@@ -63,7 +68,7 @@ describe('ClientHomeComponent', () => {
   }
 
   // @ADR-f11-hom-nay-lich-dinh-duong-009: prototype HvHomNay: "Thứ Hai, 30/11", "Chào Quân, hôm nay tập Push", "Phase 1: PPL + Upper, tuần 1/4 (30/11–06/12)",
-  // dải 7 ngày, thẻ buổi hôm nay, lời dặn, buổi kế tiếp "Pull, thứ ba 01/12"; không có "Bắt đầu ghi buổi tập" (F12)
+  // dải 7 ngày, thẻ buổi hôm nay, lời dặn, buổi kế tiếp "Pull, thứ ba 01/12"
   it('renders today like the prototype', async () => {
     const { el, text, spans } = await setup(running);
 
@@ -77,15 +82,90 @@ describe('ClientHomeComponent', () => {
     expect(text('.hero .count')).toBe('Buổi hôm nay, 4 bài');
     expect(text('.hero .name')).toBe('Push: Ngực + Vai + Tay sau');
     expect(text('.hero .desc')).toBe('Mở đầu bằng Incline Chest Press, Chest Press, 45° Incline Chest Fly.');
-    expect(el.textContent).not.toContain('Bắt đầu ghi buổi tập');
     expect(text('.coach-note .label')).toBe('Lời dặn của coach cho Phase 1: PPL + Upper');
     expect(text('.coach-note .body')).toBe('Nghỉ Thứ 4 và Chủ nhật.');
-    expect(text('.aside h2')).toBe('Chỉ tiêu hôm nay');
+    // F12: bước chân thành thẻ riêng (thẻ .steps); nước/muối F11 giữ nguyên
     const targets = [...el.querySelectorAll('.target')].map((t) => [...t.querySelectorAll('span')].map((s) => s.textContent?.trim()).join(' '));
-    expect(targets).toEqual(['Bước chân hôm nay Chỉ tiêu 8.000–10.000', 'Nước hôm nay Chỉ tiêu 3 lít', 'Muối hôm nay Chỉ tiêu 5 g']);
-    expect(el.querySelector('[role="img"]')).toBeNull(); // không thanh tiến độ khi chưa có số liệu thực tế (F12)
+    expect(targets).toEqual(['Nước hôm nay Chỉ tiêu 3 lít', 'Muối hôm nay Chỉ tiêu 5 g']);
     expect(spans('.menu')).toBe('Thực đơn mỗi ngày 2.204 kcal, protein 166 g');
     expect(spans('.next')).toBe('Buổi kế tiếp Pull, thứ ba 01/12');
+  });
+
+  // @BR-f12-nhat-ky-checkin-040 @BR-f12-nhat-ky-checkin-041: prototype HvHomNay cột phải "Việc còn thiếu" (thay "Chỉ tiêu hôm nay" của F11)
+  it('lists the missing log and check-in like the prototype', async () => {
+    const { el, text } = await setup(running);
+
+    expect(text('.aside h2')).toBe('Việc còn thiếu');
+    const todos = [...el.querySelectorAll<HTMLAnchorElement>('a.todo')];
+    expect(todos.map((a) => [...a.querySelectorAll('.strong, .small')].map((s) => s.textContent?.trim()).join(' | '))).toEqual([
+      'Nhật ký buổi Push | Chưa ghi 0/7 bài. Ghi sau khi tập xong.',
+      'Check-in hôm nay | Cân nặng lúc vừa thức dậy, bước chân, giấc ngủ',
+    ]);
+    expect(todos[0].getAttribute('href')).toBe('/nhat-ky/2026-11-30');
+    expect(todos[0].querySelector('.todo-dot')?.classList).toContain('warn');
+    expect(todos[1].getAttribute('href')).toBe('/check-in');
+    expect(todos[1].querySelector('.todo-dot')?.classList).toContain('primary');
+    expect(el.textContent).not.toContain('Đã xong việc hôm nay.');
+  });
+
+  // @BR-f12-nhat-ky-checkin-040: nhật ký Lưu dở *(suy ra)* "Lưu dở, 3/7 bài."; không còn việc *(suy ra)* "Đã xong việc hôm nay."
+  it('shows a draft log and the all-done line', async () => {
+    const draft = await setup({
+      ...running, session: { ...push, logStatus: 'Draft' }, todos: { log: { ...running.todos.log!, status: 'Draft', logged: 3 }, checkIn: false },
+    });
+    expect([...draft.el.querySelectorAll('a.todo .small')].map((s) => s.textContent?.trim())).toEqual(['Lưu dở, 3/7 bài.']);
+    expect(draft.text('.hero .cta')).toBe('Ghi tiếp buổi tập');
+    TestBed.resetTestingModule();
+
+    const done = await setup({ ...running, session: { ...push, logStatus: 'Completed' }, todos: { log: null, checkIn: false } });
+    expect(done.el.querySelectorAll('a.todo').length).toBe(0);
+    expect(done.text('.all-done')).toBe('Đã xong việc hôm nay.');
+    expect(done.text('.hero .cta')).toBe('Xem nhật ký buổi');
+  });
+
+  // @BR-f12-nhat-ky-checkin-042: prototype thẻ "Bước chân hôm nay": 3.150, "bước, còn 4.850", thanh "Đạt 39% chỉ tiêu tối thiểu"
+  it('shows today steps with progress like the prototype', async () => {
+    const { el, text } = await setup(running);
+
+    expect(text('.steps .s-title')).toBe('Bước chân hôm nay');
+    expect(text('.steps .s-target')).toBe('Chỉ tiêu 8.000–10.000');
+    expect(text('.steps .s-num')).toBe('3.150');
+    expect(text('.steps .s-rest')).toBe('bước, còn 4.850');
+    const bar = el.querySelector<HTMLElement>('.steps [role="img"]');
+    expect(bar?.getAttribute('aria-label')).toBe('Đạt 39% chỉ tiêu tối thiểu');
+    expect(bar?.querySelector<HTMLElement>('.s-fill')?.style.width).toBe('39%');
+  });
+
+  // @BR-f12-nhat-ky-checkin-042: không có chỉ tiêu bước → không thanh, không "còn"
+  it('shows steps without progress when there is no steps target', async () => {
+    const { el, text } = await setup({
+      ...running, targets: { ...running.targets!, steps: null }, steps: { today: 3150, min: null, remaining: null, percent: null },
+    });
+
+    expect(text('.steps .s-num')).toBe('3.150');
+    expect(text('.steps .s-rest')).toBe('bước');
+    expect(el.querySelector('.steps .s-target')).toBeNull();
+    expect(el.querySelector('.steps [role="img"]')).toBeNull();
+  });
+
+  // tech-design §3 UI HvHomNay: thẻ "Buổi hôm nay" là link /nhat-ky/{hôm nay} có "Bắt đầu ghi buổi tập"
+  it('links the today session card to its log', async () => {
+    const { el, text } = await setup(running);
+
+    const hero = el.querySelector<HTMLAnchorElement>('a.hero');
+    expect(hero?.getAttribute('href')).toBe('/nhat-ky/2026-11-30');
+    expect(text('.hero .cta')).toBe('Bắt đầu ghi buổi tập');
+  });
+
+  // @BR-f12-nhat-ky-checkin-043: dải tuần chấm --ok (Hoàn thành) / --warn (Lưu dở), còn lại không chấm
+  it('marks logged days on the week strip', async () => {
+    const statuses = ['Completed', 'Draft', null, 'Skipped', null, null, null] as const;
+    const { el } = await setup({
+      ...running, week: { ...running.week!, days: running.week!.days.map((d, i) => ({ ...d, logStatus: statuses[i] })) },
+    });
+
+    const dots = [...el.querySelectorAll('.strip .dot')].map((d) => [...d.classList].filter((c) => c !== 'dot').join(' '));
+    expect(dots).toEqual(['done', 'draft', '', '', '', '', '']);
   });
 
   it('says rest day when today has no session', async () => {

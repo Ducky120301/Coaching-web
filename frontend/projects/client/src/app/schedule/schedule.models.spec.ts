@@ -20,7 +20,7 @@ export const PUSH: MySession = {
     { name: 'Chest Press', muscleGroup: 'Ngực', equipment: 'Machine', videoUrl: null, sets: 3, reps: '8-10', rir: '1-2', rpe: '8-9',
       restSeconds: 120, note: null },
   ],
-  canMove: true, moveTargets: ['2026-12-02', '2026-12-04'],
+  canMove: true, moveTargets: ['2026-12-02', '2026-12-04'], logStatus: null,
 };
 
 const day = (date: string, over: Partial<MyDay> = {}): MyDay => ({ date, isToday: false, isPaused: false, sessions: [], ...over });
@@ -46,6 +46,10 @@ describe('schedule.models', () => {
     expect(dayBadge(day('2026-12-01', { sessions: [PUSH] }))).toBe('todo');
     expect(dayBadge(day('2026-12-02'))).toBe('rest');
     expect(dayBadge(day('2026-12-04', { isPaused: true }))).toBe('paused');
+    // @BR-f12-nhat-ky-checkin-043 *(suy ra)*: nhãn theo nhật ký — Đã tập / Lưu dở / Bỏ buổi
+    expect(dayBadge(day('2026-11-30', { isToday: true, sessions: [{ ...PUSH, logStatus: 'Completed' }] }))).toBe('done');
+    expect(dayBadge(day('2026-12-01', { sessions: [{ ...PUSH, logStatus: 'Draft' }] }))).toBe('draft');
+    expect(dayBadge(day('2026-12-01', { sessions: [{ ...PUSH, logStatus: 'Skipped' }] }))).toBe('skipped');
     expect(dayName(day('2026-11-30', { sessions: [PUSH] }))).toBe('Push');
     expect(dayName(day('2026-12-02'))).toBe('Nghỉ');
     expect(dayName(day('2026-12-04', { isPaused: true }))).toBe('Tạm dừng');
