@@ -1108,7 +1108,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** `@BR-f14-chinh-hanh-vi-nho-019`, `@BR-f14-chinh-hanh-vi-nho-020`, `@BR-f14-chinh-hanh-vi-nho-021` | `@ADR-f14-chinh-hanh-vi-nho-007`
 
-- [ ] **Step 1: Test Domain (đỏ)**
+- [x] **Step 1: Test Domain (đỏ)**
 
 Thêm vào `PhaseProgressCalculatorTests.cs` (helper sẵn có: `Running(start, sessions, publishedOn, weeks, metrics, targets)`, `CheckInOn`, `Vn`, `Coach`, `D`):
 
@@ -1182,7 +1182,7 @@ Thêm vào `PhaseProgressCalculatorTests.cs` (helper sẵn có: `Running(start, 
 
 (`TargetKind` là `Exact | Range | AtLeast`; kiểm `ActivityTarget` có thật — `grep -n "enum TargetKind" -A5 backend/src/Coaching.Domain`; dùng giá trị tương ứng cho "từ 7 giờ".) Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~PhaseProgressCalculator"` → FAIL.
 
-- [ ] **Step 2: Cài đặt**
+- [x] **Step 2: Cài đặt**
 
 `PhaseProgressCalculator.cs` — trong `Calculate`, giữ nội dung của mỗi tuần:
 
@@ -1224,11 +1224,11 @@ trong vòng lặp tuần, sau `var content = schedule.ContentOn(countedTo);`: `t
 
 Thêm `using Coaching.Domain.Plans;` nếu `CheckInMetric` chưa được import (file đã import). Tham số `schedule` của `Summarize` cũ bỏ đi.
 
-- [ ] **Step 3: Chạy test**
+- [x] **Step 3: Chạy test**
 
 Domain `~PhaseProgressCalculator|~PhaseResultEvaluator|~WeeklyTrend` → PASS (test cũ `BR026`/`BR025` vẫn đúng vì mọi tuần cùng bộ chỉ số).
 
-- [ ] **Step 4: Acceptance**
+- [x] **Step 4: Acceptance**
 
 Bindings đặt trong `Steps/PhaseCompareSteps.cs` (cùng chỗ binding `@BR-f08-dashboard-tien-do-026` "cân nặng trung bình của phase … là …"; constructor hiện nhận `ProgressApi progress, DashboardApi dashboard, StudentApi students, PlanExerciseApi planExercises, TrackingSeeder tracking` — thêm `MyPlanApi myPlan, PhaseStateSeeder seeder`, Reqnroll tự inject). DTO tiến độ dùng `Code` (không phải `Metric`): `"weight" | "steps" | "sleep" | "waist" | …`.
 
@@ -1339,7 +1339,7 @@ Viết trong file hai helper private:
 
 Xoá `@ignore @chua-lam-f14` của 5 scenario `@api` thuộc Rule `@BR-f14-chinh-hanh-vi-nho-019/020/021` trong `features/theo-doi/tien-do/tien-do-phase.feature`. Run: Acceptance `--filter "Category!=web&Category!=manual"` → PASS (gồm `Theo_Doi.Tien_Do` và tổng kết F10).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/PhaseProgressCalculator.cs backend/tests features/theo-doi/tien-do/tien-do-phase.feature
