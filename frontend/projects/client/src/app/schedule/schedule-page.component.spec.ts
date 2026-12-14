@@ -6,7 +6,7 @@ import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
 import { describe, expect, it } from 'vitest';
 import { MyDay, MyToday, MyWeek } from '../plan/my-plan.models';
 import { SchedulePageComponent } from './schedule-page.component';
-import { PHASE, PUSH } from './schedule.models.spec';
+import { PHASE, PUSH } from './schedule.fixtures';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const TODAY = '/api/client/me/today';
