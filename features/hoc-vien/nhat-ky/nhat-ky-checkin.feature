@@ -89,7 +89,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
         | phase "Phase 1" đã tạm dừng từ "20/11/2026"    |
         | phase "Phase 1" đã kết thúc ngày "21/11/2026"  |
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Phase tạm dừng thì không bỏ buổi được buổi chưa có nhật ký
       Given phase "Phase 1" đã tạm dừng từ "20/11/2026"
@@ -97,7 +96,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
       Then học viên bị từ chối vì phase không đang chạy
       And ngày "16/11/2026" không có nhật ký
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Phase tạm dừng thì không lưu dở được buổi chưa có nhật ký
       Given phase "Phase 1" đã tạm dừng từ "20/11/2026"
@@ -129,7 +127,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
       When học viên ghi set 1 của bài "Incline dumbbell press" ngày "23/11/2026" là 26 kg × 10 reps
       Then nhật ký buổi "Push" ngày "23/11/2026" có 1 set
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Học viên đã kết thúc coaching không sửa được nhật ký
       Given nhật ký buổi "Push" ngày "16/11/2026" đang "Hoàn thành" với set 1 của bài "Incline dumbbell press" là 26 kg × 10 reps
@@ -138,7 +135,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
       Then học viên bị từ chối vì đã kết thúc coaching
       And nhật ký buổi "Push" ngày "16/11/2026" có set 1 của bài "Incline dumbbell press" là 26 kg × 10 reps
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Học viên đã kết thúc coaching vẫn xem lại được nhật ký
       Given nhật ký buổi "Push" ngày "16/11/2026" đang "Hoàn thành" với set 1 của bài "Incline dumbbell press" là 26 kg × 10 reps
@@ -298,7 +294,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
       When học viên ghi set 4 của bài "Incline dumbbell press" ngày "23/11/2026" là 24 kg × 8 reps
       Then nhật ký buổi "Push" ngày "23/11/2026" có 4 set của bài "Incline dumbbell press"
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Ghi ít set hơn chỉ tiêu
       Given học viên đã ghi 2 set của bài "Incline dumbbell press" ngày "23/11/2026"
@@ -342,14 +337,12 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-015
   Rule: RIR thực tế ghi theo bài, nhận một trong các giá trị 0, 1, 2, 3, 4+ và được để trống
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Ghi RIR thực tế cho một bài
       Given học viên đã ghi set 1 của bài "Incline dumbbell press" ngày "23/11/2026" là 26 kg × 10 reps
       When học viên ghi RIR thực tế "1" cho bài "Incline dumbbell press" ngày "23/11/2026"
       Then bài "Incline dumbbell press" trong nhật ký ngày "23/11/2026" có RIR thực tế "1"
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Bài không có RIR thực tế vẫn được ghi
       When học viên ghi set 1 của bài "Incline dumbbell press" ngày "23/11/2026" là 26 kg × 10 reps
@@ -358,14 +351,12 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-016
   Rule: Ghi chú của nhật ký ghi theo bài và được để trống; nhật ký không có ghi chú chung cho cả buổi
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Ghi chú gắn với đúng bài
       Given học viên đã ghi set 1 của bài "Incline dumbbell press" ngày "23/11/2026" là 26 kg × 10 reps
       When học viên ghi chú "vai hơi đau" cho bài "Incline dumbbell press" ngày "23/11/2026"
       Then ghi chú "vai hơi đau" gắn với bài "Incline dumbbell press" và các bài khác của buổi không có ghi chú
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Bài không có ghi chú vẫn được ghi
       When học viên ghi set 1 của bài "Incline dumbbell press" ngày "23/11/2026" là 26 kg × 10 reps
@@ -381,7 +372,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
       When học viên xem nhật ký buổi "Push" ngày "23/11/2026"
       Then buổi "Push" ngày "23/11/2026" ở trạng thái "Chưa ghi"
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Buổi đã hoàn thành chỉ ở trạng thái Hoàn thành
       Given học viên đã ghi set 1 của bài "Incline dumbbell press" ngày "23/11/2026" là 26 kg × 10 reps
@@ -399,14 +389,12 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-019
   Rule: Buổi chỉ chuyển sang Hoàn thành khi có ít nhất một set đã ghi; được hoàn thành khi chưa ghi đủ mọi bài
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Hoàn thành buổi khi mới ghi 3 trong 5 bài
       Given học viên đã ghi set cho 3 trong 5 bài của buổi "Push" ngày "23/11/2026"
       When học viên hoàn thành buổi "Push" ngày "23/11/2026"
       Then nhật ký buổi "Push" ngày "23/11/2026" ở trạng thái "Hoàn thành"
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Không hoàn thành được buổi chưa có set nào
       Given nhật ký buổi "Push" ngày "23/11/2026" đang "Lưu dở" chưa có set
@@ -417,7 +405,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-020
   Rule: Bỏ buổi xoá mọi set và RIR thực tế đã ghi của buổi, giữ ghi chú theo bài
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Bỏ buổi đã có set
       Given học viên đã ghi bài "Incline dumbbell press" ngày "23/11/2026" gồm 26 kg × 10, 26 kg × 9, 26 kg × 8
@@ -427,7 +414,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
       And bài "Incline dumbbell press" ngày "23/11/2026" chưa có RIR thực tế nhưng vẫn có ghi chú "đau gối"
       And volume bài "Incline dumbbell press" tuần 2 trong tiến độ phase của coach là "0 kg"
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Bỏ buổi chưa ghi
       When học viên bỏ buổi "Push" ngày "23/11/2026"
@@ -436,7 +422,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-021
   Rule: Ghi set vào buổi đang ở trạng thái Bỏ buổi chuyển buổi về Lưu dở
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Ghi set vào buổi đã bỏ
       Given nhật ký buổi "Push" ngày "23/11/2026" đang "Bỏ buổi"
@@ -446,14 +431,12 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-022
   Rule: Thêm, sửa hoặc xoá set của buổi Hoàn thành giữ trạng thái Hoàn thành khi buổi vẫn còn ít nhất một set
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Sửa kg của buổi đã hoàn thành
       Given nhật ký buổi "Push" ngày "16/11/2026" đang "Hoàn thành" với set 1 của bài "Incline dumbbell press" là 26 kg × 10 reps
       When học viên ghi set 1 của bài "Incline dumbbell press" ngày "16/11/2026" là 28 kg × 10 reps
       Then nhật ký buổi "Push" ngày "16/11/2026" ở trạng thái "Hoàn thành"
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Xoá một trong nhiều set của buổi đã hoàn thành
       Given nhật ký buổi "Push" ngày "16/11/2026" đang "Hoàn thành" với 6 set, trong đó bài "Incline dumbbell press" có 3 set
@@ -463,7 +446,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-023
   Rule: Buổi Hoàn thành không còn set nào chuyển về Lưu dở
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Xoá set duy nhất của buổi đã hoàn thành
       Given nhật ký buổi "Push" ngày "16/11/2026" đang "Hoàn thành" với set 1 của bài "Incline dumbbell press" là 26 kg × 10 reps
@@ -473,20 +455,17 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-024
   Rule: Học viên đặt được trạng thái Lưu dở cho buổi đang Chưa ghi, Hoàn thành hoặc Bỏ buổi
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Mở lại buổi đã hoàn thành
       Given nhật ký buổi "Push" ngày "16/11/2026" đang "Hoàn thành" với set 1 của bài "Incline dumbbell press" là 26 kg × 10 reps
       When học viên lưu dở buổi "Push" ngày "16/11/2026"
       Then nhật ký buổi "Push" ngày "16/11/2026" ở trạng thái "Lưu dở" với set 1 của bài "Incline dumbbell press" là 26 kg × 10 reps
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Lưu dở buổi chưa ghi
       When học viên lưu dở buổi "Push" ngày "23/11/2026"
       Then nhật ký buổi "Push" ngày "23/11/2026" ở trạng thái "Lưu dở" và chưa có set
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Mở lại buổi đã bỏ
       Given nhật ký buổi "Push" ngày "23/11/2026" đang "Bỏ buổi"

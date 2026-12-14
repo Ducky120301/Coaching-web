@@ -10,7 +10,8 @@ namespace Coaching.Api.Controllers.Client;
 /// F12 — nhật ký buổi tập và check-in của học viên đang đăng nhập (StudentOnly; coach → 403). NFR-f12-nhat-ky-checkin-001: không nhận StudentId.
 /// @ADR-f12-nhat-ky-checkin-004: theo ngày "yyyy-MM-dd".
 /// </summary>
-public sealed class MyTrackingController(GetMySessionLogHandler getLog, SaveMySetHandler saveSet, DeleteMySetHandler deleteSet) : ClientControllerBase
+public sealed class MyTrackingController(GetMySessionLogHandler getLog, SaveMySetHandler saveSet, DeleteMySetHandler deleteSet,
+    SaveMyExerciseNoteHandler exerciseNote, SetMySessionStatusHandler status) : ClientControllerBase
 {
     [HttpGet("~/api/client/me/session-logs/{date}")]
     [ProducesResponseType<MySessionLogDto>(StatusCodes.Status200OK)]
@@ -27,4 +28,16 @@ public sealed class MyTrackingController(GetMySessionLogHandler getLog, SaveMySe
     [ProducesResponseType<MySessionLogSummaryDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> DeleteSet(DateOnly date, int slot, int setNumber, CancellationToken cancellationToken) =>
         (await deleteSet.HandleAsync(date, slot, setNumber, cancellationToken)).ToActionResult(this);
+
+    // @BR-f12-nhat-ky-checkin-015 @BR-f12-nhat-ky-checkin-016: RIR thực tế + ghi chú theo bài
+    [HttpPut("~/api/client/me/session-logs/{date}/exercises/{slot:int}")]
+    [ProducesResponseType<MySessionLogSummaryDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SaveExercise(DateOnly date, int slot, [FromBody] SaveExerciseCommand command, CancellationToken cancellationToken) =>
+        (await exerciseNote.HandleAsync(date, slot, command, cancellationToken)).ToActionResult(this);
+
+    // @BR-f12-nhat-ky-checkin-019 @BR-f12-nhat-ky-checkin-020 @BR-f12-nhat-ky-checkin-024
+    [HttpPut("~/api/client/me/session-logs/{date}/status")]
+    [ProducesResponseType<MySessionLogSummaryDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SetStatus(DateOnly date, [FromBody] SetStatusCommand command, CancellationToken cancellationToken) =>
+        (await status.HandleAsync(date, command, cancellationToken)).ToActionResult(this);
 }

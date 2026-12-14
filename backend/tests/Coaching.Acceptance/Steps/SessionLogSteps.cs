@@ -236,15 +236,60 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
         return tracking.SaveSetOkAsync(Date(date), exercise, number, kg, reps);
     }
 
-    // @BR-f12-nhat-ky-checkin-004: nhật ký Lưu dở có sẵn (các trạng thái khác cần PUT status — Task 8)
+    // @BR-f12-nhat-ky-checkin-004 @BR-f12-nhat-ky-checkin-022: nhật ký Lưu dở / Hoàn thành có sẵn (ghi set rồi, nếu Hoàn thành thì PUT status)
     [Given("^nhật ký buổi " + Q + " ngày " + Q + " đang " + Q + " với set (\\d+) của bài " + Q + " là (.+)$")]
-    public Task LogInStatus(string session, string date, string status, int number, string exercise, string set)
+    public async Task LogInStatus(string session, string date, string status, int number, string exercise, string set)
     {
-        Assert.False(string.IsNullOrWhiteSpace(session));
-        Assert.True(StatusCode(status) == "Draft", $"Trạng thái \"{status}\" dựng ở Task 8 (PUT status).");
+        var code = StatusCode(status);
+        Assert.True(code is "Draft" or "Completed", $"Trạng thái \"{status}\" không dựng được kèm set.");
         var (kg, reps) = ParseSet(set);
-        return tracking.SaveSetOkAsync(Date(date), exercise, number, kg, reps);
+        await tracking.SaveSetOkAsync(Date(date), exercise, number, kg, reps);
+        if (code == "Completed")
+            await tracking.SetStatusOkAsync(Date(date), code);
+        var log = await tracking.SessionLogAsync(Date(date));
+        Assert.Equal((session, code), (log.SessionName, log.Status));
     }
+
+    // @BR-f12-nhat-ky-checkin-019 @BR-f12-nhat-ky-checkin-024: nhật ký Lưu dở chưa có set (PUT status Draft trên buổi Chưa ghi)
+    [Given("^nhật ký buổi " + Q + " ngày " + Q + " đang " + Q + " chưa có set$")]
+    public async Task LogWithoutSets(string session, string date, string status)
+    {
+        Assert.Equal("Draft", StatusCode(status));
+        await tracking.SetStatusOkAsync(Date(date), "Draft");
+        var log = await tracking.SessionLogAsync(Date(date));
+        Assert.Equal((session, 0), (log.SessionName, log.Exercises.Sum(e => e.Sets.Count)));
+    }
+
+    // @BR-f12-nhat-ky-checkin-021 @BR-f12-nhat-ky-checkin-024: buổi đã bỏ (PUT status Skipped trên buổi Chưa ghi tạo nhật ký Bỏ buổi)
+    [Given("^nhật ký buổi " + Q + " ngày " + Q + " đang " + Q + "$")]
+    public async Task LogInStatusAlone(string session, string date, string status)
+    {
+        Assert.Equal("Skipped", StatusCode(status));
+        await tracking.SetStatusOkAsync(Date(date), "Skipped");
+        var log = await tracking.SessionLogAsync(Date(date));
+        Assert.Equal((session, "Skipped"), (log.SessionName, log.Status));
+    }
+
+    // @BR-f12-nhat-ky-checkin-022: buổi Hoàn thành có tổng N set, trong đó bài nêu có M set (phần còn lại rải mỗi bài khác một set)
+    [Given("^nhật ký buổi " + Q + " ngày " + Q + " đang " + Q + @" với (\d+) set, trong đó bài " + Q + @" có (\d+) set$")]
+    public async Task CompletedLogWithSets(string session, string date, string status, int total, string exercise, int own)
+    {
+        Assert.Equal("Completed", StatusCode(status));
+        for (var number = 1; number <= own; number++)
+            await tracking.SaveSetOkAsync(Date(date), exercise, number, 20m, 10m);
+        var others = (await tracking.SessionLogAsync(Date(date))).Exercises.Where(e => e.Name != exercise).Take(total - own).ToList();
+        Assert.Equal(total - own, others.Count);
+        foreach (var other in others)
+            await tracking.SaveSetOkAsync(Date(date), other.Name, 1, 20m, 10m);
+        await tracking.SetStatusOkAsync(Date(date), "Completed");
+        var log = await tracking.SessionLogAsync(Date(date));
+        Assert.Equal((session, "Completed", total), (log.SessionName, log.Status, log.Exercises.Sum(e => e.Sets.Count)));
+    }
+
+    // @BR-f12-nhat-ky-checkin-020: bài có RIR thực tế và ghi chú sẵn (PUT exercises/{slot})
+    [Given("^bài " + Q + " ngày " + Q + " có RIR thực tế " + Q + " và ghi chú " + Q + "$")]
+    public Task ExerciseHasRirAndNote(string exercise, string date, string rir, string note) =>
+        tracking.SaveExerciseOkAsync(Date(date), exercise, rir, note);
 
     [Given("^học viên đã ghi (\\d+) set của bài " + Q + " ngày " + Q + "$")]
     public async Task AlreadySavedCount(int count, string exercise, string date)
@@ -327,6 +372,24 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
         var response = await tracking.DeleteSetAsync(Date(date), exercise, number);
         Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
     }
+
+    // @BR-f12-nhat-ky-checkin-019 @BR-f12-nhat-ky-checkin-020 @BR-f12-nhat-ky-checkin-024: PUT status — mã trạng thái theo động từ của câu
+    [When("^học viên (hoàn thành|bỏ|lưu dở) buổi " + Q + " ngày " + Q + "$")]
+    public async Task ChangeStatus(string verb, string session, string date)
+    {
+        Assert.False(string.IsNullOrWhiteSpace(session));
+        await tracking.SetStatusAsync(Date(date), verb switch { "hoàn thành" => "Completed", "bỏ" => "Skipped", _ => "Draft" });
+    }
+
+    // @BR-f12-nhat-ky-checkin-015: PUT RIR thực tế, giữ ghi chú hiện có của bài (như màn hình gửi cả hai)
+    [When("^học viên ghi RIR thực tế " + Q + " cho bài " + Q + " ngày " + Q + "$")]
+    public async Task WriteRir(string rir, string exercise, string date) =>
+        await tracking.SaveExerciseAsync(Date(date), exercise, rir, (await ExerciseOnAsync(exercise, date)).Note);
+
+    // @BR-f12-nhat-ky-checkin-016: PUT ghi chú, giữ RIR thực tế hiện có của bài
+    [When("^học viên ghi chú " + Q + " cho bài " + Q + " ngày " + Q + "$")]
+    public async Task WriteNote(string note, string exercise, string date) =>
+        await tracking.SaveExerciseAsync(Date(date), exercise, (await ExerciseOnAsync(exercise, date)).ActualRir, note);
 
     // @BR-f12-nhat-ky-checkin-011: mỗi lần đọc là một phiên đăng nhập mới (thiết bị khác), luôn đọc từ máy chủ
     [When("^học viên xem nhật ký buổi " + Q + " ngày " + Q + " trên một thiết bị khác$")]
@@ -432,6 +495,72 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
         Assert.Equal((session, StatusCode(status)), (log.SessionName, log.Status));
         if (logged is not null)
             Assert.Equal(new MyLogProgressDto(int.Parse(logged, CultureInfo.InvariantCulture), int.Parse(total!, CultureInfo.InvariantCulture)), log.Progress);
+    }
+
+    // @BR-f12-nhat-ky-checkin-017: đúng một nhật ký, một trạng thái (đọc lại từ máy chủ)
+    [Then("^buổi " + Q + " ngày " + Q + " chỉ ở trạng thái " + Q + "$")]
+    public async Task OnlyInStatus(string session, string date, string status)
+    {
+        var log = await tracking.SessionLogAsync(Date(date));
+        Assert.Equal((session, StatusCode(status)), (log.SessionName, log.Status));
+        Assert.Equal(1, await LogCountAsync(MeId, Date(date)));
+    }
+
+    // @BR-f12-nhat-ky-checkin-022 @BR-f12-nhat-ky-checkin-024: trạng thái + set còn nguyên
+    [Then("^nhật ký buổi " + Q + " ngày " + Q + " ở trạng thái " + Q + @" với set (\d+) của bài " + Q + " là (.+)$")]
+    public async Task LogStatusWithSet(string session, string date, string status, int number, string exercise, string set)
+    {
+        var log = await tracking.SessionLogAsync(Date(date));
+        Assert.Equal((session, StatusCode(status)), (log.SessionName, log.Status));
+        var (kg, reps) = ParseSet(set);
+        var saved = Assert.Single(log.Exercises.Single(e => e.Name == exercise).Sets, s => s.Number == number);
+        Assert.Equal((kg, (int?)reps), (saved.Kg, (int?)saved.Reps));
+    }
+
+    // @BR-f12-nhat-ky-checkin-020 @BR-f12-nhat-ky-checkin-024: trạng thái, không còn set nào
+    [Then("^nhật ký buổi " + Q + " ngày " + Q + " ở trạng thái " + Q + " và (?:không còn set nào|chưa có set)$")]
+    public async Task LogStatusWithoutSets(string session, string date, string status)
+    {
+        var log = await tracking.SessionLogAsync(Date(date));
+        Assert.Equal((session, StatusCode(status), 0), (log.SessionName, log.Status, log.Exercises.Sum(e => e.Sets.Count)));
+    }
+
+    // @BR-f12-nhat-ky-checkin-015
+    [Then("^bài " + Q + " trong nhật ký ngày " + Q + " có RIR thực tế " + Q + "$")]
+    public async Task HasActualRir(string exercise, string date, string rir) =>
+        Assert.Equal(rir, (await ExerciseOnAsync(exercise, date)).ActualRir);
+
+    [Then("^bài " + Q + " trong nhật ký ngày " + Q + " chưa có RIR thực tế$")]
+    public async Task NoActualRir(string exercise, string date) => Assert.Null((await ExerciseOnAsync(exercise, date)).ActualRir);
+
+    // @BR-f12-nhat-ky-checkin-016: ghi chú theo bài, không có ghi chú chung của buổi
+    [Then("^bài " + Q + " trong nhật ký ngày " + Q + " không có ghi chú$")]
+    public async Task NoNote(string exercise, string date) => Assert.Null((await ExerciseOnAsync(exercise, date)).Note);
+
+    [Then("^ghi chú " + Q + " gắn với bài " + Q + " và các bài khác của buổi không có ghi chú$")]
+    public async Task NoteOnlyOnExercise(string note, string exercise)
+    {
+        var log = await tracking.SessionLogAsync(tracking.LastDate ?? throw new InvalidOperationException("Scenario chưa ghi ghi chú."));
+        Assert.Equal(note, log.Exercises.Single(e => e.Name == exercise).Note);
+        Assert.All(log.Exercises.Where(e => e.Name != exercise), e => Assert.Null(e.Note));
+    }
+
+    // @BR-f12-nhat-ky-checkin-020: bỏ buổi xoá RIR thực tế nhưng giữ ghi chú
+    [Then("^bài " + Q + " ngày " + Q + " chưa có RIR thực tế nhưng vẫn có ghi chú " + Q + "$")]
+    public async Task NoRirButNote(string exercise, string date, string note)
+    {
+        var planned = await ExerciseOnAsync(exercise, date);
+        Assert.Null(planned.ActualRir);
+        Assert.Equal(note, planned.Note);
+    }
+
+    // @BR-f12-nhat-ky-checkin-005: học viên đã kết thúc coaching vẫn xem lại được set đã ghi (sau bước xem nhật ký)
+    [Then(@"^học viên thấy set (\d+) của bài " + Q + " là (.+)$")]
+    public void SeesSet(int number, string exercise, string set)
+    {
+        var (kg, reps) = ParseSet(set);
+        var saved = Assert.Single(ViewedLog.Exercises.Single(e => e.Name == exercise).Sets, s => s.Number == number);
+        Assert.Equal((kg, (int?)reps), (saved.Kg, (int?)saved.Reps));
     }
 
     // @BR-f12-nhat-ky-checkin-027

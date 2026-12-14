@@ -71,6 +71,44 @@ public sealed class MyTrackingApi(MyPlanApi myPlan)
         return LastResponse;
     }
 
+    public static string ExerciseUrl(DateOnly date, int slot) => $"{SessionLogUrl(date)}/exercises/{slot}";
+
+    public static string StatusUrl(DateOnly date) => $"{SessionLogUrl(date)}/status";
+
+    /// <summary>Ngày của lệnh PUT RIR / ghi chú / trạng thái gần nhất (để bước Then đọc lại đúng nhật ký).</summary>
+    public DateOnly? LastDate { get; private set; }
+
+    /// <summary>PUT RIR thực tế + ghi chú của một bài (thay cả hai — như thân API). Nhớ phản hồi.</summary>
+    public async Task<HttpResponseMessage> SaveExerciseAsync(DateOnly date, string exercise, string? actualRir, string? note, string? fullName = null)
+    {
+        var slot = await SlotOfAsync(date, exercise, fullName);
+        LastDate = date;
+        LastResponse = await myPlan.SendAsync(HttpMethod.Put, ExerciseUrl(date, slot), new { actualRir, note }, fullName);
+        return LastResponse;
+    }
+
+    /// <summary>Như <see cref="SaveExerciseAsync"/> nhưng phải thành công (200).</summary>
+    public async Task SaveExerciseOkAsync(DateOnly date, string exercise, string? actualRir, string? note)
+    {
+        var response = await SaveExerciseAsync(date, exercise, actualRir, note);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>PUT trạng thái buổi ("Draft" | "Completed" | "Skipped"). Nhớ phản hồi.</summary>
+    public async Task<HttpResponseMessage> SetStatusAsync(DateOnly date, string status, string? fullName = null)
+    {
+        LastDate = date;
+        LastResponse = await myPlan.SendAsync(HttpMethod.Put, StatusUrl(date), new { status }, fullName);
+        return LastResponse;
+    }
+
+    /// <summary>Như <see cref="SetStatusAsync"/> nhưng phải thành công (200).</summary>
+    public async Task SetStatusOkAsync(DateOnly date, string status)
+    {
+        var response = await SetStatusAsync(date, status);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+    }
+
     public async Task<MySessionLogDto> SessionLogAsync(DateOnly date)
     {
         var response = await TrySessionLogAsync(date);
