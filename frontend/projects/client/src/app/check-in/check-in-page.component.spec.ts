@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, ParamMap, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MyTrackingApi } from '../tracking/my-tracking.api';
 import { MyCheckIn } from '../tracking/my-tracking.models';
@@ -215,5 +215,36 @@ describe('CheckInPageComponent', () => {
     expect(input('Cân nặng (kg)')?.disabled).toBe(true);
     expect(el.querySelector<HTMLTextAreaElement>('textarea')?.disabled).toBe(true);
     expect([...el.querySelectorAll<HTMLButtonElement>('[role="radio"]')].every((b) => b.disabled)).toBe(true);
+  });
+
+  // (suy ra) ngày khác hôm nay: nhãn "Buổi tập ngày dd/MM:"
+  it('labels the session block with the date for another day', async () => {
+    const { el } = await setup(fakeApi(), { ngay: '2026-11-20' });
+    expect(el.querySelector('.session')?.textContent?.trim())
+      .toBe('Buổi tập ngày 20/11: ngày nghỉ (lấy từ lịch). Nếu bạn có tập bù, hãy ghi trong nhật ký buổi tập.');
+  });
+
+  it('shows the future-day line and keeps the form read-only', async () => {
+    const { el, input, submit } = await setup(fakeApi({ canEdit: false, blockedCode: 'training_log.future_day' }));
+    expect(el.textContent).toContain('Chưa tới ngày này.');
+    expect(submit()).toBeNull();
+    expect(input('Cân nặng (kg)')?.disabled).toBe(true);
+  });
+
+  // switchMap: phản hồi chậm của ngày trước không điền vào form ngày hiện tại
+  it('ignores a slow response of the previous day', async () => {
+    const first = new Subject<MyCheckIn>();
+    const api = fakeApi();
+    api.checkIn.mockImplementation(((date: string) => date === '2026-11-20'
+      ? first.asObservable()
+      : of({ ...structuredClone(CHECK_IN), date, values: { ...CHECK_IN.values, weightKg: 70 } })) as never);
+    const { api: a, params, render, input } = await setup(api, { ngay: '2026-11-20' });
+    params.next(convertToParamMap({ ngay: '2026-11-22' }));
+    await render();
+    expect(input('Cân nặng (kg)')?.value).toBe('70,0');
+    first.next({ ...structuredClone(CHECK_IN), date: '2026-11-20', values: { ...CHECK_IN.values, weightKg: 65 } });
+    await render();
+    expect(a.checkIn).toHaveBeenCalledTimes(2);
+    expect(input('Cân nặng (kg)')?.value).toBe('70,0');
   });
 });

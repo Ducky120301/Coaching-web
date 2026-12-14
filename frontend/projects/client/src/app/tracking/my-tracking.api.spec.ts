@@ -73,4 +73,23 @@ describe('MyTrackingApi', () => {
 
     http.verify();
   });
+
+  // apiBaseUrl khác rỗng (staging: API ở host khác) → mọi URL đi qua AuthService.apiUrl
+  it('prefixes every URL with the configured API base', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: APP_CONFIG, useValue: { apiBaseUrl: 'https://api.example.test' } },
+        { provide: CLIENT_APP, useValue: 'client' },
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    const api = TestBed.inject(MyTrackingApi);
+    const http = TestBed.inject(HttpTestingController);
+    void firstValueFrom(api.sessionLog('2026-11-23'));
+    http.expectOne({ method: 'GET', url: 'https://api.example.test/api/client/me/session-logs/2026-11-23' }).flush({});
+    void firstValueFrom(api.checkIn('2026-11-23'));
+    http.expectOne({ method: 'GET', url: 'https://api.example.test/api/client/me/check-ins/2026-11-23' }).flush({});
+    http.verify();
+  });
 });

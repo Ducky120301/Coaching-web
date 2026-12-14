@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { EMPTY as NEVER_EMITS, catchError, switchMap, tap } from 'rxjs';
 import { ddMM, formatNumber, weekdayLong, weekdayShort } from '../plan/plan-format';
 import { MyTrackingApi } from '../tracking/my-tracking.api';
 import { MyCheckIn, MyCheckInDay } from '../tracking/my-tracking.models';
@@ -69,8 +70,10 @@ export class CheckInPageComponent {
   });
   readonly sessionText = computed(() => {
     const s = this.data()?.actualSession;
-    if (!s) return 'Buổi tập hôm nay: ngày nghỉ (lấy từ lịch). Nếu bạn có tập bù, hãy ghi trong nhật ký buổi tập.';
-    return `Buổi tập hôm nay: ${(SESSION_STATUS[s.status] ?? SESSION_STATUS['NotLogged'])(s.name)}`;
+    // (suy ra): ngày khác hôm nay → "Buổi tập ngày dd/MM:"
+    const label = this.date() === this.today ? 'Buổi tập hôm nay:' : `Buổi tập ngày ${ddMM(this.date())}:`;
+    if (!s) return `${label} ngày nghỉ (lấy từ lịch). Nếu bạn có tập bù, hãy ghi trong nhật ký buổi tập.`;
+    return `${label} ${(SESSION_STATUS[s.status] ?? SESSION_STATUS['NotLogged'])(s.name)}`;
   });
   readonly canEdit = computed(() => this.data()?.canEdit ?? false);
   readonly blockedText = computed(() => {
@@ -90,20 +93,22 @@ export class CheckInPageComponent {
 
   constructor() {
     // @BR-f12-nhat-ky-checkin-039: bấm dòng bảng → ?ngay= đổi → tải check-in ngày đó (sửa / ghi bù ngày đã qua)
-    inject(ActivatedRoute).queryParamMap.pipe(takeUntilDestroyed()).subscribe((q) => {
-      this.date.set(q.get('ngay') || this.today);
-      this.load();
-    });
-  }
-
-  private load(): void {
-    this.data.set(null);
-    this.saved.set(false);
-    this.error.set(null);
-    this.api.checkIn(this.date()).subscribe({
-      next: (d) => this.fill(d),
-      error: () => this.error.set(LOAD_FAILED),
-    });
+    // switchMap huỷ lần tải ngày cũ: phản hồi chậm của ngày trước không được điền vào form của ngày hiện tại
+    inject(ActivatedRoute).queryParamMap.pipe(
+      tap((q) => {
+        this.date.set(q.get('ngay') || this.today);
+        this.data.set(null);
+        this.saved.set(false);
+        this.error.set(null);
+      }),
+      switchMap(() => this.api.checkIn(this.date()).pipe(
+        catchError(() => {
+          this.error.set(LOAD_FAILED);
+          return NEVER_EMITS;
+        }),
+      )),
+      takeUntilDestroyed(),
+    ).subscribe((d) => this.fill(d));
   }
 
   private fill(d: MyCheckIn): void {
@@ -140,7 +145,10 @@ export class CheckInPageComponent {
         this.fill(d);
         this.saved.set(true);
       },
-      error: (err: HttpErrorResponse) => this.error.set(`Chưa lưu được: ${problemText(err)}`),
+      error: (err: HttpErrorResponse) => {
+        if (date !== this.date()) return; // đã chuyển sang ngày khác trong lúc lưu
+        this.error.set(`Chưa lưu được: ${problemText(err)}`);
+      },
     });
   }
 
