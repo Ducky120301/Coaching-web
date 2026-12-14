@@ -1,0 +1,139 @@
+<a class="back" routerLink="/lich-tap"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+  stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>Lịch tập</a>
+
+@if (notFound()) {
+  <!-- *(suy ra)* 404 training_log.no_session -->
+  <p class="empty">Ngày này không có buổi tập.</p>
+}
+
+@if (log(); as log) {
+  <header class="head">
+    <div>
+      <h1>{{ log.sessionName }}</h1>
+      <p>{{ subtitle() }}</p>
+    </div>
+    @if (badge(); as b) {
+      <span class="badge" [class]="b.cls">{{ b.text }}</span>
+    }
+  </header>
+
+  @if (blockedText(); as reason) {
+    <p class="blocked">{{ reason }}</p>
+  }
+
+  <div class="grid">
+    <ol class="items" aria-label="Bài trong buổi">
+      @for (e of listed(); track e.slot) {
+        <li>
+          <!-- *(suy ra)* mỗi bài là nút chọn bài đang ghi -->
+          <button type="button" class="item" [class.item--now]="e.slot === current()"
+                  [class.item--next]="e.slot !== current() && e.sets.length === 0"
+                  [attr.aria-current]="e.slot === current() ? 'step' : null" (click)="current.set(e.slot)">
+            <span aria-hidden="true" class="mark" [class.mark--done]="e.sets.length > 0"
+                  [class.mark--now]="e.sets.length === 0 && e.slot === current()">
+              @if (e.sets.length > 0) {
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                     stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>
+              }
+            </span>
+            <span class="item-text"><span class="item-name">{{ e.name }}</span><span class="item-sets">{{ summary(e) }}</span></span>
+            <span class="item-vol">{{ volumeText(e) }}</span>
+          </button>
+        </li>
+      }
+    </ol>
+
+    <div class="col">
+      @if (exercise(); as e) {
+        <section class="current" aria-label="Bài đang ghi">
+          <div class="current-top">
+            <div>
+              <p class="current-index">Bài {{ index() }}/{{ log.exercises.length }}</p>
+              <h2>{{ e.name }}</h2>
+            </div>
+            @if (e.videoUrl) {
+              <a class="video" [href]="e.videoUrl" target="_blank" rel="noopener"><svg aria-hidden="true" width="14" height="14"
+                viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>Video mẫu</a>
+            }
+          </div>
+          <dl class="dose">
+            <div><dt>Sets</dt><dd>{{ e.plannedSets }}</dd></div>
+            <div><dt>Reps</dt><dd>{{ dash(e.plannedReps) }}</dd></div>
+            <div><dt>RIR</dt><dd>{{ dash(e.plannedRir) }}</dd></div>
+            <div><dt>Nghỉ</dt><dd>{{ e.restSeconds }}s</dd></div>
+          </dl>
+          @if (coachText(e); as text) {
+            <p class="coach">{{ text }}</p>
+          }
+          <div class="sets" role="table" [attr.aria-label]="'Các set ' + e.name">
+            <div class="set-row set-head" role="row">
+              <span role="columnheader">Set</span><span role="columnheader">kg</span><span role="columnheader">Reps</span><span role="columnheader">Xong</span>
+            </div>
+            @for (n of rows(e); track n) {
+              <div class="set-row" role="row">
+                <span class="set-n" role="cell">{{ n }}</span>
+                <span role="cell"><input [attr.aria-label]="'Set ' + n + ' kg'" inputmode="decimal" [value]="cell(e, n).kg" [placeholder]="kgHint(e, n)"
+                  [disabled]="!log.canEdit" (input)="edit(e, n, 'kg', $any($event.target).value)"></span>
+                <span role="cell"><input [attr.aria-label]="'Set ' + n + ' reps'" inputmode="numeric" [value]="cell(e, n).reps"
+                  [placeholder]="dash(e.plannedReps)" [disabled]="!log.canEdit" (input)="edit(e, n, 'reps', $any($event.target).value)"
+                  (blur)="blurReps(e, n, $event)"></span>
+                <span role="cell"><button type="button" class="done" [attr.data-done]="e.slot + '-' + n"
+                  [attr.aria-pressed]="saved(e, n) ? 'true' : 'false'" [attr.aria-label]="'Đánh dấu set ' + n + ' xong'" [disabled]="!log.canEdit"
+                  (click)="toggleSet(e, n)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></button></span>
+              </div>
+            }
+          </div>
+          @if (log.canEdit && rows(e).length < 10) {
+            <!-- *(suy ra)* -->
+            <button type="button" class="add-set" (click)="addRow(e)">Thêm set</button>
+          }
+          <div class="rir">
+            <span id="rirlbl" class="rir-label">RIR thực tế của bài</span>
+            <div class="rir-options" role="radiogroup" aria-labelledby="rirlbl">
+              @for (v of rirs; track v) {
+                <button type="button" role="radio" [attr.aria-checked]="e.actualRir === v ? 'true' : 'false'" [disabled]="!log.canEdit"
+                        (click)="pickRir(e, v)">{{ v }}</button>
+              }
+            </div>
+          </div>
+          <div class="note">
+            <label for="note">Ghi chú</label>
+            <textarea id="note" rows="2" placeholder="Cảm giác, đau mỏi, thay máy…" [value]="e.note ?? ''" [disabled]="!log.canEdit"
+                      (blur)="blurNote(e, $any($event.target).value)"></textarea>
+          </div>
+          @if (!wide()) {
+            <!-- *(suy ra)* hẹp: chuyển bài -->
+            <div class="stepper">
+              <button type="button" class="btn-step" [disabled]="index() <= 1" (click)="step(-1)">Bài trước</button>
+              <button type="button" class="btn-step" [disabled]="index() >= log.exercises.length" (click)="step(1)">Bài tiếp</button>
+            </div>
+          }
+        </section>
+      }
+      @if (savedText(); as text) {
+        <p class="saved" role="status"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>{{ text }}</p>
+      }
+      @if (error(); as message) {
+        <p class="failed" role="alert">{{ message }}</p>
+      }
+      @if (log.canEdit) {
+        <div class="actions">
+          @if (confirmSkip()) {
+            <!-- *(suy ra)* xác nhận bỏ buổi inline -->
+            <p class="confirm">Bỏ buổi sẽ xoá các set đã ghi.</p>
+            <button type="button" class="btn-ghost" (click)="setStatus('Skipped')">Bỏ buổi</button>
+            <button type="button" class="btn-text" (click)="confirmSkip.set(false)">Giữ lại</button>
+          } @else {
+            <button type="button" class="btn-ghost" (click)="setStatus('Draft')">Lưu dở</button>
+            <button type="button" class="btn-primary" (click)="setStatus('Completed')">Hoàn thành buổi</button>
+            <button type="button" class="btn-text" (click)="setStatus('Skipped')">Bỏ buổi này</button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+} @else if (error(); as message) {
+  <p class="failed" role="alert">{{ message }}</p>
+}

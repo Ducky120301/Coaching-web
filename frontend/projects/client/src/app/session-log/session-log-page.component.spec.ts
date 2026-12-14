@@ -1,0 +1,267 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { Observable, of, throwError } from 'rxjs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MyTrackingApi } from '../tracking/my-tracking.api';
+import { MyLogExercise, MySessionLog, MySessionLogSummary } from '../tracking/my-tracking.models';
+import { SessionLogPageComponent } from './session-log-page.component';
+
+const DATE = '2026-11-22';
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const ex = (slot: number, name: string, over: Partial<MyLogExercise> = {}): MyLogExercise => ({
+  slot, exerciseId: `e${slot}`, name, videoUrl: null, plannedSets: 3, plannedReps: '8-10', plannedRir: '1-2', restSeconds: 120, coachNote: null,
+  actualRir: null, note: null, sets: [], volume: 0, previous: null, ...over,
+});
+
+/** Dữ liệu mẫu theo prototype HvNhatKy: Push 5 bài, 3 bài có set, bài 4 Pec deck đang ghi. */
+const LOG: MySessionLog = {
+  date: DATE, origin: DATE, phaseId: 'p1', phaseName: 'Phase 1', weekNumber: 2, sessionName: 'Push', status: 'Draft',
+  progress: { logged: 3, total: 5 }, savedAt: '2026-11-22T14:47:00+00:00', canEdit: true, blockedCode: null,
+  exercises: [
+    ex(1, 'Incline dumbbell press', { actualRir: '1', volume: 650, sets: [{ number: 1, kg: 26, reps: 9 }, { number: 2, kg: 26, reps: 8 }, { number: 3, kg: 26, reps: 8 }] }),
+    ex(2, 'Machine shoulder press', { actualRir: '1', volume: 1320, sets: [{ number: 1, kg: 40, reps: 12 }, { number: 2, kg: 40, reps: 11 }, { number: 3, kg: 40, reps: 10 }] }),
+    ex(3, 'Cable lateral raise', { actualRir: '0', volume: 315, sets: [{ number: 1, kg: 7.5, reps: 15 }, { number: 2, kg: 7.5, reps: 14 }, { number: 3, kg: 7.5, reps: 13 }] }),
+    ex(4, 'Pec deck', {
+      plannedSets: 2, plannedReps: '12-15', plannedRir: '0-1', restSeconds: 90, videoUrl: 'https://video.example/pec-deck',
+      coachNote: 'giữ ngực mở, dừng 1 giây ở điểm co.', previous: { date: '2026-11-15', sets: [{ kg: 55, reps: 14 }, { kg: 55, reps: 13 }] },
+    }),
+    ex(5, 'Overhead cable triceps extension', { plannedSets: 3, plannedReps: '10-12', plannedRir: '1-2' }),
+  ],
+};
+
+const SUMMARY: MySessionLogSummary = { status: 'Draft', progress: { logged: 4, total: 5 }, savedAt: '2026-11-22T14:52:00+00:00', exerciseVolume: 825 };
+
+function fakeApi(log: MySessionLog | Observable<never> = LOG) {
+  return {
+    sessionLog: vi.fn(() => (log instanceof Observable ? log : of(structuredClone(log)))),
+    saveSet: vi.fn(() => of(SUMMARY)),
+    deleteSet: vi.fn(() => of(SUMMARY)),
+    saveExercise: vi.fn(() => of(SUMMARY)),
+    setStatus: vi.fn(() => of(SUMMARY)),
+  };
+}
+
+describe('SessionLogPageComponent', () => {
+  const innerWidth = window.innerWidth;
+  afterEach(() => Object.defineProperty(window, 'innerWidth', { value: innerWidth, configurable: true }));
+
+  async function setup(api = fakeApi(), width = 1280) {
+    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ ngay: DATE }) } } },
+        { provide: MyTrackingApi, useValue: api },
+      ],
+    });
+    const fixture = TestBed.createComponent(SessionLogPageComponent);
+    fixture.detectChanges();
+    await settle();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const render = async () => {
+      await settle();
+      fixture.detectChanges();
+    };
+    const button = (text: string) =>
+      [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === text) ?? null;
+    const type = (input: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    return { fixture, api, el, render, button, type };
+  }
+
+  // prototype HvNhatKy: header tên buổi, ngày + tuần, nhãn trạng thái
+  it('renders the header like the prototype', async () => {
+    const { el, api } = await setup();
+    expect(api.sessionLog).toHaveBeenCalledWith(DATE);
+    expect(el.querySelector('h1')?.textContent?.trim()).toBe('Push');
+    expect(el.querySelector('header p')?.textContent?.trim()).toBe('Chủ nhật 22/11, tuần 2');
+    const badge = el.querySelector('header .badge');
+    expect(badge?.textContent?.trim()).toBe('Lưu dở, 3/5 bài');
+    expect(badge?.classList).toContain('badge--draft');
+  });
+
+  it('lists exercises with tick, logged summary and volume, or the planned dose', async () => {
+    const { el } = await setup();
+    const items = el.querySelectorAll('ol[aria-label="Bài trong buổi"] > li');
+    expect(items.length).toBe(5);
+    expect(items[0].querySelector('.mark--done svg')).not.toBeNull();
+    expect(items[0].querySelector('.item-name')?.textContent?.trim()).toBe('Incline dumbbell press');
+    expect(items[0].querySelector('.item-sets')?.textContent?.trim()).toBe('26 kg × 9, 8, 8 (RIR 1)');
+    expect(items[0].querySelector('.item-vol')?.textContent?.trim()).toBe('650 kg');
+    expect(items[1].querySelector('.item-vol')?.textContent?.trim()).toBe('1.320 kg');
+    expect(items[2].querySelector('.item-sets')?.textContent?.trim()).toBe('7,5 kg × 15, 14, 13 (RIR 0)');
+    expect(items[3].querySelector('.item-sets')?.textContent?.trim()).toBe('2 × 12–15, RIR 0–1');
+    expect(items[3].querySelector('.item-vol')?.textContent?.trim()).toBe('Đang ghi');
+    expect(items[3].querySelector('.item--now')).not.toBeNull();
+    expect(items[4].querySelector('.item-sets')?.textContent?.trim()).toBe('3 × 10–12, RIR 1–2');
+    expect(items[4].querySelector('.mark--done')).toBeNull();
+  });
+
+  it('opens the first exercise without sets as the current block', async () => {
+    const { el } = await setup();
+    const block = el.querySelector('section[aria-label="Bài đang ghi"]')!;
+    expect(block.querySelector('.current-index')?.textContent?.trim()).toBe('Bài 4/5');
+    expect(block.querySelector('h2')?.textContent?.trim()).toBe('Pec deck');
+    expect(block.querySelector<HTMLAnchorElement>('a.video')?.href).toBe('https://video.example/pec-deck');
+    expect(block.querySelector('a.video')?.textContent?.trim()).toBe('Video mẫu');
+    const dose = [...block.querySelectorAll('dl > div')].map((d) => [d.querySelector('dt')?.textContent?.trim(), d.querySelector('dd')?.textContent?.trim()]);
+    expect(dose).toEqual([['Sets', '2'], ['Reps', '12–15'], ['RIR', '0–1'], ['Nghỉ', '90s']]);
+    expect(block.querySelector('.coach')?.textContent?.trim())
+      .toBe('Ghi chú coach: giữ ngực mở, dừng 1 giây ở điểm co. Lần trước (15/11): 55 kg × 14, 55 kg × 13.');
+    const table = block.querySelector('[role="table"]')!;
+    expect(table.getAttribute('aria-label')).toBe('Các set Pec deck');
+    const rows = table.querySelectorAll('[role="row"]');
+    expect(rows.length).toBe(3);
+    expect([...rows[0].querySelectorAll('[role="columnheader"]')].map((c) => c.textContent?.trim())).toEqual(['Set', 'kg', 'Reps', 'Xong']);
+    const kg = rows[1].querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
+    const reps = rows[1].querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;
+    expect(kg.placeholder).toBe('55');
+    expect(reps.placeholder).toBe('12–15');
+    expect(rows[1].querySelector('button')?.getAttribute('aria-label')).toBe('Đánh dấu set 1 xong');
+    expect(rows[1].querySelector('button')?.getAttribute('aria-pressed')).toBe('false');
+    expect(block.querySelector('[role="radiogroup"]')?.getAttribute('aria-labelledby')).toBe('rirlbl');
+    expect([...block.querySelectorAll('[role="radio"]')].map((r) => r.textContent?.trim())).toEqual(['0', '1', '2', '3', '4+']);
+    expect(block.querySelector('label[for="note"]')?.textContent?.trim()).toBe('Ghi chú');
+    expect(block.querySelector<HTMLTextAreaElement>('textarea#note')?.placeholder).toBe('Cảm giác, đau mỏi, thay máy…');
+  });
+
+  // @ADR-f12-nhat-ky-checkin-009: "Xong" lưu một set lên máy chủ; dòng trạng thái theo giờ lưu
+  it('saves a set when "Xong" is pressed and shows the server time', async () => {
+    const { el, api, render, type } = await setup();
+    expect(el.querySelector('p[role="status"]')?.textContent?.trim()).toBe('Đã lưu lên máy chủ lúc 21:47. Mở máy khác vẫn thấy dữ liệu này.');
+    const row = el.querySelectorAll('[role="table"] [role="row"]')[1];
+    type(row.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!, '55');
+    type(row.querySelector<HTMLInputElement>('input[inputmode="numeric"]')!, '15');
+    row.querySelector<HTMLButtonElement>('button[aria-label="Đánh dấu set 1 xong"]')!.click();
+    await render();
+    expect(api.saveSet).toHaveBeenCalledWith(DATE, 4, 1, { kg: 55, reps: 15 });
+    expect(el.querySelector('p[role="status"]')?.textContent?.trim()).toBe('Đã lưu lên máy chủ lúc 21:52. Mở máy khác vẫn thấy dữ liệu này.');
+  });
+
+  // @ADR-f12-nhat-ky-checkin-009: bỏ "Xong" của set đã lưu = xoá set
+  it('deletes a saved set when its "Xong" is pressed again', async () => {
+    const withSet = structuredClone(LOG);
+    withSet.exercises[3].sets = [{ number: 1, kg: 55, reps: 15 }];
+    withSet.exercises[4].sets = [{ number: 1, kg: 20, reps: 12 }];
+    const api = fakeApi(withSet);
+    const { el, fixture, render } = await setup(api);
+    fixture.componentInstance.current.set(4);
+    await render();
+    const done = el.querySelector<HTMLButtonElement>('button[aria-label="Đánh dấu set 1 xong"]')!;
+    expect(done.getAttribute('aria-pressed')).toBe('true');
+    done.click();
+    await render();
+    expect(api.deleteSet).toHaveBeenCalledWith(DATE, 4, 1);
+    expect(api.saveSet).not.toHaveBeenCalled();
+  });
+
+  // @ADR-f12-nhat-ky-checkin-009: rời ô reps có giá trị → lưu set; trống → không gọi
+  it('saves on leaving a filled reps cell only', async () => {
+    const { el, api, type } = await setup();
+    const row = el.querySelectorAll('[role="table"] [role="row"]')[2];
+    const reps = row.querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;
+    reps.dispatchEvent(new Event('blur'));
+    expect(api.saveSet).not.toHaveBeenCalled();
+    type(row.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!, '52,5');
+    type(reps, '12');
+    reps.dispatchEvent(new Event('blur'));
+    expect(api.saveSet).toHaveBeenCalledWith(DATE, 4, 2, { kg: 52.5, reps: 12 });
+  });
+
+  it('saves actual RIR and the exercise note', async () => {
+    const { el, api, render, type } = await setup();
+    const one = [...el.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((r) => r.textContent?.trim() === '1')!;
+    one.click();
+    await render();
+    expect(api.saveExercise).toHaveBeenCalledWith(DATE, 4, { actualRir: '1', note: null });
+    const note = el.querySelector<HTMLTextAreaElement>('textarea#note')!;
+    type(note, ' Đổi máy ');
+    note.dispatchEvent(new Event('blur'));
+    expect(api.saveExercise).toHaveBeenLastCalledWith(DATE, 4, { actualRir: null, note: 'Đổi máy' });
+  });
+
+  it('sets the session status from the action buttons', async () => {
+    const { api, button } = await setup();
+    button('Hoàn thành buổi')!.click();
+    expect(api.setStatus).toHaveBeenCalledWith(DATE, 'Completed');
+    button('Lưu dở')!.click();
+    expect(api.setStatus).toHaveBeenLastCalledWith(DATE, 'Draft');
+  });
+
+  it('asks before skipping a session that has sets', async () => {
+    const { el, api, render, button } = await setup();
+    button('Bỏ buổi này')!.click();
+    await render();
+    expect(api.setStatus).not.toHaveBeenCalled();
+    expect(el.querySelector('.confirm')?.textContent?.trim()).toBe('Bỏ buổi sẽ xoá các set đã ghi.');
+    button('Giữ lại')!.click();
+    await render();
+    expect(el.querySelector('.confirm')).toBeNull();
+    button('Bỏ buổi này')!.click();
+    await render();
+    button('Bỏ buổi')!.click();
+    expect(api.setStatus).toHaveBeenCalledWith(DATE, 'Skipped');
+  });
+
+  it('shows the API error as an alert', async () => {
+    const api = fakeApi();
+    api.saveSet.mockReturnValue(throwError(() => new HttpErrorResponse({
+      status: 400, error: { title: 'Mỗi bài tối đa 10 set.', code: 'set_log.too_many' },
+    })) as never);
+    const { el, render, type, fixture } = await setup(api);
+    const row = el.querySelectorAll('[role="table"] [role="row"]')[1];
+    type(row.querySelector<HTMLInputElement>('input[inputmode="numeric"]')!, '15');
+    row.querySelector<HTMLButtonElement>('button')!.click();
+    await render();
+    fixture.detectChanges();
+    expect(el.querySelector('p[role="alert"]')?.textContent?.trim()).toBe('Chưa lưu được: Mỗi bài tối đa 10 set.');
+  });
+
+  it('is read-only with a reason when the log cannot be edited', async () => {
+    const api = fakeApi({ ...structuredClone(LOG), canEdit: false, blockedCode: 'training_log.phase_not_running' });
+    const { el, button } = await setup(api);
+    const inputs = [...el.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('section input, section textarea')];
+    expect(inputs.length).toBeGreaterThan(0);
+    expect(inputs.every((i) => i.disabled)).toBe(true);
+    expect(button('Hoàn thành buổi')).toBeNull();
+    expect(button('Lưu dở')).toBeNull();
+    expect(button('Bỏ buổi này')).toBeNull();
+    expect(button('Thêm set')).toBeNull();
+    expect(el.querySelector('.blocked')?.textContent?.trim()).toBe('Phase đang tạm dừng, không ghi được buổi mới.');
+  });
+
+  it('says there is no session on a day without one', async () => {
+    const api = fakeApi(throwError(() => new HttpErrorResponse({ status: 404, error: { code: 'training_log.no_session' } })));
+    const { el } = await setup(api);
+    expect(el.textContent).toContain('Ngày này không có buổi tập.');
+    expect(el.querySelector('section[aria-label="Bài đang ghi"]')).toBeNull();
+  });
+
+  // *(suy ra)* hẹp: chỉ bài đã có set như prototype, link quay lại "Lịch tập", "Bài trước"/"Bài tiếp"
+  it('on narrow screens lists only logged exercises with back link and stepping', async () => {
+    const { el, render, button } = await setup(fakeApi(), 390);
+    expect(el.querySelectorAll('ol[aria-label="Bài trong buổi"] > li').length).toBe(3);
+    const back = el.querySelector<HTMLAnchorElement>('a.back');
+    expect(back?.textContent?.trim()).toBe('Lịch tập');
+    expect(back?.getAttribute('href')).toBe('/lich-tap');
+    button('Bài tiếp')!.click();
+    await render();
+    expect(el.querySelector('section[aria-label="Bài đang ghi"] h2')?.textContent?.trim()).toBe('Overhead cable triceps extension');
+    button('Bài trước')!.click();
+    await render();
+    expect(el.querySelector('section[aria-label="Bài đang ghi"] h2')?.textContent?.trim()).toBe('Pec deck');
+  });
+
+  // *(suy ra)* thêm dòng set tới tối đa 10
+  it('adds set rows up to ten', async () => {
+    const { el, render, button } = await setup();
+    button('Thêm set')!.click();
+    await render();
+    expect(el.querySelectorAll('[role="table"] [role="row"]').length).toBe(4);
+  });
+});

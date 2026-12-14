@@ -1,0 +1,243 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
+import { ddMM, formatNumber, weekdayLong } from '../plan/plan-format';
+import { MyTrackingApi } from '../tracking/my-tracking.api';
+import { MyLogExercise, MySessionLog, MySessionLogSummary } from '../tracking/my-tracking.models';
+
+// *(suy ra)* câu theo mã lỗi khi nhật ký chỉ xem — tech-design §3 UI
+const BLOCKED: Record<string, string> = {
+  'training_log.phase_not_running': 'Phase đang tạm dừng, không ghi được buổi mới.',
+  'training_log.coaching_ended': 'Bạn đã kết thúc coaching.',
+  'training_log.future_day': 'Chưa tới ngày này.',
+  'training_log.not_editable': 'Nhật ký này không sửa được.',
+};
+const NUMBER_INVALID = 'Số không hợp lệ.'; // *(suy ra)*
+const LOAD_FAILED = 'Không tải được nhật ký. Thử lại sau.'; // *(suy ra)*
+
+const dash = (code: string) => code.replace('-', '–');
+/** "22,5" → 22.5, "1.320" → 1320, "" → null, chữ → NaN. */
+const num = (text: string): number | null => (text.trim() === '' ? null : Number(text.trim().replace(/\./g, '').replace(',', '.')));
+const kgText = (kg: number) => formatNumber(kg, 2);
+const setText = (kg: number | null, reps: number | null) => `${kg != null ? `${kgText(kg)} kg × ` : ''}${reps ?? ''}`;
+
+/**
+ * HV03 "Nhật ký buổi tập" (prototype HvNhatKy) — /nhat-ky/:ngay.
+ * @ADR-f12-nhat-ky-checkin-009: lưu một set khi "Xong" hoặc rời ô reps có giá trị; bỏ "Xong" của set đã lưu = xoá set ("Xong" = set đã lưu,
+ * không có cờ riêng). Quyền ghi do server quyết (`canEdit`/`blockedCode`) — web chỉ khoá ô và hiện lý do.
+ */
+@Component({
+  selector: 'app-session-log-page',
+  imports: [RouterLink],
+  templateUrl: './session-log-page.component.html',
+  styleUrl: './session-log-page.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SessionLogPageComponent {
+  private readonly api = inject(MyTrackingApi);
+  readonly date = inject(ActivatedRoute).snapshot.paramMap.get('ngay') ?? '';
+  readonly log = signal<MySessionLog | null>(null);
+  readonly notFound = signal(false);
+  readonly current = signal(1);
+  readonly savedAt = signal<string | null>(null);
+  readonly error = signal<string | null>(null);
+  readonly confirmSkip = signal(false);
+  readonly extraRows = signal<Record<number, number>>({});
+  readonly wide = signal(typeof window !== 'undefined' && window.innerWidth >= 880);
+  /** Ô đang gõ chưa lưu: key `${slot}-${n}`. */
+  readonly drafts = signal<Record<string, { kg: string; reps: string }>>({});
+
+  readonly exercise = computed(() => this.log()?.exercises.find((e) => e.slot === this.current()) ?? null);
+  readonly index = computed(() => (this.log()?.exercises.findIndex((e) => e.slot === this.current()) ?? -1) + 1);
+  /** Prototype: hẹp chỉ liệt kê bài đã có set. */
+  readonly listed = computed(() => {
+    const all = this.log()?.exercises ?? [];
+    return this.wide() ? all : all.filter((e) => e.sets.length > 0);
+  });
+  readonly blockedText = computed(() => {
+    const code = this.log()?.blockedCode;
+    return code ? (BLOCKED[code] ?? null) : null;
+  });
+  readonly badge = computed(() => {
+    const log = this.log();
+    if (!log) return null;
+    const p = `${log.progress.logged}/${log.progress.total} bài`;
+    switch (log.status) {
+      case 'Draft': return { text: `Lưu dở, ${p}`, cls: 'badge--draft' };
+      case 'Completed': return { text: `Hoàn thành, ${p}`, cls: 'badge--done' }; // *(suy ra)*
+      case 'Skipped': return { text: 'Bỏ buổi', cls: 'badge--skipped' }; // *(suy ra)*
+      default: return { text: `Chưa ghi, ${p}`, cls: 'badge--new' }; // *(suy ra)*
+    }
+  });
+  readonly subtitle = computed(() => {
+    const log = this.log();
+    return log ? `${weekdayLong(log.date)} ${ddMM(log.date)}${log.weekNumber ? `, tuần ${log.weekNumber}` : ''}` : '';
+  });
+  readonly savedText = computed(() => {
+    const at = this.savedAt();
+    if (!at) return null;
+    const time = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' })
+      .format(new Date(at));
+    return `Đã lưu lên máy chủ lúc ${time}. Mở máy khác vẫn thấy dữ liệu này.`;
+  });
+
+  protected readonly dash = dash;
+  protected readonly rirs = ['0', '1', '2', '3', '4+'];
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      const onResize = () => this.wide.set(window.innerWidth >= 880);
+      window.addEventListener('resize', onResize);
+      inject(DestroyRef).onDestroy(() => window.removeEventListener('resize', onResize));
+    }
+    this.load(true);
+  }
+
+  load(initial = false, done?: () => void): void {
+    this.api.sessionLog(this.date).subscribe({
+      next: (log) => {
+        this.log.set(log);
+        if (initial) {
+          this.savedAt.set(log.savedAt);
+          this.current.set(log.exercises.find((e) => e.sets.length === 0)?.slot ?? log.exercises[0]?.slot ?? 1);
+        }
+        done?.();
+      },
+      error: (err: HttpErrorResponse) => {
+        if (err.status === 404 && initial) this.notFound.set(true);
+        else this.error.set(initial ? LOAD_FAILED : this.message(err));
+      },
+    });
+  }
+
+  rows(e: MyLogExercise): number[] {
+    const last = Math.max(e.plannedSets, ...e.sets.map((s) => s.number), 0) + (this.extraRows()[e.slot] ?? 0);
+    return Array.from({ length: Math.min(10, Math.max(1, last)) }, (_, i) => i + 1);
+  }
+
+  /** *(suy ra)* thêm dòng set, tối đa 10 (BR set_log.too_many). */
+  addRow(e: MyLogExercise): void {
+    if (this.rows(e).length < 10) this.extraRows.update((r) => ({ ...r, [e.slot]: (r[e.slot] ?? 0) + 1 }));
+  }
+
+  saved(e: MyLogExercise, n: number) {
+    return e.sets.find((s) => s.number === n) ?? null;
+  }
+
+  cell(e: MyLogExercise, n: number): { kg: string; reps: string } {
+    const s = this.saved(e, n);
+    return this.drafts()[`${e.slot}-${n}`] ?? { kg: s?.kg != null ? kgText(s.kg) : '', reps: s ? String(s.reps) : '' };
+  }
+
+  /** Placeholder kg = kg lần trước của set đó (thiếu thì set cuối lần trước), reps = chỉ tiêu. */
+  kgHint(e: MyLogExercise, n: number): string {
+    const prev = e.previous?.sets[n - 1]?.kg ?? e.previous?.sets.at(-1)?.kg;
+    return prev != null ? kgText(prev) : '';
+  }
+
+  edit(e: MyLogExercise, n: number, field: 'kg' | 'reps', value: string): void {
+    this.drafts.update((d) => ({ ...d, [`${e.slot}-${n}`]: { ...this.cell(e, n), [field]: value } }));
+  }
+
+  summary(e: MyLogExercise): string {
+    if (e.sets.length === 0) return `${e.plannedSets} × ${dash(e.plannedReps)}, RIR ${dash(e.plannedRir)}`;
+    const kgs = [...new Set(e.sets.map((s) => s.kg))];
+    const body = kgs.length === 1
+      ? setText(kgs[0], null) + e.sets.map((s) => s.reps).join(', ')
+      : e.sets.map((s) => setText(s.kg, s.reps)).join(', ');
+    return e.actualRir ? `${body} (RIR ${e.actualRir})` : body;
+  }
+
+  coachText(e: MyLogExercise): string | null {
+    const parts: string[] = [];
+    if (e.coachNote) parts.push(`Ghi chú coach: ${e.coachNote.trim().replace(/\.$/, '')}.`);
+    if (e.previous) parts.push(`Lần trước (${ddMM(e.previous.date)}): ${e.previous.sets.map((s) => setText(s.kg, s.reps)).join(', ')}.`);
+    return parts.length ? parts.join(' ') : null;
+  }
+
+  volumeText(e: MyLogExercise): string {
+    if (e.slot === this.current() && e.sets.length === 0) return 'Đang ghi';
+    return e.sets.length ? `${formatNumber(e.volume)} kg` : '';
+  }
+
+  // @ADR-f12-nhat-ky-checkin-009: "Xong" của set đã lưu → xoá set; chưa lưu → lưu set
+  toggleSet(e: MyLogExercise, n: number): void {
+    if (this.saved(e, n)) {
+      this.run(this.api.deleteSet(this.date, e.slot, n), () => this.clearDraft(e, n));
+      return;
+    }
+    this.saveSet(e, n);
+  }
+
+  // @ADR-f12-nhat-ky-checkin-009: rời ô reps có giá trị → lưu set. Rời sang chính nút "Xong" của dòng thì để nút xử lý (tránh lưu hai lần
+  // rồi nút hiểu nhầm là bỏ "Xong").
+  blurReps(e: MyLogExercise, n: number, event: Event): void {
+    const to = (event as FocusEvent).relatedTarget as HTMLElement | null | undefined;
+    if (to?.dataset?.['done'] === `${e.slot}-${n}`) return;
+    if (this.cell(e, n).reps.trim() !== '') this.saveSet(e, n);
+  }
+
+  pickRir(e: MyLogExercise, value: string): void {
+    this.run(this.api.saveExercise(this.date, e.slot, { actualRir: value, note: e.note }));
+  }
+
+  blurNote(e: MyLogExercise, text: string): void {
+    const note = text.trim() || null;
+    if (note !== e.note) this.run(this.api.saveExercise(this.date, e.slot, { actualRir: e.actualRir, note }));
+  }
+
+  setStatus(status: 'Draft' | 'Completed' | 'Skipped'): void {
+    // *(suy ra)* bỏ buổi khi đã có set → hỏi xác nhận inline
+    if (status === 'Skipped' && !this.confirmSkip() && (this.log()?.exercises.some((e) => e.sets.length > 0) ?? false)) {
+      this.confirmSkip.set(true);
+      return;
+    }
+    this.confirmSkip.set(false);
+    this.run(this.api.setStatus(this.date, status));
+  }
+
+  /** *(suy ra)* hẹp: "Bài trước"/"Bài tiếp". */
+  step(delta: number): void {
+    const slots = this.log()?.exercises.map((e) => e.slot) ?? [];
+    const i = slots.indexOf(this.current()) + delta;
+    if (i >= 0 && i < slots.length) this.current.set(slots[i]);
+  }
+
+  private saveSet(e: MyLogExercise, n: number): void {
+    const c = this.cell(e, n);
+    const reps = num(c.reps);
+    const kg = num(c.kg);
+    if (reps == null) return;
+    if (Number.isNaN(reps) || (kg != null && Number.isNaN(kg))) {
+      this.error.set(`Chưa lưu được: ${NUMBER_INVALID}`);
+      return;
+    }
+    this.run(this.api.saveSet(this.date, e.slot, n, { kg, reps }), () => this.clearDraft(e, n));
+  }
+
+  private clearDraft(e: MyLogExercise, n: number): void {
+    this.drafts.update((d) => {
+      const { [`${e.slot}-${n}`]: _, ...rest } = d;
+      return rest;
+    });
+  }
+
+  /** Mỗi lệnh ghi xong thì tải lại nhật ký (tiến độ, volume, tóm tắt); bỏ ô nháp sau khi có dữ liệu mới để không nháy giá trị cũ. */
+  private run(call: Observable<MySessionLogSummary>, done?: () => void): void {
+    this.error.set(null);
+    call.subscribe({
+      next: (summary) => {
+        this.savedAt.set(summary.savedAt);
+        this.load(false, done);
+      },
+      error: (err: HttpErrorResponse) => this.error.set(this.message(err)),
+    });
+  }
+
+  /** ProblemDetails của API mang câu lỗi ở `title` (ResultExtensions.ToProblem). */
+  private message(err: HttpErrorResponse): string {
+    const text = err.error?.title ?? err.error?.detail ?? err.message;
+    return `Chưa lưu được: ${text}`;
+  }
+}

@@ -1,12 +1,16 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AuthService, ICONS, UserMenuComponent } from '@coaching/shared';
+import { filter, map } from 'rxjs';
 
 interface NavItem {
   path: string;
   label: string;
   icon: SafeHtml;
+  /** Route khác cũng đánh dấu mục này (vd. /nhat-ky thuộc "Lịch tập"). */
+  also?: string[];
 }
 
 /**
@@ -15,14 +19,14 @@ interface NavItem {
  */
 @Component({
   selector: 'app-client-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, UserMenuComponent],
+  imports: [RouterOutlet, RouterLink, UserMenuComponent],
   template: `
     <div class="root">
       <aside class="rail">
         <p class="sig">duobexiuuu</p>
         <nav aria-label="Điều hướng chính">
           @for (item of items; track item.path) {
-            <a [routerLink]="item.path" routerLinkActive #r="routerLinkActive" [attr.aria-current]="r.isActive ? 'page' : null">
+            <a [routerLink]="item.path" [attr.aria-current]="active(item) ? 'page' : null">
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                    stroke-linecap="round" stroke-linejoin="round" [innerHTML]="item.icon"></svg>{{ item.label }}</a>
           }
@@ -34,7 +38,7 @@ interface NavItem {
       <main><router-outlet /></main>
       <nav class="tabbar" aria-label="Điều hướng chính">
         @for (item of items; track item.path) {
-          <a [routerLink]="item.path" routerLinkActive #t="routerLinkActive" [attr.aria-current]="t.isActive ? 'page' : null">
+          <a [routerLink]="item.path" [attr.aria-current]="active(item) ? 'page' : null">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" stroke-linejoin="round" [innerHTML]="item.icon"></svg>{{ item.label }}</a>
         }
@@ -72,12 +76,27 @@ export class ClientShellComponent {
   protected readonly auth = inject(AuthService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly icon = (svg: string) => this.sanitizer.bypassSecurityTrustHtml(svg);
+  private readonly router = inject(Router);
+  private readonly url = toSignal(
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map((e) => e.urlAfterRedirects)),
+    { initialValue: this.router.url },
+  );
 
   // @ADR-f11-hom-nay-lich-dinh-duong-009: route tiếng Việt (ADR-f01-p1-tai-khoan-hoc-vien-010)
   protected readonly items: NavItem[] = [
     { path: '/hom-nay', label: 'Hôm nay', icon: this.icon(ICONS.today) },
-    { path: '/lich-tap', label: 'Lịch tập', icon: this.icon(ICONS.calendar) },
+    // @ADR-f12-nhat-ky-checkin-009: prototype HvNhatKy đánh dấu "Lịch tập" (S.side.lich) khi ghi nhật ký buổi
+    { path: '/lich-tap', label: 'Lịch tập', icon: this.icon(ICONS.calendar), also: ['/nhat-ky/'] },
     { path: '/dinh-duong', label: 'Dinh dưỡng', icon: this.icon(ICONS.bowl) },
     { path: '/thuat-ngu', label: 'Thuật ngữ', icon: this.icon(ICONS.book) },
   ];
+
+  /**
+   * Mục đang mở theo URL (thay RouterLinkActive — directive đó gỡ aria-current tự đặt nên không gộp được route phụ `also`).
+   * @ADR-f12-nhat-ky-checkin-009
+   */
+  protected active(item: NavItem): boolean {
+    const path = this.url().split(/[?#]/)[0];
+    return path === item.path || path.startsWith(`${item.path}/`) || (item.also?.some((p) => path.startsWith(p)) ?? false);
+  }
 }

@@ -39,6 +39,12 @@ export const routes: Routes = [
         loadComponent: () => import('./glossary/glossary-page.component').then((m) => m.GlossaryPageComponent),
         title: 'Thuật ngữ — Duobexiuuu Coaching',
       },
+      // @ADR-f12-nhat-ky-checkin-009: nhật ký buổi theo ngày yyyy-MM-dd
+      {
+        path: 'nhat-ky/:ngay',
+        loadComponent: () => import('./session-log/session-log-page.component').then((m) => m.SessionLogPageComponent),
+        title: 'Nhật ký buổi tập — Duobexiuuu Coaching',
+      },
     ],
   },
   { path: '**', redirectTo: '' },

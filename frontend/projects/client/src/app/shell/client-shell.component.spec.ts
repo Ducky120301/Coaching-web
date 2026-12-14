@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Component } from '@angular/core';
+import { Router, provideRouter } from '@angular/router';
 import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
 import { describe, expect, it } from 'vitest';
 import { ClientShellComponent } from './client-shell.component';
@@ -31,5 +32,30 @@ describe('ClientShellComponent', () => {
     expect(el.querySelector('.rail svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(el.textContent).not.toContain('Tiến độ');
     expect(el.textContent).not.toContain('Check-in hôm nay');
+  });
+
+  // @ADR-f12-nhat-ky-checkin-009: màn nhật ký thuộc nhóm "Lịch tập" (prototype HvNhatKy: S.side.lich / S.tab.lich active)
+  it('marks "Lịch tập" active on the session log screen', async () => {
+    @Component({ template: '' })
+    class Blank {}
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: APP_CONFIG, useValue: { apiBaseUrl: '' } },
+        { provide: CLIENT_APP, useValue: 'client' },
+        provideRouter([{ path: 'nhat-ky/:ngay', component: Blank }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    const fixture = TestBed.createComponent(ClientShellComponent);
+    await TestBed.inject(Router).navigateByUrl('/nhat-ky/2026-11-22');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const current = (selector: string) =>
+      [...el.querySelectorAll<HTMLAnchorElement>(`${selector} a[aria-current="page"]`)].map((a) => a.textContent?.trim());
+    expect(current('.rail nav')).toEqual(['Lịch tập']);
+    expect(current('.tabbar')).toEqual(['Lịch tập']);
   });
 });
