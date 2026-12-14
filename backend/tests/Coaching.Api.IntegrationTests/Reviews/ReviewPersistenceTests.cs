@@ -153,10 +153,17 @@ public sealed class ReviewPersistenceTests(ApiFactory factory)
         await db.Database.ExecuteSqlAsync($@"INSERT INTO [WeeklyReviews]([Id],[StudentId],[PhaseId],[WeekNumber],[Status],[SubmittedAt],[RespondedAt])
             VALUES ({reviewId}, {studentId}, {phaseId}, 3, 'Responded', {At}, {At.AddDays(1)})");
         var script = await File.ReadAllTextAsync(Path.Combine(DatabaseFixture.FindChangelogDirectory(), "v0.14.0", "scripts", "0001-weekly-review.sql"));
-        // hai lệnh INSERT của script có điều kiện NOT EXISTS nên chạy lại chỉ chạm review chưa có bản / phản hồi
+        // hai lệnh INSERT của script, thu hẹp về đúng dòng cũ vừa thêm — không chạm review của test khác trong DB dùng chung
+        var scope1 = $"WHERE [WeeklyReviews].[Id] = '{reviewId}' AND NOT EXISTS";
+        var scope2 = $"WHERE r.[Id] = '{reviewId}' AND r.[RespondedAt] IS NOT NULL";
         var inserts = System.Text.RegularExpressions.Regex.Split(script, @"^\s*GO\s*$", System.Text.RegularExpressions.RegexOptions.Multiline)
-            .Where(b => b.Contains("INSERT INTO", StringComparison.Ordinal)).ToList();
+            .Where(b => b.Contains("INSERT INTO", StringComparison.Ordinal))
+            .Select(b => b.Replace("WHERE NOT EXISTS", scope1, StringComparison.Ordinal)
+                .Replace("WHERE r.[RespondedAt] IS NOT NULL", scope2, StringComparison.Ordinal))
+            .ToList();
         Assert.Equal(2, inserts.Count);
+        Assert.Contains(scope1, inserts[0], StringComparison.Ordinal);
+        Assert.Contains(scope2, inserts[1], StringComparison.Ordinal);
         foreach (var insert in inserts)
             await db.Database.ExecuteSqlRawAsync(insert);
 

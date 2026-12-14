@@ -1,4 +1,6 @@
 using Coaching.Domain.Common;
+using Coaching.Domain.Plans;
+using Coaching.Domain.Tests.Plans;
 using Coaching.Domain.Tracking;
 
 namespace Coaching.Domain.Tests.Tracking;
@@ -79,5 +81,25 @@ public sealed class ReviewContentTests
 
         Assert.Equal(10, exercises.Count); // 5 buổi × 2 bài, Id thư viện khác nhau
         Assert.Equal(exercises.Count, exercises.Select(e => e.ExerciseId).Distinct().Count());
+    }
+
+    // @BR-f09-review-tuan-014: cùng một bài thư viện ở hai buổi của tuần → một dòng, theo thứ tự xuất hiện
+    [Fact]
+    public void BR014_Shared_exercise_appears_once_in_order_of_appearance()
+    {
+        var shared = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        static SessionExerciseDraft Ex(Guid id) => new(null, id, null, null, null, null, null, null);
+        var phase = PhaseFixtures.Draft(ReviewFixtures.D(11, 10), 4, 2, "Phase 2");
+        phase.ReplaceSessions(
+        [
+            new SessionDraft(null, "Push", null, null, null, null, 1, [Ex(shared)]),
+            new SessionDraft(null, "Pull", null, null, null, null, 2, [Ex(other), Ex(shared)]),
+        ], _ => PhaseFixtures.Snapshot, _ => PlanDose.Default);
+        phase.Publish(ReviewFixtures.D(11, 10), programHasRunning: false, startToday: false, ReviewFixtures.Vn(ReviewFixtures.D(11, 9), 8), Guid.NewGuid());
+        var schedule = StudentSchedule.Of(phase, [], ReviewFixtures.D(11, 23));
+        var week = ReviewWeeks.Find(phase, 2, ReviewFixtures.D(11, 23))!;
+
+        Assert.Equal([shared, other], WeekExercises.Of(schedule, week).Select(e => e.ExerciseId));
     }
 }

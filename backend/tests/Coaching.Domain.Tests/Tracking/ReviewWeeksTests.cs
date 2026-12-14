@@ -76,7 +76,9 @@ public sealed class ReviewWeeksTests
         var phase = Phase2();
         phase.Pause(D(11, 23));
 
-        Assert.True(ReviewWeeks.Find(phase, 2, D(11, 24))!.LastDay > D(11, 24));
+        var week = ReviewWeeks.Find(phase, 2, D(11, 24))!;
+        Assert.True(week.LastDay > D(11, 24));
+        Assert.Equal((D(11, 25), 2, 7), (week.LastDay, week.PausedDays, week.TrainingDays));
         Assert.DoesNotContain(ReviewWeeks.Ended(phase, D(11, 24)), w => w.Number == 2);
     }
 
