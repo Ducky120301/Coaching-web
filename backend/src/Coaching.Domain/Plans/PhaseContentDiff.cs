@@ -12,6 +12,9 @@ public static class PhaseContentDiff
 {
     public const string Other = "Đổi nội dung khác";
 
+    /// <summary>@ADR-f13-tien-do-hoc-vien-004: dòng tóm tắt về thực đơn gốc — phía học viên bỏ dòng này (NFR-f13-tien-do-hoc-vien-002).</summary>
+    public const string OriginalMenuLine = "Chốt lại thực đơn gốc";
+
     private static readonly NumberFormatInfo Vietnamese = new() { NumberGroupSeparator = ".", NumberDecimalSeparator = "," };
 
     private static readonly (CheckInMetric Metric, string Label)[] CheckInLabels =
@@ -37,7 +40,7 @@ public static class PhaseContentDiff
         Sessions(before.Sessions, after.Sessions, lines);
         Menu(before.Meals, after.Meals, lines);
         if (!SameOriginals(before.OriginalMeals, after.OriginalMeals))
-            lines.Add("Chốt lại thực đơn gốc");
+            lines.Add(OriginalMenuLine);
         if (!before.Supplements.SequenceEqual(after.Supplements))
             lines.Add("Đổi thực phẩm bổ sung");
         Target("bước", before.Targets.Steps, after.Targets.Steps, lines);
