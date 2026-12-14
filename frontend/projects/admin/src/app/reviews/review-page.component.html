@@ -153,8 +153,8 @@
             @if (isLatest()) {
               <!-- *(suy ra)* nút đánh dấu link (BR-f09-review-tuan-052) — prototype chỉ hiện kết quả -->
               <div class="marks" role="group" [attr.aria-label]="'Đánh dấu ' + l.label">
-                <button type="button" class="mini" [attr.aria-pressed]="l.mark === 'Ok'" (click)="mark(l.key, 'Ok')">Mở được</button>
-                <button type="button" class="mini" [attr.aria-pressed]="l.mark === 'NoAccess'" (click)="mark(l.key, 'NoAccess')">Chưa cấp quyền</button>
+                <button type="button" class="mini" [disabled]="busy()" [attr.aria-pressed]="l.mark === 'Ok'" (click)="mark(l.key, 'Ok')">Mở được</button>
+                <button type="button" class="mini" [disabled]="busy()" [attr.aria-pressed]="l.mark === 'NoAccess'" (click)="mark(l.key, 'NoAccess')">Chưa cấp quyền</button>
               </div>
             }
           </div>
@@ -181,7 +181,8 @@
       @if (tab() === 'week') {
         <div class="field">
           <label for="fbw">Nhận xét tuần {{ r.week }}</label>
-          <textarea id="fbw" rows="7" [value]="weekComment()" (input)="weekComment.set($any($event.target).value)"></textarea>
+          <!-- @BR-f09-review-tuan-041: tối đa 2000 ký tự -->
+          <textarea id="fbw" rows="7" maxlength="2000" [value]="weekComment()" (input)="weekComment.set($any($event.target).value)"></textarea>
         </div>
       } @else {
         <div class="field">
@@ -190,7 +191,7 @@
             @for (e of r.exercises; track e.exerciseId) { <option [value]="e.exerciseId" [selected]="e.exerciseId === exerciseId()">{{ e.name }}</option> }
           </select>
           <label for="fbe" class="mt4">Nhận xét cho bài</label>
-          <textarea id="fbe" rows="5" [value]="exerciseComments()[exerciseId()] ?? ''" (input)="setExerciseComment($any($event.target).value)"></textarea>
+          <textarea id="fbe" rows="5" maxlength="2000" [value]="exerciseComments()[exerciseId()] ?? ''" (input)="setExerciseComment($any($event.target).value)"></textarea>
         </div>
       }
 
@@ -201,7 +202,7 @@
 
       <div class="field">
         <label for="nb">Ghi chú nội bộ</label>
-        <textarea id="nb" rows="2" placeholder="Chỉ coach thấy" [value]="internalNote()" (input)="internalNote.set($any($event.target).value)"></textarea>
+        <textarea id="nb" rows="2" maxlength="2000" placeholder="Chỉ coach thấy" [value]="internalNote()" (input)="internalNote.set($any($event.target).value)"></textarea>
       </div>
 
       @if (asking()) {

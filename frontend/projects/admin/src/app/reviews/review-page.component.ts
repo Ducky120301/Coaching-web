@@ -46,6 +46,8 @@ export class ReviewPageComponent {
   readonly items = signal<{ text: string; checked: boolean }[]>([]);
   readonly extraItem = signal('');
   readonly busy = signal(false);
+  /** Lượt tải hiện hành — bỏ phản hồi đến muộn của tuần / bản đã rời đi. */
+  private loadSeq = 0;
 
   readonly dayLabel = dayLabel;
   readonly sessionCell = sessionCell;
@@ -103,16 +105,24 @@ export class ReviewPageComponent {
 
   load(): void {
     const [id, phase, week, number] = [this.id(), this.phaseId(), this.week(), Number(this.ban()) || undefined];
+    const seq = ++this.loadSeq;
+    const current = () => seq === this.loadSeq;
     this.loadError.set(false);
-    this.api.list(id).subscribe((w) => this.weeks.set(w));
+    this.api.list(id).subscribe((w) => {
+      if (current()) this.weeks.set(w);
+    });
     this.api.get(id, phase, week, number).subscribe({
       next: (r) => {
+        if (!current()) return;
         this.show(r);
         // @ADR-f09-review-tuan-006 @BR-f09-review-tuan-039: chỉ bản mới nhất Đã nộp chuyển sang Đã xem
         if (r.status === 'Submitted' && r.number === r.latestNumber)
-          this.api.viewed(id, phase, week, r.number).subscribe((v) => this.show(v));
+          this.api.viewed(id, phase, week, r.number).subscribe((v) => {
+            if (current()) this.show(v);
+          });
       },
       error: (e: HttpErrorResponse) => {
+        if (!current()) return;
         this.review.set(null);
         this.notSubmitted.set(e.status === 404);
         this.loadError.set(e.status !== 404);
@@ -179,7 +189,7 @@ export class ReviewPageComponent {
       },
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        this.error.set(e.error?.detail ?? 'Chưa gửi được phản hồi.');
+        this.error.set(e.error?.title ?? 'Chưa gửi được phản hồi.');
       },
     });
   }
@@ -199,17 +209,25 @@ export class ReviewPageComponent {
       },
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        this.error.set(e.error?.detail ?? 'Chưa gửi được yêu cầu bổ sung.');
+        this.error.set(e.error?.title ?? 'Chưa gửi được yêu cầu bổ sung.');
       },
     });
   }
 
   mark(key: string, mark: Exclude<LinkMark, 'Unchecked'>): void {
     const r = this.review();
-    if (!r) return;
+    if (!r || this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
     this.api.markLink(this.id(), r.phaseId, r.week, { number: r.number, key, mark }).subscribe({
-      next: (v) => this.show(v),
-      error: (e: HttpErrorResponse) => this.error.set(e.error?.detail ?? 'Chưa đánh dấu được link.'),
+      next: (v) => {
+        this.busy.set(false);
+        this.show(v);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.busy.set(false);
+        this.error.set(e.error?.title ?? 'Chưa đánh dấu được link.');
+      },
     });
   }
 

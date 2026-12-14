@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ReviewEntryComponent } from './review-entry.component';
 import { ReviewPageComponent } from './review-page.component';
 import { AdminReview, AdminReviewWeek } from './review.models';
@@ -47,6 +47,8 @@ function configure() {
 }
 
 describe('ReviewPageComponent (AD06)', () => {
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
   async function open(review: AdminReview = REVIEW, ban?: string) {
     const http = configure();
     const fixture = TestBed.createComponent(ReviewPageComponent);
@@ -72,6 +74,7 @@ describe('ReviewPageComponent (AD06)', () => {
     const viewed = http.expectOne(`${BASE}/p2/2/viewed`);
     expect(viewed.request.method).toBe('POST');
     expect(viewed.request.body).toEqual({ number: 1 });
+    viewed.flush({ ...REVIEW, status: 'Viewed' });
   });
 
   // @ADR-f09-review-tuan-006: bản cũ (?ban) hoặc review đã xem → không gọi viewed
@@ -88,7 +91,7 @@ describe('ReviewPageComponent (AD06)', () => {
     expect(el.querySelector('h1')?.textContent?.trim()).toBe('Hoàng Minh Đức');
     expect(text).toContain('Phase 2: Accumulation 2, tuần 2/4 (17–23/11).');
     expect(text).toContain('Stress tuần: 4/10');
-    expect(text).toContain('Mở được');
+    expect(el.querySelector('.link .mark')?.textContent?.trim()).toBe('Mở được');
     expect(text).toContain('4 (Push 2 lưu dở)');
     expect(text).toContain('10.840 (6/7 ngày)');
     expect(text).toContain('CN 22/11');
@@ -137,9 +140,54 @@ describe('ReviewPageComponent (AD06)', () => {
     nb.value = 'Theo dõi vai trái.';
     nb.dispatchEvent(new Event('input'));
     el.querySelector<HTMLButtonElement>('button.send')!.click();
-    expect(http.expectOne(`${BASE}/p2/2/response`).request.body).toEqual({
+    const req = http.expectOne(`${BASE}/p2/2/response`);
+    expect(req.request.body).toEqual({
       number: 1, weekComment: null, exercises: [{ exerciseId: 'e1', comment: 'Hạ ghế 1 nấc.' }], internalNote: 'Theo dõi vai trái.',
     });
+    req.flush({ ...REVIEW, status: 'Responded' });
+  });
+
+  // @BR-f09-review-tuan-041: ô nhận xét / ghi chú nội bộ tối đa 2000 ký tự
+  it('giới hạn 2000 ký tự cho nhận xét và ghi chú nội bộ', async () => {
+    const { http, el, render } = await open();
+    http.expectOne(`${BASE}/p2/2/viewed`).flush({ ...REVIEW, status: 'Viewed' });
+    await render();
+    expect(el.querySelector('#fbw')?.getAttribute('maxlength')).toBe('2000');
+    expect(el.querySelector('#nb')?.getAttribute('maxlength')).toBe('2000');
+  });
+
+  // lỗi nghiệp vụ nằm ở ProblemDetails.title (ResultExtensions) — 409 review.stale hiện câu + nút Tải lại
+  it('hiện title của ProblemDetails khi gửi phản hồi lỗi 409', async () => {
+    const { http, el, render } = await open();
+    http.expectOne(`${BASE}/p2/2/viewed`).flush({ ...REVIEW, status: 'Viewed' });
+    await render();
+    el.querySelector<HTMLButtonElement>('button.send')!.click();
+    http.expectOne(`${BASE}/p2/2/response`).flush({ title: 'Review đã có bản mới, hãy tải lại.', type: 'review.stale' }, { status: 409, statusText: 'Conflict' });
+    await render();
+    const alert = el.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('Review đã có bản mới, hãy tải lại.');
+    expect(alert?.querySelector('button')?.textContent?.trim()).toBe('Tải lại');
+  });
+
+  it('bỏ qua phản hồi muộn của tuần đã rời đi', async () => {
+    const http = configure();
+    const fixture = TestBed.createComponent(ReviewPageComponent);
+    fixture.componentRef.setInput('id', 's1');
+    fixture.componentRef.setInput('phaseId', 'p2');
+    fixture.componentRef.setInput('tuan', '1');
+    fixture.detectChanges();
+    const oldList = http.expectOne(BASE);
+    const old = http.expectOne(`${BASE}/p2/1`);
+    fixture.componentRef.setInput('tuan', '2');
+    fixture.detectChanges();
+    http.expectOne(BASE).flush(WEEKS);
+    http.expectOne(`${BASE}/p2/2`).flush({ ...REVIEW, status: 'Viewed' });
+    oldList.flush([]);
+    old.flush({ ...REVIEW, week: 1, status: 'Viewed' });
+    await settle();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.review()?.week).toBe(2);
+    expect(fixture.componentInstance.weeks()).toHaveLength(3);
   });
 
   // @BR-f09-review-tuan-044: yêu cầu bổ sung với các mục đã chọn
@@ -168,6 +216,10 @@ describe('ReviewPageComponent (AD06)', () => {
     btn.click();
     const req = http.expectOne((r) => r.method === 'PUT' && r.url === `${BASE}/p2/2/links`);
     expect(req.request.body).toEqual({ number: 1, key: 'photo', mark: 'NoAccess' });
+    btn.click(); // đang gửi → không gửi lần hai (verify ở afterEach)
+    req.flush({ ...REVIEW, status: 'Viewed', links: [{ ...REVIEW.links[0], mark: 'NoAccess' }] });
+    await render();
+    expect(el.querySelector('.link .mark')?.textContent?.trim()).toBe('Chưa cấp quyền');
   });
 
   it('tuần chưa nộp (404) → câu trống', async () => {
