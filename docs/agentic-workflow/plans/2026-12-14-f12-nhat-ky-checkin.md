@@ -1881,7 +1881,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 (Phủ NFR-f12-nhat-ky-checkin-001, NFR-f12-nhat-ky-checkin-002.)
 
-- [ ] **Step 1: DTO + lỗi**
+- [x] **Step 1: DTO + lỗi**
 
 `backend/src/Coaching.Application/Client/MyTrackingDtos.cs`:
 
@@ -1950,7 +1950,7 @@ public static class MyTrackingErrors
 }
 ```
 
-- [ ] **Step 2: `LoadDayAsync`**
+- [x] **Step 2: `LoadDayAsync`**
 
 Thêm vào `backend/src/Coaching.Application/Client/StudentPlanReader.cs`:
 
@@ -1979,7 +1979,7 @@ và trong lớp:
     }
 ```
 
-- [ ] **Step 3: Handler test đỏ**
+- [x] **Step 3: Handler test đỏ**
 
 `backend/tests/Coaching.Application.Tests/Client/GetMySessionLogHandlerTests.cs` — dùng fake trong `backend/tests/Coaching.Application.Tests/Client/ClientFakes.cs` (F11: học viên theo token, `IPhaseRepository`, `ITrackingRepository`, `IClock`); thêm vào `ClientFakes.cs` một `FakeSessionLogRepository : ISessionLogRepository` (danh sách `SessionLog` trong bộ nhớ; `ListPastSetsAsync` dựng `PastSet` từ `Sets` của các log có `Date < before`). Test:
 
@@ -1998,7 +1998,7 @@ Viết mỗi dòng trên thành một `[Fact]` tên `ADR004_NotStarted_PreviewFr
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~GetMySessionLogHandlerTests"` → FAIL (chưa có handler).
 
-- [ ] **Step 4: Handler**
+- [x] **Step 4: Handler**
 
 `backend/src/Coaching.Application/Client/Queries/GetMySessionLog.cs`:
 
@@ -2114,7 +2114,7 @@ public sealed class MyTrackingController(GetMySessionLogHandler getLog) : Client
 
 `DependencyInjection.cs` (Application): `services.AddScoped<GetMySessionLogHandler>(); // @ADR-f12-nhat-ky-checkin-004`.
 
-- [ ] **Step 5: Integration test (cô lập)**
+- [x] **Step 5: Integration test (cô lập)**
 
 `backend/tests/Coaching.Api.IntegrationTests/Client/TrackingRequests.cs`: `SessionLogUrl(DateOnly date) => $"/api/client/me/session-logs/{date:yyyy-MM-dd}"`, `SetUrl(date, slot, n)`, `ExerciseUrl(date, slot)`, `StatusUrl(date)`, `CheckInUrl(date)`.
 `backend/tests/Coaching.Api.IntegrationTests/Client/MySessionLogApiTests.cs` (dùng `ClientRequests.StudentAsync`, `ClientRequests.RunningTodayAsync` của F11):
@@ -2132,7 +2132,7 @@ Viết 4 `[Fact]` đúng tên trên. Sửa `ClientDtoTests.PlanNotesForStudent` 
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~MySessionLogApiTests|FullyQualifiedName~ClientDtoTests"` → PASS.
 
-- [ ] **Step 6: Living doc — tách tag + acceptance**
+- [x] **Step 6: Living doc — tách tag + acceptance**
 
 1. Trong `features/hoc-vien/nhat-ky/nhat-ky-checkin.feature`: xoá dòng 1 (`@ignore @chua-lam-f12`); chèn `    @ignore @chua-lam-f12` ngay trên mỗi dòng `    @api`, `    @web`, `    @manual`:
    ```bash
@@ -2147,7 +2147,7 @@ Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.Integ
    - "Nhật ký học viên nhận không có ghi chú nội bộ"
 5. Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"` → PASS. Ghi `grep -c "@chua-lam-f12" features/hoc-vien/nhat-ky/nhat-ky-checkin.feature` vào report.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Client/StudentPlanReader.cs backend/src/Coaching.Application/Client/MyTrackingDtos.cs backend/src/Coaching.Application/Client/MyTrackingErrors.cs backend/src/Coaching.Application/Client/Queries/GetMySessionLog.cs backend/src/Coaching.Application/DependencyInjection.cs backend/src/Coaching.Api/Controllers/Client/MyTrackingController.cs backend/tests/Coaching.Application.Tests/Client backend/tests/Coaching.Api.IntegrationTests/Client/MySessionLogApiTests.cs backend/tests/Coaching.Api.IntegrationTests/Client/TrackingRequests.cs backend/tests/Coaching.Api.IntegrationTests/Architecture/ClientDtoTests.cs backend/tests/Coaching.Acceptance/Support/MyTrackingApi.cs backend/tests/Coaching.Acceptance/Steps/SessionLogSteps.cs features/hoc-vien/nhat-ky/nhat-ky-checkin.feature
