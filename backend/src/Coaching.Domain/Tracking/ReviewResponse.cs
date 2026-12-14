@@ -17,6 +17,10 @@ public sealed class ReviewResponse : Entity<Guid>
 
     internal ReviewResponse(Guid id) : base(id) { }
 
+    public const int ItemMaxLength = 200;
+
+    public const int MaxItems = 10;
+
     public ReviewResponseKind Kind { get; internal set; }
 
     public int SubmissionNumber { get; internal set; }
@@ -33,4 +37,10 @@ public sealed class ReviewResponse : Entity<Guid>
     public string? InternalNote { get; internal set; }
 
     public IReadOnlyList<string> Items { get; internal set; } = [];
+}
+
+/// <summary>@BR-f09-review-tuan-040: đầu vào phản hồi — nhận xét tuần, nhận xét theo bài (Id thư viện), ghi chú nội bộ.</summary>
+public sealed record ReviewFeedback(string? WeekComment, IReadOnlyList<(Guid ExerciseId, string Comment)> Exercises, string? InternalNote)
+{
+    public const int CommentMaxLength = 2000;
 }

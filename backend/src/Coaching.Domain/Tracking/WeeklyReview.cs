@@ -131,7 +131,111 @@ public sealed class WeeklyReview : AggregateRoot<Guid>
             RespondedAt = at;
     }
 
-    internal void ForceStatus(WeeklyReviewStatus status) => Status = status;
+    /// <summary>@BR-f09-review-tuan-039 @ADR-f09-review-tuan-006: coach mở bản mới nhất của review Đã nộp → Đã xem; trường hợp khác không đổi.</summary>
+    public void MarkViewed(int number)
+    {
+        if (number == LatestNumber && Status == WeeklyReviewStatus.Submitted)
+            Status = WeeklyReviewStatus.Viewed;
+    }
+
+    /// <summary>@BR-f09-review-tuan-043: phản hồi khi Đã nộp / Đã xem / Cần bổ sung → Đã phản hồi.</summary>
+    public void Respond(int number, ReviewFeedback feedback, IReadOnlyList<WeekExercise> weekExercises, Guid byUserId, DateTimeOffset at)
+    {
+        ArgumentNullException.ThrowIfNull(feedback);
+        ArgumentNullException.ThrowIfNull(weekExercises);
+        EnsureDraftAllowed(); // Đã phản hồi → review.already_responded
+        EnsureLatest(number);
+        var week = Clean(feedback.WeekComment);
+        var comments = new List<ExerciseComment>();
+        foreach (var (exerciseId, comment) in feedback.Exercises)
+        {
+            var text = Clean(comment);
+            if (text is null)
+                continue;
+            // @BR-f09-review-tuan-042
+            var exercise = weekExercises.FirstOrDefault(e => e.ExerciseId == exerciseId)
+                ?? throw new DomainException(ReviewCodes.ExerciseNotInWeek, "Bài không có trong các buổi của tuần.");
+            // @BR-f09-review-tuan-060
+            if (comments.Any(c => c.ExerciseId == exerciseId))
+                throw new DomainException(ReviewCodes.DuplicateExercise, "Mỗi bài chỉ có một nhận xét.");
+            comments.Add(new ExerciseComment(exerciseId, exercise.Name, text));
+        }
+        // @BR-f09-review-tuan-040: ít nhất một nhận xét, ghi chú nội bộ không tính
+        if (week is null && comments.Count == 0)
+            throw new DomainException(ReviewCodes.FeedbackEmpty, "Cần ít nhất một nhận xét.");
+        var note = Clean(feedback.InternalNote);
+        // @BR-f09-review-tuan-041
+        if ((week?.Length ?? 0) > ReviewFeedback.CommentMaxLength || comments.Any(c => c.Comment.Length > ReviewFeedback.CommentMaxLength)
+            || (note?.Length ?? 0) > ReviewFeedback.CommentMaxLength)
+            throw new DomainException(ReviewCodes.CommentTooLong, "Nhận xét và ghi chú nội bộ tối đa 2000 ký tự.");
+        _responses.Add(new ReviewResponse(Guid.CreateVersion7())
+        {
+            Kind = ReviewResponseKind.Responded,
+            SubmissionNumber = number,
+            At = at,
+            ByUserId = byUserId,
+            WeekComment = week,
+            ExerciseComments = comments,
+            InternalNote = note,
+        });
+        Status = WeeklyReviewStatus.Responded;
+        RespondedAt = at;
+    }
+
+    /// <summary>@BR-f09-review-tuan-047: yêu cầu bổ sung khi Đã nộp / Đã xem → Cần bổ sung.</summary>
+    public void RequestMoreInfo(int number, IReadOnlyList<string> items, Guid byUserId, DateTimeOffset at)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        if (Status is not (WeeklyReviewStatus.Submitted or WeeklyReviewStatus.Viewed))
+            throw new DomainException(ReviewCodes.NotPending, "Review không còn chờ xử lý.");
+        EnsureLatest(number);
+        // @BR-f09-review-tuan-044
+        if (items.Count == 0)
+            throw new DomainException(ReviewCodes.ItemsEmpty, "Chọn ít nhất một mục cần bổ sung.");
+        // @BR-f09-review-tuan-045
+        if (items.Count > ReviewResponse.MaxItems)
+            throw new DomainException(ReviewCodes.ItemsTooMany, "Tối đa 10 mục cần bổ sung.");
+        var cleaned = new List<string>();
+        foreach (var item in items)
+        {
+            // @BR-f09-review-tuan-046
+            var text = Clean(item);
+            if (text is null || text.Length > ReviewResponse.ItemMaxLength)
+                throw new DomainException(ReviewCodes.ItemInvalid, "Mỗi mục cần bổ sung không trống, tối đa 200 ký tự.");
+            cleaned.Add(text);
+        }
+        _responses.Add(new ReviewResponse(Guid.CreateVersion7())
+        {
+            Kind = ReviewResponseKind.MoreInfo,
+            SubmissionNumber = number,
+            At = at,
+            ByUserId = byUserId,
+            Items = cleaned,
+        });
+        Status = WeeklyReviewStatus.NeedsMoreInfo;
+        RespondedAt = at;
+    }
+
+    /// <summary>@BR-f09-review-tuan-052: đánh dấu link của bản mới nhất (mọi trạng thái); <paramref name="exerciseId"/> null = ảnh bốn góc.</summary>
+    public void MarkLink(int number, Guid? exerciseId, LinkMark mark)
+    {
+        EnsureLatest(number);
+        var latest = Latest;
+        if (exerciseId is { } id)
+        {
+            if (latest.Videos.All(v => v.ExerciseId != id))
+                throw new DomainException(ReviewCodes.NotFound, "Bản nộp không có video form của bài này.");
+            latest.MarkVideo(id, mark);
+        }
+        else
+        {
+            if (latest.PhotoUrl is null)
+                throw new DomainException(ReviewCodes.NotFound, "Bản nộp không có link ảnh bốn góc.");
+            latest.MarkPhoto(mark);
+        }
+    }
+
+    private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     private void EnsureLatest(int number)
     {

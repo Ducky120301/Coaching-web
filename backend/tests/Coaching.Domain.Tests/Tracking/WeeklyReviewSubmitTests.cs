@@ -78,7 +78,7 @@ public sealed class WeeklyReviewSubmitTests
     public void BR023_Resubmit_returns_to_submitted(WeeklyReviewStatus status)
     {
         var review = Submitted(Vn(D(11, 23), 7, 30));
-        review.ForceStatus(status);
+        Move(review, status);
 
         review.Resubmit(1, Content(5), "{}", Vn(D(11, 23), 20));
 
@@ -90,7 +90,7 @@ public sealed class WeeklyReviewSubmitTests
     public void BR023_Responded_cannot_be_resubmitted()
     {
         var review = Submitted(Vn(D(11, 23), 7, 30));
-        review.ForceStatus(WeeklyReviewStatus.Responded);
+        Move(review, WeeklyReviewStatus.Responded);
 
         Assert.Equal(ReviewCodes.AlreadyResponded, Rejected(() => review.Resubmit(1, Content(5), "{}", Vn(D(11, 23), 20))));
         Assert.Equal(1, review.LatestNumber);
@@ -120,7 +120,7 @@ public sealed class WeeklyReviewSubmitTests
     public void BR017_Draft_allowed_until_responded(WeeklyReviewStatus status)
     {
         var review = Submitted(Vn(D(11, 23), 7, 30));
-        review.ForceStatus(status);
+        Move(review, status);
 
         review.EnsureDraftAllowed();
 
@@ -132,8 +132,19 @@ public sealed class WeeklyReviewSubmitTests
     public void BR017_Draft_not_allowed_after_responded()
     {
         var review = Submitted(Vn(D(11, 23), 7, 30));
-        review.ForceStatus(WeeklyReviewStatus.Responded);
+        Move(review, WeeklyReviewStatus.Responded);
 
         Assert.Equal(ReviewCodes.AlreadyResponded, Rejected(review.EnsureDraftAllowed));
+    }
+
+    private static void Move(WeeklyReview review, WeeklyReviewStatus status)
+    {
+        var at = Vn(D(11, 23), 21);
+        switch (status)
+        {
+            case WeeklyReviewStatus.Viewed: review.MarkViewed(1); break;
+            case WeeklyReviewStatus.NeedsMoreInfo: review.RequestMoreInfo(1, ["A"], Guid.NewGuid(), at); break;
+            case WeeklyReviewStatus.Responded: review.Respond(1, new ReviewFeedback("Ok", [], null), [], Guid.NewGuid(), at); break;
+        }
     }
 }
