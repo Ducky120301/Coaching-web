@@ -2569,7 +2569,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** @BR-f12-nhat-ky-checkin-029, @BR-f12-nhat-ky-checkin-036, @BR-f12-nhat-ky-checkin-037, @BR-f12-nhat-ky-checkin-039, @BR-f12-nhat-ky-checkin-044 | @ADR-f12-nhat-ky-checkin-006
 
-- [ ] **Step 1: DTO**
+- [x] **Step 1: DTO**
 
 Thêm vào `MyTrackingDtos.cs`:
 
@@ -2587,7 +2587,7 @@ public sealed record MyCheckInDto(DateOnly Date, int? WeekNumber, MyCheckInValue
     IReadOnlyList<string> Metrics, MyActualSessionDto? ActualSession, IReadOnlyList<MyCheckInDayDto> Recent, bool CanEdit, string? BlockedCode);
 ```
 
-- [ ] **Step 2: Test đỏ**
+- [x] **Step 2: Test đỏ**
 
 `CheckInHandlerTests.cs`:
 
@@ -2606,7 +2606,7 @@ public sealed record MyCheckInDto(DateOnly Date, int? WeekNumber, MyCheckInValue
 
 Run → FAIL.
 
-- [ ] **Step 3: Handlers**
+- [x] **Step 3: Handlers**
 
 `backend/src/Coaching.Application/Client/Queries/GetMyCheckIn.cs`:
 
@@ -2749,12 +2749,12 @@ public sealed class SaveMyCheckInHandler(StudentPlanReader reader, ICheckInRepos
 
 DI: `services.AddScoped<GetMyCheckInHandler>(); services.AddScoped<SaveMyCheckInHandler>();`.
 
-- [ ] **Step 4: Chạy — xanh**
+- [x] **Step 4: Chạy — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~CheckInHandlerTests"` → PASS.
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~MyCheckInApiTests|FullyQualifiedName~ClientDtoTests"` → PASS.
 
-- [ ] **Step 5: Acceptance + gỡ tag**
+- [x] **Step 5: Acceptance + gỡ tag**
 
 `MyTrackingApi`: `CheckInAsync(date)`, `SaveCheckInAsync(date, SaveCheckInCommand)`. `CheckInSteps`: When `học viên check-in ngày "…" với cân nặng "…" kg` / `với "…" bước` / `với ngủ "…" giờ` / `với vòng eo "…" cm` / `với tuân thủ tập "…"` / `với <chỉ số> "…"` (Outline BR-035: `cân nặng`, `tuân thủ ăn`) / `với cân nặng "…" kg và "…" bước` / `chỉ với ghi chú "…"` / `không có chỉ số và không có ghi chú`; `học viên "…" check-in ngày …`; `coach check-in ngày "…" với cân nặng "…" kg bằng chức năng của học viên`; When `học viên (\"…\" )?xem check-in ngày "…"`; Given `học viên đã check-in ngày "…" với …`, `học viên đã check-in cân nặng "…" kg ngày "…" và "…" kg ngày "…"`, `học viên "…" đã check-in …`, `học viên "…" chưa có phase nào được phát hành` (đăng nhập học viên mới không phase), `học viên đó có phase "…" đã lên lịch bắt đầu "…"` (F10/F11 đã có — dùng lại); Then `check-in ngày "…" có …`, `học viên có đúng một check-in ngày "…" với …`, `… và chưa nhập giờ ngủ`, `… và các chỉ số khác chưa nhập`, `ngày "…" không có check-in`, `buổi tập thực tế của ngày "…" là "…"` (map: "Push, hoàn thành" ↔ ("Push","Completed"), "Push, lưu dở" ↔ Draft, "Push, bỏ buổi" ↔ Skipped, "Push, chưa ghi nhật ký" ↔ NotLogged, "ngày nghỉ" ↔ null), `học viên "…" không thấy cân nặng "…" kg`, `cân nặng trung bình tuần 1 trong tiến độ phase của coach là "…"` (đọc tiến độ F08). Số dạng "4.210" / "72,2" parse `vi-VN`.
 
@@ -2771,7 +2771,7 @@ Gỡ tag (Task 9):
 
 Run acceptance → PASS. Ghi số tag còn lại.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Client/Queries/GetMyCheckIn.cs backend/src/Coaching.Application/Client/Commands/SaveMyCheckIn.cs backend/src/Coaching.Application/Client/MyTrackingDtos.cs backend/src/Coaching.Application/DependencyInjection.cs backend/src/Coaching.Api/Controllers/Client/MyTrackingController.cs backend/tests/Coaching.Api.IntegrationTests/Architecture/ClientDtoTests.cs backend/tests/Coaching.Application.Tests/Client/CheckInHandlerTests.cs backend/tests/Coaching.Api.IntegrationTests/Client/MyCheckInApiTests.cs backend/tests/Coaching.Acceptance/Support/MyTrackingApi.cs backend/tests/Coaching.Acceptance/Steps/CheckInSteps.cs features/hoc-vien/nhat-ky/nhat-ky-checkin.feature
