@@ -33,6 +33,12 @@ public interface IPhaseRepository
     Task<IReadOnlyList<PhaseVersionInfo>> ListVersionInfosAsync(IReadOnlyCollection<Guid> phaseIds, CancellationToken ct = default);
 
     /// <summary>
+    /// NFR-f13-tien-do-hoc-vien-004: các phase của coach kèm đúng phần cần để tính tiến độ (buổi — không có bài, phiên bản, khoảng dừng), chỉ đọc, nạp gộp
+    /// một lần cho mọi phase (số lệnh SQL không theo số phase). Không có thực đơn / bài của buổi — chỉ dùng cho tính tiến độ, không sửa, không dựng DTO giáo án.
+    /// </summary>
+    Task<IReadOnlyList<Phase>> ListForProgressAsync(IReadOnlyCollection<Guid> ids, Guid coachId, CancellationToken ct = default);
+
+    /// <summary>
     /// @ADR-f05c-nhan-ban-phase-004 @BR-f05c-nhan-ban-phase-001: mọi phase của coach (mọi học viên, mọi trạng thái), chỉ dòng
     /// Phases — không nạp buổi/thực đơn (chỉ đọc).
     /// </summary>

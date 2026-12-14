@@ -1,7 +1,11 @@
 using System.Net;
 using System.Text.Json;
 using Coaching.Api.IntegrationTests.Plans;
+using Coaching.Api.IntegrationTests.Tracking;
 using Coaching.Application.Client;
+using Coaching.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Coaching.Api.IntegrationTests.Client;
 
@@ -88,5 +92,39 @@ public sealed class MyProgressApiTests(ApiFactory factory)
         Assert.Equal(10, dto.Phases.Count);
         Assert.Equal(PhaseLifecycleRequests.Today(factory), dto.Today);
         // NFR-004: p95 < 500 ms đo ở staging, không assert thời gian trong Testcontainers (chập chờn trên CI)
+    }
+
+    // NFR-f13-tien-do-hoc-vien-004: số lệnh SQL của trang Tiến độ không tăng theo số phase — phase và dữ liệu theo dõi nạp gộp, không nạp đầy đủ
+    // từng phase (đếm lệnh, không đo thời gian)
+    [Fact]
+    public async Task NFR004_Progress_runs_the_same_number_of_queries_for_2_and_10_phases()
+    {
+        var admin = await factory.AdminClientAsync();
+        var counter = new DashboardAccessTests.CommandCounter();
+        await using var host = factory.WithWebHostBuilder(b => b.ConfigureServices(s =>
+            s.ConfigureDbContext<AppDbContext>((_, options) => options.AddInterceptors(counter))));
+
+        async Task<int> CountAsync(int ended)
+        {
+            var (student, studentId) = await ClientRequests.StudentAsync(factory);
+            await ClientRequests.EndedPhasesAsync(factory, admin, studentId, count: ended, weeksEach: 1);
+            await ClientRequests.RunningTodayAsync(factory, admin, studentId, "Phase cuối");
+            var client = host.CreateClient();
+            client.DefaultRequestHeaders.Authorization = student.DefaultRequestHeaders.Authorization;
+            await client.GetAsync(Url); // làm nóng
+            counter.Reset();
+            counter.Enabled = true;
+            var response = await client.GetAsync(Url);
+            counter.Enabled = false;
+            var (dto, _) = await ReadAsync(response);
+            Assert.Equal(ended + 1, dto.Phases.Count);
+            return counter.Count;
+        }
+
+        var two = await CountAsync(1);
+        var ten = await CountAsync(9);
+
+        Assert.Equal(two, ten);
+        Assert.InRange(ten, 1, 20);
     }
 }

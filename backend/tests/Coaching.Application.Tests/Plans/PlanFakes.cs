@@ -96,6 +96,9 @@ internal sealed class FakePhaseRepository : IPhaseRepository
     public Task<IReadOnlyList<PhaseVersionInfo>> ListVersionInfosAsync(IReadOnlyCollection<Guid> phaseIds, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<PhaseVersionInfo>>([]);
 
+    public Task<IReadOnlyList<Phase>> ListForProgressAsync(IReadOnlyCollection<Guid> ids, Guid coachId, CancellationToken ct = default) =>
+        throw new NotImplementedException();
+
     public Task<bool> UsesExerciseAsync(Guid exerciseId, CancellationToken ct = default) => throw new NotImplementedException();
 
     public Task<bool> UsesFoodAsync(Guid foodId, CancellationToken ct = default) => throw new NotImplementedException();

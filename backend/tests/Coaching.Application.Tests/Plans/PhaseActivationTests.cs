@@ -52,6 +52,9 @@ internal sealed class LifecyclePhaseRepository : IPhaseRepository
     public Task<IReadOnlyList<PhaseVersionInfo>> ListVersionInfosAsync(IReadOnlyCollection<Guid> phaseIds, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<PhaseVersionInfo>>([]);
 
+    public Task<IReadOnlyList<Phase>> ListForProgressAsync(IReadOnlyCollection<Guid> ids, Guid coachId, CancellationToken ct = default) =>
+        throw new NotImplementedException();
+
     public Task<IReadOnlyList<Phase>> ListPublishedInProgramAsync(Guid programId, Guid exceptPhaseId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Phase>>(Program.Where(p => p.ProgramId == programId && p.Id != exceptPhaseId
             && p.Status is PhaseStatus.Scheduled or PhaseStatus.Running or PhaseStatus.Paused).ToList());

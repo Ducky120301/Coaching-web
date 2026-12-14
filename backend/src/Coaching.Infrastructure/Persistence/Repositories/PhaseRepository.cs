@@ -90,6 +90,19 @@ internal sealed class PhaseRepository(AppDbContext db) : IPhaseRepository
             .ToListAsync(ct);
     }
 
+    // NFR-f13-tien-do-hoc-vien-004: buổi (không bài) + phiên bản + khoảng dừng (AutoInclude) cho mọi phase trong một lần split query, không track
+    public async Task<IReadOnlyList<Phase>> ListForProgressAsync(IReadOnlyCollection<Guid> ids, Guid coachId, CancellationToken ct = default)
+    {
+        if (ids.Count == 0)
+            return [];
+        return await db.Phases.AsNoTracking()
+            .Include(p => p.Sessions)
+            .Include(p => p.Versions)
+            .AsSplitQuery()
+            .Where(p => ids.Contains(p.Id) && p.CoachId == coachId)
+            .ToListAsync(ct);
+    }
+
     // @ADR-f05c-nhan-ban-phase-004 @BR-f05c-nhan-ban-phase-001: 1 SELECT chỉ-đọc trên dòng Phases của coach (không Include con —
     // NFR-f05c-nhan-ban-phase-002); NFR-f05c-nhan-ban-phase-003: lọc CoachId nên phase của coach khác không bao giờ ra
     public async Task<IReadOnlyList<Phase>> ListByCoachAsync(Guid coachId, CancellationToken ct = default) =>
