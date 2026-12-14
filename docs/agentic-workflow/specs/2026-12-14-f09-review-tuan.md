@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-12-14-f09-review-tuan
-status: ready
+status: completed
 ---
 
 # Spec: F09 — Review tuần (học viên nộp, coach xử lý)
