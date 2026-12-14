@@ -335,7 +335,7 @@ Thứ tự bắt buộc 1 → 2 → … → 18 (15–16 chỉ cần 11–14; 17�
 
 **Owns:** @BR-f09-review-tuan-001, @BR-f09-review-tuan-002, @BR-f09-review-tuan-003, @BR-f09-review-tuan-004, @BR-f09-review-tuan-005, @BR-f09-review-tuan-006, @BR-f09-review-tuan-020, @BR-f09-review-tuan-055, @BR-f09-review-tuan-056 | @ADR-f09-review-tuan-003
 
-- [ ] **Step 1: Fixture + test đỏ**
+- [x] **Step 1: Fixture + test đỏ**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/ReviewFixtures.cs`:
 
@@ -559,12 +559,12 @@ public sealed class ReviewPolicyTests
 }
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~ReviewWeeksTests|FullyQualifiedName~ReviewDeadlineTests|FullyQualifiedName~ReviewPolicyTests"`
 Expected: build FAIL — `ReviewWeeks`, `ReviewDeadline`, `ReviewPolicy`, `ReviewCodes` không tồn tại.
 
-- [ ] **Step 3: Cài đặt**
+- [x] **Step 3: Cài đặt**
 
 `backend/src/Coaching.Domain/Tracking/ReviewPolicy.cs`:
 
@@ -740,12 +740,12 @@ Thêm `using Coaching.Domain.Tracking;` đầu file. Nếu `Student` không có 
         builder.Ignore(s => s.EffectiveReviewDeadline);
 ```
 
-- [ ] **Step 4: Chạy test, xác nhận xanh**
+- [x] **Step 4: Chạy test, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~ReviewWeeksTests|FullyQualifiedName~ReviewDeadlineTests|FullyQualifiedName~ReviewPolicyTests"`
 Expected: PASS (13 test). Rồi chạy cả project `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj` — PASS, và `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~Students|FullyQualifiedName~Tracking"` — PASS (model EF vẫn dựng được).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/ReviewWeeks.cs backend/src/Coaching.Domain/Tracking/ReviewDeadline.cs backend/src/Coaching.Domain/Tracking/ReviewPolicy.cs backend/src/Coaching.Domain/Students/Student.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/StudentConfiguration.cs backend/tests/Coaching.Domain.Tests/Tracking/ReviewFixtures.cs backend/tests/Coaching.Domain.Tests/Tracking/ReviewWeeksTests.cs backend/tests/Coaching.Domain.Tests/Tracking/ReviewDeadlineTests.cs backend/tests/Coaching.Domain.Tests/Tracking/ReviewPolicyTests.cs
