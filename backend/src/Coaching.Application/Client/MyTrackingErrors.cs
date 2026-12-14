@@ -17,6 +17,7 @@ public static class MyTrackingErrors
     {
         [TrainingLogCodes.CoachingEnded] = ErrorKind.Conflict,
         [TrainingLogCodes.PhaseNotRunning] = ErrorKind.Conflict,
+        [TrainingLogCodes.PhaseEnded] = ErrorKind.Conflict, // @ADR-f14-chinh-hanh-vi-nho-001
         [TrainingLogCodes.FutureDay] = ErrorKind.Validation,
         [TrainingLogCodes.NoSession] = ErrorKind.NotFound,
         [TrainingLogCodes.ExerciseNotFound] = ErrorKind.NotFound,

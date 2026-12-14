@@ -61,8 +61,22 @@ public sealed class TrainingLogPolicyTests
 
         var ended = Phase1();
         ended.End(D(11, 21), "Đạt mục tiêu");
-        Assert.Equal(TrainingLogCodes.PhaseNotRunning,
+        Assert.Equal(TrainingLogCodes.PhaseEnded,
             Rejected(() => TrainingLogPolicy.CheckStart(Schedule(ended, D(11, 23)), D(11, 16), CoachingStatus.Active)));
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-002: phase Đã kết thúc có lý do riêng; tạm dừng giữ lý do cũ; coaching Đã kết thúc thắng
+    [Fact]
+    public void BR002_EndedPhase_RejectsWithPhaseEnded_CoachingEndedWins()
+    {
+        var ended = Phase1();
+        ended.End(D(11, 21), "Đạt mục tiêu");
+        var error = Assert.Throws<DomainException>(() =>
+            TrainingLogPolicy.CheckStart(Schedule(ended, D(11, 23)), D(11, 16), CoachingStatus.Active));
+        Assert.Equal((TrainingLogCodes.PhaseEnded, "Phase đã kết thúc, không ghi được buổi mới."), (error.Code, error.Message));
+
+        Assert.Equal(TrainingLogCodes.CoachingEnded,
+            Rejected(() => TrainingLogPolicy.CheckStart(Schedule(ended, D(11, 23)), D(11, 16), CoachingStatus.Ended)));
     }
 
     // @ADR-f12-nhat-ky-checkin-005: phase kiểm trước ngày tương lai
@@ -76,7 +90,7 @@ public sealed class TrainingLogPolicyTests
 
         var ended = Phase1();
         ended.End(D(11, 21), "Đạt mục tiêu");
-        Assert.Equal(TrainingLogCodes.PhaseNotRunning,
+        Assert.Equal(TrainingLogCodes.PhaseEnded,
             Rejected(() => TrainingLogPolicy.CheckStart(Schedule(ended, D(11, 23)), D(11, 24), CoachingStatus.Active)));
     }
 

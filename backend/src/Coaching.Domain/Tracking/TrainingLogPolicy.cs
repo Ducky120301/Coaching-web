@@ -9,6 +9,8 @@ public static class TrainingLogCodes
 {
     public const string CoachingEnded = "training_log.coaching_ended";
     public const string PhaseNotRunning = "training_log.phase_not_running";
+    // @ADR-f14-chinh-hanh-vi-nho-001
+    public const string PhaseEnded = "training_log.phase_ended";
     public const string FutureDay = "training_log.future_day";
     public const string NoSession = "training_log.no_session";
     public const string ExerciseNotFound = "training_log.exercise_not_found";
@@ -27,6 +29,9 @@ public static class TrainingLogPolicy
         // @BR-f12-nhat-ky-checkin-005
         if (coaching == CoachingStatus.Ended)
             throw new DomainException(TrainingLogCodes.CoachingEnded, "Bạn đã kết thúc coaching, không ghi thêm được.");
+        // @BR-f14-chinh-hanh-vi-nho-002 @ADR-f14-chinh-hanh-vi-nho-001: phase Đã kết thúc có lý do riêng (tạm dừng giữ lý do cũ)
+        if (schedule.Phase.Status == PhaseStatus.Ended)
+            throw new DomainException(TrainingLogCodes.PhaseEnded, "Phase đã kết thúc, không ghi được buổi mới.");
         // @BR-f12-nhat-ky-checkin-003
         if (schedule.Phase.Status != PhaseStatus.Running)
             throw new DomainException(TrainingLogCodes.PhaseNotRunning, "Phase không đang chạy, không ghi được buổi mới.");

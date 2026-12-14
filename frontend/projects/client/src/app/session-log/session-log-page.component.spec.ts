@@ -369,6 +369,13 @@ describe('SessionLogPageComponent', () => {
     expect(el.querySelector('p[role="alert"]')?.textContent?.trim()).toBe('Chưa lưu được: Mỗi bài tối đa 10 set.');
   });
 
+  // @BR-f14-chinh-hanh-vi-nho-002
+  it('says the phase has ended when the log is blocked by an ended phase', async () => {
+    const api = fakeApi({ ...structuredClone(LOG), canEdit: false, blockedCode: 'training_log.phase_ended' });
+    const { el } = await setup(api);
+    expect(el.querySelector('.blocked')?.textContent?.trim()).toBe('Phase đã kết thúc, không ghi được buổi mới.');
+  });
+
   it('is read-only with a reason when the log cannot be edited', async () => {
     const api = fakeApi({ ...structuredClone(LOG), canEdit: false, blockedCode: 'training_log.phase_not_running' });
     const { el, button } = await setup(api);

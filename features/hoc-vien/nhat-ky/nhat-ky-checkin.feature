@@ -947,7 +947,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f14-chinh-hanh-vi-nho-002
   Rule: Ghi mới cho buổi chưa có nhật ký của phase Đã kết thúc bị từ chối với lý do riêng "Phase đã kết thúc, không ghi được buổi mới."
 
-    @ignore @chua-lam-f14
     @api
     Scenario: Phase đã kết thúc thì không ghi được buổi mới, lý do là phase đã kết thúc
       Given phase "Phase 1" đã kết thúc ngày "21/11/2026"
@@ -955,7 +954,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
       Then học viên bị từ chối vì phase đã kết thúc
       And ngày "16/11/2026" không có nhật ký
 
-    @ignore @chua-lam-f14
     @api
     Scenario: Học viên đã kết thúc coaching thì lý do là đã kết thúc coaching
       Given phase "Phase 1" đã kết thúc ngày "21/11/2026"

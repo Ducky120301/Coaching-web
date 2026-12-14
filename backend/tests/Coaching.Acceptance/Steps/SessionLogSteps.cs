@@ -115,6 +115,7 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
         new Dictionary<string, (HttpStatusCode, string)>
         {
             ["phase không đang chạy"] = (HttpStatusCode.Conflict, "training_log.phase_not_running"),
+            ["phase đã kết thúc"] = (HttpStatusCode.Conflict, "training_log.phase_ended"), // @BR-f14-chinh-hanh-vi-nho-002
             ["đã kết thúc coaching"] = (HttpStatusCode.Conflict, "training_log.coaching_ended"),
             ["kg không hợp lệ"] = (HttpStatusCode.BadRequest, "set_log.kg_invalid"),
             ["reps không hợp lệ"] = (HttpStatusCode.BadRequest, "set_log.reps_invalid"),
@@ -455,7 +456,7 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
     // @BR-f12-nhat-ky-checkin-001 …: lý do từ chối ↔ HTTP + mã (tech-design §3). Chỉ lý do của nhật ký (Task 7); check-in thêm ở Task 9.
     // F09 Task 10: lý do của review (tuần chưa tới ngày cuối, stress, link, kết thúc coaching, đã phản hồi) — scenario đã gửi lệnh ghi review thì kiểm
     // phản hồi của lệnh đó (MyReviewApi.LastWrite, khi nó là phản hồi cuối cùng của scenario) theo ReviewReason.
-    [Then("^học viên bị từ chối vì (ngày \"[^\"]*\" không có buổi tập|ngày \"[^\"]*\" chưa tới|phase không đang chạy|đã kết thúc coaching|kg không hợp lệ|reps không hợp lệ|set phải có reps|mỗi bài tối đa 10 set|bài không có trong buổi|buổi chưa có set nào|tuần \\d+ chưa tới ngày cuối|chưa chọn mức stress|link không phải Google Drive|review tuần \\d+ đã được phản hồi)$")]
+    [Then("^học viên bị từ chối vì (ngày \"[^\"]*\" không có buổi tập|ngày \"[^\"]*\" chưa tới|phase không đang chạy|phase đã kết thúc|đã kết thúc coaching|kg không hợp lệ|reps không hợp lệ|set phải có reps|mỗi bài tối đa 10 set|bài không có trong buổi|buổi chưa có set nào|tuần \\d+ chưa tới ngày cuối|chưa chọn mức stress|link không phải Google Drive|review tuần \\d+ đã được phản hồi)$")]
     public async Task Rejected(string reason)
     {
         _uncheckedStatus = null; // bước này kiểm chính phản hồi bị từ chối

@@ -10,6 +10,7 @@ import { MyLogExercise, MySessionLog, MySessionLogSummary } from '../tracking/my
 // *(suy ra)* câu theo mã lỗi khi nhật ký chỉ xem — tech-design §3 UI
 const BLOCKED: Record<string, string> = {
   'training_log.phase_not_running': 'Phase đang tạm dừng, không ghi được buổi mới.',
+  'training_log.phase_ended': 'Phase đã kết thúc, không ghi được buổi mới.', // @BR-f14-chinh-hanh-vi-nho-002
   'training_log.coaching_ended': 'Bạn đã kết thúc coaching.',
   'training_log.future_day': 'Chưa tới ngày này.',
   'training_log.not_editable': 'Nhật ký này không sửa được.',
