@@ -20,6 +20,7 @@ internal sealed class CheckInConfiguration : IEntityTypeConfiguration<CheckIn>
         builder.Property(c => c.TrainingAdherence).HasColumnType("tinyint");
         builder.Property(c => c.DietAdherence).HasColumnType("tinyint");
         builder.Property(c => c.WaistCm).HasPrecision(5, 2);
+        builder.Property(c => c.Note).HasMaxLength(CheckIn.NoteMaxLength);
         builder.Property(c => c.CreatedAt).IsRequired();
         builder.Property(c => c.UpdatedAt).IsRequired();
         builder.HasOne<Student>().WithMany().HasForeignKey(c => c.StudentId).OnDelete(DeleteBehavior.Restrict);

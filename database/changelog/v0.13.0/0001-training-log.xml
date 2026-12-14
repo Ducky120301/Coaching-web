@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+  <!-- @ADR-f12-nhat-ky-checkin-001 @ADR-f12-nhat-ky-checkin-002 @ADR-f12-nhat-ky-checkin-006: bản chụp bài, khoá set, ghi chú + CHECK tuân thủ -->
+  <changeSet id="v0.13.0-0001-training-log" author="duc.hm4@kiotviet.com">
+    <comment>F12: SessionLogs.OriginDate, bảng ExerciseLogs, SetLogs.ExerciseLogId/SetNumber, CheckIns.Note, CK_CheckIns_Adherence</comment>
+    <sqlFile path="scripts/0001-training-log.sql" relativeToChangelogFile="true" splitStatements="true" endDelimiter="\nGO" stripComments="false"/>
+    <rollback>
+      <sqlFile path="rollback/0001-training-log.rollback.sql" relativeToChangelogFile="true" splitStatements="true" endDelimiter="\nGO"/>
+    </rollback>
+  </changeSet>
+</databaseChangeLog>

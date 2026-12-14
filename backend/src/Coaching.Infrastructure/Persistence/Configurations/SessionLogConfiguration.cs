@@ -23,6 +23,12 @@ internal sealed class SessionLogConfiguration : IEntityTypeConfiguration<Session
         builder.HasOne<Phase>().WithMany().HasForeignKey(l => l.PhaseId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(l => l.Sets).WithOne().HasForeignKey("SessionLogId").IsRequired().OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(l => l.Sets).UsePropertyAccessMode(PropertyAccessMode.Field); // field _sets
+        builder.Property(l => l.OriginDate);
+        // @ADR-f12-nhat-ky-checkin-001: bản chụp bài, xoá theo nhật ký
+        builder.HasMany(l => l.Exercises).WithOne().HasForeignKey("SessionLogId").IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(l => l.Exercises).UsePropertyAccessMode(PropertyAccessMode.Field); // field _exercises
+        builder.Ignore(l => l.HasSnapshot);
+        builder.Ignore(l => l.Progress);
         builder.Ignore(l => l.DomainEvents);
     }
 }

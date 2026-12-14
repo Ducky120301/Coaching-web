@@ -18,6 +18,9 @@ internal sealed class SetLogConfiguration : IEntityTypeConfiguration<SetLog>
         builder.Property(s => s.ExerciseName).HasMaxLength(SetLog.ExerciseNameMaxLength).IsRequired();
         builder.Property(s => s.Kg).HasPrecision(6, 2);
         builder.Property(s => s.Reps);
+        builder.Property(s => s.SetNumber);
+        // @ADR-f12-nhat-ky-checkin-002: FK tới bài, KHÔNG navigation, NoAction (set xoá theo SessionLogs; _sets là nguồn duy nhất)
+        builder.HasOne<ExerciseLog>().WithMany().HasForeignKey(s => s.ExerciseLogId).OnDelete(DeleteBehavior.NoAction);
         builder.HasOne<Exercise>().WithMany().HasForeignKey(s => s.ExerciseId).OnDelete(DeleteBehavior.Restrict);
     }
 }
