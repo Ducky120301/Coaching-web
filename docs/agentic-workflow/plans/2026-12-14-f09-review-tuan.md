@@ -3603,7 +3603,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** @BR-f09-review-tuan-018, @BR-f09-review-tuan-019, @BR-f09-review-tuan-035 | @ADR-f09-review-tuan-005
 
-- [ ] **Step 1: Integration test đỏ**
+- [x] **Step 1: Integration test đỏ**
 
 `backend/tests/Coaching.Api.IntegrationTests/Reviews/MyReviewsWriteApiTests.cs`:
 
@@ -3687,12 +3687,12 @@ public sealed class MyReviewsWriteApiTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~MyReviewsWriteApiTests"`
 Expected: FAIL — 405/404 (route ghi chưa có).
 
-- [ ] **Step 3: Cài đặt**
+- [x] **Step 3: Cài đặt**
 
 `backend/src/Coaching.Application/Reviews/Commands/SubmitMyReview.cs`:
 
@@ -3876,7 +3876,7 @@ public sealed class SaveMyReviewDraftHandler(StudentPlanReader reader, ReviewWee
 ```
 (thêm `SaveMyReviewDraftHandler draft, SubmitMyReviewHandler submit` vào constructor). DI Application: `services.AddScoped<SaveMyReviewDraftHandler>(); services.AddScoped<SubmitMyReviewHandler>();`.
 
-- [ ] **Step 4: Acceptance + gỡ tag**
+- [x] **Step 4: Acceptance + gỡ tag**
 
 Bind trong `ReviewSubmitSteps` mọi câu Task 10 ở "Ghép plan" 3 (When/Given nộp/nộp lại/lưu nháp dùng `MyReviewApi`, `basedOn` = `latestNumber` lấy bằng GET ngay trước; "lúc …" tua đồng hồ `context.RestartClockAt(...)` rồi gọi; "cùng lúc … từ điện thoại và máy tính" = hai `Task` song song như integration test). Then `học viên bị từ chối vì …` đã có (F12) — map lý do F09 vào bảng lý do→mã của binding đó: "tuần N chưa tới ngày cuối"→`review.week_not_ended`, "chưa chọn mức stress"→`review.stress_required`, "link không phải Google Drive"→`review.link_invalid`, "đã kết thúc coaching"→`review.coaching_ended`, "review tuần N đã được phản hồi"→`review.already_responded`.
 
@@ -3914,12 +3914,12 @@ untag $C "Hai thiết bị cùng nộp lần đầu chỉ tạo một review"
 grep -c "@chua-lam-f09" $H $C
 ```
 
-- [ ] **Step 5: Chạy test**
+- [x] **Step 5: Chạy test**
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~MyReviews"` — PASS.
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"` — PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Reviews/Commands backend/src/Coaching.Api/Controllers/Client/MyReviewsController.cs backend/src/Coaching.Application/DependencyInjection.cs backend/tests/Coaching.Api.IntegrationTests/Reviews/MyReviewsWriteApiTests.cs backend/tests/Coaching.Acceptance/Steps/ReviewSubmitSteps.cs features/hoc-vien/review/nop-review-tuan.feature features/theo-doi/review/xu-ly-review-tuan.feature
