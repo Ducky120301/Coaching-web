@@ -3424,7 +3424,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 (Không sở hữu id — UI cho BR 040–043 của F12 thuộc Task 10; ghi comment id khi chạm.)
 
-- [ ] **Step 1: Test đỏ**
+- [x] **Step 1: Test đỏ**
 
 `client-home.component.spec.ts` thêm:
 
@@ -3450,17 +3450,17 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/home/*.spec.ts" --include="**/schedule/*.spec.ts"` → FAIL.
 
-- [ ] **Step 2: Cài đặt**
+- [x] **Step 2: Cài đặt**
 
 Home — cột phải theo prototype (`.kv/sdd/f11-prototype-HvHomNay.txt`): h2 "Việc còn thiếu" (Barlow 700 24px), thẻ việc (`text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex; align-items: center; gap: 12px`; chấm 10px radius 50%; tiêu đề 600 15px; mô tả 13px `--muted`; mũi tên 18px), thẻ bước chân (`background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; gap: 10px`; số Barlow 800 36px; thanh 8px radius 999px nền `--soft`, phần đạt `--primary`), giữ thẻ nước/muối F11, "Thực đơn mỗi ngày", "Buổi kế tiếp". Thẻ "Buổi hôm nay" thành `<a [routerLink]="['/nhat-ky', today]">` với chip "Bắt đầu ghi buổi tập" (`align-self: flex-start; background: var(--onPrimary); color: var(--primary); border-radius: 999px; padding: 10px 18px; font-weight: 600; font-size: 15px`). Chấm dải tuần: `width: 6px; height: 6px; border-radius: 50%` nền `--ok` / `--warn` / transparent.
 
 Lịch — map `logStatus` sang nhãn + nền như spec ở Step 1; nút "Mở nhật ký buổi" theo prototype (`display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 999px; background: var(--primary); color: var(--onPrimary); text-decoration: none; font-weight: 600; font-size: 14px`).
 
-- [ ] **Step 3: Chạy — xanh**
+- [x] **Step 3: Chạy — xanh**
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/home/*.spec.ts" --include="**/schedule/*.spec.ts"` → PASS; tổng `npx ng test client --watch=false && npx tsc -p projects/client/tsconfig.app.json --noEmit && npx ng build client` → PASS.
 
-- [ ] **Step 4: e2e `@web`**
+- [x] **Step 4: e2e `@web`**
 
 `frontend/e2e/steps/student-tracking.steps.ts` — bind (Playwright, hai `BrowserContext` cho hai thiết bị):
 - `Given học viên đã ghi set 1 của bài "…" ngày "…" là … kg × … reps trên điện thoại` → context 1 (viewport 390×844) mở `/nhat-ky/<ngày>`, chọn bài, nhập kg/reps, bấm "Đánh dấu set 1 xong", chờ "Đã lưu lên máy chủ".
@@ -3476,11 +3476,11 @@ Gỡ tag: "Học viên ghi set trên điện thoại rồi mở máy tính vẫn
 Run (compose, `AUTH_PERMIT_PER_MINUTE=1000`): `cd frontend && npm run e2e -- --name "Học viên ghi set trên điện thoại rồi mở máy tính vẫn thấy"` và hai scenario còn lại → PASS.
 `grep -c "@chua-lam-f12" features/hoc-vien/nhat-ky/nhat-ky-checkin.feature` → 1 (scenario `@manual` NFR-f12-nhat-ky-checkin-003 — kiểm tay theo tech-design §6, giữ `@ignore`).
 
-- [ ] **Step 5: So ảnh + truy vết**
+- [x] **Step 5: So ảnh + truy vết**
 
 So `/hom-nay` và `/lich-tap` với prototype `HvHomNay`/`HvLich` ở 390px và 1280px (ảnh vào report). Chạy `bash "D:/project/kv-engineering/kv-engineering/hooks/trace-coverage" 2026-12-14-f12-nhat-ky-checkin` → mọi BR/ADR F12 có annotation trong code + test.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add frontend/projects/client/src/app/plan/my-plan.models.ts frontend/projects/client/src/app/home frontend/projects/client/src/app/schedule frontend/e2e/steps/student-tracking.steps.ts features/hoc-vien/nhat-ky/nhat-ky-checkin.feature
