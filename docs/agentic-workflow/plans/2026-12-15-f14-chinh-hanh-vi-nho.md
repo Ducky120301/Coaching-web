@@ -1868,11 +1868,11 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 **Interfaces:**
 - Consumes: mọi thay đổi Task 1–13.
 
-- [ ] **Step 1: Liệt kê step thiếu**
+- [x] **Step 1: Liệt kê step thiếu**
 
 Xoá dòng `@ignore @chua-lam-f14` của mọi scenario `@web` F14 (13 scenario: BR 002, 022 ×2, 005, 008, 011, 012 ×2, 014 ×2, 015, 016, 018). Run: `cd frontend && npx cucumber-js --config e2e/cucumber.mjs --dry-run` → liệt kê step `Undefined`.
 
-- [ ] **Step 2: Viết step**
+- [x] **Step 2: Viết step**
 
 Với mỗi step Undefined, viết binding trong file steps cùng màn (Playwright `page` từ world sẵn có; dữ liệu dựng qua `support/*-api.ts` sẵn có — đọc các step F11/F12/F08/F09 cùng file để dùng lại helper dựng phase, nhật ký, review; ngày tương đối qua `support/feature-dates`):
 - "học viên có phase đã kết thúc hôm qua với một buổi chưa có nhật ký trước đó" → dựng phase bắt đầu 7 ngày trước có buổi mỗi ngày, kết thúc hôm qua; "học viên mở nhật ký của buổi đó" → `page.goto('/nhat-ky/<ngày>')`; Then → `expect(page.locator('.blocked')).toHaveText(...)`.
@@ -1886,16 +1886,16 @@ Với mỗi step Undefined, viết binding trong file steps cùng màn (Playwrig
 
 Mỗi step ghi comment `// @BR-f14-chinh-hanh-vi-nho-0xx` của Rule. Kiểm không trùng biểu thức với step sẵn có (dry-run báo `Ambiguous`).
 
-- [ ] **Step 3: Kiểm**
+- [x] **Step 3: Kiểm**
 
 Run: `cd frontend && npx tsc -p e2e/tsconfig.json --noEmit` (hoặc tsconfig e2e sẵn có) → OK; `npx cucumber-js --config e2e/cucumber.mjs --dry-run` → 0 undefined, 0 ambiguous. e2e thật chạy trên CI.
 
-- [ ] **Step 4: Truy vết + tổng verify**
+- [x] **Step 4: Truy vết + tổng verify**
 
 Run: `bash "D:/project/kv-engineering/kv-engineering/hooks/trace-coverage" 2026-12-15-f14-chinh-hanh-vi-nho` → mọi BR/ADR có annotation code + test.
 Run tuần tự: Domain tests, Application tests, Integration tests, Acceptance `Category!=web&Category!=manual`, `npx ng test client --watch=false`, `npx ng test admin --watch=false`, `npx ng build client`, `npx ng build admin` → tất cả PASS. `grep -rn "chua-lam-f14" features` → không còn dòng nào.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/e2e features
