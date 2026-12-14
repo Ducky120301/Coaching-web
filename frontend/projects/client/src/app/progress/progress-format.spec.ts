@@ -8,7 +8,6 @@ const base: MyProgressPhase = {
 };
 
 // @BR-f13-tien-do-hoc-vien-001 @BR-f13-tien-do-hoc-vien-004 @BR-f13-tien-do-hoc-vien-005 @BR-f13-tien-do-hoc-vien-006 @BR-f13-tien-do-hoc-vien-007 @BR-f13-tien-do-hoc-vien-008: câu chữ prototype HvTienDo
-// @ADR-f13-tien-do-hoc-vien-006
 describe('progress-format (HvTienDo thẻ phase)', () => {
   it('dòng chương trình', () => expect(programLine('2026-10-13')).toBe('Chương trình bắt đầu 13/10/2026.'));
   it('phase đang chạy', () => {

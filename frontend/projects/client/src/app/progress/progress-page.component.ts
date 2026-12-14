@@ -7,13 +7,12 @@ import { MyPhaseConclusion, MyReviewList, MyReviewWeek, statusChip } from '../re
 import { problemText } from '../tracking/number-input';
 import { MyProgressApi } from './my-progress.api';
 import { MyProgress } from './my-progress.models';
-import { phaseChip, phaseLine, programLine } from './progress-format';
+import { dm, phaseChip, phaseLine, programLine } from './progress-format';
 
 const TZ = 'Asia/Ho_Chi_Minh';
 const LOAD_FAILED = 'Không tải được review các tuần. Thử lại sau.'; // *(suy ra)*
 const CONCLUSIONS_FAILED = 'Không tải được kết luận phase. Thử lại sau.'; // *(suy ra)*
 const PROGRESS_FAILED = 'Không tải được tiến độ. Thử lại sau.'; // *(suy ra)*
-const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 /** Ngày theo giờ Việt Nam, `yyyy-MM-dd`. */
 const vnDate = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
 const vnTime = (d: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
@@ -22,8 +21,9 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /**
  * F09 — HV07 "HvTienDo" phần "Review các tuần" + "Phản hồi của coach" (spec OQ-02).
- * F13: dòng chương trình, thẻ phase (Task 7), biểu đồ (Task 8), thay đổi giáo án (Task 9). @ADR-f13-tien-do-hoc-vien-006
+ * F13: dòng chương trình, thẻ phase (Task 7), biểu đồ (Task 8), thay đổi giáo án (Task 9).
  * @BR-f09-review-tuan-024 @BR-f09-review-tuan-025 @BR-f09-review-tuan-026
+ * @BR-f13-tien-do-hoc-vien-001 @BR-f13-tien-do-hoc-vien-004 @BR-f13-tien-do-hoc-vien-005 @BR-f13-tien-do-hoc-vien-006 @BR-f13-tien-do-hoc-vien-007 @BR-f13-tien-do-hoc-vien-008 @BR-f13-tien-do-hoc-vien-009 (thẻ phase)
  */
 @Component({
   selector: 'app-progress-page',

@@ -5,7 +5,7 @@
 @if (progressError()) { <p role="alert" class="err">{{ progressError() }}</p> }
 @if (progress()) {
   @if (phaseCards().length) {
-    <!-- @ADR-f13-tien-do-hoc-vien-006: dải thẻ phase theo tpl prototype HvTienDo -->
+    <!-- @BR-f13-tien-do-hoc-vien-001 @BR-f13-tien-do-hoc-vien-004 @BR-f13-tien-do-hoc-vien-005 @BR-f13-tien-do-hoc-vien-006 @BR-f13-tien-do-hoc-vien-007 @BR-f13-tien-do-hoc-vien-008 @BR-f13-tien-do-hoc-vien-009: dải thẻ phase theo tpl prototype HvTienDo -->
     <ol aria-label="Các phase" class="phases">
       @for (c of phaseCards(); track c.key) {
         <li [class.current]="c.current" [class.scheduled]="c.scheduled" ngPreserveWhitespaces>

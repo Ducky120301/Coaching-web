@@ -29,7 +29,7 @@ article {
   p { margin: 0; font-size: 15px; line-height: 1.6; }
   &.latest { background: var(--soft); border: 0; .ft { color: var(--navInk); } }
 }
-// F13 — @ADR-f13-tien-do-hoc-vien-006: giá trị lấy từ tpl prototype HvTienDo
+// F13 — @BR-f13-tien-do-hoc-vien-004 @BR-f13-tien-do-hoc-vien-005 @BR-f13-tien-do-hoc-vien-006 @BR-f13-tien-do-hoc-vien-007 @BR-f13-tien-do-hoc-vien-008: giá trị lấy từ tpl prototype HvTienDo
 .sub { margin: 0; font-size: 14px; color: var(--ink2); }
 .phases {
   margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;

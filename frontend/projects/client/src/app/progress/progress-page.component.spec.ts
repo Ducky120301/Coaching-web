@@ -135,7 +135,7 @@ describe('ProgressPageComponent (HV07 phần F09)', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent).toContain('Không tìm thấy học viên.');
   });
 
-  // @BR-f13-tien-do-hoc-vien-001 @BR-f13-tien-do-hoc-vien-002 @BR-f13-tien-do-hoc-vien-008 @ADR-f13-tien-do-hoc-vien-006: dòng chương trình + ba thẻ phase
+  // @BR-f13-tien-do-hoc-vien-001 @BR-f13-tien-do-hoc-vien-002 @BR-f13-tien-do-hoc-vien-008: dòng chương trình + ba thẻ phase
   it('hiện dòng chương trình và thẻ các phase', () => {
     const el = render(LIST, [], PROGRESS);
     expect(el.querySelector('header p')!.textContent).toBe('Chương trình bắt đầu 13/10/2026.');
