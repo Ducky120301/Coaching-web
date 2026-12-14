@@ -2426,7 +2426,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** @BR-f09-review-tuan-048, @BR-f09-review-tuan-049, @BR-f09-review-tuan-050, @BR-f09-review-tuan-051 | @ADR-f09-review-tuan-007
 
-- [ ] **Step 1: Test đỏ**
+- [x] **Step 1: Test đỏ**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/MoreInfoSuggestionsTests.cs`:
 
@@ -2539,12 +2539,12 @@ public sealed class MoreInfoSuggestionsTests
 
 > Nếu `SetCheckInMetrics(CheckInMetric.None)` bị Domain từ chối (F05b yêu cầu ít nhất cân nặng), dựng phase với chỉ số chỉ theo dõi hằng tuần theo API F05b đang có (`grep -n "Weekly\|Frequency" backend/src/Coaching.Domain/Plans/Phase.cs`) — ý định test: `PlannedSchedule.DailyMetricsOn(d) == CheckInMetric.None` cho mọi ngày tuần 2.
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~MoreInfoSuggestionsTests"`
 Expected: build FAIL — `MoreInfoSuggestions` chưa có.
 
-- [ ] **Step 3: Cài đặt**
+- [x] **Step 3: Cài đặt**
 
 `backend/src/Coaching.Domain/Tracking/MoreInfoSuggestions.cs`:
 
@@ -2604,12 +2604,12 @@ public static class MoreInfoSuggestions
 }
 ```
 
-- [ ] **Step 4: Chạy test, xác nhận xanh**
+- [x] **Step 4: Chạy test, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~MoreInfoSuggestionsTests"`
 Expected: PASS. Rồi cả `Coaching.Domain.Tests` — PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/MoreInfoSuggestions.cs backend/tests/Coaching.Domain.Tests/Tracking/MoreInfoSuggestionsTests.cs
