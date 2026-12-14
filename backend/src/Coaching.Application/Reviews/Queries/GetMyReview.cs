@@ -16,15 +16,15 @@ public sealed class GetMyReviewHandler(StudentPlanReader reader, ReviewWeekLoade
         var context = await reader.LoadAsync(ct); // NFR-f09-review-tuan-001: học viên theo token
         if (!context.IsSuccess)
             return context.Error!;
-        var view = await reader.LoadPhaseAsync(context.Value, phaseId, ct); // phase khác học viên / Nháp / Đã lên lịch → phase.not_found (404)
-        if (!view.IsSuccess)
-            return view.Error!;
-        var (student, today, phase) = (context.Value.Student, context.Value.Today, view.Value.Phase);
+        var own = await reader.LoadOwnPhaseAsync(context.Value, phaseId, ct); // phase khác học viên / Nháp / Đã lên lịch → phase.not_found (404)
+        if (!own.IsSuccess)
+            return own.Error!;
+        var (student, today, phase) = (context.Value.Student, context.Value.Today, own.Value);
         if (await loader.LoadAsync(student.Id, phase, week, today, ct) is not { } data)
             return ReviewErrors.NotFound;
         // Chỉ đọc: KHÔNG MarkViewed — "Đã xem" chỉ do coach mở (Task 11)
         var review = await reviews.GetAsync(student.Id, phase.Id, week, ct);
-        var draft = await drafts.GetForUpdateAsync(student.Id, phase.Id, week, ct); // không mở transaction → không giữ khoá
+        var draft = await drafts.GetAsync(student.Id, phase.Id, week, ct); // chỉ đọc, không theo dõi
         return Build(student, phase, data, review, draft, today, loader, snapshots);
     }
 

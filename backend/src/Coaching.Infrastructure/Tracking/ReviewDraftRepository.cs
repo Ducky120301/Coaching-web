@@ -10,6 +10,9 @@ internal sealed class ReviewDraftRepository(AppDbContext db) : IReviewDraftRepos
     public Task<ReviewDraft?> GetForUpdateAsync(Guid studentId, Guid phaseId, int week, CancellationToken ct = default) =>
         db.ReviewDrafts.SingleOrDefaultAsync(d => d.StudentId == studentId && d.PhaseId == phaseId && d.WeekNumber == week, ct);
 
+    public Task<ReviewDraft?> GetAsync(Guid studentId, Guid phaseId, int week, CancellationToken ct = default) =>
+        db.ReviewDrafts.AsNoTracking().SingleOrDefaultAsync(d => d.StudentId == studentId && d.PhaseId == phaseId && d.WeekNumber == week, ct);
+
     public async Task<IReadOnlyList<ReviewDraft>> ListByStudentAsync(Guid studentId, CancellationToken ct = default) =>
         await db.ReviewDrafts.AsNoTracking().Where(d => d.StudentId == studentId).ToListAsync(ct);
 

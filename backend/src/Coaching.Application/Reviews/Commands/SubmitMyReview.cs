@@ -39,10 +39,10 @@ public sealed class SubmitMyReviewHandler(StudentPlanReader reader, ReviewWeekLo
         var context = await reader.LoadAsync(ct); // NFR-f09-review-tuan-001: học viên theo token
         if (!context.IsSuccess)
             return context.Error!;
-        var view = await reader.LoadPhaseAsync(context.Value, phaseId, ct);
-        if (!view.IsSuccess)
-            return view.Error!;
-        var (student, today, phase) = (context.Value.Student, context.Value.Today, view.Value.Phase);
+        var own = await reader.LoadOwnPhaseAsync(context.Value, phaseId, ct);
+        if (!own.IsSuccess)
+            return own.Error!;
+        var (student, today, phase) = (context.Value.Student, context.Value.Today, own.Value);
         if (await loader.LoadAsync(student.Id, phase, week, today, ct) is not { } data)
             return ReviewErrors.NotFound;
         var at = clock.UtcNow;

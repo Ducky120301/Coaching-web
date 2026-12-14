@@ -10,10 +10,18 @@ internal sealed class TrackingRepository(AppDbContext db) : ITrackingRepository
 {
     public async Task<IReadOnlyList<SessionLog>> ListLogsAsync(IReadOnlyCollection<Guid> phaseIds, CancellationToken ct = default) =>
         await db.SessionLogs.AsNoTracking()
-            .Include(l => l.Exercises) // @ADR-f09-review-tuan-004: SessionLog.Progress (đã ghi / tổng bài) cho số liệu theo ngày của review
+            .Include(l => l.Sets)
+            .Where(l => phaseIds.Contains(l.PhaseId))
+            .OrderBy(l => l.Date).ThenBy(l => l.Id)
+            .ToListAsync(ct);
+
+    // @ADR-f09-review-tuan-004 NFR-f09-review-tuan-006: chỉ tuần n−1…n; kèm bài cho SessionLog.Progress (đã ghi / tổng bài) của số liệu theo ngày
+    public async Task<IReadOnlyList<SessionLog>> ListLogsWithExercisesAsync(Guid phaseId, DateOnly from, DateOnly to, CancellationToken ct = default) =>
+        await db.SessionLogs.AsNoTracking()
+            .Include(l => l.Exercises)
             .Include(l => l.Sets)
             .AsSplitQuery()
-            .Where(l => phaseIds.Contains(l.PhaseId))
+            .Where(l => l.PhaseId == phaseId && l.Date >= from && l.Date <= to)
             .OrderBy(l => l.Date).ThenBy(l => l.Id)
             .ToListAsync(ct);
 

@@ -28,6 +28,9 @@ internal sealed class FakeTrackingRepository : ITrackingRepository
         return Task.FromResult<IReadOnlyList<SessionLog>>(Logs.Where(l => phaseIds.Contains(l.PhaseId)).OrderBy(l => l.Date).ToList());
     }
 
+    public Task<IReadOnlyList<SessionLog>> ListLogsWithExercisesAsync(Guid phaseId, DateOnly from, DateOnly to, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<SessionLog>>(Logs.Where(l => l.PhaseId == phaseId && l.Date >= from && l.Date <= to).OrderBy(l => l.Date).ToList());
+
     public Task<IReadOnlyList<CheckIn>> ListCheckInsAsync(Guid studentId, DateOnly from, DateOnly to, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<CheckIn>>([]);
 

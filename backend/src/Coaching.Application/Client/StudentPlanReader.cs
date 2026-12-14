@@ -55,6 +55,23 @@ public sealed class StudentPlanReader(ICurrentUser currentUser, IStudentReposito
 
     public async Task<Result<StudentPhaseView>> LoadPhaseAsync(StudentContext context, Guid phaseId, CancellationToken ct = default)
     {
+        var own = await LoadOwnPhaseAsync(context, phaseId, ct);
+        if (!own.IsSuccess)
+            return own.Error!;
+        var phase = own.Value;
+
+        var moves = await tracking.ListMovesAsync([phase.Id], ct);
+        var logs = await tracking.ListLogsAsync([phase.Id], ct);
+        return new StudentPhaseView(phase, StudentSchedule.Of(phase, moves, context.Today), moves, logs.Select(l => l.Date).ToHashSet(),
+            logs.ToDictionary(l => l.Date, l => l.Status)); // @BR-f12-nhat-ky-checkin-043
+    }
+
+    /// <summary>
+    /// Chỉ phase (nạp trọn) của chính học viên và có nội dung — không nạp lần dời / nhật ký. Dùng khi handler tự nạp phần còn lại
+    /// (review: @ADR-f09-review-tuan-004 nạp lần dời + nhật ký tuần n−1…n một lần, NFR-f09-review-tuan-006).
+    /// </summary>
+    public async Task<Result<Phase>> LoadOwnPhaseAsync(StudentContext context, Guid phaseId, CancellationToken ct = default)
+    {
         ArgumentNullException.ThrowIfNull(context);
         // NFR-f11-hom-nay-lich-dinh-duong-001 @BR-f11-hom-nay-lich-dinh-duong-001 @BR-f11-hom-nay-lich-dinh-duong-002: chỉ phase của chính học viên và có
         // nội dung (Đang chạy / Tạm dừng / Đã kết thúc); còn lại 404 như không tồn tại
@@ -62,11 +79,7 @@ public sealed class StudentPlanReader(ICurrentUser currentUser, IStudentReposito
             return PhaseErrors.NotFound;
         if (await phases.GetAsync(phaseId, context.Student.CoachId, ct) is not { } phase || phase.StudentId != context.Student.Id)
             return PhaseErrors.NotFound;
-
-        var moves = await tracking.ListMovesAsync([phase.Id], ct);
-        var logs = await tracking.ListLogsAsync([phase.Id], ct);
-        return new StudentPhaseView(phase, StudentSchedule.Of(phase, moves, context.Today), moves, logs.Select(l => l.Date).ToHashSet(),
-            logs.ToDictionary(l => l.Date, l => l.Status)); // @BR-f12-nhat-ky-checkin-043
+        return phase;
     }
 
     /// <summary>@ADR-f11-hom-nay-lich-dinh-duong-004: các ngày đã có nhật ký (mọi trạng thái) của phase — lệnh dời gọi lại SAU khi khoá chương trình.</summary>

@@ -11,6 +11,12 @@ public interface ITrackingRepository
     /// <summary>Nhật ký (kèm set) của các phase, theo ngày.</summary>
     Task<IReadOnlyList<SessionLog>> ListLogsAsync(IReadOnlyCollection<Guid> phaseIds, CancellationToken ct = default);
 
+    /// <summary>
+    /// @ADR-f09-review-tuan-004 NFR-f09-review-tuan-006: nhật ký (kèm bài và set) của một phase có ngày trong [<paramref name="from"/>, <paramref name="to"/>],
+    /// theo ngày — chỉ cho review (tuần n−1…n); caller khác dùng <see cref="ListLogsAsync"/> (chỉ set).
+    /// </summary>
+    Task<IReadOnlyList<SessionLog>> ListLogsWithExercisesAsync(Guid phaseId, DateOnly from, DateOnly to, CancellationToken ct = default);
+
     /// <summary>Check-in của học viên có ngày trong [<paramref name="from"/>, <paramref name="to"/>], theo ngày.</summary>
     Task<IReadOnlyList<CheckIn>> ListCheckInsAsync(Guid studentId, DateOnly from, DateOnly to, CancellationToken ct = default);
 

@@ -105,6 +105,10 @@ public sealed class ReviewPersistenceTests(ApiFactory factory)
         repo.Add(ReviewDraft.Create(studentId, phaseId, 2, ReviewContent.Create(null, "Vai trái hơi mỏi", null, [], []), At));
         await db.SaveChangesAsync();
 
+        db.ChangeTracker.Clear();
+        var readOnly = await repo.GetAsync(studentId, phaseId, 2);
+        Assert.Equal("Vai trái hơi mỏi", readOnly!.Note);
+        Assert.Empty(db.ChangeTracker.Entries<ReviewDraft>()); // GetAsync không theo dõi
         var draft = await repo.GetForUpdateAsync(studentId, phaseId, 2);
         Assert.Equal("Vai trái hơi mỏi", draft!.Note);
         repo.Remove(draft);

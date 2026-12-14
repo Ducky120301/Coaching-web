@@ -160,6 +160,27 @@ public sealed class TrainingLogPersistenceTests(ApiFactory factory)
         Assert.Null(log.OriginDate);
     }
 
+    // @ADR-f09-review-tuan-004 NFR-f09-review-tuan-006: review chỉ đọc nhật ký trong khoảng tuần n−1…n, kèm bài (tiến độ ghi); ListLogsAsync chỉ kèm set
+    [Fact]
+    public async Task ADR004_ListLogsWithExercises_OnlyRange_WithExercises()
+    {
+        var (studentId, phaseId, a, b) = await SeedAsync();
+        await StartLoggedAsync(studentId, phaseId, a, b, Nov16);
+        await StartLoggedAsync(studentId, phaseId, a, b, Nov23);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var tracking = scope.ServiceProvider.GetRequiredService<ITrackingRepository>();
+        var log = Assert.Single(await tracking.ListLogsWithExercisesAsync(phaseId, Nov23, Nov23.AddDays(6)));
+        Assert.Equal(Nov23, log.Date);
+        Assert.Equal((1, 2), log.Progress);
+        Assert.Single(log.Sets);
+        Assert.Empty(await tracking.ListLogsWithExercisesAsync(Guid.NewGuid(), Nov16, Nov23));
+
+        var lean = await tracking.ListLogsAsync([phaseId]);
+        Assert.Equal([Nov16, Nov23], lean.Select(l => l.Date));
+        Assert.All(lean, l => Assert.Empty(l.Exercises));
+    }
+
     // @BR-f12-nhat-ky-checkin-025: chỉ set của ngày trước ngày hỏi
     [Fact]
     public async Task ListPastSetsAsync_ReturnsSetsBeforeDate()
