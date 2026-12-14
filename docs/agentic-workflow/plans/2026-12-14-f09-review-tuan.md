@@ -769,7 +769,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** @BR-f09-review-tuan-010, @BR-f09-review-tuan-011, @BR-f09-review-tuan-012, @BR-f09-review-tuan-013, @BR-f09-review-tuan-014, @BR-f09-review-tuan-015 | @ADR-f09-review-tuan-009
 
-- [ ] **Step 1: Test đỏ**
+- [x] **Step 1: Test đỏ**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/DriveLinkTests.cs`:
 
@@ -908,12 +908,12 @@ Thêm vào `ReviewContentTests.cs` test `WeekExercises` (dùng `StudentSchedule`
     }
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~DriveLinkTests|FullyQualifiedName~ReviewContentTests"`
 Expected: build FAIL — `DriveLink`, `ReviewContent`, `WeekExercise`, `WeekExercises` chưa có.
 
-- [ ] **Step 3: Cài đặt**
+- [x] **Step 3: Cài đặt**
 
 `backend/src/Coaching.Domain/Tracking/DriveLink.cs`:
 
@@ -1046,12 +1046,12 @@ public sealed record ReviewContent
 }
 ```
 
-- [ ] **Step 4: Chạy test, xác nhận xanh**
+- [x] **Step 4: Chạy test, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~DriveLinkTests|FullyQualifiedName~ReviewContentTests"`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/DriveLink.cs backend/src/Coaching.Domain/Tracking/ReviewContent.cs backend/tests/Coaching.Domain.Tests/Tracking/DriveLinkTests.cs backend/tests/Coaching.Domain.Tests/Tracking/ReviewContentTests.cs
