@@ -478,7 +478,6 @@ Feature: Việc cần xử lý của coach
   @BR-f14-chinh-hanh-vi-nho-013
   Rule: Khi việc cần xử lý đang được tải, coach được báo đang tải, không được báo là không có việc hay không có học viên
 
-    @ignore @chua-lam-f14
     @manual
     Scenario: Mạng chậm thì coach thấy đang tải
       Given mạng của coach chậm

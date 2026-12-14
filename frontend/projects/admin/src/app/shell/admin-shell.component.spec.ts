@@ -47,7 +47,7 @@ describe('AdminShellComponent', () => {
   it('lists the libraries in the rail after the student items, foods right under exercises', () => {
     const { el } = setup();
 
-    const links = [...el.querySelectorAll('nav[aria-label="Admin"] a')].map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
+    const links = [...el.querySelectorAll('nav[aria-label="Admin"] > a')].map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
     expect(links).toEqual([
       ['Dashboard', '/dashboard'],
       ['Tạo hồ sơ học viên', '/hoc-vien/moi'],
@@ -193,6 +193,20 @@ describe('AdminShellComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(links().map((a) => a.textContent?.trim())).toEqual(['Hồ sơ', 'Review tuần', 'Giáo án']);
+  });
+
+  // @BR-f14-chinh-hanh-vi-nho-015: trang khác dashboard → rail tự tải và luôn có 7 nhóm
+  it('shows the task groups on other pages without opening the dashboard', async () => {
+    const { fixture, el } = setup([{ path: 'thu-vien/bai-tap', component: BlankPage }]);
+    await TestBed.inject(Router).navigateByUrl('/thu-vien/bai-tap');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.subnav a.sub').length).toBe(7);
+    TestBed.inject(HttpTestingController).expectOne((r) => r.url === '/api/admin/dashboard').flush({
+      today: '2026-11-23', groups: [{ key: 'all', count: 4 }, { key: 'review', count: 2 }], rows: [],
+    });
+    fixture.detectChanges();
+    expect(el.querySelector('.subnav a.sub .cnt')?.textContent?.trim()).toBe('4');
   });
 
   // @BR-f08-dashboard-tien-do-014 @BR-f08-dashboard-tien-do-015: mục con dưới Dashboard theo prototype — nhãn, số đếm, link ?nhom=, mục đang chọn

@@ -46,6 +46,7 @@ export class DashboardComponent {
   protected readonly query = signal('');
   protected readonly group = signal<DashboardGroupKey>('all');
   private readonly filters = signal<{ status: DashboardStatusFilter; phase: DashboardPhaseFilter }>({ status: 'all', phase: 'all' });
+  // @BR-f14-chinh-hanh-vi-nho-014: tìm/lọc không khớp có câu riêng, khác câu nhóm rỗng
   /** Câu hiển thị khi không có dòng nào: chưa có hồ sơ / tìm-lọc không khớp / nhóm đang chọn trống. */
   protected readonly emptyText = computed(() => {
     const f = this.filters();

@@ -129,6 +129,21 @@ describe('DashboardComponent', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Không còn việc trong nhóm này. Chọn nhóm khác để xem tiếp.');
   });
 
+  // @BR-f14-chinh-hanh-vi-nho-013: chưa có dữ liệu → đang tải, không câu rỗng
+  it('says it is loading before data arrives', () => {
+    const { el } = setup(); // tạo component, KHÔNG flush GET dashboard
+    expect(el.querySelector('.table-wrap [aria-busy="true"]')?.textContent?.trim()).toBe('Đang tải việc cần xử lý…');
+    expect(el.textContent).not.toContain('Không còn việc trong nhóm này');
+  });
+
+  // @BR-f14-chinh-hanh-vi-nho-016: tên học viên dẫn tới hồ sơ
+  it('links the student name to the profile', () => {
+    const { fixture, http, el } = setup();
+    http.expectOne('/api/admin/dashboard').flush(DATA);
+    fixture.detectChanges();
+    expect(el.querySelector('a.name')?.getAttribute('href')).toBe('/hoc-vien/a');
+  });
+
   it('says there are no student profiles when the coach has none and nothing is filtered', () => {
     const { fixture, http, el } = setup();
     http.expectOne('/api/admin/dashboard').flush({ ...DATA, groups: DATA.groups.map((g) => ({ ...g, count: 0 })), rows: [] });
@@ -136,6 +151,7 @@ describe('DashboardComponent', () => {
     expect(el.querySelector('.empty')?.textContent?.trim()).toBe('Chưa có hồ sơ học viên nào.');
   });
 
+  // @BR-f14-chinh-hanh-vi-nho-014
   it('says nobody matches when a status filter is active and nothing matches', () => {
     const { fixture, http, el } = setup();
     http.expectOne('/api/admin/dashboard').flush(DATA);
@@ -147,6 +163,7 @@ describe('DashboardComponent', () => {
     expect(el.querySelector('.empty')?.textContent?.trim()).toBe('Không tìm thấy học viên phù hợp.');
   });
 
+  // @BR-f14-chinh-hanh-vi-nho-014
   it('says nobody matches the search and shows an error when loading fails', () => {
     vi.useFakeTimers();
     const { fixture, http, el } = setup();

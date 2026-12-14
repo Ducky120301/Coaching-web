@@ -27,15 +27,13 @@ interface CoachProfile { id: string; displayName: string; email: string; }
           <a routerLink="/dashboard" routerLinkActive ariaCurrentWhenActive="page">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" stroke-linejoin="round" [innerHTML]="homeIcon"></svg>Dashboard</a>
-          @if (groups(); as list) {
-            <!-- Nhóm việc — nguyên văn subnav của prototype Admin-Dashboard (@BR-f08-dashboard-tien-do-014) -->
-            <div class="subnav">
-              @for (g of list; track g.key) {
-                <a class="sub" routerLink="/dashboard" [queryParams]="g.key === 'all' ? {} : { nhom: g.key }"
-                   [attr.aria-current]="currentGroup() === g.key ? 'page' : null">{{ groupLabel(g.key) }}<span class="cnt" [class.hot]="g.key === 'review'">{{ g.count }}</span></a>
-              }
-            </div>
-          }
+          <!-- Nhóm việc — nguyên văn subnav của prototype Admin-Dashboard (@BR-f08-dashboard-tien-do-014); @BR-f14-chinh-hanh-vi-nho-015 luôn hiện -->
+          <div class="subnav">
+            @for (g of groupList; track g.key) {
+              <a class="sub" routerLink="/dashboard" [queryParams]="g.key === 'all' ? {} : { nhom: g.key }"
+                 [attr.aria-current]="currentGroup() === g.key ? 'page' : null">{{ g.label }}@if (countOf(g.key); as c) {<span class="cnt" [class.hot]="g.key === 'review'">{{ c.count }}</span>}</a>
+            }
+          </div>
           @if (viewed(); as v) {
             <!-- Khối "Đang xem học viên" — prototype AdSoanGiaoAn; F05a chỉ có Hồ sơ + Giáo án -->
             <div class="viewing">
@@ -131,8 +129,15 @@ export class AdminShellComponent {
     { initialValue: null },
   );
 
-  protected groupLabel(key: string): string {
-    return GROUPS.find((g) => g.key === key)?.label ?? key;
+  protected readonly groupList = GROUPS;
+  protected countOf(key: string): { count: number } | null {
+    const g = this.groups()?.find((x) => x.key === key);
+    return g ? { count: g.count } : null;
+  }
+
+  constructor() {
+    // @BR-f14-chinh-hanh-vi-nho-015 @ADR-f14-chinh-hanh-vi-nho-009 NFR-f14-chinh-hanh-vi-nho-003: /dashboard tự đặt số đếm — trang khác thì rail tự tải một lần
+    if (!this.router.url.startsWith('/dashboard')) this.groupStore.ensureLoaded();
   }
   /** Tên coach lấy từ hệ thống (hồ sơ coach). */
   protected readonly coachName = toSignal(

@@ -51,6 +51,7 @@
               <td class="first">
                 <div class="who">
                   <span aria-hidden="true" class="ini">{{ initials(r.fullName) }}</span>
+                  <!-- @BR-f14-chinh-hanh-vi-nho-016 tên học viên dẫn tới hồ sơ -->
                   <span><a class="name" [routerLink]="['/hoc-vien', r.studentId]">{{ r.fullName }}</a><span class="email">{{ r.email }}</span></span>
                 </div>
               </td>
@@ -72,5 +73,8 @@
     }
   } @else if (failed()) {
     <p class="empty" role="alert">Không tải được việc cần xử lý. Vui lòng tải lại trang.</p>
+  } @else {
+    <!-- @BR-f14-chinh-hanh-vi-nho-013 *(suy ra)* đang tải -->
+    <p class="empty" aria-busy="true">Đang tải việc cần xử lý…</p>
   }
 </div>
