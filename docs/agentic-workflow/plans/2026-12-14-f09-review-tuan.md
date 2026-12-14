@@ -1985,7 +1985,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** @BR-f09-review-tuan-028, @BR-f09-review-tuan-029, @BR-f09-review-tuan-031, @BR-f09-review-tuan-032, @BR-f09-review-tuan-033, @BR-f09-review-tuan-034 | @ADR-f09-review-tuan-004
 
-- [ ] **Step 1: Test đỏ**
+- [x] **Step 1: Test đỏ**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/WeekReportCalculatorTests.cs`:
 
@@ -2145,12 +2145,12 @@ public sealed class WeekReportCalculatorTests
 
 > Trong `BR033_Compared_with_previous_week`, volume theo bài kiểm ở Task 6 (`Exercises`); Task 5 chỉ cần volume có trong `WeekProgress.Volume` để Task 6 dùng.
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~WeekReportCalculatorTests"`
 Expected: build FAIL — `WeekReport`, `WeekReportCalculator` chưa có.
 
-- [ ] **Step 3: Cài đặt**
+- [x] **Step 3: Cài đặt**
 
 `backend/src/Coaching.Domain/Tracking/WeekReport.cs`:
 
@@ -2241,12 +2241,12 @@ public static class WeekReportCalculator
 
 > Số buổi dự kiến/hoàn thành lấy trực tiếp từ lịch tuần (`StudentSchedule`) để có tên buổi; `PhaseProgressCalculator` dùng cùng `PlannedSchedule` (F08 NFR-f08-dashboard-tien-do-004) nên số khớp — test `BR028_*` kiểm con số. Enum `SessionLogStatus` của F12 có `Draft`, `Completed`, `Skipped` (`ToString()` ra đúng ba chuỗi đó).
 
-- [ ] **Step 4: Chạy test, xác nhận xanh**
+- [x] **Step 4: Chạy test, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~WeekReportCalculatorTests"`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/WeekReport.cs backend/src/Coaching.Domain/Tracking/WeekReportCalculator.cs backend/tests/Coaching.Domain.Tests/Tracking/WeekReportCalculatorTests.cs
