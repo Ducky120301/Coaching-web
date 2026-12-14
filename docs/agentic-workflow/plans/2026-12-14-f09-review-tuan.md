@@ -5648,7 +5648,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 Màn hình: **AdHoSo** (thẻ *(suy ra)* — tech-design §3 UI "AdHoSo (thêm)"), **Admin-Dashboard** (đích "Mở review").
 
-- [ ] **Step 1: Test đỏ**
+- [x] **Step 1: Test đỏ**
 
 `dashboard.models.spec.ts` — sửa kỳ vọng "Mở review":
 
@@ -5688,9 +5688,9 @@ describe('ReviewDeadlineCardComponent', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy, xác nhận đỏ** — `npx ng test admin --watch=false --include="**/dashboard/**" --include="**/students/review-deadline-card.component.spec.ts"` → FAIL.
+- [x] **Step 2: Chạy, xác nhận đỏ** — `npx ng test admin --watch=false --include="**/dashboard/**" --include="**/students/review-deadline-card.component.spec.ts"` → FAIL.
 
-- [ ] **Step 3: Cài đặt**
+- [x] **Step 3: Cài đặt**
 
 `dashboard.models.ts`: `export interface CoachTask { …; review?: { phaseId: string; week: number } | null; }` và trong `rowAction`:
 
@@ -5796,7 +5796,7 @@ export class ReviewDeadlineCardComponent {
 
 `student-profile.component.html`: chèn `<app-review-deadline-card [student]="s" (changed)="onSaved($event)" />` vào cột phụ hồ sơ ngay sau thẻ trạng thái coaching (`app-coaching-status-panel`), dùng biến học viên và handler cập nhật hồ sơ đang có trong component (`onSaved` là tên handler hiện có khi lưu ghi chú/trạng thái — dùng đúng tên trong `student-profile.component.ts`); thêm `ReviewDeadlineCardComponent` vào `imports`.
 
-- [ ] **Step 4: e2e coach** — `frontend/e2e/steps/coach-review.steps.ts`: step cho 4 scenario `@web` file coach ("Coach phản hồi review đã xem", "Yêu cầu bổ sung chuyển review sang Cần bổ sung", "Coach đặt hạn riêng cho học viên", "Mở review từ việc cần xử lý tới review nộp sớm nhất") theo mẫu `frontend/e2e/steps/*.steps.ts` hiện có: Given dựng dữ liệu qua API (`request` của Playwright với token coach/học viên, đồng hồ test qua endpoint test như các e2e F11/F12), When thao tác UI (`page.getByRole('button', { name: 'Gửi phản hồi' })`, `getByLabel('Nhận xét tuần 2')`, `getByRole('button', { name: 'Yêu cầu bổ sung' })`, `getByRole('button', { name: 'Gửi yêu cầu bổ sung' })`, `getByRole('button', { name: 'Đổi hạn' })`, `getByLabel('Số ngày sau ngày cuối tuần')`, `getByRole('link', { name: 'Mở review' })`), Then đọc trạng thái hiển thị (`getByRole('list', { name: 'Trạng thái review' })` có mục "Đã phản hồi"/"Cần bổ sung" mang class `now`; thẻ hạn có "Riêng: 1 ngày sau ngày cuối tuần, 23:59."; URL `/hoc-vien/<id>/review/<phase>/2`). Gỡ tag bốn scenario đó:
+- [x] **Step 4: e2e coach** — `frontend/e2e/steps/coach-review.steps.ts`: step cho 4 scenario `@web` file coach ("Coach phản hồi review đã xem", "Yêu cầu bổ sung chuyển review sang Cần bổ sung", "Coach đặt hạn riêng cho học viên", "Mở review từ việc cần xử lý tới review nộp sớm nhất") theo mẫu `frontend/e2e/steps/*.steps.ts` hiện có: Given dựng dữ liệu qua API (`request` của Playwright với token coach/học viên, đồng hồ test qua endpoint test như các e2e F11/F12), When thao tác UI (`page.getByRole('button', { name: 'Gửi phản hồi' })`, `getByLabel('Nhận xét tuần 2')`, `getByRole('button', { name: 'Yêu cầu bổ sung' })`, `getByRole('button', { name: 'Gửi yêu cầu bổ sung' })`, `getByRole('button', { name: 'Đổi hạn' })`, `getByLabel('Số ngày sau ngày cuối tuần')`, `getByRole('link', { name: 'Mở review' })`), Then đọc trạng thái hiển thị (`getByRole('list', { name: 'Trạng thái review' })` có mục "Đã phản hồi"/"Cần bổ sung" mang class `now`; thẻ hạn có "Riêng: 1 ngày sau ngày cuối tuần, 23:59."; URL `/hoc-vien/<id>/review/<phase>/2`). Gỡ tag bốn scenario đó:
 
 ```bash
 C=features/theo-doi/review/xu-ly-review-tuan.feature
@@ -5804,11 +5804,11 @@ for t in "Coach phản hồi review đã xem" "Yêu cầu bổ sung chuyển rev
 grep -c "@chua-lam-f09" $C
 ```
 
-- [ ] **Step 5: Chạy test** — `npx ng test admin --watch=false && npx tsc -p projects/admin/tsconfig.app.json --noEmit && npx ng build admin` PASS; `npm run e2e -- --name "Coach phản hồi review đã xem"` (và 3 tên còn lại) PASS trên compose.
+- [x] **Step 5: Chạy test** — `npx ng test admin --watch=false && npx tsc -p projects/admin/tsconfig.app.json --noEmit && npx ng build admin` PASS; `npm run e2e -- --name "Coach phản hồi review đã xem"` (và 3 tên còn lại) PASS trên compose.
 
-- [ ] **Step 6: So ảnh** — `/dashboard?nhom=review` → "Mở review" đúng đích; `/hoc-vien/<id>` thẻ hạn ở 1280px và 390px (style thẻ hồ sơ hiện có).
+- [x] **Step 6: So ảnh** — `/dashboard?nhom=review` → "Mở review" đúng đích; `/hoc-vien/<id>` thẻ hạn ở 1280px và 390px (style thẻ hồ sơ hiện có).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add frontend/projects/admin/src/app/students/review-deadline-card.component.ts frontend/projects/admin/src/app/students/review-deadline-card.component.spec.ts frontend/projects/admin/src/app/students/student.models.ts frontend/projects/admin/src/app/students/students.api.ts frontend/projects/admin/src/app/students/student-profile.component.html frontend/projects/admin/src/app/students/student-profile.component.ts frontend/projects/admin/src/app/dashboard/dashboard.models.ts frontend/projects/admin/src/app/dashboard/dashboard.models.spec.ts frontend/e2e/steps/coach-review.steps.ts features/theo-doi/review/xu-ly-review-tuan.feature
