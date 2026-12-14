@@ -123,6 +123,18 @@ describe('ClientHomeComponent', () => {
     expect(done.text('.hero .cta')).toBe('Xem nhật ký buổi');
   });
 
+  // @BR-f14-chinh-hanh-vi-nho-022: buổi Hoàn thành/Bỏ buổi không còn câu hướng dẫn ghi set
+  it.each(['Completed', 'Skipped'] as const)('drops the logging hint for a %s session', async (status) => {
+    const { el } = await setup({ ...running, session: { ...push, logStatus: status } });
+    expect(el.querySelector('.hero .desc')?.textContent ?? '').not.toContain('Ghi tạ và reps từng set ngay sau mỗi bài.');
+  });
+
+  // @BR-f14-chinh-hanh-vi-nho-022
+  it('keeps the logging hint for a draft session', async () => {
+    const { el } = await setup({ ...running, session: { ...push, logStatus: 'Draft' } });
+    expect(el.querySelector('.hero .desc')?.textContent).toContain('Ghi tạ và reps từng set ngay sau mỗi bài.');
+  });
+
   // @BR-f12-nhat-ky-checkin-042: prototype thẻ "Bước chân hôm nay": 3.150, "bước, còn 4.850", thanh "Đạt 39% chỉ tiêu tối thiểu"
   it('shows today steps with progress like the prototype', async () => {
     const { el, text } = await setup(running);

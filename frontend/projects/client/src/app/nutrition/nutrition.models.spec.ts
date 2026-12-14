@@ -40,12 +40,12 @@ describe('nutrition.models', () => {
     expect(mealNote({ ...BREAKFAST, totals: zero, items: [coffee] })).toBe('Không tính vào macro trong ngày');
   });
 
-  // @BR-f11-hom-nay-lich-dinh-duong-023: nhóm theo thứ tự Pre-workout, Post-workout, Vitamin, Vi chất; ngày dùng theo nhóm
+  // @BR-f11-hom-nay-lich-dinh-duong-023 @BR-f14-chinh-hanh-vi-nho-011: nhãn nhóm "{tên nhóm}, {Chỉ ngày tập | Mỗi ngày}"
   it('groups supplements with their days of use', () => {
     expect(supplementGroups(NUTRITION.supplements).map((g) => [g.title, g.days, g.items.map((i) => i.name)])).toEqual([
-      ['Pre-workout', 'Chỉ ngày tập', ['Creatine']],
-      ['Post-workout', 'Chỉ ngày tập', ['Glutamine']],
-      ['Vitamin', 'Mỗi ngày', ['Vitamin C']],
+      ['Pre-workout', 'Pre-workout, Chỉ ngày tập', ['Creatine']],
+      ['Post-workout', 'Post-workout, Chỉ ngày tập', ['Glutamine']],
+      ['Vitamin', 'Vitamin, Mỗi ngày', ['Vitamin C']],
     ]);
     expect(supplementGroups([])).toEqual([]);
   });

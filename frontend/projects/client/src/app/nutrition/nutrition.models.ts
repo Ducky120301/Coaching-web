@@ -67,5 +67,6 @@ export function supplementGroups(list: MySupplement[]): SupplementGroupView[] {
   return GROUP_ORDER
     .map((group) => ({ group, items: list.filter((s) => s.group === group) }))
     .filter((g) => g.items.length > 0)
-    .map((g) => ({ title: GROUP_TITLE[g.group], days: SCHEDULE_TEXT[g.items[0].schedule], items: g.items }));
+    // @BR-f14-chinh-hanh-vi-nho-011: tech-design F11 "{nhóm}, {ngày}"
+    .map((g) => ({ title: GROUP_TITLE[g.group], days: `${GROUP_TITLE[g.group]}, ${SCHEDULE_TEXT[g.items[0].schedule]}`, items: g.items }));
 }

@@ -96,7 +96,9 @@ export class ClientHomeComponent implements OnInit {
     if (!s) return '';
     const first = s.exercises.slice(0, 3).map((e) => e.name);
     const intro = s.note ? s.note.trim() : first.length ? `Mở đầu bằng ${first.join(', ')}.` : '';
-    return [intro, LOG_HINT].filter(Boolean).join(' ');
+    // @BR-f14-chinh-hanh-vi-nho-022: chỉ hướng dẫn ghi set khi buổi Chưa ghi hoặc Lưu dở
+    const hint = s.logStatus === 'Completed' || s.logStatus === 'Skipped' ? '' : LOG_HINT;
+    return [intro, hint].filter(Boolean).join(' ');
   });
 
   protected readonly targets = computed<TargetCard[]>(() => {

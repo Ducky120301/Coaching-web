@@ -52,9 +52,10 @@ describe('NutritionPageComponent', () => {
     expect(meals[1].querySelector('.mnote')?.textContent?.trim()).toBe('Khoảng 758 kcal, protein 51 g');
     expect(meals[0].querySelector('.mnote')?.textContent?.trim()).toBe('Không tính vào macro trong ngày');
     const groups = el.querySelectorAll('section.supp');
+    // @BR-f14-chinh-hanh-vi-nho-011
     expect([...groups].map((g) => g.querySelector('h3')?.textContent?.trim())).toEqual(['Pre-workout', 'Post-workout', 'Vitamin']);
-    expect(groups[0].querySelector('.when')?.textContent?.trim()).toBe('Chỉ ngày tập');
-    expect(groups[2].querySelector('.when')?.textContent?.trim()).toBe('Mỗi ngày');
+    expect(groups[0].querySelector('.when')?.textContent?.trim()).toBe('Pre-workout, Chỉ ngày tập');
+    expect(groups[2].querySelector('.when')?.textContent?.trim()).toBe('Vitamin, Mỗi ngày');
     expect([...groups[0].querySelectorAll('th')].map((t) => t.textContent?.trim())).toEqual(['Sản phẩm', 'Liều', 'Dùng lúc']);
     expect(groups[0].querySelector('tbody tr')?.textContent).toContain('Trước buổi tập');
   });
