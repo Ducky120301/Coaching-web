@@ -543,7 +543,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** `@BR-f14-chinh-hanh-vi-nho-010` | `@ADR-f14-chinh-hanh-vi-nho-005`
 
-- [ ] **Step 1: Integration test (đỏ)**
+- [x] **Step 1: Integration test (đỏ)**
 
 ```csharp
     // @BR-f14-chinh-hanh-vi-nho-010: ngày nghỉ 06/12 theo bản 1 (8.000–10.000 bước, 3 lít) dù hôm nay 16/12 đã theo bản 2
@@ -560,7 +560,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 Run → FAIL (thuộc tính `Targets` không có).
 
-- [ ] **Step 2: Cài đặt**
+- [x] **Step 2: Cài đặt**
 
 `MyPlanDtos.cs`:
 
@@ -595,11 +595,11 @@ export interface MyDay {
 
 Sửa các `day(...)` helper trong spec client (`grep -rln "isPaused: false" frontend/projects/client/src`) thêm `targets: null`.
 
-- [ ] **Step 3: Chạy test**
+- [x] **Step 3: Chạy test**
 
 Integration `~MyPlan|~ClientDtoTests` → PASS. `cd frontend && npx tsc -p projects/client/tsconfig.app.json --noEmit && npx ng test client --watch=false --include="**/schedule/*.spec.ts"` → PASS.
 
-- [ ] **Step 4: Acceptance**
+- [x] **Step 4: Acceptance**
 
 Mọi binding của BR-f14-chinh-hanh-vi-nho-010 đặt trong `Steps/StudentPlanSteps.cs` (có sẵn `myPlan`, `Date`, `Number`, và hàm private `TargetText(MyTargetDto)` trả "8.000–10.000" / "từ 10.000" / "3" — hàm này che lớp `Support.TargetText`, nên KHÔNG gọi `TargetText.Parse` trong file này; dùng `Support.TargetText.Parse(...)` đủ tên nếu cần). Mẫu theo binding sẵn có `ThatRunningStepsTarget` (dòng ~100). Kiểm trùng binding trước khi thêm.
 
@@ -647,7 +647,7 @@ Ghi chú: `Support.TargetText.Parse(field, text)` nhận khoá tiếng Việt (`
 
 Xoá `@ignore @chua-lam-f14` của hai scenario Rule `@BR-f14-chinh-hanh-vi-nho-010` trong `features/hoc-vien/giao-an/hom-nay-lich-dinh-duong.feature`. Run: Acceptance `--filter "Category!=web&Category!=manual"` → PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Client backend/tests frontend/projects/client/src/app features/hoc-vien/giao-an/hom-nay-lich-dinh-duong.feature
