@@ -152,6 +152,16 @@ export class ReviewPageComponent {
     ).subscribe((r) => this.show(r));
   }
 
+  /** Tải lại review sau 409 review.stale — chỉ cập nhật review (latestNumber cho lần nộp sau), không ghi đè form đang gõ. */
+  private refresh(seq: number): void {
+    this.api.get(this.phaseId(), this.week()).subscribe({
+      next: (r) => {
+        if (seq === this.seq) this.review.set(r);
+      },
+      error: () => undefined, // giữ câu lỗi đang hiện
+    });
+  }
+
   private show(r: MyReview): void {
     this.review.set(r);
     this.stress.set(r.form.stress);
@@ -217,9 +227,12 @@ export class ReviewPageComponent {
         if (seq !== this.seq) return;
         this.busy.set(false);
         const text = problemText(e, failed);
-        const field = FIELD_OF[e.error?.type ?? ''];
+        const code: string = e.error?.code ?? ''; // ProblemDetails extension "code" (ResultExtensions) — như web admin
+        const field = FIELD_OF[code];
         if (field) this.fieldError.set({ field, text });
         else this.error.set(text);
+        // NFR-f09-review-tuan-004: đã có bản mới (nộp ở máy khác) → tự tải lại review (bản mới nhất, trạng thái), giữ câu lỗi và nội dung đang gõ
+        if (code === 'review.stale') this.refresh(seq);
       },
     });
   }

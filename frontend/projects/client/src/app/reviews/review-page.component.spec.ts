@@ -122,10 +122,16 @@ describe('ReviewPageComponent (HV05)', () => {
     const { harness, el } = await open({ ...REVIEW, status: 'Submitted', latestNumber: 1, form: { ...REVIEW.form, stress: 5 } });
     el.querySelector<HTMLButtonElement>('button.submit')!.click();
     http.expectOne(`${URL}/p2/2/submissions`).flush(
-      { title: 'Review đã có bản mới, hãy tải lại.', type: 'review.stale', status: 409 }, { status: 409, statusText: 'Conflict' });
+      { title: 'Review đã có bản mới, hãy tải lại.', type: 'review.stale', code: 'review.stale', status: 409 }, { status: 409, statusText: 'Conflict' });
+    // NFR-f09-review-tuan-004 (web): tự tải lại review — lần nộp sau dựa trên bản mới nhất, câu lỗi và stress đang chọn giữ nguyên
+    http.expectOne({ method: 'GET', url: `${URL}/p2/2` }).flush({ ...REVIEW, status: 'Submitted', latestNumber: 2, form: { ...REVIEW.form, stress: 3 } });
     harness.detectChanges();
     expect(el.querySelector('[role="alert"]')!.textContent).toBe('Review đã có bản mới, hãy tải lại.');
     expect(el.querySelector<HTMLButtonElement>('button.submit')!.disabled).toBe(false);
+    el.querySelector<HTMLButtonElement>('button.submit')!.click();
+    const again = http.expectOne({ method: 'POST', url: `${URL}/p2/2/submissions` });
+    expect(again.request.body).toEqual(expect.objectContaining({ basedOn: 2, stress: 5 }));
+    again.flush({ ...REVIEW, status: 'Submitted', latestNumber: 3, form: { ...REVIEW.form, stress: 5 } });
   });
 
   // @BR-f09-review-tuan-012 (web): lỗi link hiện dưới khu "Ảnh và video", không ở khối hành động
@@ -133,7 +139,7 @@ describe('ReviewPageComponent (HV05)', () => {
     const { harness, el } = await open({ ...REVIEW, form: { ...REVIEW.form, stress: 4, photoUrl: 'https://facebook.com/abc' } });
     el.querySelector<HTMLButtonElement>('button.submit')!.click();
     http.expectOne(`${URL}/p2/2/submissions`).flush(
-      { title: 'Chỉ nhận link Google Drive.', type: 'review.link_invalid', status: 400 }, { status: 400, statusText: 'Bad Request' });
+      { title: 'Chỉ nhận link Google Drive.', type: 'review.link_invalid', code: 'review.link_invalid', status: 400 }, { status: 400, statusText: 'Bad Request' });
     harness.detectChanges();
     const alerts = el.querySelectorAll('[role="alert"]');
     expect(alerts.length).toBe(1);
