@@ -146,8 +146,8 @@ frontend/e2e/steps/{coach-review,student-review}.steps.ts                   C Ta
 | 2 | Domain: `DriveLink`, `ReviewContent` (stress, ghi chú, link, video theo bài), `WeekExercises` | BR 010, 011, 012, 013, 014, 015 · ADR 009 |
 | 3 | Domain: `WeeklyReview` nộp/nộp lại/Trễ/bản bất biến + `ReviewDraft` | BR 007, 008, 009, 016, 017, 021, 022, 023 · ADR 001, 002 |
 | 4 | Domain: `WeeklyReview` đã xem, phản hồi, yêu cầu bổ sung, đánh dấu link | BR 039, 040, 041, 042, 043, 044, 045, 046, 047, 052, 053, 060 |
-| 5 | Domain: `WeekReportCalculator` — buổi, trung bình, volume, chỉ tiêu, trọn tuần, so sánh, stress tuần trước | BR 028, 029, 030, 031, 032, 033, 034 · ADR 004 |
-| 6 | Domain: `WeekReportCalculator` — theo ngày, theo bài | BR 036, 037 |
+| 5 | Domain: `WeekReportCalculator` — buổi, trung bình, volume, chỉ tiêu, trọn tuần, so sánh, stress tuần trước | BR 028, 029, 031, 032, 033, 034 · ADR 004 |
+| 6 | Domain: `WeekReportCalculator` — theo ngày, theo bài | BR 030, 036, 037 |
 | 7 | Domain: `MoreInfoSuggestions` | BR 048, 049, 050, 051 · ADR 007 |
 | 8 | Liquibase v0.14.0 + EF mapping (JSON) + repo khoá `UPDLOCK, HOLDLOCK` + dữ liệu F08 cũ + test lưu trữ | — |
 | 9 | Client: `GET /me/reviews`, `GET /me/reviews/{phaseId}/{week}` (xem trước / bản chụp) + DTO tách + cô lập; tách tag living doc | BR 024, 025, 026, 027, 038 · ADR 008 |
@@ -1983,7 +1983,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 - Consumes: `PhaseProgressCalculator.Calculate(phase, moves, logs, checkIns, today)` → `PhaseProgress.Weeks` (`WeekProgress(Number, From, To, Partial, DaysPassed, SessionCount Sessions, Metrics, Volume)`), `MetricProgress(Metric, MetricTarget Target, Average, Days)`, `MetricTarget(ActivityTarget? Range, string? Text)`, `ActivityTarget(Kind, From, To)`, `ExerciseVolume(ExerciseId, Name, Kg)`, `ProgressMath.VolumeChangePercent(previous, current)`, `StudentSchedule.Of(phase, moves, today)` / `Sessions(from, to)` (F11), `SessionLog` (`Date`, `Status`, `SessionName`, `Progress` — F12 Task 2), `ReviewWeek` (Task 1). Nhật ký trong test dựng bằng `SessionLog.Start(...)` + `RecordSet(...)` + `Complete(at)`/`Skip(at)` của F12 (chữ ký ở plan F12 "Ghép plan" 1).
 - Produces: chữ ký Task 5 ở "Ghép plan" 1 (`WeekReport`, `WeekSessionCount`, `WeekSessionGap`, `WeekMetric`, `WeekReportCalculator.Calculate`); `Days`, `Exercises` để rỗng (Task 6 điền).
 
-**Owns:** @BR-f09-review-tuan-028, @BR-f09-review-tuan-029, @BR-f09-review-tuan-030, @BR-f09-review-tuan-031, @BR-f09-review-tuan-032, @BR-f09-review-tuan-033, @BR-f09-review-tuan-034 | @ADR-f09-review-tuan-004
+**Owns:** @BR-f09-review-tuan-028, @BR-f09-review-tuan-029, @BR-f09-review-tuan-031, @BR-f09-review-tuan-032, @BR-f09-review-tuan-033, @BR-f09-review-tuan-034 | @ADR-f09-review-tuan-004
 
 - [ ] **Step 1: Test đỏ**
 
@@ -2268,7 +2268,9 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 - Consumes: Task 5; `SessionLog.Progress` (`(int Logged, int Total)` — F12 Task 2), `SessionLog.Sets` (`SetLog.ExerciseId`, `Kg`, `Reps`, `Position`), `CheckIn` (`Date`, `WeightKg`, `Steps`, `SleepHours`, `TrainingAdherence`, `DietAdherence`), `ProgressMath.Volume(IEnumerable<SetLog>)`, `ProgressMath.VolumeChangePercent(decimal previous, decimal current)`.
 - Produces: `WeekReport.Days` (7 dòng, một dòng mỗi ngày Start…LastDay, ngày dừng giữ dòng với buổi null), `WeekReport.Exercises`.
 
-**Owns:** @BR-f09-review-tuan-036, @BR-f09-review-tuan-037
+**Owns:** @BR-f09-review-tuan-030, @BR-f09-review-tuan-036, @BR-f09-review-tuan-037
+
+> DECISION (PO-delegated, exec-plan 14/12): BR-030 (volume tuần của bài) chuyển từ Task 5 sang Task 6 — volume nằm trong `WeekExerciseRow` do Task 6 dựng; Task 6 kiểm ví dụ "26 kg × 9, 8, 8 → 650 kg" và ví dụ volume của BR-033 ("648 → 650 kg, +0,3%").
 
 - [ ] **Step 1: Test đỏ** — thêm vào `WeekReportCalculatorTests.cs`:
 
