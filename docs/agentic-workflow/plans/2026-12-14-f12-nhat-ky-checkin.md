@@ -2176,7 +2176,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 (Phủ NFR-f12-nhat-ky-checkin-003, NFR-f12-nhat-ky-checkin-004.)
 
-- [ ] **Step 1: Test đỏ**
+- [x] **Step 1: Test đỏ**
 
 `backend/tests/Coaching.Application.Tests/Client/SaveMySetHandlerTests.cs` (fake như Task 6, thêm fake `IUnitOfWork` chạy thẳng delegate và đếm `LockProgramAsync`):
 
@@ -2204,7 +2204,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 Run cả hai filter → FAIL.
 
-- [ ] **Step 2: `SessionLogWriter`**
+- [x] **Step 2: `SessionLogWriter`**
 
 `backend/src/Coaching.Application/Client/Commands/SessionLogWriter.cs`:
 
@@ -2296,7 +2296,7 @@ public sealed class SessionLogWriter(
 }
 ```
 
-- [ ] **Step 3: Handler set + controller**
+- [x] **Step 3: Handler set + controller**
 
 `backend/src/Coaching.Application/Client/Commands/SaveMySet.cs`:
 
@@ -2356,12 +2356,12 @@ public sealed class DeleteMySetHandler(SessionLogWriter writer)
 
 DI (Application): `services.AddScoped<SessionLogWriter>(); services.AddScoped<SaveMySetHandler>(); services.AddScoped<DeleteMySetHandler>();` (comment `// @ADR-f12-nhat-ky-checkin-003`).
 
-- [ ] **Step 4: Chạy — xanh**
+- [x] **Step 4: Chạy — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~SaveMySetHandlerTests"` → PASS.
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~MySetApiTests"` → PASS.
 
-- [ ] **Step 5: Acceptance + gỡ tag**
+- [x] **Step 5: Acceptance + gỡ tag**
 
 `MyTrackingApi`: `Task<HttpResponseMessage> SaveSetAsync(DateOnly date, int slot, int setNumber, decimal? kg, int? reps)`, `DeleteSetAsync(...)`, helper tìm `slot` theo tên bài (`SessionLogAsync(date)` rồi `Exercises.Single(e => e.Name == name).Slot`), `LastError` (mã ProblemDetails). `SessionLogSteps` bind các câu của Task 7 (mục "Ghép plan" 3). Câu `học viên bị từ chối vì …`: một binding `^học viên bị từ chối vì (.+)$` ánh xạ lý do → mã:
 
@@ -2400,7 +2400,7 @@ Gỡ tag (Task 7):
 
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"` → PASS. Ghi số tag còn lại.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Client/Commands/SessionLogWriter.cs backend/src/Coaching.Application/Client/Commands/SaveMySet.cs backend/src/Coaching.Application/Client/Commands/DeleteMySet.cs backend/src/Coaching.Application/DependencyInjection.cs backend/src/Coaching.Api/Controllers/Client/MyTrackingController.cs backend/tests/Coaching.Application.Tests/Client/SaveMySetHandlerTests.cs backend/tests/Coaching.Application.Tests/Client/ClientFakes.cs backend/tests/Coaching.Api.IntegrationTests/Client/MySetApiTests.cs backend/tests/Coaching.Acceptance/Support/MyTrackingApi.cs backend/tests/Coaching.Acceptance/Steps/SessionLogSteps.cs features/hoc-vien/nhat-ky/nhat-ky-checkin.feature
