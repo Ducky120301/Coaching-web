@@ -674,7 +674,7 @@ Màn: `HvLich` `/lich-tap?tuan=n` (tech-design §3 UI).
 
 **Owns:** `@BR-f14-chinh-hanh-vi-nho-005`, `@BR-f14-chinh-hanh-vi-nho-008`, `@BR-f14-chinh-hanh-vi-nho-009` | `@ADR-f14-chinh-hanh-vi-nho-004`
 
-- [ ] **Step 1: Test models (đỏ)**
+- [x] **Step 1: Test models (đỏ)**
 
 Trong `schedule.models.spec.ts`: đổi mọi lời gọi `initialWeek(x, y)` thành `initialWeek(x, y, '2026-11-30')` và thêm:
 
@@ -699,7 +699,7 @@ Trong `schedule.models.spec.ts`: đổi mọi lời gọi `initialWeek(x, y)` th
 
 Import thêm `currentWeekOf`. Run: `cd frontend && npx ng test client --watch=false --include="**/schedule/schedule.models.spec.ts"` → FAIL.
 
-- [ ] **Step 2: Cài đặt models**
+- [x] **Step 2: Cài đặt models**
 
 `schedule.models.ts` — thay `initialWeek` và thêm `currentWeekOf`:
 
@@ -736,7 +736,7 @@ export function initialWeek(p: MyPhase, requested: string | undefined, today: st
 
 Run models spec → PASS (các assert cũ của `initialWeek` Ended vẫn đúng: `currentWeekOf(p, endedOn)`).
 
-- [ ] **Step 3: Test component (đỏ)**
+- [x] **Step 3: Test component (đỏ)**
 
 Thêm vào `schedule-page.component.spec.ts`:
 
@@ -778,7 +778,7 @@ Thêm vào `schedule-page.component.spec.ts`:
 
 Đổi helper `day` đầu file: `({ date, isToday: false, isPaused: false, sessions: [], targets: null, ...over })`. Run → FAIL.
 
-- [ ] **Step 4: Cài đặt component**
+- [x] **Step 4: Cài đặt component**
 
 `schedule-page.component.ts`:
 
@@ -855,11 +855,11 @@ Dòng lỗi hiện chỉ nằm trong `@if (week(); as w) { … }` (dòng ~105) v
 
 Test BR-009 ở Step 3 tìm `[role="alert"]`.
 
-- [ ] **Step 5: Chạy test**
+- [x] **Step 5: Chạy test**
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/schedule/*.spec.ts"` → PASS. Rồi `npx ng build client` → OK.
 
-- [ ] **Step 6: Living doc + commit**
+- [x] **Step 6: Living doc + commit**
 
 `features/hoc-vien/giao-an/hom-nay-lich-dinh-duong.feature`: xoá `@ignore @chua-lam-f14` của scenario `@manual` Rule `@BR-f14-chinh-hanh-vi-nho-009` (giữ `@manual`; scenario `@web` của Rule 005, 008 gỡ ở Task 14).
 
