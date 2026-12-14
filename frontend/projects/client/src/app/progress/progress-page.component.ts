@@ -16,8 +16,7 @@ const PROGRESS_FAILED = 'Không tải được tiến độ. Thử lại sau.'; 
 /** Ngày theo giờ Việt Nam, `yyyy-MM-dd`. */
 const vnDate = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
 const vnTime = (d: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
-/** "Phase 2" → "phase 2" như prototype ("Tuần 2, phase 2", "Kết luận phase 1"). */
-const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+// PO F14 fix: giữ nguyên tên phase (không đổi hoa/thường chữ đầu)
 
 /**
  * F09 — HV07 "HvTienDo" phần "Review các tuần" + "Phản hồi của coach" (spec OQ-02).
@@ -71,16 +70,16 @@ export class ProgressPageComponent {
   })));
 
   // @BR-f09-review-tuan-024: thứ tự tuần (mới nhất trước) do server trả; @BR-f09-review-tuan-025: chip theo trạng thái
-  readonly weeks = computed(() => (this.list()?.weeks ?? []).map((w) => ({ ...w, title: `Tuần ${w.week}, ${lower(w.phaseName)}`, line: this.line(w) })));
-  readonly conclusionCards = computed(() => this.conclusions().map((c) => ({ title: `Kết luận ${lower(c.phaseName)}`, line: `Coach tổng kết ${dm(c.endedOn)}` })));
+  readonly weeks = computed(() => (this.list()?.weeks ?? []).map((w) => ({ ...w, title: `Tuần ${w.week}, ${w.phaseName}`, line: this.line(w) })));
+  readonly conclusionCards = computed(() => this.conclusions().map((c) => ({ title: `Kết luận ${c.phaseName}`, line: `Coach tổng kết ${dm(c.endedOn)}` })));
   // @BR-f09-review-tuan-026: nhận xét tuần + theo bài, ngày coach phản hồi; gộp kết luận phase (F10), mới nhất trước
   readonly feedback = computed(() => [
     ...(this.list()?.feedback ?? []).filter((f) => f.weekComment || f.exercises.length).map((f) => ({
-      at: Date.parse(f.respondedAt), title: `Tuần ${f.week} ${lower(f.phaseName)}, ${dm(vnDate(new Date(f.respondedAt)))}`,
+      at: Date.parse(f.respondedAt), title: `Tuần ${f.week} ${f.phaseName}, ${dm(vnDate(new Date(f.respondedAt)))}`,
       text: f.weekComment, exercises: f.exercises,
     })),
     ...this.conclusions().map((c) => ({
-      at: Date.parse(`${c.endedOn}T23:59:59+07:00`), title: `Kết luận ${lower(c.phaseName)}, ${dm(c.endedOn)}`, text: c.conclusion, exercises: [],
+      at: Date.parse(`${c.endedOn}T23:59:59+07:00`), title: `Kết luận ${c.phaseName}, ${dm(c.endedOn)}`, text: c.conclusion, exercises: [],
     })),
   ].sort((a, b) => b.at - a.at));
 

@@ -83,23 +83,36 @@ describe('ProgressPageComponent (HV07 phần F09)', () => {
     const el = render(LIST, [{ phaseName: 'Phase 1', startDate: '2026-10-13', endedOn: '2026-11-09', conclusion: 'Giảm 0,9 kg.' }]);
     const text = el.textContent!;
     expect(el.querySelector('h1')?.textContent).toBe('Tiến độ');
-    expect(text).toContain('Tuần 2, phase 2');
+    expect(text).toContain('Tuần 2, Phase 2');
     expect(text).toContain('Hạn 23:59 hôm nay');
     expect(text).toContain('Nháp');
     expect(text).toContain('Nộp 16/11, coach phản hồi 17/11');
     expect(text).toContain('Cân giảm đúng nhịp.');
-    expect(text).toContain('Kết luận phase 1');
+    expect(text).toContain('Kết luận Phase 1');
     expect(text).toContain('Coach tổng kết 09/11');
 
     const cards = [...el.querySelectorAll<HTMLAnchorElement>('section[aria-labelledby="h-rv"] a.card')];
-    expect(cards.map((a) => a.querySelector('.t')?.textContent)).toEqual(['Tuần 2, phase 2', 'Tuần 1, phase 2']);
+    expect(cards.map((a) => a.querySelector('.t')?.textContent)).toEqual(['Tuần 2, Phase 2', 'Tuần 1, Phase 2']);
     expect(cards[0].getAttribute('href')).toBe('/review/p2/2');
 
     // phản hồi mới nhất trước, thẻ mới nhất nền soft
     const articles = [...el.querySelectorAll('section[aria-labelledby="h-fb"] article')];
-    expect(articles.map((a) => a.querySelector('.ft')?.textContent)).toEqual(['Tuần 1 phase 2, 17/11', 'Kết luận phase 1, 09/11']);
+    expect(articles.map((a) => a.querySelector('.ft')?.textContent)).toEqual(['Tuần 1 Phase 2, 17/11', 'Kết luận Phase 1, 09/11']);
     expect(articles[0].classList.contains('latest')).toBe(true);
     expect(articles[1].classList.contains('latest')).toBe(false);
+  });
+
+  // PO F14 fix: tên phase hiển thị nguyên văn, không hạ chữ đầu
+  it('shows the phase name verbatim ("QA Phase 1")', () => {
+    const el = render(
+      { weeks: [{ phaseId: 'q1', phaseName: 'QA Phase 1', week: 1, from: '2026-11-10', to: '2026-11-16', deadline: '2026-11-16T23:59:59+07:00', status: 'Responded', late: false, submittedAt: '2026-11-16T12:00:00Z', respondedAt: '2026-11-17T13:15:00Z' }],
+        feedback: [{ phaseId: 'q1', phaseName: 'QA Phase 1', week: 1, respondedAt: '2026-11-17T13:15:00Z', weekComment: 'Ok.', exercises: [] }] },
+      [{ phaseName: 'QA Phase 1', startDate: '2026-10-13', endedOn: '2026-11-09', conclusion: 'Tốt.' }]);
+    const text = el.textContent!;
+    expect(text).toContain('Tuần 1, QA Phase 1');
+    expect(text).toContain('Tuần 1 QA Phase 1, 17/11');
+    expect(text).toContain('Kết luận QA Phase 1');
+    expect(text).not.toContain('qA Phase');
   });
 
   // @BR-f09-review-tuan-008: nộp sau hạn → dòng phụ có "trễ"; hạn khác ngày → "Hạn dd/MM HH:mm"; nhận xét bài theo tên bài
@@ -129,7 +142,7 @@ describe('ProgressPageComponent (HV07 phần F09)', () => {
 
   it('shows conclusions without the empty-weeks text', () => {
     const text = render({ weeks: [], feedback: [] }, [{ phaseName: 'Phase 1', startDate: '2026-10-13', endedOn: '2026-11-09', conclusion: 'Giảm 0,9 kg.' }]).textContent!;
-    expect(text).toContain('Kết luận phase 1');
+    expect(text).toContain('Kết luận Phase 1');
     expect(text).not.toContain('Chưa có tuần nào tới hạn review.');
   });
 
@@ -141,7 +154,7 @@ describe('ProgressPageComponent (HV07 phần F09)', () => {
     http.expectOne((r) => r.url.endsWith('/api/client/me/progress')).flush(EMPTY_PROGRESS);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Tuần 2, phase 2');
+    expect(el.textContent).toContain('Tuần 2, Phase 2');
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('Không tải được kết luận phase. Thử lại sau.');
   });
 

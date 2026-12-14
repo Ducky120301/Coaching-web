@@ -58,6 +58,7 @@ article {
   display: flex; gap: 6px;
   button {
     height: 44px; padding: 0 16px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer;
+    white-space: nowrap; flex: 0 0 auto; /* PO F14 fix: chip chỉ số không xuống dòng ở ~920px */
     background: var(--surface); color: var(--ink); border: 1px solid var(--field);
     &.on { background: var(--primary); color: var(--onPrimary); border: 0; font-weight: 600; }
   }
