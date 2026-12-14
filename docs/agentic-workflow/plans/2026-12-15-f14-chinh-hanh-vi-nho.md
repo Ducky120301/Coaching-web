@@ -884,7 +884,7 @@ Màn: `HvNhatKy` `/nhat-ky/:ngay`.
 
 **Owns:** `@BR-f14-chinh-hanh-vi-nho-001` | `@ADR-f14-chinh-hanh-vi-nho-006`
 
-- [ ] **Step 1: Test (đỏ)**
+- [x] **Step 1: Test (đỏ)**
 
 ```ts
   // @BR-f14-chinh-hanh-vi-nho-001: ghi chú lưu lỗi → gửi lại khi lưu set kế tiếp thành công
@@ -941,7 +941,7 @@ Màn: `HvNhatKy` `/nhat-ky/:ngay`.
 
 (Nút RIR: kiểm text nút RIR trong template — nếu là "RIR 2" thì dùng đúng text đó.) Run: `npx ng test client --watch=false --include="**/session-log/*.spec.ts"` → test 1, 2 FAIL.
 
-- [ ] **Step 2: Cài đặt**
+- [x] **Step 2: Cài đặt**
 
 Trong `session-log-page.component.ts`:
 
@@ -994,15 +994,15 @@ Trong `session-log-page.component.ts`:
 
 Cập nhật doc comment của `unsavedNote`: "giữ chữ đang gõ; lần ghi thành công kế tiếp (bất kỳ) hoặc lần rời ô sau gửi lại".
 
-- [ ] **Step 3: Chạy test**
+- [x] **Step 3: Chạy test**
 
 Run session-log spec → PASS (gồm test cũ "resends a note whose save failed on the next blur").
 
-- [ ] **Step 4: Living doc**
+- [x] **Step 4: Living doc**
 
 `features/hoc-vien/nhat-ky/nhat-ky-checkin.feature` Rule `@BR-f14-chinh-hanh-vi-nho-001`: xoá dòng `@ignore @chua-lam-f14` của 3 scenario (giữ `@manual`).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/projects/client/src/app/session-log features/hoc-vien/nhat-ky/nhat-ky-checkin.feature
