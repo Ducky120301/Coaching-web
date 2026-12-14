@@ -20,6 +20,9 @@ describe('problemText', () => {
     expect(problemText(new HttpErrorResponse({ status: 400, error: { title: 'A', detail: 'B' } }))).toBe('A');
     expect(problemText(new HttpErrorResponse({ status: 400, error: { detail: 'B' } }))).toBe('B');
     expect(problemText(new HttpErrorResponse({ status: 0 }))).toBe(OFFLINE);
+    expect(problemText(new HttpErrorResponse({ status: 500 }))).toBe(OFFLINE);
+    expect(problemText(new HttpErrorResponse({ status: 0 }), 'Lỗi riêng')).toBe(OFFLINE);
+    expect(problemText(new HttpErrorResponse({ status: 500 }), 'Lỗi riêng')).toBe('Lỗi riêng');
     expect(OFFLINE).toBe('Không kết nối được máy chủ. Thử lại sau.');
   });
 });

@@ -48,6 +48,7 @@
       @if (r.feedback; as fb) {
         <section class="fb" aria-labelledby="h-fb">
           <h2 id="h-fb" class="small">Phản hồi của coach</h2>
+          @if (feedbackDate()) { <p class="fb-date">{{ feedbackDate() }}</p> }
           @if (fb.weekComment) { <p>{{ fb.weekComment }}</p> }
           @for (c of fb.exercises; track c.name) { <p><b>{{ c.name }}:</b> {{ c.comment }}</p> }
         </section>
@@ -61,10 +62,12 @@
           }
         </div>
         <p class="scale"><span>1 rất thoải mái</span><span>10 rất căng thẳng</span></p>
+        @if (fieldError()?.field === 'stress') { <p role="alert" class="err field-err">{{ fieldError()!.text }}</p> }
       </section>
       <div class="sec8">
         <label for="gc" class="h2like">Ghi chú cho coach</label>
         <textarea id="gc" rows="4" [attr.maxlength]="noteMax" [value]="note()" [disabled]="!r.canEdit" (input)="note.set(value($event))"></textarea>
+        @if (fieldError()?.field === 'note') { <p role="alert" class="err field-err">{{ fieldError()!.text }}</p> }
       </div>
       <section aria-labelledby="h-dk" class="sec10">
         <h2 id="h-dk">Ảnh và video</h2>
@@ -98,6 +101,7 @@
             <button type="button" class="dashed" (click)="adding.set(true)">Thêm video theo bài</button>
           }
         }
+        @if (fieldError()?.field === 'links') { <p role="alert" class="err field-err">{{ fieldError()!.text }}</p> }
       </section>
       @if (r.canEdit) {
         <div class="actions">

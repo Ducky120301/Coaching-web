@@ -13,7 +13,10 @@ export function parseNumber(text: string): number | null {
   return Number((THOUSANDS.test(t) ? t.replace(/\./g, '') : t).replace(',', '.'));
 }
 
-/** ProblemDetails của API mang câu lỗi ở `title` (ResultExtensions.ToProblem), dự phòng `detail`; không có → lỗi mạng. */
-export function problemText(err: HttpErrorResponse): string {
-  return err.error?.title ?? err.error?.detail ?? OFFLINE;
+/**
+ * ProblemDetails của API mang câu lỗi ở `title` (ResultExtensions.ToProblem), dự phòng `detail`; không có → lỗi mạng (status 0) hoặc `fallback`
+ * (mặc định cũng là câu lỗi mạng, giữ hành vi cũ của màn nhật ký / check-in).
+ */
+export function problemText(err: HttpErrorResponse, fallback = OFFLINE): string {
+  return err.error?.title ?? err.error?.detail ?? (err.status === 0 ? OFFLINE : fallback);
 }

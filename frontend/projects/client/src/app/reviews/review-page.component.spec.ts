@@ -95,7 +95,7 @@ describe('ReviewPageComponent (HV05)', () => {
       ['Tuân thủ ăn', '7,9/10', '7/7 ngày'],
     ]);
     const lifts = [...el.querySelectorAll('.lifts li')].map((l) => l.textContent);
-    expect(lifts).toEqual(['Incline dumbbell press1.320 → 1.450 kg']);
+    expect(lifts).toEqual(['Incline dumbbell press1.450 kg, +9,8%']);
   });
 
   // @BR-f09-review-tuan-010 (web): nộp với stress đã chọn, basedOn = latestNumber
@@ -126,6 +126,19 @@ describe('ReviewPageComponent (HV05)', () => {
     harness.detectChanges();
     expect(el.querySelector('[role="alert"]')!.textContent).toBe('Review đã có bản mới, hãy tải lại.');
     expect(el.querySelector<HTMLButtonElement>('button.submit')!.disabled).toBe(false);
+  });
+
+  // @BR-f09-review-tuan-012 (web): lỗi link hiện dưới khu "Ảnh và video", không ở khối hành động
+  it('lỗi theo trường hiện dưới trường liên quan', async () => {
+    const { harness, el } = await open({ ...REVIEW, form: { ...REVIEW.form, stress: 4, photoUrl: 'https://facebook.com/abc' } });
+    el.querySelector<HTMLButtonElement>('button.submit')!.click();
+    http.expectOne(`${URL}/p2/2/submissions`).flush(
+      { title: 'Chỉ nhận link Google Drive.', type: 'review.link_invalid', status: 400 }, { status: 400, statusText: 'Bad Request' });
+    harness.detectChanges();
+    const alerts = el.querySelectorAll('[role="alert"]');
+    expect(alerts.length).toBe(1);
+    expect(alerts[0].textContent).toBe('Chỉ nhận link Google Drive.');
+    expect(alerts[0].closest('section')!.getAttribute('aria-labelledby')).toBe('h-dk');
   });
 
   // @BR-f09-review-tuan-016 (web): lưu nháp không cần stress, gửi video theo bài
@@ -175,6 +188,7 @@ describe('ReviewPageComponent (HV05)', () => {
     expect(el.querySelector<HTMLTextAreaElement>('#gc')!.disabled).toBe(true);
     expect(el.textContent).toContain('Review đã được coach phản hồi.');
     expect(el.querySelector('.fb')!.textContent).toContain('Tuần tốt.');
+    expect(el.querySelector('.fb-date')!.textContent).toBe('24/11');
   });
 
   it('bỏ phản hồi muộn của tuần cũ khi đổi tuần', async () => {

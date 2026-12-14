@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, catchError, switchMap, tap } from 'rxjs';
 import { ddMM, formatNumber, weekRange } from '../plan/plan-format';
-import { OFFLINE } from '../tracking/number-input';
+import { problemText } from '../tracking/number-input';
 import { MyReviewApi } from './my-review.api';
 import { MyReview, MyReviewBody, MyReviewVideo, MyWeekMetric, statusChip } from './my-review.models';
 
@@ -20,6 +20,12 @@ const BLOCKED: Record<string, string> = {
   'review.already_responded': 'Review đã được coach phản hồi.',
   'review.coaching_ended': 'Bạn đã kết thúc coaching.',
   'review.week_not_ended': 'Tuần này chưa tới ngày cuối.',
+};
+/** Lỗi theo trường hiện ngay dưới trường liên quan *(suy ra)* (tech-design §UI HvReview); mã khác hiện ở khối hành động. */
+export type ReviewField = 'stress' | 'note' | 'links';
+const FIELD_OF: Record<string, ReviewField> = {
+  'review.stress_required': 'stress', 'review.stress_invalid': 'stress', 'review.note_too_long': 'note',
+  'review.link_invalid': 'links', 'review.link_too_long': 'links', 'review.exercise_not_in_week': 'links', 'review.duplicate_exercise': 'links',
 };
 // Prototype: "Push 2 lưu dở"; hai câu còn lại *(suy ra)* như màn check-in
 const GAP: Record<string, string> = { Draft: 'lưu dở', Skipped: 'bỏ buổi', NotLogged: 'chưa ghi' };
@@ -59,6 +65,7 @@ export class ReviewPageComponent {
   readonly busy = signal(false);
   readonly notice = signal('');
   readonly error = signal('');
+  readonly fieldError = signal<{ field: ReviewField; text: string } | null>(null);
   readonly loadError = signal('');
 
   protected readonly stressOptions = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -105,11 +112,20 @@ export class ReviewPageComponent {
     ];
   });
 
-  /** "Tiến triển bài tập": prototype "24 → 26 kg"; ở đây là tổng khối lượng (kg × reps) tuần trước → tuần này *(suy ra)*. */
+  /**
+   * "Tiến triển bài tập": volume tuần + % so với tuần trước theo cách tính F08 ("650 kg, +0,3%") — thay "24 → 26 kg" của prototype
+   * (spec F09 Out of Scope, tech-design §UI HvReview).
+   */
   readonly lifts = computed(() => (this.review()?.report?.exercises ?? []).filter((e) => e.volume != null).map((e) => ({
     name: e.name,
-    delta: e.previousVolume != null ? `${formatNumber(e.previousVolume)} → ${formatNumber(e.volume!)} kg` : `${formatNumber(e.volume!)} kg`,
+    delta: `${formatNumber(e.volume!)} kg${e.changePercent == null ? ''
+      : `, ${e.changePercent > 0 ? '+' : e.changePercent < 0 ? '−' : ''}${formatNumber(Math.abs(e.changePercent), 1)}%`}`,
   })));
+  /** Ngày phản hồi của coach, dd/MM giờ Việt Nam. */
+  readonly feedbackDate = computed(() => {
+    const at = this.review()?.feedback?.at;
+    return at ? ddMM(vnDate(new Date(at))) : '';
+  });
 
   constructor() {
     // switchMap huỷ lần tải của tuần cũ khi đổi route — phản hồi chậm không ghi đè tuần đang xem
@@ -123,11 +139,12 @@ export class ReviewPageComponent {
         this.busy.set(false);
         this.notice.set('');
         this.error.set('');
+        this.fieldError.set(null);
         this.loadError.set('');
       }),
       switchMap(() => this.api.get(this.phaseId(), this.week()).pipe(
         catchError((e: HttpErrorResponse) => {
-          this.loadError.set(e.error?.title ?? (e.status === 0 ? OFFLINE : LOAD_FAILED));
+          this.loadError.set(problemText(e, LOAD_FAILED));
           return EMPTY;
         }),
       )),
@@ -188,6 +205,7 @@ export class ReviewPageComponent {
     this.busy.set(true);
     this.notice.set('');
     this.error.set('');
+    this.fieldError.set(null);
     request.subscribe({
       next: (r) => {
         if (seq !== this.seq) return; // đã chuyển sang tuần khác trong lúc gửi
@@ -198,7 +216,10 @@ export class ReviewPageComponent {
       error: (e: HttpErrorResponse) => {
         if (seq !== this.seq) return;
         this.busy.set(false);
-        this.error.set(e.error?.title ?? (e.status === 0 ? OFFLINE : failed));
+        const text = problemText(e, failed);
+        const field = FIELD_OF[e.error?.type ?? ''];
+        if (field) this.fieldError.set({ field, text });
+        else this.error.set(text);
       },
     });
   }

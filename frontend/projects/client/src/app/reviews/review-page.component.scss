@@ -36,6 +36,7 @@ h2.small { font-size: 20px; } // *(suy ra)*
 }
 .fb { background: var(--soft); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px;
   p { margin: 0; font-size: 15px; line-height: 1.6; }
+  .fb-date { font-size: 12px; color: var(--muted); line-height: 1.5; } // *(suy ra)*
 }
 .stress { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px;
   button { height: 44px; border-radius: 999px; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; background: var(--surface); color: var(--ink);
