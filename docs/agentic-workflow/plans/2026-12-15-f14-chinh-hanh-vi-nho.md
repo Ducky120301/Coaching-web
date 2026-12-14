@@ -1360,7 +1360,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** `@BR-f14-chinh-hanh-vi-nho-023` | `@ADR-f14-chinh-hanh-vi-nho-008`
 
-- [ ] **Step 1: Integration test (đỏ)**
+- [x] **Step 1: Integration test (đỏ)**
 
 Trong file test xem trước (theo cách file đó dựng phase Đang chạy/Tạm dừng và đổi trạng thái coaching học viên):
 
@@ -1380,7 +1380,7 @@ Trong file test xem trước (theo cách file đó dựng phase Đang chạy/T�
 
 Run `--filter "FullyQualifiedName~BR023_Previews"` → FAIL (200).
 
-- [ ] **Step 2: Cài đặt**
+- [x] **Step 2: Cài đặt**
 
 `PreviewExtend.cs`:
 
@@ -1422,11 +1422,11 @@ public sealed class PreviewExtendHandler(CurrentCoach currentCoach, IPhaseReposi
 
 (`students.GetAsync(id, coachId, ct)` — dùng đúng chữ ký `IStudentRepository` như `ExtendPhaseHandler`/`LivePhaseLoader`; thêm `using Coaching.Application.Students;` nếu cần.) DI tự resolve (handler đăng ký sẵn).
 
-- [ ] **Step 3: Chạy test**
+- [x] **Step 3: Chạy test**
 
 Integration `~Preview|~PhaseChangeAccess` → PASS; Application `~Preview` → PASS (sửa fake constructor nếu có test Application dựng handler trực tiếp).
 
-- [ ] **Step 4: Acceptance**
+- [x] **Step 4: Acceptance**
 
 `PhaseExtendSteps.cs`:
 
@@ -1465,7 +1465,7 @@ Integration `~Preview|~PhaseChangeAccess` → PASS; Application `~Preview` → P
 
 (Dùng đúng tên field/inject sẵn có trong hai file: `ctx`, `phases`, `students`; kiểm `ctx.GetAsync` có gán `ctx.LastResponse` — nếu không, lưu phản hồi vào field `_last` của file và dùng nó; tên thuộc tính ngày của `ShiftPreviewDto` theo DTO thật.) Kiểm Given "học viên đó đang tạm dừng coaching" có binding dùng được ở ngữ cảnh F10 (`FoodInMenuSteps.cs:50` — nếu nó chỉ áp cho học viên của bối cảnh thực đơn, thêm binding vào `PhaseExtendSteps.cs` với câu `^học viên đó đang tạm dừng coaching$` chỉ khi không trùng; trùng thì sửa binding cũ cho dùng học viên hiện tại của `students`). Xoá `@ignore @chua-lam-f14` của 3 scenario Rule `@BR-f14-chinh-hanh-vi-nho-023`. Acceptance → PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Plans/Queries backend/tests features/giao-an/phat-hanh/tong-ket-chuyen-phase.feature
