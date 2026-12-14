@@ -1577,7 +1577,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** @BR-f09-review-tuan-039, @BR-f09-review-tuan-040, @BR-f09-review-tuan-041, @BR-f09-review-tuan-042, @BR-f09-review-tuan-043, @BR-f09-review-tuan-044, @BR-f09-review-tuan-045, @BR-f09-review-tuan-046, @BR-f09-review-tuan-047, @BR-f09-review-tuan-052, @BR-f09-review-tuan-053, @BR-f09-review-tuan-060
 
-- [ ] **Step 1: Test đỏ**
+- [x] **Step 1: Test đỏ**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/WeeklyReviewCoachTests.cs`:
 
@@ -1812,12 +1812,12 @@ public sealed class WeeklyReviewCoachTests
 }
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~WeeklyReviewCoachTests"`
 Expected: build FAIL — `MarkViewed(int)`, `Respond(...)`, `RequestMoreInfo(...)`, `MarkLink`, `ReviewFeedback` chưa có.
 
-- [ ] **Step 3: Cài đặt**
+- [x] **Step 3: Cài đặt**
 
 `backend/src/Coaching.Domain/Tracking/ReviewResponse.cs` — thêm:
 
@@ -1956,12 +1956,12 @@ Xoá `ForceStatus` khỏi `WeeklyReview.cs` và sửa `WeeklyReviewSubmitTests` 
     }
 ```
 
-- [ ] **Step 4: Chạy test, xác nhận xanh**
+- [x] **Step 4: Chạy test, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~WeeklyReview"`
 Expected: PASS. Rồi cả project — PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/WeeklyReview.cs backend/src/Coaching.Domain/Tracking/ReviewResponse.cs backend/tests/Coaching.Domain.Tests/Tracking/WeeklyReviewCoachTests.cs backend/tests/Coaching.Domain.Tests/Tracking/WeeklyReviewSubmitTests.cs
