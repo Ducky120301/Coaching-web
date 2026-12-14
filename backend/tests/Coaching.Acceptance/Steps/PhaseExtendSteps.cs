@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Json;
+using Coaching.Application.Plans;
 using Coaching.Acceptance.Support;
 using Reqnroll;
 
@@ -10,7 +12,7 @@ namespace Coaching.Acceptance.Steps;
 /// "coach nhận đề xuất lùi …", "phase … đã lên lịch bắt đầu …, N tuần" là step của Task 4; "phase … có ngày kết thúc dự kiến …" của Task 3.
 /// </summary>
 [Binding]
-public sealed class PhaseExtendSteps(AcceptanceContext ctx, PhaseApi phases, PhaseLifecycleApi lifecycle, PhaseChangeApi change)
+public sealed class PhaseExtendSteps(AcceptanceContext ctx, PhaseApi phases, PhaseLifecycleApi lifecycle, PhaseChangeApi change, StudentApi students)
 {
     private const string Q = @"""([^""]*)""";
 
@@ -48,6 +50,24 @@ public sealed class PhaseExtendSteps(AcceptanceContext ctx, PhaseApi phases, Pha
 
     [When("^coach gia hạn phase " + Q + " thêm " + Q + " tuần mà không xác nhận đề xuất lùi$")]
     public Task ExtendWithoutConfirming(string phase, string weeks) => change.ExtendAsync(phase, Weeks(weeks));
+
+    // @BR-f14-chinh-hanh-vi-nho-023
+    [When("^coach xem trước gia hạn phase " + Q + " thêm " + Q + " tuần$")]
+    public Task PreviewExtend(string phase, string weeks) =>
+        ctx.GetAsync($"{PhaseApi.Url}/{phases.IdOf(phase)}/extend-preview?weeks={weeks}", students.AdminToken);
+
+    // @BR-f14-chinh-hanh-vi-nho-023
+    [Then("^việc xem trước bị từ chối vì học viên đã kết thúc coaching$")]
+    public Task PreviewRejected() => phases.AssertErrorAsync(HttpStatusCode.Conflict, "phase.student_ended");
+
+    // @BR-f14-chinh-hanh-vi-nho-023
+    [Then("^xem trước cho ngày kết thúc dự kiến mới " + Q + "$")]
+    public async Task PreviewNewEnd(string date)
+    {
+        Assert.Equal(HttpStatusCode.OK, ctx.LastResponse!.StatusCode);
+        var preview = await ctx.LastResponse.Content.ReadFromJsonAsync<ShiftPreviewDto>();
+        Assert.Equal(Date(date), preview!.NewEndDate);
+    }
 
     // NFR-f10-chuyen-phase-001: phiên học viên gọi API admin → 403
     [When("^học viên " + Q + " gia hạn phase " + Q + " thêm " + Q + " tuần$")]

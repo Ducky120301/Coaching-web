@@ -69,4 +69,28 @@ public sealed class PhaseExtendApiTests(ApiFactory factory)
         if (phase3.Status != "Draft")
             Assert.True(phase2.EndDate < phase3.StartDate);
     }
+
+    // @BR-f14-chinh-hanh-vi-nho-023: học viên Đã kết thúc coaching → 409 phase.student_ended cho cả hai xem trước; Tạm dừng coaching → 200
+    [Fact]
+    public async Task BR023_Previews_reject_a_student_whose_coaching_ended()
+    {
+        var admin = await factory.AdminClientAsync();
+        var today = PhaseLifecycleRequests.Today(factory);
+        var (runStudent, running) = await PhaseChangeRequests.RunningAsync(factory, admin, today.AddDays(-10));
+        var (pauseStudent, toPause) = await PhaseChangeRequests.RunningAsync(factory, admin, today.AddDays(-10));
+        var paused = await PhaseChangeRequests.PauseOkAsync(admin, toPause);
+        await PhaseRequests.ChangeCoachingStatusAsync(admin, pauseStudent, "Paused");
+        var extendWhenPaused = await admin.GetAsync($"{PhaseChangeRequests.Url(running.Id, "extend-preview")}?weeks=1");
+        var resumeWhenPaused = await admin.GetAsync(PhaseChangeRequests.Url(paused.Id, "resume-preview"));
+        Assert.Equal(HttpStatusCode.OK, extendWhenPaused.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, resumeWhenPaused.StatusCode);
+
+        await PhaseRequests.ChangeCoachingStatusAsync(admin, runStudent, "Ended");
+        await PhaseRequests.ChangeCoachingStatusAsync(admin, pauseStudent, "Ended");
+        var extend = await admin.GetAsync($"{PhaseChangeRequests.Url(running.Id, "extend-preview")}?weeks=1");
+        var resume = await admin.GetAsync(PhaseChangeRequests.Url(paused.Id, "resume-preview"));
+
+        await PhaseRequests.AssertProblemAsync(extend, HttpStatusCode.Conflict, "phase.student_ended");
+        await PhaseRequests.AssertProblemAsync(resume, HttpStatusCode.Conflict, "phase.student_ended");
+    }
 }

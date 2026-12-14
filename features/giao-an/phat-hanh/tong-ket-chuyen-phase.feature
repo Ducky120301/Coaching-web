@@ -629,14 +629,12 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
   @BR-f14-chinh-hanh-vi-nho-023
   Rule: Xem trước gia hạn và xem trước tiếp tục phase của học viên Đã kết thúc coaching bị từ chối với lý do "Học viên đã kết thúc coaching."
 
-    @ignore @chua-lam-f14
     Scenario: Không xem trước gia hạn cho học viên đã kết thúc coaching
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And học viên đó đã kết thúc coaching
       When coach xem trước gia hạn phase "Phase 2" thêm "1" tuần
       Then việc xem trước bị từ chối vì học viên đã kết thúc coaching
 
-    @ignore @chua-lam-f14
     Scenario: Không xem trước tiếp tục cho học viên đã kết thúc coaching
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And phase "Phase 2" đã tạm dừng từ "01/12/2026"
@@ -644,7 +642,6 @@ Feature: Tổng kết, gia hạn, tạm dừng và chuyển phase
       When coach xem trước tiếp tục phase "Phase 2"
       Then việc xem trước bị từ chối vì học viên đã kết thúc coaching
 
-    @ignore @chua-lam-f14
     Scenario: Học viên tạm dừng coaching vẫn xem trước gia hạn được
       Given học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And học viên đó đang tạm dừng coaching

@@ -10,7 +10,7 @@ namespace Coaching.Acceptance.Steps;
 /// Khoảng dừng đã đóng dựng bằng PhaseStateSeeder bắt đầu từ ngày đầu tuần 2 của phase.
 /// </summary>
 [Binding]
-public sealed class PhaseResumeSteps(PhaseApi phases, PhaseLifecycleApi lifecycle, PhaseStateSeeder seeder, PhaseChangeApi change,
+public sealed class PhaseResumeSteps(AcceptanceContext ctx, StudentApi students, PhaseApi phases, PhaseLifecycleApi lifecycle, PhaseStateSeeder seeder, PhaseChangeApi change,
     PhaseVersionApi versions, PlanExerciseApi planExercises)
 {
     private const string Q = @"""([^""]*)""";
@@ -18,6 +18,11 @@ public sealed class PhaseResumeSteps(PhaseApi phases, PhaseLifecycleApi lifecycl
     private static DateOnly Date(string ddMMyyyy) => StepText.ParseDate(ddMMyyyy);
 
     // ---------- Given ----------
+
+    // @BR-f14-chinh-hanh-vi-nho-023
+    [When("^coach xem trước tiếp tục phase " + Q + "$")]
+    public Task PreviewResume(string phase) =>
+        ctx.GetAsync($"{PhaseApi.Url}/{phases.IdOf(phase)}/resume-preview", students.AdminToken);
 
     // @BR-f10-chuyen-phase-020 (tiền đề BR-010, 016, 020): một khoảng dừng đã đóng N ngày từ ngày đầu tuần 2
     [Given("^phase " + Q + @" đã từng tạm dừng (\d+) ngày$")]
