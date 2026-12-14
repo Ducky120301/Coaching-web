@@ -52,4 +52,28 @@ public sealed class MyWeekApiTests(ApiFactory factory)
         // @BR-f14-chinh-hanh-vi-nho-004: phase 1 tuần bắt đầu hôm nay — buổi kế tiếp (≤ hôm nay + 7) có thể mở tuần 2; tuần 3 luôn ngoài tuần xem được
         await PhaseRequests.AssertProblemAsync(await client.GetAsync(ClientRequests.WeekUrl(running.Id, 3)), HttpStatusCode.BadRequest, "plan.week_invalid");
     }
+
+    // @BR-f14-chinh-hanh-vi-nho-006 @BR-f14-chinh-hanh-vi-nho-004: phase 4 tuần bắt đầu 28 ngày trước (đồng hồ thật — như 30/11 → hôm nay 28/12): tuần 5
+    // quá hạn có Pull ngày mai (sau hôm nay), không dời được, không lỗi 500; weekStarts có 5 tuần; tuần 7 ngoài tuần xem được
+    [Fact]
+    public async Task BR006_Overdue_week_has_template_sessions_after_today()
+    {
+        var admin = await factory.AdminClientAsync();
+        var (client, studentId) = await ClientRequests.StudentAsync(factory);
+        var today = PhaseLifecycleRequests.Today(factory);
+        var phase = await SessionMoveRequests.RunningAsync(factory, admin, studentId, today.AddDays(-28));
+
+        var response = await client.GetAsync(ClientRequests.WeekUrl(phase.Id, 5));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var week = (await response.Content.ReadFromJsonAsync<MyWeekDto>(JsonSerializerOptions.Web))!;
+        var pull = week.Days.Single(d => d.Date == today.AddDays(1)).Sessions.Single();
+        Assert.Equal("Pull", pull.Name);
+        Assert.False(pull.CanMove);
+        Assert.Empty(pull.MoveTargets);
+        Assert.Equal(5, week.Phase.WeekStarts.Count);
+        Assert.Equal(today, week.Phase.WeekStarts[4]);
+        Assert.Equal(4, week.Phase.Weeks);
+        await PhaseRequests.AssertProblemAsync(await client.GetAsync(ClientRequests.WeekUrl(phase.Id, 7)), HttpStatusCode.BadRequest, "plan.week_invalid");
+    }
 }

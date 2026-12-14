@@ -30,8 +30,9 @@ public sealed class StudentWeekSteps(MyPlanApi myPlan, PhaseApi phases, StudentA
 
     // ---------- When ----------
 
+    // @BR-f14-chinh-hanh-vi-nho-004: không assert 200 — tuần ngoài tuần xem được thì Then đọc LastWeekStatus
     [When(@"^học viên xem lịch tuần (\d+) của phase " + Q + "$")]
-    public Task ViewWeek(int week, string phase) => myPlan.WeekAsync(phases.IdOf(phase), week);
+    public Task ViewWeek(int week, string phase) => myPlan.TryWeekAsync(phases.IdOf(phase), week);
 
     [When("^học viên xem lịch phase " + Q + " từ " + Q + " tới " + Q + "$")]
     public Task ViewRange(string phase, string from, string to) => myPlan.RangeAsync(phases.IdOf(phase), Date(from), Date(to));
@@ -69,6 +70,24 @@ public sealed class StudentWeekSteps(MyPlanApi myPlan, PhaseApi phases, StudentA
         Assert.Null(today.Menu);
         Assert.Equal(HttpStatusCode.NotFound, myPlan.LastWeekStatus);
     }
+
+    // ---------- Then: tuần xem được ----------
+
+    // @BR-f14-chinh-hanh-vi-nho-004
+    [Then(@"^tuần (\d+) của phase " + Q + " từ " + Q + " tới " + Q + "$")]
+    public void WeekRange(int week, string phase, string from, string to)
+    {
+        var shown = myPlan.LastWeek ?? throw new InvalidOperationException("Chưa xem lịch tuần.");
+        Assert.Equal((week, Date(from), Date(to)), (shown.Number, shown.Start, shown.End));
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-004
+    [Then(@"^phase " + Q + @" vẫn có (\d+) tuần dự kiến$")]
+    public void PlannedWeeks(string phase, int weeks) => Assert.Equal(weeks, myPlan.LastWeek!.Phase.Weeks);
+
+    // @BR-f14-chinh-hanh-vi-nho-004
+    [Then("^việc xem lịch bị từ chối vì tuần không thuộc phase$")]
+    public void WeekRejected() => Assert.Equal(HttpStatusCode.BadRequest, myPlan.LastWeekStatus);
 
     // ---------- Then: theo ngày (đọc lại lịch) ----------
 

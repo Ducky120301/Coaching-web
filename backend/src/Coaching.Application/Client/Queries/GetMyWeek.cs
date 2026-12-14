@@ -29,7 +29,8 @@ public sealed class GetMyWeekHandler(StudentPlanReader reader)
         var days = new List<MyDayDto>();
         for (var day = range.Start; day <= range.End; day = day.AddDays(1))
         {
-            var sessions = schedule.SessionsOn(day).Select(session =>
+            // @BR-f14-chinh-hanh-vi-nho-006: tuần quá hạn của phase Đang chạy có buổi theo lịch tuần cả sau hôm nay (cùng nguồn với dải 7 ngày)
+            var sessions = schedule.ExpectedSessionsOn(day).Select(session =>
             {
                 // @ADR-f11-hom-nay-lich-dinh-duong-005: web không nhân đôi luật dời — chỉ hiển thị các ngày này
                 var targets = SessionRescheduler.TargetsFor(schedule, view.Moves, view.LoggedDays, coaching, session.Date);

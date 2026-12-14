@@ -533,7 +533,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f14-chinh-hanh-vi-nho-004
   Rule: Lịch của phase có nội dung xem được các tuần từ tuần 1 tới tuần muộn hơn giữa tuần cuối dự kiến và tuần chứa ngày mốc của phase (phase Đang chạy: ngày muộn hơn giữa hôm nay và buổi kế tiếp; Tạm dừng: ngày liền trước ngày bắt đầu tạm dừng; Đã kết thúc: ngày kết thúc thực tế)
 
-    @ignore @chua-lam-f14
     @api
     Scenario: Phase đang chạy quá hạn xem được tuần chứa hôm nay
       Given hôm nay là "28/12/2026" theo giờ Việt Nam
@@ -542,7 +541,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       Then tuần 5 của phase "Phase 1" từ "28/12/2026" tới "03/01/2027"
       And phase "Phase 1" vẫn có 4 tuần dự kiến
 
-    @ignore @chua-lam-f14
     @api
     Scenario: Buổi kế tiếp sau ngày kết thúc dự kiến nằm trong tuần xem được
       Given hôm nay là "26/12/2026" theo giờ Việt Nam
@@ -550,7 +548,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       When học viên xem lịch tuần 5 của phase "Phase 1"
       Then thứ Hai "28/12/2026" có buổi "Push"
 
-    @ignore @chua-lam-f14
     @api
     Scenario: Phase kết thúc sau ngày kết thúc dự kiến xem được tuần chứa ngày kết thúc
       Given hôm nay là "30/12/2026" theo giờ Việt Nam
@@ -558,7 +555,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       When học viên xem lịch tuần 5 của phase "Phase 1"
       Then thứ Hai "28/12/2026" có buổi "Push"
 
-    @ignore @chua-lam-f14
     @api
     Scenario Outline: Tuần sau khoảng xem được bị từ chối
       Given hôm nay là "<hom_nay>" theo giờ Việt Nam
@@ -584,7 +580,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f14-chinh-hanh-vi-nho-006
   Rule: Mỗi ngày của tuần quá hạn thuộc phase Đang chạy có buổi theo lịch tuần, kể cả các ngày sau hôm nay
 
-    @ignore @chua-lam-f14
     @api
     Scenario: Tuần quá hạn có buổi ở các ngày sau hôm nay
       Given hôm nay là "28/12/2026" theo giờ Việt Nam
@@ -592,7 +587,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       When học viên xem lịch tuần 5 của phase "Phase 1"
       Then thứ Ba "29/12/2026" có buổi "Pull"
 
-    @ignore @chua-lam-f14
     @api
     Scenario: Buổi của tuần quá hạn vẫn không dời được sau ngày kết thúc dự kiến
       Given hôm nay là "28/12/2026" theo giờ Việt Nam
