@@ -116,7 +116,7 @@ Thứ tự: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 (tuần tự; mỗ
 
 **Owns:** `@BR-f13-tien-do-hoc-vien-001`, `@BR-f13-tien-do-hoc-vien-002`, `@BR-f13-tien-do-hoc-vien-003`, `@BR-f13-tien-do-hoc-vien-004`, `@BR-f13-tien-do-hoc-vien-005`, `@BR-f13-tien-do-hoc-vien-006`, `@BR-f13-tien-do-hoc-vien-007`, `@BR-f13-tien-do-hoc-vien-008`, `@BR-f13-tien-do-hoc-vien-009` | `@ADR-f13-tien-do-hoc-vien-002`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `backend/tests/Coaching.Domain.Tests/Plans/ProgramPhasesTests.cs`:
 
@@ -282,12 +282,12 @@ public sealed class ProgramPhasesTests
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~ProgramPhasesTests"`
 Expected: FAIL — build error `The type or namespace name 'ProgramPhases' could not be found`.
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `backend/src/Coaching.Domain/Plans/ProgramPhases.cs`:
 
@@ -368,12 +368,12 @@ public sealed record ProgramPhases(DateOnly? ProgramStart, IReadOnlyList<Program
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~ProgramPhasesTests"`
 Expected: PASS (15 test case). Nếu `Publish(publishedOn, programHasRunning: true, …)` của `Scheduled` không ra `Scheduled` (chữ ký F06a), xem `StudentPhasesTests.Scheduled` và dùng đúng cách đó — không sửa Domain F06a.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/ProgramPhases.cs backend/tests/Coaching.Domain.Tests/Plans/ProgramPhasesTests.cs
