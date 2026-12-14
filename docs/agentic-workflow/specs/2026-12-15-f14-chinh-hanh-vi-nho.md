@@ -1,6 +1,6 @@
 ---
 doc-id: 2026-12-15-f14-chinh-hanh-vi-nho
-status: ready
+status: completed
 ---
 
 # Spec: F14 — Chỉnh hành vi nhỏ sau chạy thử
