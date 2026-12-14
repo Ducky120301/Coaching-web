@@ -399,7 +399,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** `@BR-f13-tien-do-hoc-vien-010`, `@BR-f13-tien-do-hoc-vien-011`, `@BR-f13-tien-do-hoc-vien-012`, `@BR-f13-tien-do-hoc-vien-013`, `@BR-f13-tien-do-hoc-vien-014`, `@BR-f13-tien-do-hoc-vien-015` | `@ADR-f13-tien-do-hoc-vien-003`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/WeeklyTrendTests.cs`:
 
@@ -506,12 +506,12 @@ public sealed class WeeklyTrendTests
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~WeeklyTrendTests"`
 Expected: FAIL — build error `The type or namespace name 'WeeklyTrend' could not be found`.
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `backend/src/Coaching.Domain/Tracking/WeeklyTrend.cs`:
 
@@ -596,12 +596,12 @@ public sealed class WeeklyTrend
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~WeeklyTrendTests"`
 Expected: PASS (10 test).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/WeeklyTrend.cs backend/tests/Coaching.Domain.Tests/Tracking/WeeklyTrendTests.cs
