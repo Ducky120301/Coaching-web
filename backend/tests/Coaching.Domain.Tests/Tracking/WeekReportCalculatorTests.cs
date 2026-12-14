@@ -216,6 +216,14 @@ public sealed class WeekReportCalculatorTests
         Assert.Equal(("Pull 2", "NotLogged", (int?)null), (day.SessionName, day.SessionStatus, day.Logged));
     }
 
+    // @BR-f09-review-tuan-036: ngày nghỉ — không buổi, không trạng thái
+    [Fact]
+    public void BR036_Rest_day_has_no_session_and_no_status()
+    {
+        var day = Report([], []).Days.Single(d => d.Date == D(11, 20));
+        Assert.Equal(((string?)null, (string?)null, (int?)null), (day.SessionName, day.SessionStatus, day.Logged));
+    }
+
     // @BR-f09-review-tuan-037: set của lần tập gần nhất mỗi tuần + volume tuần + % thay đổi
     [Fact]
     public void BR037_Latest_sets_per_week_and_volume()
@@ -232,6 +240,7 @@ public sealed class WeekReportCalculatorTests
         var first = rows.Single(r => r.Sets is not null && r.PreviousSets is not null);
         Assert.Equal([new WeekSet(24m, 10), new WeekSet(24m, 9), new WeekSet(24m, 8)], first.PreviousSets!);
         Assert.Equal([new WeekSet(26m, 9), new WeekSet(26m, 8), new WeekSet(26m, 8)], first.Sets!);
+        Assert.Equal((648m, 650m, 0.3m), (first.PreviousVolume, first.Volume, first.ChangePercent));
     }
 
     // @BR-f09-review-tuan-037: bài chỉ có set ở tuần 2 → tuần 1 trống, không % thay đổi
@@ -263,5 +272,49 @@ public sealed class WeekReportCalculatorTests
         var row = Report(logs, []).Exercises.Single();
 
         Assert.Equal((648m, 650m, 0.3m), (row.PreviousVolume, row.Volume, row.ChangePercent));
+    }
+
+    // @BR-f09-review-tuan-030 @BR-f09-review-tuan-037: cùng một bài ở hai nhật ký của tuần 2 — set lấy của nhật ký muộn nhất, volume cộng cả hai
+    [Fact]
+    public void BR030_BR037_Same_exercise_in_two_logs_latest_sets_summed_volume()
+    {
+        var shared = Guid.NewGuid();
+        var phase = PhaseFixtures.Draft(D(11, 10), 4, 2, "Phase 2");
+        phase.ReplaceSessions(
+            new[] { ("Pull", 1), ("Push 2", 6) }.Select(x => new SessionDraft(null, x.Item1, null, null, null, null, x.Item2,
+                [new SessionExerciseDraft(null, shared, null, null, null, null, null, null)])).ToList(),
+            _ => PhaseFixtures.Snapshot, _ => PlanDose.Default);
+        phase.Publish(D(11, 10), programHasRunning: false, startToday: false, Vn(D(11, 9), 8), Guid.NewGuid());
+
+        SessionLog Log(DateOnly day, params (decimal Kg, int Reps)[] sets)
+        {
+            var session = StudentSchedule.Of(phase, [], day).SessionsOn(day).Single();
+            var log = SessionLog.Start(phase.StudentId, phase.Id, day, session.Origin, session.Content, Vn(day, 18));
+            foreach (var (set, i) in sets.Select((x, i) => (x, i + 1)))
+                log.RecordSet(1, i, set.Kg, set.Reps, Vn(day, 18));
+            return log;
+        }
+
+        var early = Log(D(11, 17), (20m, 10));
+        var late = Log(D(11, 22), (26m, 9), (26m, 8));
+
+        // thứ tự nhật ký của caller không ảnh hưởng
+        foreach (var logs in new[] { new[] { early, late }, new[] { late, early } })
+        {
+            var row = WeekReportCalculator.Calculate(phase, [], logs, [], Week(2, D(11, 23)), 4, null).Exercises.Single();
+            Assert.Equal([new WeekSet(26m, 9), new WeekSet(26m, 8)], row.Sets!);
+            Assert.Equal(20m * 10 + 26m * 9 + 26m * 8, row.Volume);
+        }
+    }
+
+    // @BR-f09-review-tuan-037: thứ tự bài ổn định — theo lần xuất hiện đầu (ngày nhật ký, rồi vị trí trong nhật ký), không theo thứ tự caller
+    [Fact]
+    public void BR037_Exercise_order_independent_of_log_order()
+    {
+        var a = Done(D(11, 17), sets: [(10m, 10)]); // Pull
+        var b = Done(D(11, 18), sets: [(10m, 10)]); // Push
+        var forward = Report([a, b], []).Exercises.Select(r => r.ExerciseId).ToList();
+        var reversed = Report([b, a], []).Exercises.Select(r => r.ExerciseId).ToList();
+        Assert.Equal(forward, reversed);
     }
 }

@@ -83,11 +83,13 @@ public static class WeekReportCalculator
         var previousRange = week.Number > 1 ? timeline.WeekRange(week.Number - 1) : null;
         var current = logs.Where(l => l.PhaseId == phase.Id && l.Date >= week.Start && l.Date <= week.LastDay).ToList();
         var before = previousRange is null ? [] : logs.Where(l => l.PhaseId == phase.Id && l.Date >= previousRange.Start && l.Date <= previousRange.End).ToList();
-        var exerciseIds = current.Concat(before).SelectMany(l => l.Sets).Select(s => s.ExerciseId).Distinct();
+        // Thứ tự dòng cố định: theo lần xuất hiện đầu của bài — ngày nhật ký, rồi vị trí set trong nhật ký — không phụ thuộc thứ tự logs của caller
+        var orderedSets = current.Concat(before).OrderBy(l => l.Date).SelectMany(l => l.Sets).ToList();
+        var exerciseIds = orderedSets.Select(s => s.ExerciseId).Distinct();
         var rows = new List<WeekExerciseRow>();
         foreach (var id in exerciseIds)
         {
-            var name = current.Concat(before).SelectMany(l => l.Sets).First(s => s.ExerciseId == id).ExerciseName;
+            var name = orderedSets.First(s => s.ExerciseId == id).ExerciseName;
             var (sets, volume) = Latest(current, id);
             var (previousSets, previousVolume) = Latest(before, id);
             var change = previousVolume is > 0 && volume is > 0 ? ProgressMath.VolumeChangePercent(previousVolume.Value, volume.Value) : null;
