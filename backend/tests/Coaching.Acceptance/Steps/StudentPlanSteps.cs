@@ -62,13 +62,13 @@ public sealed class StudentPlanSteps(AcceptanceContext ctx, MyPlanApi myPlan, St
 
     // ---------- Background / thời điểm ----------
 
-    // @BR-f11-hom-nay-lich-dinh-duong-005: "23/11/2026 23:59" giờ Việt Nam (vẫn là ngày 23/11 theo giờ VN, 16:59 UTC)
+    // @BR-f11-hom-nay-lich-dinh-duong-005: "23/11/2026 23:59" giờ Việt Nam (vẫn là ngày 23/11 theo giờ VN, 16:59 UTC); F09 thêm giây ("23/11/2026 23:59:59")
     [Given("^bây giờ là " + Q + " theo giờ Việt Nam$")]
     public Task NowIs(string text)
     {
         var parts = text.Split(' ');
-        var time = TimeOnly.ParseExact(parts[1], "HH:mm", CultureInfo.InvariantCulture);
-        return students.MoveClockToAsync(StepText.VietnamTime(parts[0], time.Hour, time.Minute));
+        var time = TimeOnly.ParseExact(parts[1], ["HH:mm", "HH:mm:ss"], CultureInfo.InvariantCulture);
+        return students.MoveClockToAsync(StepText.VietnamTime(parts[0], time.Hour, time.Minute, time.Second));
     }
 
     // ---------- Given: phase của "học viên đó" ----------

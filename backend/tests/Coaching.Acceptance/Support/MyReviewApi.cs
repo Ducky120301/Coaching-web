@@ -19,6 +19,9 @@ public sealed class MyReviewApi(MyPlanApi myPlan)
     /// <summary>Review đọc / ghi gần nhất (200).</summary>
     public JsonElement? LastReview { get; private set; }
 
+    /// <summary>Phản hồi của lệnh ghi (lưu nháp / nộp) gần nhất — bước "học viên bị từ chối vì …" của F09 kiểm phản hồi này.</summary>
+    public (HttpStatusCode Status, JsonElement Body)? LastWrite { get; private set; }
+
     public async Task<(HttpStatusCode Status, JsonElement Body)> List(string? fullName = null)
     {
         var result = await ReadAsync(await myPlan.GetAsync(ListUrl, fullName));
@@ -30,10 +33,34 @@ public sealed class MyReviewApi(MyPlanApi myPlan)
         Remember(await ReadAsync(await myPlan.GetAsync(ReviewUrl(phaseId, week), fullName)));
 
     public async Task<(HttpStatusCode Status, JsonElement Body)> SaveDraft(Guid phaseId, int week, object body, string? fullName = null) =>
-        Remember(await ReadAsync(await myPlan.SendAsync(HttpMethod.Put, $"{ReviewUrl(phaseId, week)}/draft", body, fullName)));
+        Written(Remember(await ReadAsync(await myPlan.SendAsync(HttpMethod.Put, $"{ReviewUrl(phaseId, week)}/draft", body, fullName))));
 
     public async Task<(HttpStatusCode Status, JsonElement Body)> Submit(Guid phaseId, int week, object body, string? fullName = null) =>
-        Remember(await ReadAsync(await myPlan.SendAsync(HttpMethod.Post, $"{ReviewUrl(phaseId, week)}/submissions", body, fullName)));
+        Written(Remember(await ReadAsync(await myPlan.SendAsync(HttpMethod.Post, $"{ReviewUrl(phaseId, week)}/submissions", body, fullName))));
+
+    /// <summary>NFR-f09-review-tuan-004: hai lần nộp gửi song song bằng cùng một token (hai thiết bị) — không nhớ phản hồi.</summary>
+    public async Task<IReadOnlyList<HttpStatusCode>> SubmitConcurrently(Guid phaseId, int week, object body, string fullName)
+    {
+        var token = await myPlan.TokenAsync(fullName);
+        var url = $"{ReviewUrl(phaseId, week)}/submissions";
+        var responses = await Task.WhenAll(
+            myPlan.SendWithTokenAsync(HttpMethod.Post, url, body, token),
+            myPlan.SendWithTokenAsync(HttpMethod.Post, url, body, token));
+        return responses.Select(r => r.StatusCode).ToList();
+    }
+
+    /// <summary>Mã lỗi ("code") của lệnh ghi gần nhất; chưa ghi → lỗi.</summary>
+    public string? LastWriteCode()
+    {
+        var (_, body) = LastWrite ?? throw new InvalidOperationException("Scenario chưa gửi lệnh lưu nháp / nộp review.");
+        return body.ValueKind == JsonValueKind.Object && body.TryGetProperty("code", out var code) ? code.GetString() : null;
+    }
+
+    private (HttpStatusCode Status, JsonElement Body) Written((HttpStatusCode Status, JsonElement Body) result)
+    {
+        LastWrite = result;
+        return result;
+    }
 
     /// <summary>Danh sách gần nhất — phải đã đọc thành công.</summary>
     public JsonElement RequireList() => LastList ?? throw new InvalidOperationException("Scenario chưa đọc được danh sách review.");

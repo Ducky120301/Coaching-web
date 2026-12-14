@@ -667,7 +667,6 @@ Feature: Coach xử lý review tuần của học viên
   @NFR-f09-review-tuan-004
   Rule: Hai lần nộp đồng thời cho cùng một tuần không tạo hai review; lệnh nộp lại, phản hồi, yêu cầu bổ sung hay đánh dấu link dựa trên một bản không còn là bản mới nhất bị từ chối
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Hai thiết bị cùng nộp lần đầu chỉ tạo một review
       When học viên "Hoàng Minh Đức" cùng lúc nộp review tuần 2 từ điện thoại và máy tính

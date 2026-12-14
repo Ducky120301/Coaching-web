@@ -14,6 +14,7 @@ using Coaching.Application.Plans;
 using Coaching.Application.Plans.Commands;
 using Coaching.Application.Plans.Queries;
 using Coaching.Application.Reviews;
+using Coaching.Application.Reviews.Commands;
 using Coaching.Application.Reviews.Queries;
 using Coaching.Application.Students;
 using Coaching.Application.Students.Commands;
@@ -100,6 +101,8 @@ public static class DependencyInjection
         services.AddScoped<ReviewWeekLoader>(); // @ADR-f09-review-tuan-004
         services.AddScoped<ListMyReviewsHandler>(); // @ADR-f09-review-tuan-008 @BR-f09-review-tuan-024
         services.AddScoped<GetMyReviewHandler>(); // @ADR-f09-review-tuan-008 @BR-f09-review-tuan-038
+        services.AddScoped<SaveMyReviewDraftHandler>(); // @BR-f09-review-tuan-019 @ADR-f09-review-tuan-005
+        services.AddScoped<SubmitMyReviewHandler>(); // @BR-f09-review-tuan-018 @ADR-f09-review-tuan-005
         services.AddScoped<GetPhaseSummaryHandler>(); // @ADR-f10-chuyen-phase-006
         services.AddScoped<PublishPhaseHandler>(); // @ADR-f06a-phat-hanh-vong-doi-011
         services.AddScoped<GetPublishCheckHandler>(); // @ADR-f06a-phat-hanh-vong-doi-002 @ADR-f06a-phat-hanh-vong-doi-011

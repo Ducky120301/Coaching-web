@@ -36,6 +36,9 @@ public sealed class MyPlanApi(AcceptanceContext ctx, StudentApi students, PhaseA
     /// <summary>"Học viên đó" của living doc F11 — học viên đã đăng nhập ở Background.</summary>
     public string Me => _me ?? throw new InvalidOperationException("Scenario chưa có học viên đăng nhập web học viên.");
 
+    /// <summary>Scenario đã có "học viên đó" của web học viên chưa (file coach F09 không có — "học viên đó" là học viên của Background).</summary>
+    public bool HasMe => _me is not null;
+
     public List<string> Received { get; } = [];
 
     public MyTodayDto? LastToday { get; private set; }
@@ -77,8 +80,34 @@ public sealed class MyPlanApi(AcceptanceContext ctx, StudentApi students, PhaseA
     {
         var name = fullName ?? Me;
         if (!_emails.TryGetValue(name, out var email))
-            throw new InvalidOperationException($"Học viên \"{name}\" chưa đăng nhập web học viên.");
+            email = await EnableLoginAsync(name);
         return (await ctx.LoginOkAsync(email, StudentPassword, "client")).AccessToken;
+    }
+
+    /// <summary>
+    /// F09: học viên đã có hồ sơ (vd. dựng qua API coach ở Background file coach) nhưng chưa đăng nhập web học viên — đặt mật khẩu riêng + kích hoạt
+    /// trực tiếp (như StudentNoteSteps) để gọi được /api/client. Học viên không có trong StudentApi.Ids → lỗi như trước.
+    /// </summary>
+    private async Task<string> EnableLoginAsync(string fullName)
+    {
+        if (!students.Ids.TryGetValue(fullName, out var studentId))
+            throw new InvalidOperationException($"Học viên \"{fullName}\" chưa đăng nhập web học viên.");
+        await using var scope = ctx.Host.Services.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var db = sp.GetRequiredService<AppDbContext>();
+        var student = await db.Students.SingleAsync(s => s.Id == studentId);
+        var users = sp.GetRequiredService<UserManager<AppUser>>();
+        var user = (await users.FindByIdAsync(student.UserId.ToString()))!;
+        if (await users.HasPasswordAsync(user))
+            Assert.True((await users.RemovePasswordAsync(user)).Succeeded);
+        Assert.True((await users.AddPasswordAsync(user, StudentPassword)).Succeeded);
+        if (student.AccountStatus != AccountStatus.Activated)
+        {
+            student.Activate(sp.GetRequiredService<IClock>().UtcNow);
+            await db.SaveChangesAsync();
+        }
+        _emails[fullName] = user.Email!;
+        return user.Email!;
     }
 
     /// <summary>GET bằng token học viên (ghi ctx.LastResponse) và nhớ body.</summary>

@@ -21,7 +21,7 @@ namespace Coaching.Acceptance.Steps;
 /// </summary>
 [Binding]
 public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyTrackingApi tracking, PhaseApi phases, PhaseSessionApi sessionApi,
-    PlanExerciseApi planExercises, PhaseStateSeeder seeder, StudentApi students, TrackingSeeder trackingSeeder)
+    PlanExerciseApi planExercises, PhaseStateSeeder seeder, StudentApi students, TrackingSeeder trackingSeeder, MyReviewApi reviews)
 {
     private const string Q = @"""([^""]*)""";
 
@@ -121,6 +121,18 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
             ["mỗi bài tối đa 10 set"] = (HttpStatusCode.BadRequest, "set_log.too_many"),
             ["bài không có trong buổi"] = (HttpStatusCode.NotFound, "training_log.exercise_not_found"),
             ["buổi chưa có set nào"] = (HttpStatusCode.Conflict, "session_log.no_sets"),
+        };
+
+    // @BR-f09-review-tuan-004 @BR-f09-review-tuan-010 @BR-f09-review-tuan-012 @BR-f09-review-tuan-017 @BR-f09-review-tuan-020 (tech-design F09 §3)
+    private static (HttpStatusCode Status, string Code) ReviewReason(string reason) =>
+        Regex.IsMatch(reason, @"^tuần \d+ chưa tới ngày cuối$") ? (HttpStatusCode.Conflict, "review.week_not_ended")
+        : Regex.IsMatch(reason, @"^review tuần \d+ đã được phản hồi$") ? (HttpStatusCode.Conflict, "review.already_responded")
+        : reason switch
+        {
+            "chưa chọn mức stress" => (HttpStatusCode.BadRequest, "review.stress_required"),
+            "link không phải Google Drive" => (HttpStatusCode.BadRequest, "review.link_invalid"),
+            "đã kết thúc coaching" => (HttpStatusCode.Conflict, "review.coaching_ended"),
+            _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Lý do không thuộc review tuần."),
         };
 
     private Guid MeId => students.Ids[myPlan.Me];
@@ -459,10 +471,19 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
     // ---------- Then ----------
 
     // @BR-f12-nhat-ky-checkin-001 …: lý do từ chối ↔ HTTP + mã (tech-design §3). Chỉ lý do của nhật ký (Task 7); check-in thêm ở Task 9.
-    [Then("^học viên bị từ chối vì (ngày \"[^\"]*\" không có buổi tập|ngày \"[^\"]*\" chưa tới|phase không đang chạy|đã kết thúc coaching|kg không hợp lệ|reps không hợp lệ|set phải có reps|mỗi bài tối đa 10 set|bài không có trong buổi|buổi chưa có set nào)$")]
+    // F09 Task 10: lý do của review (tuần chưa tới ngày cuối, stress, link, kết thúc coaching, đã phản hồi) — scenario đã gửi lệnh ghi review thì kiểm
+    // phản hồi của lệnh đó (MyReviewApi.LastWrite) theo ReviewReason.
+    [Then("^học viên bị từ chối vì (ngày \"[^\"]*\" không có buổi tập|ngày \"[^\"]*\" chưa tới|phase không đang chạy|đã kết thúc coaching|kg không hợp lệ|reps không hợp lệ|set phải có reps|mỗi bài tối đa 10 set|bài không có trong buổi|buổi chưa có set nào|tuần \\d+ chưa tới ngày cuối|chưa chọn mức stress|link không phải Google Drive|review tuần \\d+ đã được phản hồi)$")]
     public async Task Rejected(string reason)
     {
         _uncheckedStatus = null; // bước này kiểm chính phản hồi bị từ chối
+        if (reviews.LastWrite is { } written)
+        {
+            var (reviewStatus, reviewCode) = ReviewReason(reason);
+            Assert.True(written.Status == reviewStatus, $"{(int)written.Status}: {written.Body}");
+            Assert.Equal(reviewCode, reviews.LastWriteCode());
+            return;
+        }
         var (status, code) = Regex.IsMatch(reason, "^ngày .* không có buổi tập$") ? (HttpStatusCode.NotFound, "training_log.no_session")
             : Regex.IsMatch(reason, "^ngày .* chưa tới$") ? (HttpStatusCode.BadRequest, "training_log.future_day")
             : Reasons[reason];

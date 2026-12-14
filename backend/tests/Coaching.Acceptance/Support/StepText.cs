@@ -14,10 +14,10 @@ public static class StepText
     public static DateOnly ParseDate(string ddMMyyyy) =>
         DateOnly.ParseExact(ddMMyyyy, "dd/MM/yyyy", CultureInfo.InvariantCulture);
 
-    public static DateTimeOffset VietnamTime(string ddMMyyyy, int hour, int minute)
+    public static DateTimeOffset VietnamTime(string ddMMyyyy, int hour, int minute, int second = 0)
     {
         var date = ParseDate(ddMMyyyy);
-        return new DateTimeOffset(date.Year, date.Month, date.Day, hour, minute, 0, VietnamOffset);
+        return new DateTimeOffset(date.Year, date.Month, date.Day, hour, minute, second, VietnamOffset);
     }
 
     public static DateOnly VietnamDate(DateTimeOffset instant) =>
