@@ -131,7 +131,12 @@ When('coach yêu cầu bổ sung review tuần {int} với mục {string}', asyn
   // check-in, chưa ghi buổi → 7 + 5 = 12 gợi ý; giữ cả thì gửi 13 mục và bị từ chối (@BR-f09-review-tuan-045) → bỏ chọn hết gợi ý trước.
   const ask = this.page.getByRole('group', { name: 'Cần học viên bổ sung' });
   const checked = ask.getByRole('checkbox', { checked: true });
-  while ((await checked.count()) > 0) await checked.first().uncheck();
+  // Fieldset render sau lượt change detection kế tiếp: chờ nó hiện rồi mới đếm, nếu không vòng bỏ chọn thấy 0 và bỏ qua.
+  await expect(ask).toBeVisible();
+  for (let n = await checked.count(); n > 0; n--) {
+    await checked.first().uncheck();
+    await expect(checked).toHaveCount(n - 1);
+  }
   await this.page.getByLabel('Thêm mục khác', { exact: true }).fill(item);
   await this.page.getByRole('button', { name: 'Thêm', exact: true }).click();
   await expect(this.page.getByLabel(item, { exact: true })).toBeChecked();
