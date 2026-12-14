@@ -190,4 +190,78 @@ public sealed class WeekReportCalculatorTests
 
         Assert.Equal(7, report.Metrics.First().DayCount);
     }
+
+    // @BR-f09-review-tuan-036
+    [Fact]
+    public void BR036_Day_rows_with_session_and_check_in()
+    {
+        var push2 = Done(D(11, 22), SessionLogStatus.Draft, (26m, 9));
+        var checkIns = new[] { CheckIn.Record(Phase.StudentId, D(11, 22), new CheckInValues(72.2m, 10900, null, null, null, null), Vn(D(11, 22), 7)),
+            Weigh(D(11, 20), 72.4m) };
+
+        var days = Report([push2], checkIns).Days;
+
+        Assert.Equal(7, days.Count);
+        var sunday = days.Single(d => d.Date == D(11, 22));
+        Assert.Equal(("Push 2", "Draft", 1, 2, 72.2m, 10900), (sunday.SessionName, sunday.SessionStatus, sunday.Logged, sunday.Total, sunday.WeightKg, sunday.Steps));
+        var friday = days.Single(d => d.Date == D(11, 20));
+        Assert.Equal(((string?)null, 72.4m, (int?)null, (decimal?)null), (friday.SessionName, friday.WeightKg, friday.Steps, friday.SleepHours));
+    }
+
+    // @BR-f09-review-tuan-036: buổi dự kiến chưa ghi
+    [Fact]
+    public void BR036_Planned_but_not_logged_day()
+    {
+        var day = Report([], []).Days.Single(d => d.Date == D(11, 21));
+        Assert.Equal(("Pull 2", "NotLogged", (int?)null), (day.SessionName, day.SessionStatus, day.Logged));
+    }
+
+    // @BR-f09-review-tuan-037: set của lần tập gần nhất mỗi tuần + volume tuần + % thay đổi
+    [Fact]
+    public void BR037_Latest_sets_per_week_and_volume()
+    {
+        var logs = new[]
+        {
+            Done(D(11, 15), sets: [(24m, 10), (24m, 9), (24m, 8)]),
+            Done(D(11, 18), sets: [(25m, 8)]),
+            Done(D(11, 22), sets: [(26m, 9), (26m, 8), (26m, 8)]),
+        };
+
+        var rows = Report(logs, []).Exercises;
+
+        var first = rows.Single(r => r.Sets is not null && r.PreviousSets is not null);
+        Assert.Equal([new WeekSet(24m, 10), new WeekSet(24m, 9), new WeekSet(24m, 8)], first.PreviousSets!);
+        Assert.Equal([new WeekSet(26m, 9), new WeekSet(26m, 8), new WeekSet(26m, 8)], first.Sets!);
+    }
+
+    // @BR-f09-review-tuan-037: bài chỉ có set ở tuần 2 → tuần 1 trống, không % thay đổi
+    [Fact]
+    public void BR037_Exercise_only_in_current_week()
+    {
+        var row = Report([Done(D(11, 21), sets: [(60m, 10)])], []).Exercises.Single();
+        Assert.Equal(((IReadOnlyList<WeekSet>?)null, 600m, (decimal?)null), (row.PreviousSets, row.Volume, row.ChangePercent));
+    }
+
+    // @BR-f09-review-tuan-030: 26 kg × 9, 8, 8 → 650 kg
+    [Fact]
+    public void BR030_Week_volume_is_sum_of_kg_times_reps()
+    {
+        var row = Report([Done(D(11, 22), sets: [(26m, 9), (26m, 8), (26m, 8)])], []).Exercises.Single();
+        Assert.Equal(650m, row.Volume);
+    }
+
+    // @BR-f09-review-tuan-030 @BR-f09-review-tuan-033: volume tuần 1 648 kg, tuần 2 650 kg → +0,3%
+    [Fact]
+    public void BR033_Volume_compared_with_previous_week()
+    {
+        var logs = new[]
+        {
+            Done(D(11, 15), sets: [(24m, 10), (24m, 9), (24m, 8)]),
+            Done(D(11, 22), sets: [(26m, 9), (26m, 8), (26m, 8)]),
+        };
+
+        var row = Report(logs, []).Exercises.Single();
+
+        Assert.Equal((648m, 650m, 0.3m), (row.PreviousVolume, row.Volume, row.ChangePercent));
+    }
 }
