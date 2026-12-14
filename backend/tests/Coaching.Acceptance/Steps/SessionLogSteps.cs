@@ -363,12 +363,14 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
         var response = tracking.LastResponse ?? throw new InvalidOperationException("Scenario chưa gửi lệnh ghi nhật ký.");
         var body = await response.Content.ReadAsStringAsync();
         Assert.True(response.StatusCode == status, $"{(int)response.StatusCode}: {body}");
-        // reps "8,5" không bind được vào số nguyên: model binding trả 400 không kèm mã
-        // (API gói lỗi binding thành "request.invalid" — chấp nhận cho "reps không hợp lệ")
-        if (await tracking.LastErrorAsync() is { } actual && !(code == "set_log.reps_invalid" && actual == "request.invalid"))
-            Assert.Equal(code, actual);
+        // reps "8,5" không bind được vào số nguyên: model binding trả 400 "request.invalid" — chỉ chấp nhận khi reps vừa gửi là số thập phân;
+        // reps nguyên ngoài khoảng (-1, 101) phải trả đúng mã nghiệp vụ. 400 không mã không bao giờ pass.
+        var actual = await tracking.LastErrorAsync();
+        var nonInteger = tracking.LastReps is { } r && r != decimal.Truncate(r);
+        if (code == "set_log.reps_invalid" && nonInteger)
+            Assert.Equal("request.invalid", actual);
         else
-            Assert.Equal(HttpStatusCode.BadRequest, status);
+            Assert.Equal(code, actual);
     }
 
     [Then("^ngày " + Q + " không có nhật ký$")]
@@ -424,7 +426,7 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
     [Then("^nhật ký buổi " + Q + " ngày " + Q + " ở trạng thái " + Q + @"((?: với tiến độ ""\d+/\d+ bài"")?)$")]
     public async Task LogStatus(string session, string date, string status, string progress)
     {
-        var m = System.Text.RegularExpressions.Regex.Match(progress, @"(\d+)/(\d+)");
+        var m = Regex.Match(progress, @"(\d+)/(\d+)");
         string? logged = m.Success ? m.Groups[1].Value : null, total = m.Success ? m.Groups[2].Value : null;
         var log = await tracking.SessionLogAsync(Date(date));
         Assert.Equal((session, StatusCode(status)), (log.SessionName, log.Status));

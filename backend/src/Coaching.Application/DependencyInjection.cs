@@ -89,7 +89,7 @@ public static class DependencyInjection
         services.AddScoped<GetMySessionLogHandler>(); // @ADR-f12-nhat-ky-checkin-004
         services.AddScoped<SessionLogWriter>(); // @ADR-f12-nhat-ky-checkin-003
         services.AddScoped<SaveMySetHandler>(); // @ADR-f12-nhat-ky-checkin-002
-        services.AddScoped<DeleteMySetHandler>();
+        services.AddScoped<DeleteMySetHandler>(); // @BR-f12-nhat-ky-checkin-013
         services.AddScoped<MoveMySessionHandler>(); // @ADR-f11-hom-nay-lich-dinh-duong-004
         services.AddScoped<GetPhaseSummaryHandler>(); // @ADR-f10-chuyen-phase-006
         services.AddScoped<PublishPhaseHandler>(); // @ADR-f06a-phat-hanh-vong-doi-011

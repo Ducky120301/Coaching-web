@@ -15,6 +15,9 @@ public sealed class MyTrackingApi(MyPlanApi myPlan)
     /// <summary>Phản hồi gần nhất của API nhật ký / check-in học viên.</summary>
     public HttpResponseMessage? LastResponse { get; private set; }
 
+    /// <summary>Reps của lệnh PUT set gần nhất (để phân biệt reps thập phân bị model binding từ chối với reps nguyên ngoài khoảng).</summary>
+    public decimal? LastReps { get; private set; }
+
     /// <summary>Nhật ký gần nhất đọc được (null khi lần đọc gần nhất không 200).</summary>
     public MySessionLogDto? LastLog { get; private set; }
 
@@ -49,6 +52,7 @@ public sealed class MyTrackingApi(MyPlanApi myPlan)
     public async Task<HttpResponseMessage> PutSetAsync(DateOnly date, string exercise, int setNumber, decimal? kg, decimal? reps, string? fullName = null)
     {
         var slot = await SlotOfAsync(date, exercise, fullName);
+        LastReps = reps;
         LastResponse = await myPlan.SendAsync(HttpMethod.Put, SetUrl(date, slot, setNumber), new { kg, reps }, fullName);
         return LastResponse;
     }

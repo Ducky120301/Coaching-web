@@ -63,7 +63,7 @@ public sealed class SessionLogWriter(
                                 TrainingLogPolicy.CheckEdit(log, student.CoachingStatus);
                         }
                         else
-                            TrainingLogPolicy.CheckEdit(log, student.CoachingStatus);
+                            TrainingLogPolicy.CheckEdit(log, student.CoachingStatus); // @BR-f12-nhat-ky-checkin-038: ngày đã qua không chặn sửa nhật ký đã có
 
                         change(log, now);
                     }
