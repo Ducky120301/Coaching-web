@@ -6262,7 +6262,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 Màn hình: **HvTienDo** phần "Review các tuần" + "Phản hồi của coach" (tech-design §3 UI — `.kv/sdd/f09-prototype-HvTienDo.txt`).
 
-- [ ] **Step 1: Test đỏ**
+- [x] **Step 1: Test đỏ**
 
 `progress-page.component.spec.ts`:
 
@@ -6302,9 +6302,9 @@ describe('ProgressPageComponent (HV07 phần F09)', () => {
 
 `client-shell.component.spec.ts` — thêm: nav có mục "Tiến độ" đứng thứ ba (sau "Lịch tập"), `aria-current="page"` khi URL `/review/p2/2`.
 
-- [ ] **Step 2: Chạy, xác nhận đỏ** — `npx ng test client --watch=false --include="**/progress/**" --include="**/shell/**"` → FAIL.
+- [x] **Step 2: Chạy, xác nhận đỏ** — `npx ng test client --watch=false --include="**/progress/**" --include="**/shell/**"` → FAIL.
 
-- [ ] **Step 3: Cài đặt**
+- [x] **Step 3: Cài đặt**
 
 `progress-page.component.ts`:
 
@@ -6415,7 +6415,7 @@ article { background: var(--surface); border: 1px solid var(--line); border-radi
 
 `client-shell.component.ts`: thêm mục `{ path: '/tien-do', label: 'Tiến độ', icon: 'trend', match: /^\/(tien-do|review)(\/|$)/ }` giữa "Lịch tập" và "Dinh dưỡng" (theo cách shell F11/F12 khai báo mục — dùng đúng cấu trúc mảng/aria đang có); tab bar hẹp đổi `grid-template-columns: repeat(5, minmax(0, 1fr))` → `repeat(6, minmax(0, 1fr))` (5 mục + menu người dùng — tech-design OQ-03 *(suy ra)*). `app.routes.ts`: `{ path: 'tien-do', loadComponent: () => import('./progress/progress-page.component').then((m) => m.ProgressPageComponent), title: 'Tiến độ — Duobexiuuu Coaching' },`.
 
-- [ ] **Step 4: e2e học viên** — `frontend/e2e/steps/student-review.steps.ts`: step cho 4 scenario `@web` file học viên ("Nộp review vào ngày cuối tuần", "Nháp được giữ cho lần mở sau", "Danh sách review gồm các tuần đã tới ngày cuối, mới nhất trước", "Học viên thấy phản hồi theo tuần và theo bài") — When dùng UI (`page.goto('/review/<phase>/2')`, `getByRole('radio', { name: '4' })`, `getByRole('button', { name: 'Nộp review tuần 2' })`, `getByRole('button', { name: 'Lưu nháp' })`, đăng xuất/đăng nhập lại, `page.goto('/tien-do')`), Then đọc chip/dòng trên trang. Gỡ tag:
+- [x] **Step 4: e2e học viên** — `frontend/e2e/steps/student-review.steps.ts`: step cho 4 scenario `@web` file học viên ("Nộp review vào ngày cuối tuần", "Nháp được giữ cho lần mở sau", "Danh sách review gồm các tuần đã tới ngày cuối, mới nhất trước", "Học viên thấy phản hồi theo tuần và theo bài") — When dùng UI (`page.goto('/review/<phase>/2')`, `getByRole('radio', { name: '4' })`, `getByRole('button', { name: 'Nộp review tuần 2' })`, `getByRole('button', { name: 'Lưu nháp' })`, đăng xuất/đăng nhập lại, `page.goto('/tien-do')`), Then đọc chip/dòng trên trang. Gỡ tag:
 
 ```bash
 H=features/hoc-vien/review/nop-review-tuan.feature
@@ -6424,11 +6424,11 @@ grep -c "@chua-lam-f09" $H features/theo-doi/review/xu-ly-review-tuan.feature
 ```
 Expected: tổng còn đúng 1 (scenario `@manual` NFR-f09-review-tuan-006). Nếu còn dòng khác, gỡ nốt scenario mà task trước đã ghi chuyển (report của task đó).
 
-- [ ] **Step 5: Chạy toàn bộ** — `npx ng test client --watch=false && npx tsc -p projects/client/tsconfig.app.json --noEmit && npx ng build client`; `npm run e2e` (compose, `AUTH_PERMIT_PER_MINUTE=1000`) PASS; backend acceptance PASS; `bash "D:/project/kv-engineering/kv-engineering/hooks/trace-coverage" 2026-12-14-f09-review-tuan` → mọi BR/ADR có annotation.
+- [x] **Step 5: Chạy toàn bộ** — `npx ng test client --watch=false && npx tsc -p projects/client/tsconfig.app.json --noEmit && npx ng build client`; `npm run e2e` (compose, `AUTH_PERMIT_PER_MINUTE=1000`) PASS; backend acceptance PASS; `bash "D:/project/kv-engineering/kv-engineering/hooks/trace-coverage" 2026-12-14-f09-review-tuan` → mọi BR/ADR có annotation.
 
-- [ ] **Step 6: So ảnh** — `/tien-do` 390px + 1280px cạnh `HvTienDo` (chỉ hai khối F09); tab bar hẹp 6 cột.
+- [x] **Step 6: So ảnh** — `/tien-do` 390px + 1280px cạnh `HvTienDo` (chỉ hai khối F09); tab bar hẹp 6 cột.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add frontend/projects/client/src/app/progress frontend/projects/client/src/app/shell/client-shell.component.ts frontend/projects/client/src/app/shell/client-shell.component.spec.ts frontend/projects/client/src/app/app.routes.ts frontend/e2e/steps/student-review.steps.ts features/hoc-vien/review/nop-review-tuan.feature
