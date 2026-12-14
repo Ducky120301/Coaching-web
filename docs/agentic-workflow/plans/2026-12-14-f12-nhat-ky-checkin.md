@@ -2907,7 +2907,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** @ADR-f12-nhat-ky-checkin-009
 
-- [ ] **Step 1: Model + API + test đỏ**
+- [x] **Step 1: Model + API + test đỏ**
 
 `tracking/my-tracking.models.ts` (camelCase, ngày chuỗi `yyyy-MM-dd`):
 
@@ -2995,7 +2995,7 @@ Viết mỗi dòng thành một `it(...)`.
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/tracking/*.spec.ts" --include="**/session-log/*.spec.ts"` → FAIL.
 
-- [ ] **Step 2: Component**
+- [x] **Step 2: Component**
 
 `session-log-page.component.ts`:
 
@@ -3269,16 +3269,16 @@ h1 { margin: 0; font-family: 'Barlow Condensed', 'Be Vietnam Pro', sans-serif; f
 @media (min-width: 880px) { .back { display: none; } }
 ```
 
-- [ ] **Step 3: Chạy — xanh**
+- [x] **Step 3: Chạy — xanh**
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/tracking/*.spec.ts" --include="**/session-log/*.spec.ts"` → PASS.
 Run: `cd frontend && npx ng test client --watch=false && npx tsc -p projects/client/tsconfig.app.json --noEmit && npx ng build client` → PASS.
 
-- [ ] **Step 4: So ảnh**
+- [x] **Step 4: So ảnh**
 
 Chạy `npm run start:client` (proxy API compose), đăng nhập học viên có phase Đang chạy, mở `/nhat-ky/<hôm nay>`; so với prototype `HvNhatKy` (mở `docs/duobexiuuu-coaching-design.html`) ở 390px và 1280px: cỡ h1 54/38px, lưới 2 cột, ô input 48px radius 14px, nút 50px, thanh hành động sticky đáy khi hẹp. Chụp hai ảnh đính kèm report task.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/projects/client/src/app/tracking frontend/projects/client/src/app/session-log frontend/projects/client/src/app/app.routes.ts
