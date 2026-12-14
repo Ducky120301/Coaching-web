@@ -1,4 +1,5 @@
 using Coaching.Domain.Common;
+using Coaching.Domain.Tracking;
 
 namespace Coaching.Domain.Students;
 
@@ -59,6 +60,19 @@ public sealed class Student : AggregateRoot<Guid>
 
     /// <summary>@BR-f02-ho-so-hoc-vien-014: thời điểm sửa ghi chú, tách khỏi UpdatedAt của hồ sơ.</summary>
     public DateTimeOffset? InternalNoteUpdatedAt { get; private set; }
+
+    /// <summary>@ADR-f09-review-tuan-010: hạn review riêng; null = mặc định.</summary>
+    public ReviewDeadline? ReviewDeadline { get; private set; }
+
+    /// <summary>@BR-f09-review-tuan-056: không có hạn riêng → hạn mặc định.</summary>
+    public ReviewDeadline EffectiveReviewDeadline => ReviewDeadline ?? Tracking.ReviewDeadline.Default;
+
+    /// <summary>@BR-f09-review-tuan-055 @BR-f09-review-tuan-056: đặt hoặc bỏ (null) hạn review riêng.</summary>
+    public void SetReviewDeadline(ReviewDeadline? deadline, DateTimeOffset at)
+    {
+        ReviewDeadline = deadline;
+        UpdatedAt = at;
+    }
 
     /// <summary>@BR-f02-ho-so-hoc-vien-021: chỉ đọc; chỉ ChangeCoachingStatus thêm dòng.</summary>
     public IReadOnlyList<CoachingStatusChange> StatusHistory => _statusHistory.AsReadOnly();

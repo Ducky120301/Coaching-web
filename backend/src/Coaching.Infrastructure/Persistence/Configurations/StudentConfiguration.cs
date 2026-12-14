@@ -35,6 +35,8 @@ internal sealed class StudentConfiguration : IEntityTypeConfiguration<Student>
         builder.OwnsOne(s => s.Registration, r => r.ToJson("Registration"));
         builder.Navigation(s => s.Registration).IsRequired();
         builder.Ignore(s => s.MissingRequiredFields);
+        builder.Ignore(s => s.ReviewDeadline);          // F09 T1 — Task 8 ánh xạ cột ReviewDeadline*
+        builder.Ignore(s => s.EffectiveReviewDeadline);
 
         // @ADR-f02-ho-so-hoc-vien-004: rowversion là concurrency token của mọi lệnh sửa
         builder.Property(s => s.Version).IsRowVersion();
