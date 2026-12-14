@@ -1,0 +1,33 @@
+// Giá trị lấy từ prototype HvTienDo (tpl inline style + S.h1/S.cols); câu rỗng/lỗi *(suy ra)*.
+:host { display: flex; flex-direction: column; gap: 20px; }
+.head { display: flex; flex-direction: column; gap: 6px; }
+h1 { margin: 0; font-family: 'Barlow Condensed', 'Be Vietnam Pro', sans-serif; font-weight: 800; line-height: 1; letter-spacing: -.01em; font-size: 38px; }
+.cols { display: grid; align-items: start; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 880px) {
+  h1 { font-size: 54px; }
+  .cols { gap: 28px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+}
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.sec { display: flex; flex-direction: column; gap: 8px; }
+.sec10 { display: flex; flex-direction: column; gap: 10px; }
+h2 { margin: 0; font-family: 'Barlow Condensed', 'Be Vietnam Pro', sans-serif; font-weight: 700; font-size: 24px; }
+.card {
+  text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px;
+  display: flex; align-items: center; gap: 12px;
+  .grow { flex: 1; }
+  .t { display: block; font-weight: 600; }
+  .l { display: block; font-size: 13px; color: var(--muted); }
+}
+.chip {
+  border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; background: var(--soft); color: var(--navInk);
+  &.ok { background: var(--okBg); color: var(--okInk); }
+  &.warn { background: var(--warnBg); color: var(--warn); }
+}
+article {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px;
+  .ft { font-size: 13px; font-weight: 600; color: var(--muted); }
+  p { margin: 0; font-size: 15px; line-height: 1.6; }
+  &.latest { background: var(--soft); border: 0; .ft { color: var(--navInk); } }
+}
+.empty { margin: 0; font-size: 14px; color: var(--muted); }
+.err { margin: 0; font-size: 14px; color: var(--alert); }

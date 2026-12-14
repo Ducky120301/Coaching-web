@@ -1,0 +1,33 @@
+<header class="head"><h1>Tiến độ</h1></header>
+@if (loadError()) { <p role="alert" class="err">{{ loadError() }}</p> }
+<div class="cols">
+  <div class="col">
+    <section aria-labelledby="h-rv" class="sec">
+      <h2 id="h-rv">Review các tuần</h2>
+      @for (w of weeks(); track w.phaseId + '/' + w.week) {
+        <a class="card" [routerLink]="['/review', w.phaseId, w.week]">
+          <span class="grow"><span class="t">{{ w.title }}</span><span class="l">{{ w.line }}</span></span>
+          <span class="chip" [class.ok]="chip(w.status).tone === 'ok'" [class.warn]="chip(w.status).tone === 'warn'">{{ chip(w.status).text }}</span>
+        </a>
+      } @empty {
+        @if (list()) { <p class="empty">Chưa có tuần nào tới hạn review.</p> }
+      }
+      @for (c of conclusionCards(); track $index) {
+        <div class="card"><span class="grow"><span class="t">{{ c.title }}</span><span class="l">{{ c.line }}</span></span><span class="chip ok">Đã phản hồi</span></div>
+      }
+    </section>
+  </div>
+  <div class="col">
+    <section aria-labelledby="h-fb" class="sec10">
+      <h2 id="h-fb">Phản hồi của coach</h2>
+      @for (f of feedback(); track $index; let first = $first) {
+        <article [class.latest]="first"><span class="ft">{{ f.title }}</span>
+          @if (f.text) { <p>{{ f.text }}</p> }
+          @for (e of f.exercises; track e.name) { <p>{{ e.name }}: {{ e.comment }}</p> }
+        </article>
+      } @empty {
+        @if (list()) { <p class="empty">Coach chưa phản hồi review nào.</p> }
+      }
+    </section>
+  </div>
+</div>

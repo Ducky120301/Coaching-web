@@ -2,6 +2,7 @@ import { Given, Then, When } from '@cucumber/cucumber';
 import { expect } from '../support/expect';
 import { ADMIN_URL, CLIENT_URL } from '../support/env';
 import { E2EWorld } from '../support/world';
+import { expectStudentReviewStatus } from './student-review.steps';
 import { Category, FULL_REGISTRATION, OWN_PASSWORD, adminHeaders, apiWeekday, tempPasswordFor, unique, vnDate } from './student-plan.steps';
 
 /**
@@ -132,7 +133,9 @@ When('coach yêu cầu bổ sung review tuần {int} với mục {string}', asyn
   await this.page.getByRole('button', { name: 'Gửi yêu cầu bổ sung', exact: true }).click();
 });
 
+// Dùng chung cho file học viên (F09 T18): đang ở web học viên thì đọc chip trạng thái của màn HV05 (student-review.steps)
 Then('review tuần {int} ở trạng thái {string}', async function (this: E2EWorld, week: number, status: string) {
+  if (this.page.url().startsWith(CLIENT_URL)) return expectStudentReviewStatus(this.page, week, status);
   await expect(this.page.getByRole('group', { name: 'Chọn tuần' }).getByRole('button', { pressed: true })).toHaveText(`Tuần ${week}`);
   await expect(this.page.getByRole('list', { name: 'Trạng thái review' }).locator('li.now')).toContainText(status);
 });

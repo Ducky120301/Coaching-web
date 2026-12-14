@@ -8,5 +8,6 @@ export const ICONS = {
   dumbbell: '<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"></path>',
   bowl: '<path d="M12 21c-4.4 0-8-3.6-8-8h16c0 4.4-3.6 8-8 8z"></path><path d="M8 9c0-2 1-4 4-6M14 6c1-1 3-1 4 0"></path>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path>',
+  trend: '<path d="M3 17l6-6 4 4 8-8"></path><path d="M15 7h6v6"></path>',
   book: '<path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5"></path><path d="M19 19v3H6.5"></path><path d="M9 8h6M9 12h4"></path>',
 } as const;

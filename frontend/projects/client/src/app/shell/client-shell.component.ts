@@ -9,13 +9,14 @@ interface NavItem {
   path: string;
   label: string;
   icon: SafeHtml;
-  /** Route khác cũng đánh dấu mục này (vd. /nhat-ky thuộc "Lịch tập"). */
+  /** Route khác cũng đánh dấu mục này (vd. /nhat-ky thuộc "Lịch tập", /review thuộc "Tiến độ"). */
   also?: string[];
 }
 
 /**
- * @ADR-f11-hom-nay-lich-dinh-duong-009: shell web học viên — prototype HvHomNay (rail ≥ 880px, tab bar < 880px). 4 mục theo thứ tự prototype
- * (Hôm nay, Lịch tập, Dinh dưỡng, Thuật ngữ); "Tiến độ" chờ F09. Rail có nút "Check-in hôm nay" (F12). Tab bar giữ 5 cột: 4 mục + menu người dùng.
+ * @ADR-f11-hom-nay-lich-dinh-duong-009: shell web học viên — prototype HvHomNay (rail ≥ 880px, tab bar < 880px). 5 mục theo thứ tự prototype
+ * (Hôm nay, Lịch tập, Tiến độ — F09, Dinh dưỡng, Thuật ngữ). Rail có nút "Check-in hôm nay" (F12). Tab bar 6 cột: 5 mục + menu người dùng
+ * (prototype 5 cột không có menu người dùng — tech-design F09 OQ-03 *(suy ra)*).
  */
 @Component({
   selector: 'app-client-shell',
@@ -55,7 +56,7 @@ interface NavItem {
     main { flex: 1; min-width: 0; width: 100%; max-width: 1160px; box-sizing: border-box; display: flex; flex-direction: column;
       gap: 20px; padding: 16px 20px 24px; }
     .tabbar { position: sticky; bottom: 0; margin-top: auto; border-top: 1px solid var(--line); background: var(--chrome);
-      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px 14px; z-index: 2; }
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 6px 4px 14px; z-index: 2; }
     .tabbar a { text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0;
       font-size: 12px; color: var(--muted); }
     .tabbar a[aria-current='page'] { color: var(--primary); font-weight: 600; }
@@ -92,6 +93,8 @@ export class ClientShellComponent {
     { path: '/hom-nay', label: 'Hôm nay', icon: this.icon(ICONS.today), also: ['/check-in'] },
     // @ADR-f12-nhat-ky-checkin-009: prototype HvNhatKy đánh dấu "Lịch tập" (S.side.lich) khi ghi nhật ký buổi
     { path: '/lich-tap', label: 'Lịch tập', icon: this.icon(ICONS.calendar), also: ['/nhat-ky/'] },
+    // @ADR-f09-review-tuan-012: prototype HvReview đánh dấu "Tiến độ" (S.side.tiendo) khi xem/nộp review tuần
+    { path: '/tien-do', label: 'Tiến độ', icon: this.icon(ICONS.trend), also: ['/review/'] },
     { path: '/dinh-duong', label: 'Dinh dưỡng', icon: this.icon(ICONS.bowl) },
     { path: '/thuat-ngu', label: 'Thuật ngữ', icon: this.icon(ICONS.book) },
   ];

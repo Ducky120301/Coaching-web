@@ -14,7 +14,7 @@ import { Category, OWN_PASSWORD, adminHeaders, apiWeekday, ddMM, unique, vnDate 
 const WEEKDAY_INDEX: Record<string, number> = { 'Hai': 0, 'Ba': 1, 'Tư': 2, 'Năm': 3, 'Sáu': 4, 'Bảy': 5 }; // weekday của API; "Chủ nhật" = 6
 const SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
-interface PhaseSpec { name: string; start: string; weeks: number; sessions: { weekday: number; name: string }[]; }
+export interface PhaseSpec { name: string; start: string; weeks: number; sessions: { weekday: number; name: string }[]; }
 interface TrackingState {
   phase?: PhaseSpec;
   /** Tên bài viết trong feature → tên thật (có hậu tố e2e…) trong giáo án. */
@@ -85,6 +85,11 @@ async function studentToken(world: E2EWorld): Promise<Record<string, string>> {
   expect(res.status()).toBe(200);
   const { accessToken } = (await res.json()) as { accessToken: string };
   return { authorization: `Bearer ${accessToken}` };
+}
+
+/** Lịch phase của Background (bước "học viên đó có phase … đang chạy từ …") — F09 học viên dựng phase từ đây. */
+export function backgroundPhase(world: E2EWorld): PhaseSpec | undefined {
+  return states.get(world)?.phase;
 }
 
 // ---- Background F12 ----

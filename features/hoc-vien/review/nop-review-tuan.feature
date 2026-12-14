@@ -52,7 +52,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-004
   Rule: Học viên nộp được review của một tuần kể từ ngày cuối của tuần đó
 
-    @ignore @chua-lam-f09
     @web
     Scenario: Nộp review vào ngày cuối tuần
       Given bây giờ là "23/11/2026 00:00" theo giờ Việt Nam
@@ -275,7 +274,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-016
   Rule: Học viên lưu nháp được stress, ghi chú và link của review một tuần kể từ ngày cuối của tuần đó, không cần stress; nháp được giữ trên máy chủ cho lần mở sau
 
-    @ignore @chua-lam-f09
     @web
     Scenario: Nháp được giữ cho lần mở sau
       Given học viên đã lưu nháp review tuần 2 với stress 4 và link ảnh bốn góc "https://drive.google.com/drive/folders/1aX"
@@ -432,7 +430,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-024
   Rule: Danh sách review của học viên gồm mọi tuần có review của các phase của học viên mà ngày cuối tuần không sau hôm nay, tuần mới nhất trước, mỗi tuần kèm hạn và nhãn Trễ
 
-    @ignore @chua-lam-f09
     @web
     Scenario: Danh sách review gồm các tuần đã tới ngày cuối, mới nhất trước
       Given học viên đã nộp review tuần 1 lúc "17/11/2026 08:00"
@@ -459,7 +456,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-026
   Rule: Review Đã phản hồi cho học viên thấy nhận xét tuần, nhận xét theo bài và ngày coach phản hồi
 
-    @ignore @chua-lam-f09
     @web
     Scenario: Học viên thấy phản hồi theo tuần và theo bài
       Given học viên đã nộp review tuần 1 lúc "16/11/2026 20:00"

@@ -39,6 +39,12 @@ export const routes: Routes = [
         loadComponent: () => import('./glossary/glossary-page.component').then((m) => m.GlossaryPageComponent),
         title: 'Thuật ngữ — Duobexiuuu Coaching',
       },
+      // @ADR-f09-review-tuan-012: HV07 Tiến độ — phần "Review các tuần" + "Phản hồi của coach" (F09)
+      {
+        path: 'tien-do',
+        loadComponent: () => import('./progress/progress-page.component').then((m) => m.ProgressPageComponent),
+        title: 'Tiến độ — Duobexiuuu Coaching',
+      },
       // @ADR-f12-nhat-ky-checkin-009: nhật ký buổi theo ngày yyyy-MM-dd
       {
         path: 'nhat-ky/:ngay',
