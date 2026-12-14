@@ -27,6 +27,8 @@ interface TrackingState {
   phaseId?: string;
   /** F14: ngày của buổi chưa có nhật ký mà scenario mở (yyyy-MM-dd). */
   logDate?: string;
+  /** F14: tên buổi của ngày đó. */
+  logSession?: string;
   contexts: BrowserContext[];
   desktop?: Page;
 }
@@ -229,18 +231,35 @@ Given('học viên đã hoàn thành buổi {string} hôm nay', async function (
   expect(((await done.json()) as { status: string }).status).toBe('Completed');
 });
 
-// @BR-f14-chinh-hanh-vi-nho-002: compose chạy đồng hồ thật, API kết thúc phase lấy hôm nay làm ngày kết thúc thực tế (không dựng được "hôm qua") →
-// phase của Background (bắt đầu hôm nay, buổi hôm nay chưa ghi) được coach kết thúc hôm nay; buổi hôm nay là buổi chưa có nhật ký của phase Đã kết thúc
+// @BR-f14-chinh-hanh-vi-nho-002: compose chạy đồng hồ thật, API kết thúc phase lấy hôm nay làm ngày kết thúc thực tế (không dựng được "đã kết thúc hôm qua").
+// Gần nhất với feature: kết thúc phase của Background (bắt đầu hôm nay, chưa ghi gì) để chương trình không còn phase sống, dựng phase mới bắt đầu
+// 3 ngày trước có buổi mỗi ngày (phase Đã kết thúc không tính chồng ngày — PhaseOverlap), phát hành (Đang chạy) rồi kết thúc hôm nay; buổi chưa có
+// nhật ký "trước đó" là buổi HÔM QUA của phase vừa kết thúc.
 Given('học viên có phase đã kết thúc hôm qua với một buổi chưa có nhật ký trước đó', async function (this: E2EWorld) {
   const s = state(this);
-  expect(s.todaySession, 'Background có buổi hôm nay').toBeDefined();
-  await endPhase(this, await adminHeaders(this), s.phaseId!);
-  s.logDate = vnDate();
+  const headers = await adminHeaders(this);
+  await endPhase(this, headers, s.phaseId!);
+
+  const exerciseId = await createExercise(this, headers, `Chest press ${unique()}`);
+  const startDate = vnDate(-3);
+  const sessions = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+    id: null, name: `Buổi ${SHORT[(weekday + 1) % 7]}`, type: null, muscleGroups: null, durationMinutes: null, note: null, weekday,
+    exercises: [{ id: null, exerciseId, sets: 3, reps: '8-10', rir: null, restSeconds: 120, note: null }],
+  }));
+  const info = { name: `Phase cũ ${unique()}`, startDate, weeks: 4, sessionsPerWeek: sessions.length, goal: null, scheduleNote: null };
+  const created = await this.page.request.post(`${ADMIN_URL}/api/admin/students/${this.student!.id}/phases`, { headers, data: info });
+  expect(created.status()).toBe(201);
+  const draft = (await created.json()) as { id: string; version: string };
+  expect(await saveAndPublish(this, headers, draft, info, sessions)).toBe('Running');
+  await endPhase(this, headers, draft.id);
+
+  s.logDate = vnDate(-1);
+  s.logSession = sessions.find((x) => x.weekday === apiWeekday(s.logDate!))!.name;
 });
 
 When('học viên mở nhật ký của buổi đó', async function (this: E2EWorld) {
   await this.page.goto(`${CLIENT_URL}/nhat-ky/${state(this).logDate}`);
-  await expect(this.page.getByRole('heading', { level: 1, name: state(this).todaySession!, exact: true })).toBeVisible();
+  await expect(this.page.getByRole('heading', { level: 1, name: state(this).logSession!, exact: true })).toBeVisible();
 });
 
 // @BR-f14-chinh-hanh-vi-nho-002: lý do riêng "Phase đã kết thúc, không ghi được buổi mới."

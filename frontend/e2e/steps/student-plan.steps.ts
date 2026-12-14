@@ -195,12 +195,12 @@ When('học viên xem lịch tập', async function (this: E2EWorld) {
 
 // @BR-f14-chinh-hanh-vi-nho-005: chip tuần đang chọn "Tuần 5 (dd/MM), hiện tại"
 Then('lịch đang mở tuần {int}, tuần hiện tại', async function (this: E2EWorld, week: number) {
-  await expect(this.page.locator('[role="tab"][aria-selected="true"]')).toHaveText(new RegExp(`^\s*Tuần ${week} \(\d\d/\d\d\), hiện tại\s*$`));
+  await expect(this.page.locator('[role="tab"][aria-selected="true"]')).toHaveText(new RegExp(`^\\s*Tuần ${week} \\(\\d\\d/\\d\\d\\), hiện tại\\s*$`));
 });
 
 // @BR-f14-chinh-hanh-vi-nho-008: chip tuần đang chọn "Tuần 2 (dd/MM)…"
 Then('lịch đang mở tuần {int}', async function (this: E2EWorld, week: number) {
-  await expect(this.page.locator('[role="tab"][aria-selected="true"]')).toHaveText(new RegExp(`^\s*Tuần ${week} \(\d\d/\d\d\)`));
+  await expect(this.page.locator('[role="tab"][aria-selected="true"]')).toHaveText(new RegExp(`^\\s*Tuần ${week} \\(\\d\\d/\\d\\d\\)`));
 });
 
 /** Nhãn nhóm thực phẩm bổ sung (UI) → mã nhóm của API (SupplementCommand.Group). */

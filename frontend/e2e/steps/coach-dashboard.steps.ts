@@ -76,7 +76,8 @@ Then('coach thấy {string}', async function (this: E2EWorld, text: string) {
   await expect(this.page.getByText(text, { exact: true })).toBeVisible();
 });
 
-// @BR-f14-chinh-hanh-vi-nho-014: có học viên, nhóm "Review chờ xem" trống
+// @BR-f14-chinh-hanh-vi-nho-014: có học viên, nhóm "Review chờ xem" trống. Giả định các scenario e2e chạy tuần tự (e2e/cucumber.mjs không bật
+// parallel) — chạy song song thì scenario khác có thể nộp review chen giữa lúc đánh dấu Đã xem và lúc xem nhóm.
 Given('coach có học viên nhưng không review nào chờ xem', async function (this: E2EWorld) {
   await createProfile(this, 'Học viên F14');
   await viewAllSubmittedReviews(this, await adminHeaders(this));
