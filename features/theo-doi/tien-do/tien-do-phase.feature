@@ -264,14 +264,12 @@ Feature: Tiến độ phase của học viên
   @BR-f14-chinh-hanh-vi-nho-019
   Rule: Một chỉ số check-in có trong trung bình phase và so sánh phase khi ít nhất một tuần đã bắt đầu của phase theo dõi chỉ số đó (bộ chỉ số của tuần theo phiên bản có hiệu lực vào ngày cuối được tính của tuần)
 
-    @ignore @chua-lam-f14
     @api
     Scenario: Chỉ số bị bỏ giữa phase vẫn có trong trung bình phase
       Given phase "Phase 1" của học viên "Hoàng Minh Đức" theo dõi vòng eo ở tuần 1 và 2, phiên bản từ tuần 3 không theo dõi vòng eo
       When coach xem tiến độ phase "Phase 2" của học viên "Hoàng Minh Đức"
       Then trung bình của phase "Phase 1" có vòng eo
 
-    @ignore @chua-lam-f14
     @api
     Scenario: Chỉ số chưa tuần nào theo dõi không có trong trung bình phase
       Given phase "Phase 1" của học viên "Hoàng Minh Đức" không tuần nào theo dõi vòng eo
@@ -281,7 +279,6 @@ Feature: Tiến độ phase của học viên
   @BR-f14-chinh-hanh-vi-nho-020
   Rule: Trung bình phase của một chỉ số check-in tính trên các ngày có giá trị thuộc những tuần đã bắt đầu theo dõi chỉ số đó
 
-    @ignore @chua-lam-f14
     @api
     Scenario: Ngày của tuần không theo dõi không vào trung bình phase
       Given phase "Phase 1" của học viên "Hoàng Minh Đức" theo dõi vòng eo ở tuần 1 và 2, phiên bản từ tuần 3 không theo dõi vòng eo
@@ -289,7 +286,6 @@ Feature: Tiến độ phase của học viên
       When coach xem tiến độ phase "Phase 2" của học viên "Hoàng Minh Đức"
       Then vòng eo trung bình của phase "Phase 1" là "79,5 cm"
 
-    @ignore @chua-lam-f14
     @api
     Scenario: Phiên bản bỏ chỉ số giữa tuần thì cả tuần đó không tính chỉ số
       Given phase "Phase 1" của học viên "Hoàng Minh Đức" theo dõi vòng eo, phiên bản bỏ vòng eo có hiệu lực thứ Tư của tuần 2
@@ -300,7 +296,6 @@ Feature: Tiến độ phase của học viên
   @BR-f14-chinh-hanh-vi-nho-021
   Rule: Chỉ tiêu đi kèm trung bình phase của một chỉ số là chỉ tiêu của tuần cuối cùng theo dõi chỉ số đó
 
-    @ignore @chua-lam-f14
     @api
     Scenario: Chỉ tiêu của chỉ số bị bỏ lấy từ tuần cuối còn theo dõi
       Given phase "Phase 1" của học viên "Hoàng Minh Đức" theo dõi ngủ với chỉ tiêu "từ 7 giờ" ở tuần 1 đến 3, phiên bản từ tuần 4 không theo dõi ngủ

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Coaching.Acceptance.Support;
 using Coaching.Application.Plans;
+using Coaching.Application.Plans.Commands;
 using Coaching.Application.Tracking;
 using Coaching.Domain.Plans;
 using Coaching.Domain.Tracking;
@@ -12,7 +13,7 @@ namespace Coaching.Acceptance.Steps;
 /// <summary>F08 Task 6 — so sánh với phase liền trước (trung bình phase, chênh lệch, % volume, hai tỉ lệ buổi) và hoạt động gần đây.</summary>
 [Binding]
 public sealed class PhaseCompareSteps(ProgressApi progress, DashboardApi dashboard, StudentApi students, PlanExerciseApi planExercises,
-    TrackingSeeder tracking)
+    TrackingSeeder tracking, MyPlanApi myPlan, PhaseStateSeeder seeder)
 {
     private const string Q = @"""([^""]*)""";
     private const int Reps = 10;
@@ -150,6 +151,83 @@ public sealed class PhaseCompareSteps(ProgressApi progress, DashboardApi dashboa
             new CheckInValues(null, null, ProgressApi.Number(hours), null, null, null));
     }
 
+    // ---------- Given: chỉ số bị bỏ giữa phase (F14) ----------
+
+    /// <summary>
+    /// Phase 1 (05/10–01/11, theo dõi mọi chỉ số, chỉ tiêu ngủ nếu có) Đang chạy → phiên bản <paramref name="change"/> hiệu lực
+    /// <paramref name="effective"/> → Đã kết thúc 01/11; Phase 2 Đang chạy từ 02/11, hôm nay ≥ 16/11.
+    /// </summary>
+    private async Task SeedFirstPhaseWithVersionAsync(string student, DateOnly effective, Func<PhaseContent, PhaseContent> change,
+        string? sleepTarget = null)
+    {
+        await dashboard.StudentAsync(student);
+        var targets = sleepTarget is null ? null : new TargetsCommand(null, TargetText.Parse("ngủ", sleepTarget), null, null, null);
+        var first = await dashboard.RunningAsync(student, "Phase 1", ProgressApi.FirstStart, 4, ProgressApi.MonWedToSat, CheckInMetrics.All, targets);
+        // Tạo đúng ngày hiệu lực → áp dụng ngay: phase Đã kết thúc bỏ qua bản còn chờ (Phase.VersionOn), mà seeder kết thúc phase không đi qua bước áp dụng bản tới hạn
+        await myPlan.CreateVersionAsync(first, effective, change, createdOn: effective);
+        await seeder.EndedAsync(first, ProgressApi.FirstStart, ProgressApi.FirstStart.AddDays(27));
+        await dashboard.RunningAsync(student, "Phase 2", ProgressApi.SecondStart, 4, ProgressApi.MonWedToSat, CheckInMetrics.Default);
+        await progress.EnsureTodayAsync(ProgressApi.SecondStart.AddDays(14));
+    }
+
+    /// <summary>Check-in vòng eo <paramref name="cm"/> cho <paramref name="days"/> ngày liên tiếp từ <paramref name="from"/> (học viên đó).</summary>
+    private async Task WaistDaysAsync(DateOnly from, int days, int cm)
+    {
+        for (var i = 0; i < days; i++)
+            await tracking.CheckInAsync(StudentId(dashboard.ThatStudent), from.AddDays(i), new CheckInValues(null, null, null, null, null, cm));
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-019
+    [Given("^phase " + Q + " của học viên " + Q + " theo dõi vòng eo ở tuần 1 và 2, phiên bản từ tuần 3 không theo dõi vòng eo$")]
+    public Task WaistWeeks1And2(string phase, string student)
+    {
+        Assert.Equal("Phase 1", phase);
+        return SeedFirstPhaseWithVersionAsync(student, ProgressApi.FirstStart.AddDays(14), c => c with { CheckInMetrics = CheckInMetrics.Default });
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-020: FirstStart là thứ Hai → thứ Tư tuần 2 = +9
+    [Given("^phase " + Q + " của học viên " + Q + " theo dõi vòng eo, phiên bản bỏ vòng eo có hiệu lực thứ Tư của tuần 2$")]
+    public Task WaistDroppedMidWeek2(string phase, string student)
+    {
+        Assert.Equal("Phase 1", phase);
+        return SeedFirstPhaseWithVersionAsync(student, ProgressApi.FirstStart.AddDays(9), c => c with { CheckInMetrics = CheckInMetrics.Default });
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-019
+    [Given("^phase " + Q + " của học viên " + Q + " không tuần nào theo dõi vòng eo$")]
+    public Task NeverWaist(string phase, string student)
+    {
+        Assert.Equal("Phase 1", phase);
+        return progress.TwoPhasesAsync(student);
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-021
+    [Given("^phase " + Q + " của học viên " + Q + " theo dõi ngủ với chỉ tiêu " + Q + " ở tuần 1 đến 3, phiên bản từ tuần 4 không theo dõi ngủ$")]
+    public Task SleepDroppedWeek4(string phase, string student, string target)
+    {
+        Assert.Equal("Phase 1", phase);
+        return SeedFirstPhaseWithVersionAsync(student, ProgressApi.FirstStart.AddDays(21),
+            c => c with { CheckInMetrics = CheckInMetric.Weight | CheckInMetric.Steps | CheckInMetric.Adherence | CheckInMetric.Waist },
+            sleepTarget: target);
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-020
+    [Given(@"^học viên đó check-in vòng eo đều (\d+) cm ở tuần 1, đều (\d+) cm ở tuần 2 và đều (\d+) cm ở tuần 3$")]
+    public async Task WaistThreeWeeks(int w1, int w2, int w3)
+    {
+        await WaistDaysAsync(ProgressApi.FirstStart, 7, w1);
+        await WaistDaysAsync(ProgressApi.FirstStart.AddDays(7), 7, w2);
+        await WaistDaysAsync(ProgressApi.FirstStart.AddDays(14), 7, w3);
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-020
+    [Given(@"^học viên đó check-in vòng eo đều (\d+) cm ở tuần 1 và (\d+) cm ở thứ Hai, thứ Ba tuần 2$")]
+    public async Task WaistWeek1AndStartOfWeek2(int w1, int w2)
+    {
+        await WaistDaysAsync(ProgressApi.FirstStart, 7, w1);
+        await WaistDaysAsync(ProgressApi.FirstStart.AddDays(7), 2, w2);
+    }
+
     // ---------- Given: hoạt động gần đây ----------
 
     // @BR-f08-dashboard-tien-do-028: phase đang chạy từ ngày đó + dòng lịch sử "bắt đầu chạy" của Hệ thống
@@ -215,6 +293,30 @@ public sealed class PhaseCompareSteps(ProgressApi progress, DashboardApi dashboa
         var summary = progress.Last!.Summary.Name == phase ? progress.Last.Summary : progress.Last.Previous!;
         Assert.Equal(phase, summary.Name);
         Assert.Equal(value, ProgressText.Value("weight", summary.Averages.Single(m => m.Code == "weight").Average));
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-019
+    [Then("^trung bình của phase " + Q + " (có|không có) vòng eo$")]
+    public void SummaryHasWaist(string phase, string has) =>
+        Assert.Equal(has == "có", SummaryOf(phase).Averages.Any(m => m.Code == "waist"));
+
+    // @BR-f14-chinh-hanh-vi-nho-020
+    [Then("^vòng eo trung bình của phase " + Q + " là " + Q + "$")]
+    public void WaistAverage(string phase, string text) =>
+        Assert.Equal(text, ProgressText.OneDecimal("waist", SummaryOf(phase).Averages.Single(m => m.Code == "waist").Average));
+
+    // @BR-f14-chinh-hanh-vi-nho-021
+    [Then("^ngủ trung bình của phase " + Q + " đi kèm chỉ tiêu " + Q + "$")]
+    public void SleepTarget(string phase, string text) =>
+        Assert.Equal(text, ProgressText.SleepTarget(SummaryOf(phase).Averages.Single(m => m.Code == "sleep")));
+
+    /// <summary>Phase đang xem → Summary; phase liền trước → Previous.</summary>
+    private Coaching.Application.Tracking.PhaseSummaryDto SummaryOf(string phase)
+    {
+        var last = progress.Last ?? throw new InvalidOperationException("Chưa xem tiến độ phase.");
+        var summary = last.Summary.Name == phase ? last.Summary : last.Previous!;
+        Assert.Equal(phase, summary.Name);
+        return summary;
     }
 
     // @BR-f08-dashboard-tien-do-026

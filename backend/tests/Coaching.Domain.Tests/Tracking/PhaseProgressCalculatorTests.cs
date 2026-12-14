@@ -265,4 +265,70 @@ public sealed class PhaseProgressCalculatorTests
         Assert.Equal(newSteps, Metric(after.Weeks[1], TrackedMetric.Steps).Target.Range); // cả tuần 2 theo bản mới
         Assert.Equal(oldSteps, Metric(before.Weeks[1], TrackedMetric.Steps).Target.Range); // hôm nay 19/11 chưa tới 20/11 → bản cũ
     }
+
+    private static CheckInValues Waist(decimal cm) => new(null, null, null, null, null, cm);
+
+    private static Phase DropWaistFrom(DateOnly effective, DateOnly createdOn)
+    {
+        var phase = Running(D(11, 10), TueToSat, D(11, 10), metrics: CheckInMetrics.All);
+        var content = phase.CaptureContent();
+        phase.CreateVersion(content with { CheckInMetrics = CheckInMetrics.Default }, effective, "Bỏ vòng eo", createdOn, Coach, Vn(createdOn, 9));
+        return phase;
+    }
+
+    private static IEnumerable<CheckIn> Daily(Phase phase, DateOnly from, DateOnly to, decimal cm)
+    {
+        for (var day = from; day <= to; day = day.AddDays(1))
+            yield return CheckInOn(phase, day, Waist(cm));
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-019 @BR-f14-chinh-hanh-vi-nho-020: vòng eo theo dõi tuần 1–2 (10–23/11), bỏ từ tuần 3; tuần 3 vẫn nhập 70 → TB 79,5
+    [Fact]
+    public void BR020_Dropped_metric_averages_over_the_weeks_that_tracked_it()
+    {
+        var phase = DropWaistFrom(D(11, 24), D(11, 23));
+        var checkIns = Daily(phase, D(11, 10), D(11, 16), 80m).Concat(Daily(phase, D(11, 17), D(11, 23), 79m))
+            .Concat(Daily(phase, D(11, 24), D(11, 30), 70m)).ToList();
+
+        var summary = PhaseProgressCalculator.Calculate(phase, [], [], checkIns, D(12, 1)).Summary;
+
+        var waist = summary.Averages.Single(m => m.Metric == TrackedMetric.Waist);
+        Assert.Equal((79.5m, 14), (waist.Average, waist.Days));
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-020: phiên bản bỏ vòng eo hiệu lực giữa tuần 2 (Thứ Năm 19/11) → cả tuần 2 không tính
+    [Fact]
+    public void BR020_Version_dropping_mid_week_excludes_the_whole_week()
+    {
+        var phase = DropWaistFrom(D(11, 19), D(11, 18));
+        var checkIns = Daily(phase, D(11, 10), D(11, 16), 80m).Concat(Daily(phase, D(11, 17), D(11, 18), 76m)).ToList();
+
+        var summary = PhaseProgressCalculator.Calculate(phase, [], [], checkIns, D(11, 25)).Summary;
+
+        Assert.Equal(80m, summary.Averages.Single(m => m.Metric == TrackedMetric.Waist).Average);
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-019: chưa tuần nào theo dõi vòng eo → không có
+    [Fact]
+    public void BR019_Never_tracked_metric_is_left_out()
+    {
+        var phase = Running(D(11, 10), TueToSat, D(11, 10));
+        var summary = PhaseProgressCalculator.Calculate(phase, [], [], [], D(11, 25)).Summary;
+        Assert.DoesNotContain(summary.Averages, m => m.Metric == TrackedMetric.Waist);
+    }
+
+    // @BR-f14-chinh-hanh-vi-nho-021: chỉ tiêu ngủ lấy từ tuần cuối còn theo dõi ngủ
+    [Fact]
+    public void BR021_Target_of_a_dropped_metric_comes_from_its_last_tracked_week()
+    {
+        var sleep = new ActivityTarget(TargetKind.AtLeast, 7m, null);
+        var phase = Running(D(11, 10), TueToSat, D(11, 10), targets: ActivityTargets.Create(null, sleep, null, null, null));
+        var content = phase.CaptureContent();
+        phase.CreateVersion(content with { CheckInMetrics = CheckInMetric.Weight | CheckInMetric.Steps | CheckInMetric.Adherence,
+            Targets = content.Targets with { Sleep = null } }, D(12, 1), "Bỏ ngủ", D(11, 30), Coach, Vn(D(11, 30), 9));
+
+        var summary = PhaseProgressCalculator.Calculate(phase, [], [], [], D(12, 3)).Summary;
+
+        Assert.Equal(sleep, summary.Averages.Single(m => m.Metric == TrackedMetric.Sleep).Target.Range);
+    }
 }

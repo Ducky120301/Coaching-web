@@ -58,6 +58,7 @@ public static class PhaseProgressCalculator
         var phaseLogs = logs.Where(l => l.PhaseId == phase.Id && schedule.Contains(l.Date)).ToList();
 
         var weeks = new List<WeekProgress>();
+        var tracked = new List<(DateOnly From, DateOnly To, PlanContent Content)>(); // @ADR-f14-chinh-hanh-vi-nho-007
         if (phase.Status is PhaseStatus.Running or PhaseStatus.Paused or PhaseStatus.Ended) // @BR-f10-chuyen-phase-023
         {
             var timeline = phase.TimelineOn(today); // @ADR-f10-chuyen-phase-002 @BR-f10-chuyen-phase-021: tuần có ngày dừng vẫn đủ 7 ngày tập
@@ -75,6 +76,7 @@ public static class PhaseProgressCalculator
                 // @BR-f08-dashboard-tien-do-023: chỉ tiêu theo phiên bản có hiệu lực vào ngày cuối được tính của tuần
                 // (quyết định PO 07/12: phiên bản đổi giữa tuần thì cả tuần theo phiên bản mới)
                 var content = schedule.ContentOn(countedTo);
+                tracked.Add((from, countedTo, content));
                 weeks.Add(new WeekProgress(number, from, to, to > lastCounted, countedTo.DayNumber - from.DayNumber + 1,
                     new SessionCount(planned, ProgressMath.Completed(weekLogs)),
                     Metrics(content, checkIns, from, countedTo),
@@ -82,17 +84,30 @@ public static class PhaseProgressCalculator
             }
         }
 
-        return new PhaseProgress(weeks, Summarize(phase, schedule, weeks, phaseLogs, checkIns, lastCounted));
+        return new PhaseProgress(weeks, Summarize(phase, weeks, tracked, phaseLogs, checkIns, lastCounted));
     }
 
-    private static PhaseSummary Summarize(Phase phase, PlannedSchedule schedule, IReadOnlyList<WeekProgress> weeks, IReadOnlyList<SessionLog> logs,
+    private static PhaseSummary Summarize(Phase phase, IReadOnlyList<WeekProgress> weeks,
+        IReadOnlyList<(DateOnly From, DateOnly To, PlanContent Content)> tracked, IReadOnlyList<SessionLog> logs,
         IReadOnlyList<CheckIn> checkIns, DateOnly lastCounted)
     {
         var sessions = new SessionCount(weeks.Sum(w => w.Sessions.Planned), weeks.Sum(w => w.Sessions.Completed));
         if (weeks.Count == 0)
             return new PhaseSummary(0, 0, sessions, [], []);
-        // @BR-f08-dashboard-tien-do-026: trung bình phase trên mọi ngày có giá trị trong phase (không phải trung bình của các tuần)
-        var averages = Metrics(schedule.ContentOn(lastCounted), checkIns, phase.StartDate, lastCounted);
+        // @BR-f08-dashboard-tien-do-026: trung bình phase trên mọi ngày có giá trị (không phải trung bình của các tuần)
+        // @BR-f14-chinh-hanh-vi-nho-019 @BR-f14-chinh-hanh-vi-nho-020 @BR-f14-chinh-hanh-vi-nho-021 @ADR-f14-chinh-hanh-vi-nho-007: chỉ số có khi ít nhất một
+        // tuần theo dõi; trung bình trên ngày có giá trị của các tuần theo dõi; chỉ tiêu của tuần cuối theo dõi
+        var union = tracked.Aggregate(default(CheckInMetric), (all, w) => all | w.Content.Metrics);
+        var averages = TrackedMetrics.Of(union)
+            .Select(metric =>
+            {
+                var weeksTracking = tracked.Where(w => TrackedMetrics.Of(w.Content.Metrics).Contains(metric)).ToList();
+                var values = checkIns
+                    .Where(c => weeksTracking.Any(w => c.Date >= w.From && c.Date <= w.To))
+                    .Select(c => TrackedMetrics.ValueOf(c, metric)).OfType<decimal>().ToList();
+                return new MetricProgress(metric, TargetOf(weeksTracking[^1].Content.Targets, metric), ProgressMath.Average(values), values.Count);
+            })
+            .ToList();
         // Quyết định PO 07/12: volume mỗi tuần để so sánh = tổng volume / số tuần đã bắt đầu (không phải / số tuần của phase)
         var perWeek = Volumes(logs.Where(l => l.Date <= lastCounted).ToList())
             .Select(v => v with { Kg = Math.Round(v.Kg / weeks.Count, 2, MidpointRounding.AwayFromZero) })

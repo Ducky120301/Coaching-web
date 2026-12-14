@@ -35,6 +35,26 @@ public static class ProgressText
             _ => Number(v),
         };
 
+    /// <summary>@BR-f14-chinh-hanh-vi-nho-020: giá trị một chữ số thập phân ("79,5 cm", "80,0 cm").</summary>
+    public static string OneDecimal(string code, decimal? value) => value is not { } v
+        ? "—"
+        : code switch
+        {
+            "weight" => $"{Number(v, "#,##0.0")} kg",
+            "sleep" => $"{Number(v, "#,##0.0")} giờ",
+            "waist" => $"{Number(v, "#,##0.0")} cm",
+            _ => Number(v, "#,##0.0"),
+        };
+
+    /// <summary>@BR-f14-chinh-hanh-vi-nho-021: chỉ tiêu ngủ "từ 7 giờ" / "7–8 giờ".</summary>
+    public static string SleepTarget(ProgressMetricDto metric) => metric.Target switch
+    {
+        null => "—",
+        { Kind: "AtLeast" } t => $"từ {Number(t.From)} giờ",
+        { Kind: "Range" } t => $"{Number(t.From)}–{Number(t.To!.Value)} giờ",
+        var t => $"{Number(t.From)} giờ",
+    };
+
     public static string Days(ProgressMetricDto metric, ProgressWeekDto week) => $"{metric.Days}/{week.DaysPassed} ngày";
 
     /// <summary>Chỉ tiêu: chữ cân nặng nguyên văn; bước "10.000–12.000"; không có → "—".</summary>
