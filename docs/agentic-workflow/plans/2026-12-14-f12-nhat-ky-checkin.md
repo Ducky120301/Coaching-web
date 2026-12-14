@@ -2807,7 +2807,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** @BR-f12-nhat-ky-checkin-040, @BR-f12-nhat-ky-checkin-041, @BR-f12-nhat-ky-checkin-042, @BR-f12-nhat-ky-checkin-043 | @ADR-f12-nhat-ky-checkin-007
 
-- [ ] **Step 1: Test đỏ**
+- [x] **Step 1: Test đỏ**
 
 `TodayTodosHandlerTests.cs` (fake F11 + fake check-in/log repo):
 
@@ -2825,7 +2825,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~TodayTodosHandlerTests"` → FAIL.
 
-- [ ] **Step 2: Reader + DTO + handler**
+- [x] **Step 2: Reader + DTO + handler**
 
 `StudentPlanReader.LoadPhaseAsync`: sau `var logs = await tracking.ListLogsAsync([phase.Id], ct);` dựng `logs.ToDictionary(l => l.Date, l => l.Status)` và truyền vào `StudentPhaseView` (tham số mới `LogStatuses`). Thêm `GetMyTodayHandler` phụ thuộc `ICheckInRepository checkIns, ISessionLogRepository sessionLogs`:
 
@@ -2861,14 +2861,14 @@ Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.
 - Kiểm `ActivityTarget` có thuộc tính `From` (decimal) — mở `backend/src/Coaching.Domain/Plans/ActivityTargets.cs`; nếu tên khác, dùng đúng tên đầu dưới của khoảng (F11 `MyTargetDto(Kind, From, To)` dựng từ nó trong `MyPlanViews.Targets`).
 - Đăng ký không đổi (handler F11 đã scoped).
 
-- [ ] **Step 3: Sửa test F11 theo chữ ký mới + chạy**
+- [x] **Step 3: Sửa test F11 theo chữ ký mới + chạy**
 
 `grep -rln "new MyTodayDto(\|new MyStripDayDto(\|new MySessionDto(\|MyPlanViews.Session(\|new StudentPhaseView(\|new GetMyTodayHandler(" backend/tests backend/src` — thêm tham số mới; `new GetMyTodayHandler(` (vd. `backend/tests/Coaching.Application.Tests/Client/GetMyTodayHandlerTests.cs:17`) nhận thêm `ICheckInRepository`, `ISessionLogRepository` — thêm `FakeCheckInRepository` (danh sách trong bộ nhớ) vào `ClientFakes.cs` cạnh `FakeSessionLogRepository` (Task 6) (test F11 không kiểm trường mới: truyền `new MyTodosDto(null, false)`, `new MyStepsDto(0, null, null, null)`, `null`, `new Dictionary<DateOnly, SessionLogStatus>()`).
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj` → PASS (F11 + F12).
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~Client"` → PASS.
 
-- [ ] **Step 4: Acceptance + gỡ tag**
+- [x] **Step 4: Acceptance + gỡ tag**
 
 `StudentTodoSteps`: When `học viên xem việc còn thiếu hôm nay`, `học viên xem bước chân hôm nay` (đều gọi `/api/client/me/today`); Given `phase "…" có chỉ tiêu bước "…" đến "…"` (sửa chỉ tiêu bằng API F05b trước khi phát hành, hoặc tạo Bản 2 hiệu lực ngày bắt đầu như binding F11 `Bản 2 của phase đó hiệu lực từ … đặt chỉ tiêu bước …` — dùng lại helper của nó), `phase "…" không có chỉ tiêu bước`, `học viên chưa check-in hôm nay` (không làm gì); Then `việc còn thiếu có nhật ký buổi "…" với tiến độ "x/y bài"`, `việc còn thiếu không có nhật ký buổi`, `việc còn thiếu có check-in hôm nay`, `việc còn thiếu không có check-in hôm nay`, `bước chân hôm nay là "…", còn "…", đạt "…"`, `bước chân hôm nay là "…" và không có số bước còn lại`, `trạng thái tập của các ngày là:` (bảng `ngay`/`trang_thai`; map "Đã tập" ↔ Completed, "Lưu dở" ↔ Draft, "Bỏ buổi" ↔ Skipped, "Chưa tập" ↔ null).
 
@@ -2880,7 +2880,7 @@ Gỡ tag (Task 10):
 
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"` → PASS (gồm cả scenario F11 — không được đỏ). Ghi số tag còn lại (kỳ vọng 4: 3 `@web` + 1 `@manual`).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Client/StudentPlanReader.cs backend/src/Coaching.Application/Client/MyPlanDtos.cs backend/src/Coaching.Application/Client/Queries/GetMyToday.cs backend/src/Coaching.Application/Client/Queries/GetMyWeek.cs backend/tests/Coaching.Application.Tests/Client backend/tests/Coaching.Api.IntegrationTests/Client backend/tests/Coaching.Acceptance/Steps/StudentTodoSteps.cs features/hoc-vien/nhat-ky/nhat-ky-checkin.feature
