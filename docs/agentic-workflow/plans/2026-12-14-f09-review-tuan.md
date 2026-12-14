@@ -3043,7 +3043,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** @BR-f09-review-tuan-024, @BR-f09-review-tuan-025, @BR-f09-review-tuan-026, @BR-f09-review-tuan-027, @BR-f09-review-tuan-038 | @ADR-f09-review-tuan-008
 
-- [ ] **Step 1: Tách tag living doc**
+- [x] **Step 1: Tách tag living doc**
 
 ```bash
 for f in features/hoc-vien/review/nop-review-tuan.feature features/theo-doi/review/xu-ly-review-tuan.feature; do
@@ -3054,7 +3054,7 @@ grep -c "@chua-lam-f09" features/hoc-vien/review/nop-review-tuan.feature feature
 ```
 Expected: mỗi file số dòng = số scenario (học viên 55, coach 64 theo `count-scenarios`; con số in ra là chuẩn).
 
-- [ ] **Step 2: Hạ tầng test review (dùng cho Task 9–14)**
+- [x] **Step 2: Hạ tầng test review (dùng cho Task 9–14)**
 
 `ApiFactory` dùng đồng hồ thật → mọi ngày trong integration test tính TƯƠNG ĐỐI hôm nay: phase 4 tuần bắt đầu `Today − 13` ⇒ tuần 2 = ngày 7…13, ngày cuối tuần 2 = hôm nay; `world.Iso(n)` = ngày thứ n của phase (`yyyy-MM-dd`).
 
@@ -3143,7 +3143,7 @@ internal static class ReviewHttp
 > Lần đầu chạy Task 9, kiểm học viên của `ClientRequests.StudentAsync` thuộc coach admin seed (`world.Coach`) — test audit so `ActorUserId == CoachUserId`.
 > Phase của `PublishableDraftAsync` có một buổi "Full body" đúng thứ của ngày bắt đầu (ngày 0, 7, 14, 21). Nếu phát hành phase có ngày bắt đầu trong quá khứ bị từ chối, dựng phase bằng `ClientRequests.ChangePhaseAsync(factory, draft.Id, (p, today, by, at) => p.Publish(today, false, false, at, by))` sau khi tạo nháp.
 
-- [ ] **Step 3: Integration test đỏ**
+- [x] **Step 3: Integration test đỏ**
 
 `backend/tests/Coaching.Api.IntegrationTests/Reviews/MyReviewsReadApiTests.cs`:
 
@@ -3207,12 +3207,12 @@ public sealed class MyReviewsReadApiTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 4: Chạy test, xác nhận đỏ**
+- [x] **Step 4: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~MyReviewsReadApiTests"`
 Expected: FAIL — 404 (route chưa có).
 
-- [ ] **Step 5: Cài đặt Application**
+- [x] **Step 5: Cài đặt Application**
 
 `backend/src/Coaching.Application/Reviews/IReviewSnapshotSerializer.cs`:
 
@@ -3532,7 +3532,7 @@ public sealed class MyReviewsController(ListMyReviewsHandler list, GetMyReviewHa
 
 `ClientDtoTests.cs`: thêm `"Coaching.Application.Reviews.MyReviewFormDto.Note"` vào tập miễn quét (ghi chú do chính học viên viết — ADR-f09-review-tuan-008).
 
-- [ ] **Step 6: Acceptance (`ReviewSubmitSteps` đọc) + gỡ tag**
+- [x] **Step 6: Acceptance (`ReviewSubmitSteps` đọc) + gỡ tag**
 
 `backend/tests/Coaching.Acceptance/Support/MyReviewApi.cs`: lớp bọc HTTP như `MyTrackingApi` F12 — `List()`, `Get(phaseId, week)`, `SaveDraft(phaseId, week, body)`, `Submit(phaseId, week, body)` trả `(HttpStatusCode Status, JsonElement Body)` bằng token học viên trong `AcceptanceContext`.
 
@@ -3573,12 +3573,12 @@ untag $H "Học viên không xem được review của học viên khác"
 grep -c "@chua-lam-f09" $H $C
 ```
 
-- [ ] **Step 7: Chạy test**
+- [x] **Step 7: Chạy test**
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~MyReviewsReadApiTests|FullyQualifiedName~ClientDtoTests"` — PASS.
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"` — PASS.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Reviews backend/src/Coaching.Infrastructure/Tracking/ReviewSnapshotSerializer.cs backend/src/Coaching.Infrastructure/DependencyInjection.cs backend/src/Coaching.Application/DependencyInjection.cs backend/src/Coaching.Api/Controllers/Client/MyReviewsController.cs backend/tests/Coaching.Api.IntegrationTests/Reviews/ReviewTestWorld.cs backend/tests/Coaching.Api.IntegrationTests/Reviews/MyReviewsReadApiTests.cs backend/tests/Coaching.Api.IntegrationTests/Architecture/ClientDtoTests.cs backend/tests/Coaching.Acceptance/Support/MyReviewApi.cs backend/tests/Coaching.Acceptance/Support/ReviewLabels.cs backend/tests/Coaching.Acceptance/Steps/ReviewSubmitSteps.cs features/hoc-vien/review/nop-review-tuan.feature features/theo-doi/review/xu-ly-review-tuan.feature
