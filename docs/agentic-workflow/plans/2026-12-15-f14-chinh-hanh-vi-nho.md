@@ -438,7 +438,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** `@BR-f14-chinh-hanh-vi-nho-006`
 
-- [ ] **Step 1: Integration test (đỏ)**
+- [x] **Step 1: Integration test (đỏ)**
 
 Trong file integration test lịch tuần học viên, thêm (dùng helper dựng phase Đang chạy từ 30/11/2026, 4 tuần, Push T2, Pull T3 và đặt đồng hồ 28/12/2026 như các test cùng file):
 
@@ -462,7 +462,7 @@ Trong file integration test lịch tuần học viên, thêm (dùng helper dựn
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~BR006_Overdue_week"` → FAIL (29/12 không có buổi; `WeekStarts.Count == 4`).
 
-- [ ] **Step 2: Cài đặt**
+- [x] **Step 2: Cài đặt**
 
 `GetMyWeek.cs` vòng lặp ngày:
 
@@ -485,11 +485,11 @@ Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.Integ
 
 Sửa summary XML của `MyPhaseDto`: "WeekStarts = ngày bắt đầu các tuần xem được (1…VisibleWeeks) theo PhaseTimeline".
 
-- [ ] **Step 3: Chạy test**
+- [x] **Step 3: Chạy test**
 
 Run: Integration `--filter "FullyQualifiedName~MyPlan|FullyQualifiedName~ClientDtoTests"` → PASS. Nếu `SessionRescheduler.TargetsFor` ném cho buổi sau `LastDay` (500), bọc ở `GetMyWeek`: chỉ gọi `TargetsFor` khi `session.Date <= schedule.LastDay`, ngược lại `targets = []` (comment `// @BR-f11-hom-nay-lich-dinh-duong-015: không dời tới sau ngày kết thúc dự kiến`).
 
-- [ ] **Step 4: Acceptance**
+- [x] **Step 4: Acceptance**
 
 Kiểm binding: `^học viên xem lịch tuần (\d+) của phase …$`, `^{W} {Q} có buổi {Q}$` đã có (`StudentWeekSteps.cs`). Thêm vào `StudentWeekSteps.cs`:
 
@@ -517,7 +517,7 @@ Kiểm binding: `^học viên xem lịch tuần (\d+) của phase …$`, `^{W} {
 
 Run: Acceptance `--filter "Category!=web&Category!=manual"` → PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Client backend/tests features/hoc-vien/giao-an/hom-nay-lich-dinh-duong.feature
