@@ -108,6 +108,8 @@ public static class DependencyInjection
         services.AddScoped<GetStudentReviewHandler>(); // @ADR-f09-review-tuan-006
         services.AddScoped<MarkReviewViewedHandler>(); // @ADR-f09-review-tuan-006 @BR-f09-review-tuan-039
         services.AddScoped<MarkReviewLinkHandler>(); // @BR-f09-review-tuan-052
+        services.AddScoped<RespondReviewHandler>(); // @ADR-f09-review-tuan-013
+        services.AddScoped<RequestReviewMoreInfoHandler>(); // @ADR-f09-review-tuan-013
         services.AddScoped<GetPhaseSummaryHandler>(); // @ADR-f10-chuyen-phase-006
         services.AddScoped<PublishPhaseHandler>(); // @ADR-f06a-phat-hanh-vong-doi-011
         services.AddScoped<GetPublishCheckHandler>(); // @ADR-f06a-phat-hanh-vong-doi-002 @ADR-f06a-phat-hanh-vong-doi-011

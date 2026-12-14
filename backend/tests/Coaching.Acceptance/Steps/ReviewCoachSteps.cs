@@ -15,11 +15,12 @@ namespace Coaching.Acceptance.Steps;
 /// <summary>
 /// F09 Task 11 — coach xem review (bản chụp, các bản, gợi ý bổ sung), đánh dấu đã xem (@ADR-f09-review-tuan-006: "mở/xem" = GET rồi POST viewed như
 /// màn AD06), đánh dấu link; coach không sửa được số liệu học viên (@BR-f09-review-tuan-054); phân quyền hai phía (NFR-f09-review-tuan-001).
-/// Task 12–14 thêm phản hồi / yêu cầu bổ sung / hạn riêng / dashboard vào lớp này.
+/// Task 12: phản hồi / yêu cầu bổ sung qua API coach (@ADR-f09-review-tuan-013), tiền đề trạng thái review, học viên đọc phản hồi / mục cần bổ sung.
+/// Task 13–14 thêm hạn riêng / dashboard vào lớp này.
 /// </summary>
 [Binding]
 public sealed class ReviewCoachSteps(AcceptanceContext ctx, AdminReviewApi coach, MyReviewApi mine, MyPlanApi myPlan, MyTrackingApi tracking,
-    StudentApi students, PhaseApi phases, DashboardApi dashboard)
+    StudentApi students, PhaseApi phases, DashboardApi dashboard, RunningPhaseSetup planSetup)
 {
     private const string Q = @"""([^""]*)""";
 
@@ -139,17 +140,195 @@ public sealed class ReviewCoachSteps(AcceptanceContext ctx, AdminReviewApi coach
         }
     }
 
-    /// <summary>Tiền đề "Cần bổ sung" dựng qua method nghiệp vụ WeeklyReview.RequestMoreInfo (lệnh API yêu cầu bổ sung thuộc Task 12).</summary>
-    private async Task RequestMoreInfoAsync(Guid studentId, int week)
+    /// <summary>Tiền đề "Cần bổ sung" dựng qua lệnh API coach yêu cầu bổ sung (Task 12).</summary>
+    private async Task RequestMoreInfoAsync(Guid studentId, int week) =>
+        Ok(await coach.MoreInfo(studentId, PhaseId, week, new { number = await LatestNumberAsync(studentId, week), items = new[] { MoreInfoItem } }));
+
+    private const string MoreInfoItem = "Cấp quyền xem video form";
+
+    private async Task<int> LatestNumberAsync(Guid studentId, int week)
     {
-        await using var scope = ctx.Host.Services.CreateAsyncScope();
-        var sp = scope.ServiceProvider;
-        var db = sp.GetRequiredService<AppDbContext>();
-        var coachUserId = await (from s in db.Students join c in db.Coaches on s.CoachId equals c.Id where s.Id == studentId select c.UserId).SingleAsync();
-        var review = await sp.GetRequiredService<IWeeklyReviewRepository>().GetForUpdateAsync(studentId, PhaseId, week)
-            ?? throw new InvalidOperationException($"Tuần {week} chưa có review.");
-        review.RequestMoreInfo(review.LatestNumber, ["Cấp quyền xem video form"], coachUserId, sp.GetRequiredService<IClock>().UtcNow);
-        await sp.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+        var (status, review) = await coach.Get(studentId, PhaseId, week);
+        Assert.True(status == HttpStatusCode.OK, $"{(int)status}: {review}");
+        return review.GetProperty("latestNumber").GetInt32();
+    }
+
+    // ---------- Given: trạng thái review (Ghép plan 2) ----------
+
+    // Đã nộp = nộp; Đã xem = nộp + coach mở; Cần bổ sung = nộp + yêu cầu bổ sung "Cấp quyền xem video form"; Đã phản hồi = nộp + phản hồi "Tuần tốt."
+    [Given("^review tuần (\\d+) của học viên đó ở trạng thái " + Q + "$")]
+    public async Task ReviewInState(int week, string state)
+    {
+        var who = That;
+        var studentId = students.Ids[who];
+        Ok(await mine.Submit(PhaseId, week, new { basedOn = 0, stress = 4, videos = Array.Empty<object>() }, who));
+        switch (state)
+        {
+            case "Đã nộp":
+                return;
+            case "Đã xem":
+                await OpenAsync(studentId, week, null);
+                Ok(coach.LastWrite!.Value);
+                return;
+            case "Cần bổ sung":
+                await RequestMoreInfoAsync(studentId, week);
+                return;
+            case "Đã phản hồi":
+                Ok(await RespondAsync(null, week, " với nhận xét tuần \"Tuần tốt.\""));
+                return;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(state), state, "Trạng thái review không có trong living doc.");
+        }
+    }
+
+    [Given("^review tuần (\\d+) của học viên đó đã được coach phản hồi với nhận xét tuần " + Q + "$")]
+    public async Task RespondedWith(int week, string comment)
+    {
+        Ok(await mine.Submit(PhaseId, week, new { basedOn = 0, stress = 4, videos = Array.Empty<object>() }, That));
+        Ok(await RespondAsync(null, week, $" với nhận xét tuần \"{comment}\""));
+    }
+
+    // ---------- Given / When: phản hồi, yêu cầu bổ sung (@ADR-f09-review-tuan-013) ----------
+
+    // "coach (đã )?phản hồi [bản N ]review tuần N ((chỉ )?với …)" — không trùng "coach (đã )?phản hồi review tuần N (đó )?lúc …" của F08/F10/Task 14
+    private const string RespondPattern = "phản hồi ((?:bản \\d+ )?)review tuần (\\d+)((?: chỉ)? với .+)$";
+
+    // @BR-f09-review-tuan-040 … @BR-f09-review-tuan-043 @BR-f09-review-tuan-060: tiền đề — lệnh phải thành công
+    [Given("^coach đã " + RespondPattern)]
+    public async Task Responded(string version, int week, string tail) => Ok(await RespondAsync(VersionOf(version), week, tail));
+
+    // NFR-f09-review-tuan-004: phản hồi bản cũ → review.stale
+    [When("^coach " + RespondPattern)]
+    public Task Respond(string version, int week, string tail) => RespondAsync(VersionOf(version), week, tail);
+
+    private const string MoreInfoPattern = "yêu cầu bổ sung review tuần (\\d+) (với .+|mà không có mục nào)$";
+
+    [Given("^coach đã " + MoreInfoPattern)]
+    public async Task AskedMoreInfo(int week, string tail) => Ok(await MoreInfoAsync(week, tail));
+
+    // @BR-f09-review-tuan-044 … @BR-f09-review-tuan-047: "với mục "…"", "với N mục", "với một mục dài N ký tự", "mà không có mục nào"
+    [When("^coach " + MoreInfoPattern)]
+    public Task AskMoreInfo(int week, string tail) => MoreInfoAsync(week, tail);
+
+    private async Task<(HttpStatusCode Status, JsonElement Body)> MoreInfoAsync(int week, string tail)
+    {
+        string[] items = tail switch
+        {
+            "mà không có mục nào" => [],
+            _ when Regex.Match(tail, "^với mục " + Q + "$") is { Success: true } m => [m.Groups[1].Value],
+            _ when Regex.Match(tail, @"^với một mục dài (\d+) ký tự$") is { Success: true } m => [LongText(int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture))],
+            _ when Regex.Match(tail, @"^với (\d+) mục$") is { Success: true } m =>
+                Enumerable.Range(1, int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).Select(i => $"Mục {i}").ToArray(),
+            _ => throw new ArgumentOutOfRangeException(nameof(tail), tail, "Nội dung yêu cầu bổ sung không có trong living doc."),
+        };
+        var studentId = students.Ids[That];
+        return await coach.MoreInfo(studentId, PhaseId, week, new { number = await LatestNumberAsync(studentId, week), items });
+    }
+
+    private static int? VersionOf(string group) =>
+        Regex.Match(group, @"bản (\d+)") is { Success: true } m ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : null;
+
+    /// <summary>Chuỗi đúng <paramref name="length"/> ký tự, không khoảng trắng đầu/cuối (@BR-f09-review-tuan-041 / @BR-f09-review-tuan-046: lưu nguyên văn).</summary>
+    private static string LongText(int length) => string.Concat(Enumerable.Range(0, length).Select(i => "Nhậnxéttuần"[i % 11]));
+
+    /// <summary>
+    /// GET review phía coach (bản mới nhất + bài của tuần theo tên) rồi POST …/response. Đuôi câu: "với nhận xét tuần "…"[ và nhận xét bài "…" là "…"]
+    /// [ và ghi chú nội bộ "…"]", "chỉ với nhận xét bài "…" là "…"", "với chỉ ghi chú nội bộ "…"", "với không có nhận xét nào",
+    /// "với một nhận xét cho mỗi bài "…", "…"", "với nhận xét tuần dài N ký tự". CÓ CHỦ Ý: bài nêu tên chưa có trong tuần → thêm vào buổi đầu của
+    /// phase (như ReviewSubmitSteps.WriteAsync — phase Background chỉ có "Bench press"); vì vậy bước này không thử được review.exercise_not_in_week.
+    /// </summary>
+    private async Task<(HttpStatusCode Status, JsonElement Body)> RespondAsync(int? number, int week, string tail)
+    {
+        var studentId = students.Ids[That];
+        var (status, review) = await coach.Get(studentId, PhaseId, week);
+        Assert.True(status == HttpStatusCode.OK, $"{(int)status}: {review}");
+        var comments = Regex.Matches(tail, "nhận xét bài " + Q + " là " + Q).Select(m => (Name: m.Groups[1].Value, Comment: m.Groups[2].Value)).ToList();
+        if (Regex.Match(tail, "một nhận xét cho mỗi bài (.+)$") is { Success: true } each)
+            comments.AddRange(StepText.Quoted(each.Groups[1].Value).Select(name => (name, $"Nhận xét {name}.")));
+        if (comments.Any(c => ExerciseIdOf(review, c.Name) is null))
+        {
+            foreach (var (name, _) in comments)
+                await planSetup.AddExerciseAsync(null, name);
+            (status, review) = await coach.Get(studentId, PhaseId, week);
+            Assert.True(status == HttpStatusCode.OK, $"{(int)status}: {review}");
+        }
+        var weekComment = Regex.Match(tail, "nhận xét tuần " + Q) is { Success: true } w ? w.Groups[1].Value
+            : Regex.Match(tail, @"nhận xét tuần dài (\d+) ký tự") is { Success: true } l ? LongText(int.Parse(l.Groups[1].Value, CultureInfo.InvariantCulture))
+            : null;
+        var internalNote = Regex.Match(tail, "ghi chú nội bộ " + Q) is { Success: true } n ? n.Groups[1].Value : null;
+        var exercises = comments.Select(c => new { exerciseId = ExerciseIdOf(review, c.Name)!.Value, comment = c.Comment }).ToList();
+        return await coach.Respond(studentId, PhaseId, week,
+            new { number = number ?? review.GetProperty("latestNumber").GetInt32(), weekComment, exercises, internalNote });
+    }
+
+    private static Guid? ExerciseIdOf(JsonElement review, string name) =>
+        review.GetProperty("exercises").EnumerateArray().Where(e => e.GetProperty("name").GetString() == name)
+            .Select(e => (Guid?)e.GetProperty("exerciseId").GetGuid()).FirstOrDefault();
+
+    // ---------- Then: bài nhận xét được, học viên đọc phản hồi / mục cần bổ sung ----------
+
+    // @BR-f09-review-tuan-042: bài nhận xét được = các bài của tuần (review coach vừa đọc)
+    [Then("^bài nhận xét được của tuần (\\d+) (có|không có) " + Q + "$")]
+    public void CommentableExercises(int week, string has, string name)
+    {
+        var review = coach.RequireReview();
+        Assert.Equal(week, review.GetProperty("week").GetInt32());
+        Assert.Equal(has == "có", ExerciseIdOf(review, name) is not null);
+    }
+
+    /// <summary>Review tuần <paramref name="week"/> đọc bằng token học viên (học viên nêu tên, không nêu → học viên đó).</summary>
+    private async Task<JsonElement> StudentReviewAsync(string who, int week)
+    {
+        var (status, body) = await mine.Get(PhaseId, week, string.IsNullOrWhiteSpace(who) ? That : who.Trim().Trim('"'));
+        Assert.True(status == HttpStatusCode.OK, $"{(int)status}: {body}");
+        return body;
+    }
+
+    // @BR-f09-review-tuan-041: nhận xét tuần lưu nguyên văn
+    [Then("^học viên " + Q + " thấy nhận xét tuần dài (\\d+) ký tự$")]
+    public async Task SeesLongWeekComment(string student, int length)
+    {
+        var review = await StudentReviewAsync(student, 2);
+        Assert.Equal(LongText(length), review.GetProperty("feedback").GetProperty("weekComment").GetString());
+    }
+
+    // @BR-f09-review-tuan-060
+    [Then("^học viên " + Q + " thấy nhận xét bài " + Q + " và bài " + Q + "$")]
+    public async Task SeesExerciseComments(string student, string first, string second)
+    {
+        var review = await StudentReviewAsync(student, 2);
+        var names = review.GetProperty("feedback").GetProperty("exercises").EnumerateArray().Select(e => e.GetProperty("name").GetString()).ToList();
+        Assert.Equal([first, second], names);
+    }
+
+    // @BR-f09-review-tuan-038: nhận xét tuần của review học viên vừa đọc
+    [Then("^học viên thấy nhận xét tuần " + Q + "$")]
+    public void SeesWeekComment(string comment) =>
+        Assert.Equal(comment, mine.RequireReview().GetProperty("feedback").GetProperty("weekComment").GetString());
+
+    // @BR-f09-review-tuan-038 @BR-f09-review-tuan-044
+    [Then("^học viên ((?:\"[^\"]*\" )?)thấy review tuần (\\d+) cần bổ sung " + Q + "$")]
+    public async Task SeesMoreInfo(string who, int week, string item) =>
+        Assert.Contains(item, MoreInfoItems(await StudentReviewAsync(who, week)));
+
+    // @BR-f09-review-tuan-046: mục bổ sung lưu nguyên văn
+    [Then("^học viên ((?:\"[^\"]*\" )?)thấy review tuần (\\d+) cần bổ sung mục dài (\\d+) ký tự$")]
+    public async Task SeesLongMoreInfo(string who, int week, int length) =>
+        Assert.Contains(LongText(length), MoreInfoItems(await StudentReviewAsync(who, week)));
+
+    private static List<string?> MoreInfoItems(JsonElement review) =>
+        review.GetProperty("moreInfo").GetProperty("items").EnumerateArray().Select(i => i.GetString()).ToList();
+
+    // NFR-f09-review-tuan-002: body review + danh sách học viên nhận không có ghi chú nội bộ (phản hồi, hồ sơ, phase) hay dấu link
+    [Then("^dữ liệu học viên nhận không chứa " + Q + ", " + Q + ", " + Q + " hay dấu " + Q + "$")]
+    public void NoInternalData(string first, string second, string third, string mark)
+    {
+        var strings = new[] { mine.RequireReview(), mine.RequireList() }.SelectMany(b => MyPlanApi.Strings(b.GetRawText())).ToList();
+        Assert.Contains("Tuần tốt.", strings); // đối chứng: đã nhận phản hồi của coach
+        foreach (var hidden in new[] { first, second, third, mark, Mark(mark) })
+            Assert.DoesNotContain(hidden, strings);
+        foreach (var key in new[] { "internalNote", "mark", "photoMark", "nextPhaseNote", "suggestions" })
+            Assert.DoesNotContain(strings, s => string.Equals(s, key, StringComparison.OrdinalIgnoreCase));
     }
 
     // ---------- When: dùng chức năng của phía kia ----------
@@ -274,6 +453,7 @@ public sealed class ReviewCoachSteps(AcceptanceContext ctx, AdminReviewApi coach
         "phản hồi cần ít nhất một nhận xét" => (HttpStatusCode.BadRequest, "review.feedback_empty"),
         "cần ít nhất một mục bổ sung" => (HttpStatusCode.BadRequest, "review.items_empty"),
         "tối đa 10 mục bổ sung" => (HttpStatusCode.BadRequest, "review.items_too_many"),
+        "hạn riêng không hợp lệ" => (HttpStatusCode.BadRequest, "review.deadline_invalid"),
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Lý do từ chối không có trong living doc."),
     };
 

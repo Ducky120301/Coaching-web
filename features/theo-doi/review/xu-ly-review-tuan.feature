@@ -221,7 +221,6 @@ Feature: Coach xử lý review tuần của học viên
       When coach mở bản 1 review tuần 2 của học viên "Hoàng Minh Đức"
       Then review tuần 2 ở trạng thái "Đã nộp"
 
-    @ignore @chua-lam-f09
     @api
     Scenario Outline: Mở review đã xử lý không đổi trạng thái
       Given review tuần 2 của học viên đó ở trạng thái "<trang_thai>"
@@ -238,21 +237,18 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-040
   Rule: Phản hồi của coach phải có ít nhất một nhận xét không trống, theo tuần hoặc theo bài; ghi chú nội bộ không tính là nhận xét
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Phản hồi có nhận xét tuần và nhận xét bài
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
       When coach phản hồi review tuần 2 với nhận xét tuần "Tuần tốt." và nhận xét bài "Machine shoulder press" là "Hạ ghế 1 nấc."
       Then review tuần 2 ở trạng thái "Đã phản hồi"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Chỉ một nhận xét theo bài là đủ
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
       When coach phản hồi review tuần 2 chỉ với nhận xét bài "Machine shoulder press" là "Hạ ghế 1 nấc."
       Then review tuần 2 ở trạng thái "Đã phản hồi"
 
-    @ignore @chua-lam-f09
     @api
     Scenario Outline: Phản hồi không có nhận xét bị từ chối
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -268,7 +264,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-041
   Rule: Nhận xét tuần, mỗi nhận xét theo bài và ghi chú nội bộ dài tối đa 2000 ký tự
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Nhận xét tuần dài được lưu nguyên văn
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -278,7 +273,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-042
   Rule: Nhận xét theo bài chỉ cho bài có trong các buổi dự kiến của tuần đó
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Bài nhận xét được là các bài của tuần
       Given buổi "Push" của phase đó có bài "Machine shoulder press"
@@ -290,7 +284,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-060
   Rule: Mỗi bài có tối đa một nhận xét trong một phản hồi
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Mỗi bài một nhận xét
       Given buổi "Push" của phase đó có bài "Machine shoulder press"
@@ -310,14 +303,12 @@ Feature: Coach xử lý review tuần của học viên
       When coach phản hồi review tuần 2 với nhận xét tuần "Tuần tốt, cân giảm đúng nhịp."
       Then review tuần 2 ở trạng thái "Đã phản hồi"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Coach chốt review đang cần bổ sung
       Given review tuần 2 của học viên đó ở trạng thái "Cần bổ sung"
       When coach phản hồi review tuần 2 với nhận xét tuần "Chốt tuần 2."
       Then review tuần 2 ở trạng thái "Đã phản hồi"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Coach vẫn phản hồi review của học viên đã kết thúc coaching
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -325,7 +316,6 @@ Feature: Coach xử lý review tuần của học viên
       When coach phản hồi review tuần 2 với nhận xét tuần "Chúc mừng hoàn thành."
       Then review tuần 2 ở trạng thái "Đã phản hồi"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Review đã phản hồi không phản hồi thêm được
       Given review tuần 2 của học viên đó ở trạng thái "Đã phản hồi"
@@ -337,14 +327,12 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-044
   Rule: Yêu cầu bổ sung phải có ít nhất một mục
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Mục coach tự viết không có trong gợi ý vẫn được gửi
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
       When coach yêu cầu bổ sung review tuần 2 với mục "Quay lại video góc nghiêng"
       Then học viên "Hoàng Minh Đức" thấy review tuần 2 cần bổ sung "Quay lại video góc nghiêng"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Yêu cầu bổ sung không có mục nào bị từ chối
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -355,14 +343,12 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-045
   Rule: Yêu cầu bổ sung có tối đa 10 mục
 
-    @ignore @chua-lam-f09
     @api
     Scenario: 10 mục được gửi
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
       When coach yêu cầu bổ sung review tuần 2 với 10 mục
       Then review tuần 2 ở trạng thái "Cần bổ sung"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Quá 10 mục bị từ chối
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -373,7 +359,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-046
   Rule: Mỗi mục cần bổ sung không trống và dài tối đa 200 ký tự
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Mục bổ sung dài được gửi nguyên văn
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -391,7 +376,6 @@ Feature: Coach xử lý review tuần của học viên
       When coach yêu cầu bổ sung review tuần 2 với mục "Cấp quyền xem video form"
       Then review tuần 2 ở trạng thái "Cần bổ sung"
 
-    @ignore @chua-lam-f09
     @api
     Scenario Outline: Review đã xử lý không yêu cầu bổ sung được
       Given review tuần 2 của học viên đó ở trạng thái "<trang_thai>"
@@ -489,7 +473,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-052
   Rule: Coach chỉ đánh dấu được link của bản mới nhất, mỗi link là Mở được hoặc Chưa cấp quyền, ở mọi trạng thái của review
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Đổi dấu link của review đã phản hồi
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30" với link ảnh bốn góc và video form bài "Incline dumbbell press"
@@ -638,7 +621,6 @@ Feature: Coach xử lý review tuần của học viên
       When học viên "Hoàng Minh Đức" cùng lúc nộp review tuần 2 từ điện thoại và máy tính
       Then phase "Phase 2" có đúng một review tuần 2
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Phản hồi dựa trên bản cũ bị từ chối
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"

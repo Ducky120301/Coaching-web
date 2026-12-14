@@ -165,7 +165,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-009
   Rule: Nhãn Trễ của review chỉ xét bản 1; các bản nộp lại không đổi nhãn
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Nộp lại sau hạn không làm review đúng hạn thành Trễ
       Given học viên đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -295,7 +294,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-017
   Rule: Học viên lưu nháp được cho tuần chưa có bản nộp và cho review đang Đã nộp, Đã xem hoặc Cần bổ sung; review Đã phản hồi không lưu nháp được
 
-    @ignore @chua-lam-f09
     @api
     Scenario Outline: Lưu nháp không đổi trạng thái của review đã nộp
       Given review tuần 2 của học viên đó ở trạng thái "<trang_thai>"
@@ -308,7 +306,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
         | Đã xem       |
         | Cần bổ sung  |
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Review đã phản hồi không lưu nháp được
       Given review tuần 1 của học viên đó ở trạng thái "Đã phản hồi"
@@ -367,7 +364,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
       Then học viên bị từ chối vì đã kết thúc coaching
       And tuần 2 không có nháp
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Học viên đã kết thúc coaching vẫn xem review và phản hồi cũ
       Given review tuần 1 của học viên đó đã được coach phản hồi với nhận xét tuần "Cân giảm đúng nhịp."
@@ -407,7 +403,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-023
   Rule: Học viên nộp lại được review đang Đã nộp, Đã xem hoặc Cần bổ sung; bản mới đưa review về Đã nộp
 
-    @ignore @chua-lam-f09
     @api
     Scenario Outline: Nộp lại đưa review về Đã nộp
       Given review tuần 2 của học viên đó ở trạng thái "<trang_thai>"
@@ -421,7 +416,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
         | Đã xem       |
         | Cần bổ sung  |
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Review đã phản hồi không nộp lại được
       Given review tuần 2 của học viên đó ở trạng thái "Đã phản hồi"
@@ -429,7 +423,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
       Then học viên bị từ chối vì review tuần 2 đã được phản hồi
       And review tuần 2 chỉ có bản 1
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Nháp lưu khi cần bổ sung không nộp được sau khi coach đã phản hồi chốt
       Given review tuần 2 của học viên đó ở trạng thái "Cần bổ sung"
@@ -483,7 +476,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-027
   Rule: Review Cần bổ sung cho học viên thấy các mục coach yêu cầu bổ sung
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Học viên thấy mục cần bổ sung
       Given học viên đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -526,7 +518,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
       When coach nộp review tuần 2 với stress 4 bằng chức năng của học viên
       Then coach bị từ chối
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Học viên không dùng được chức năng xử lý review của coach
       Given học viên đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -537,7 +528,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @NFR-f09-review-tuan-002
   Rule: Dữ liệu trả cho học viên không bao giờ chứa ghi chú nội bộ của review, dấu Mở được / Chưa cấp quyền của link, ghi chú hồ sơ nội bộ hay mục tiêu phase tiếp theo
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Review học viên nhận không có ghi chú nội bộ và dấu link
       Given học viên đã nộp review tuần 2 lúc "23/11/2026 07:30" với link ảnh bốn góc "https://drive.google.com/drive/folders/1aX"

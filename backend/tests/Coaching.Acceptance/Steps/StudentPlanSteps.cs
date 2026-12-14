@@ -179,7 +179,8 @@ public sealed class StudentPlanSteps(AcceptanceContext ctx, MyPlanApi myPlan, St
 
     [Given("^học viên đó có trạng thái coaching (Tạm dừng|Đã kết thúc)$")]
     public Task ThatCoaching(string status) =>
-        myPlan.SetCoachingAsync(MeId, status == "Tạm dừng" ? CoachingStatus.Paused : CoachingStatus.Ended);
+        myPlan.SetCoachingAsync(myPlan.HasMe ? MeId : students.Ids[phases.Student], // F09 file coach: "học viên đó" = học viên của Background
+            status == "Tạm dừng" ? CoachingStatus.Paused : CoachingStatus.Ended);
 
     // ---------- Given: phiên bản giáo án (@BR-f11-hom-nay-lich-dinh-duong-005, @BR-f11-hom-nay-lich-dinh-duong-006) ----------
 
@@ -230,6 +231,15 @@ public sealed class StudentPlanSteps(AcceptanceContext ctx, MyPlanApi myPlan, St
     {
         var phaseId = await lifecycle.SeedEndedAsync(myPlan.Me, phase, myPlan.Today.AddDays(-1));
         await seeder.ConclusionAsync(phaseId, PhaseLifecycleApi.DefaultConclusion, note);
+    }
+
+    // F09 NFR-f09-review-tuan-002: như câu trên nhưng giữ phase đang nói tới của scenario (review tuần N vẫn của phase Background)
+    [Given("^học viên đó có phase " + Q + " đã kết thúc với mục tiêu phase tiếp theo " + Q + "$")]
+    public async Task ThatEndedWithNextGoal(string phase, string note)
+    {
+        var current = phases.CurrentPhase;
+        await ThatEndedWithNextNote(phase, note);
+        phases.CurrentPhase = current;
     }
 
     [Given("^phase " + Q + " có thực đơn gốc và Bản 2 với lý do sửa " + Q + "$")]
