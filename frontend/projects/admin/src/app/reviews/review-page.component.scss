@@ -51,7 +51,8 @@ td.faint { color: var(--faint); }
   .half2 { flex: 1 1 260px; display: flex; flex-direction: column; gap: 8px; } }
 blockquote { margin: 0; padding: 14px 16px; border-radius: 12px; background: var(--surface); font-size: 15px; line-height: 1.6; color: var(--ink);
   footer { margin-top: 8px; font-size: 13px; color: var(--muted); } }
-.link-row { display: flex; flex-direction: column; gap: 6px; } // *(suy ra)* hàng nút đánh dấu dưới link
+.link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } // @ADR-f14-chinh-hanh-vi-nho-011 *(suy ra)* nút đánh dấu cạnh link
+.link-row > .link { flex: 1 1 260px; }
 .link { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--surface); text-decoration: none; color: var(--ink); font-size: 14px;
   svg { color: var(--primary); flex-shrink: 0; } .grow { flex: 1; } }
 .mark { font-size: 12px; &.ok { color: var(--ok); } &.warn { color: var(--warn); } &.faint { color: var(--faint); } }
@@ -68,6 +69,7 @@ blockquote { margin: 0; padding: 14px 16px; border-radius: 12px; background: var
   textarea { border-radius: 14px; border: 1px solid var(--field); background: var(--bg); color: var(--ink); padding: 12px 14px; font: inherit; font-size: 15px; line-height: 1.55; resize: vertical; }
   #nb { padding: 10px 14px; font-size: 14px; line-height: normal; }
   select { height: 46px; border-radius: 14px; border: 1px solid var(--field); background: var(--bg); color: var(--ink); padding: 0 12px; font: inherit; font-size: 15px; } }
+.commented { margin: 6px 0 0; font-size: 13px; color: var(--muted); } // *(suy ra)*
 textarea::placeholder, input::placeholder { color: var(--faint); }
 .check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5; cursor: pointer;
   input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--primary); flex-shrink: 0; } }

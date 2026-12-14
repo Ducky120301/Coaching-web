@@ -190,6 +190,9 @@
           <select id="exs" (change)="exerciseId.set($any($event.target).value)">
             @for (e of r.exercises; track e.exerciseId) { <option [value]="e.exerciseId" [selected]="e.exerciseId === exerciseId()">{{ e.name }}</option> }
           </select>
+          @if (commentedText(); as c) {
+            <p class="commented">{{ c }}</p> <!-- *(suy ra)* tech-design F09 §UI -->
+          }
           <label for="fbe" class="mt4">Nhận xét cho bài</label>
           <textarea id="fbe" rows="5" maxlength="2000" [value]="exerciseComments()[exerciseId()] ?? ''" (input)="setExerciseComment($any($event.target).value)"></textarea>
         </div>

@@ -87,6 +87,12 @@ export class ReviewPageComponent {
     return gap ? `${s.completed} (${gap.name} ${SESSION_GAP[gap.status] ?? 'chưa ghi'})` : `${s.completed}`;
   });
   /** Ngày hiệu lực gợi ý = ngày đầu tuần n+1 (câu checkbox prototype). */
+  /** @BR-f14-chinh-hanh-vi-nho-012 @ADR-f14-chinh-hanh-vi-nho-011: bài đã có nhận xét không trống trong phản hồi đang soạn, theo thứ tự bài của tuần. */
+  readonly commentedText = computed(() => {
+    const comments = this.exerciseComments();
+    const names = (this.review()?.exercises ?? []).filter((e) => (comments[e.exerciseId] ?? '').trim()).map((e) => e.name);
+    return names.length ? `Đã nhận xét: ${names.join(', ')}` : null;
+  });
   readonly nextWeekStart = computed(() => {
     const r = this.review();
     if (!r) return '';

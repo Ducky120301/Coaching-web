@@ -225,6 +225,37 @@ describe('ReviewPageComponent (AD06)', () => {
     req.flush({ ...REVIEW, status: 'NeedsMoreInfo' });
   });
 
+  // @BR-f14-chinh-hanh-vi-nho-012: "Đã nhận xét: …" theo thứ tự bài của tuần, bỏ nhận xét trống
+  it('lists exercises that already have a comment', async () => {
+    const two: AdminReview = { ...REVIEW, exercises: [{ exerciseId: 'e1', name: 'Machine shoulder press' }, { exerciseId: 'e2', name: 'Lat pulldown' }] };
+    const { http, el, render } = await open(two);
+    http.expectOne(`${BASE}/p2/2/viewed`).flush({ ...two, status: 'Viewed' });
+    await render();
+    [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')][1].click(); // "Theo bài"
+    await render();
+    expect(el.querySelector('.commented')).toBeNull();
+    const select = el.querySelector<HTMLSelectElement>('#exs')!;
+    const names = [...select.options].map((o) => o.textContent?.trim());
+    select.value = select.options[1].value; select.dispatchEvent(new Event('change')); await render();
+    const fbe = () => el.querySelector<HTMLTextAreaElement>('#fbe')!;
+    fbe().value = 'Tốt'; fbe().dispatchEvent(new Event('input')); await render();
+    select.value = select.options[0].value; select.dispatchEvent(new Event('change')); await render();
+    fbe().value = '   '; fbe().dispatchEvent(new Event('input')); await render();
+    expect(el.querySelector('.commented')?.textContent?.trim()).toBe(`Đã nhận xét: ${names[1]}`);
+    fbe().value = 'Ổn'; fbe().dispatchEvent(new Event('input')); await render();
+    expect(el.querySelector('.commented')?.textContent?.trim()).toBe(`Đã nhận xét: ${names[0]}, ${names[1]}`);
+  });
+
+  // @ADR-f14-chinh-hanh-vi-nho-011: nút đánh dấu nằm cùng hàng với link
+  it('puts the mark buttons on the same row as the link', async () => {
+    const { http, el, render } = await open();
+    http.expectOne(`${BASE}/p2/2/viewed`).flush({ ...REVIEW, status: 'Viewed' });
+    await render();
+    const row = el.querySelector('.link-row')!;
+    expect(row.querySelector(':scope > a.link')).not.toBeNull();
+    expect(row.querySelector(':scope > .marks')).not.toBeNull();
+  });
+
   // @BR-f09-review-tuan-052: đánh dấu link
   it('đánh dấu link chưa cấp quyền', async () => {
     const { http, el, render } = await open();
