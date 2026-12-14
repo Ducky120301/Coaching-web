@@ -1693,7 +1693,7 @@ Màn: `AdHoSo` `/hoc-vien/:id`.
 
 **Owns:** `@BR-f14-chinh-hanh-vi-nho-017`, `@BR-f14-chinh-hanh-vi-nho-018` | `@ADR-f14-chinh-hanh-vi-nho-010`
 
-- [ ] **Step 1: Test (đỏ)**
+- [x] **Step 1: Test (đỏ)**
 
 `progress-format.spec.ts`:
 
@@ -1727,7 +1727,7 @@ Màn: `AdHoSo` `/hoc-vien/:id`.
 
 (Dùng id/tên phase đúng dữ liệu mẫu của spec — `lower(name)`.) Run admin `**/students/progress-format.spec.ts` và `phase-progress` → FAIL.
 
-- [ ] **Step 2: Cài đặt**
+- [x] **Step 2: Cài đặt**
 
 `progress-format.ts`:
 
@@ -1750,11 +1750,11 @@ Trong `metricValue` đổi mọi `ONE.format(value)` thành `ONE_FIXED.format(va
 
 Template: `<h2 id="h-ss">Chỉ tiêu và thực tế {{ lower(title()) }}</h2>`. (Kiểm tên input `phases` là `input<…>()` — dùng đúng signal.)
 
-- [ ] **Step 3: Chạy test**
+- [x] **Step 3: Chạy test**
 
 `npx ng test admin --watch=false` (toàn bộ admin — sửa assert cũ "7 giờ"/"8"/"4" ở spec so sánh/tổng kết thành "7,0 giờ"/"8,0"/"4,0" và ghi `// @BR-f14-chinh-hanh-vi-nho-018`) → PASS; `npx ng build admin` → OK.
 
-- [ ] **Step 4: Living doc + commit**
+- [x] **Step 4: Living doc + commit**
 
 `features/theo-doi/tien-do/tien-do-phase.feature`: xoá `@ignore @chua-lam-f14` của scenario `@manual` Rule `@BR-f14-chinh-hanh-vi-nho-017`.
 
