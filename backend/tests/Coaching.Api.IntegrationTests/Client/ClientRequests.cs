@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Coaching.Api.IntegrationTests.Plans;
 using Coaching.Application.Abstractions;
@@ -84,6 +85,39 @@ internal static class ClientRequests
                     all.Add(element.GetString()!);
                     break;
             }
+        }
+    }
+
+    /// <summary>F13: phiên bản hiệu lực ngày mai (bản chờ) của phase Đang chạy, lý do <paramref name="reason"/> — sửa qua Domain như F11 (DB scope).</summary>
+    public static async Task CreateVersionAsync(ApiFactory factory, Guid phaseId, string reason)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var db = sp.GetRequiredService<AppDbContext>();
+        var coachId = await db.Phases.Where(p => p.Id == phaseId).Select(p => p.CoachId).SingleAsync();
+        var phase = (await sp.GetRequiredService<IPhaseRepository>().GetAsync(phaseId, coachId))!;
+        var today = sp.GetRequiredService<IClock>().Today;
+        phase.CreateVersion(phase.CaptureContent() with { Goal = "Bản 2 F13" }, today.AddDays(1), reason, today, Guid.NewGuid(),
+            new DateTimeOffset(today.ToDateTime(new TimeOnly(8, 0)), TimeSpan.FromHours(7)));
+        await sp.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
+    }
+
+    /// <summary>F13: check-in cân nặng của chính học viên qua API học viên (F12).</summary>
+    public static async Task CheckInWeightAsync(HttpClient student, DateOnly day, decimal kg)
+    {
+        var response = await student.PutAsJsonAsync($"/api/client/me/check-ins/{day:yyyy-MM-dd}", new { weightKg = kg });
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>F13: <paramref name="count"/> phase Đã kết thúc liền nhau trước hôm nay, mỗi phase <paramref name="weeksEach"/> tuần (dựng bằng DB).</summary>
+    public static async Task EndedPhasesAsync(ApiFactory factory, HttpClient admin, Guid studentId, int count, int weeksEach)
+    {
+        var today = PhaseLifecycleRequests.Today(factory);
+        for (var i = count; i >= 1; i--)
+        {
+            var start = today.AddDays(-7 * weeksEach * i);
+            var draft = await PhaseRequests.CreateAsync(admin, studentId, PhaseRequests.Command($"Phase {count - i + 1}", start, weeksEach));
+            await PhaseRequests.SetStatusAsync(factory, draft.Id, "Ended"); // EndedOn = ngày bắt đầu + 7 × số tuần − 1
         }
     }
 }
