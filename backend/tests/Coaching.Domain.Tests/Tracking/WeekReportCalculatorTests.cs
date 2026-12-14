@@ -1,3 +1,4 @@
+using Coaching.Domain.Tests.Plans;
 using Coaching.Domain.Plans;
 using Coaching.Domain.Tracking;
 using static Coaching.Domain.Tests.Tracking.ReviewFixtures;
@@ -74,13 +75,54 @@ public sealed class WeekReportCalculatorTests
         Assert.Equal(((decimal?)null, 0, 7), (metric.Average, metric.Days, metric.DayCount));
     }
 
-    // @BR-f09-review-tuan-031: chỉ tiêu theo phiên bản hiệu lực ngày cuối tuần (Bản 1 phát hành 10/11)
+    private static Phase PhaseWithTargets()
+    {
+        var plan = Schedule;
+        var draft = PhaseFixtures.WithSessions(PhaseFixtures.Draft(D(11, 10), 4, plan.Length, "Phase 2"),
+            plan.Select(s => (s.Name, (int?)s.Weekday, 2)).ToArray());
+        draft.SetTargets(new ActivityTargets(new ActivityTarget(TargetKind.Range, 8000, 10000), null, null, null, "Giảm 0,2–0,4 kg/tuần"));
+        draft.Publish(D(11, 10), programHasRunning: false, startToday: false, Vn(D(11, 9), 8), Guid.NewGuid());
+        return draft;
+    }
+
+    // @BR-f09-review-tuan-031: chỉ tiêu theo phiên bản hiệu lực ngày cuối tuần — Bản 2 hiệu lực giữa tuần 2 (20/11) thay Bản 1
     [Fact]
     public void BR031_Targets_from_version_on_last_day()
     {
-        var steps = Report([], []).Metrics.Single(m => m.Metric == TrackedMetric.Steps);
-        var expected = Phase.ContentOn(D(11, 23)).Targets.Steps;
-        Assert.Equal((expected?.From, expected?.To), (steps.TargetFrom, steps.TargetTo));
+        var phase = PhaseWithTargets();
+        phase.CreateVersion(phase.CaptureContent() with { Targets = phase.Targets with { Steps = new ActivityTarget(TargetKind.Range, 10000, 12000) } },
+            D(11, 20), "Tăng bước", D(11, 18), Guid.NewGuid(), Vn(D(11, 18), 9));
+
+        var week2 = WeekReportCalculator.Calculate(phase, [], [], [], ReviewWeeks.Find(phase, 2, D(11, 23))!, 4, null);
+        var week1 = WeekReportCalculator.Calculate(phase, [], [], [], ReviewWeeks.Find(phase, 1, D(11, 23))!, 4, null);
+
+        var steps = week2.Metrics.Single(m => m.Metric == TrackedMetric.Steps);
+        Assert.Equal((10000m, 12000m), (steps.TargetFrom, steps.TargetTo));
+        var stepsWeek1 = week1.Metrics.Single(m => m.Metric == TrackedMetric.Steps);
+        Assert.Equal((8000m, 10000m), (stepsWeek1.TargetFrom, stepsWeek1.TargetTo));
+    }
+
+    // @BR-f09-review-tuan-031: chỉ tiêu cân nặng coach ghi được nêu nguyên văn
+    [Fact]
+    public void BR031_Weight_target_text_verbatim()
+    {
+        var report = WeekReportCalculator.Calculate(PhaseWithTargets(), [], [], [], ReviewWeeks.Find(PhaseWithTargets(), 2, D(11, 23))!, 4, null);
+
+        var weight = report.Metrics.Single(m => m.Metric == TrackedMetric.Weight);
+        Assert.Equal("Giảm 0,2–0,4 kg/tuần", weight.TargetText);
+    }
+
+    // @BR-f09-review-tuan-032: Push 2 dời từ CN 22/11 sang thứ Hai 23/11, chưa tập → vẫn là 1 trong 5 buổi dự kiến, chưa Hoàn thành
+    [Fact]
+    public void BR032_Moved_session_on_last_day_is_planned_not_logged()
+    {
+        var moves = new[] { SessionMove.Create(Phase.Id, D(11, 22), D(11, 23)) };
+        var logs = new[] { Done(D(11, 17)), Done(D(11, 18)), Done(D(11, 19)), Done(D(11, 21)) };
+
+        var sessions = WeekReportCalculator.Calculate(Phase, moves, logs, [], Week(2, D(11, 23)), 4, null).Sessions;
+
+        Assert.Equal((4, 5), (sessions.Completed, sessions.Planned));
+        Assert.Equal(new WeekSessionGap(D(11, 23), "Push 2", "NotLogged"), Assert.Single(sessions.NotCompleted));
     }
 
     // @BR-f09-review-tuan-032: nộp sáng ngày cuối — buổi ngày cuối vẫn là buổi dự kiến, ngày cuối vẫn trong mẫu
@@ -94,14 +136,13 @@ public sealed class WeekReportCalculatorTests
         Assert.Equal(7, report.Metrics.First().DayCount);
     }
 
-    // @BR-f09-review-tuan-030 @BR-f09-review-tuan-033: volume + so với tuần trước
+    // @BR-f09-review-tuan-033: so với tuần trước
     [Fact]
     public void BR033_Compared_with_previous_week()
     {
-        var logs = new[] { Done(D(11, 15), sets: [(24m, 27)]), Done(D(11, 22), sets: [(26m, 25)]) };
         var checkIns = new[] { Weigh(D(11, 12), 72.7m), Weigh(D(11, 20), 72.4m) };
 
-        var report = Report(logs, checkIns);
+        var report = Report([], checkIns);
 
         var weight = report.Metrics.Single(m => m.Metric == TrackedMetric.Weight);
         Assert.Equal((72.4m, 72.7m, -0.3m), (weight.Average, weight.Previous, weight.Change));
@@ -122,7 +163,8 @@ public sealed class WeekReportCalculatorTests
     [Fact]
     public void BR034_Previous_stress_passed_through()
     {
-        Assert.Equal((4, 5), (Report([], [], stress: 4, previous: 5).Stress, Report([], [], stress: 4, previous: 5).PreviousStress));
+        var report = Report([], [], stress: 4, previous: 5);
+        Assert.Equal((4, 5), (report.Stress, report.PreviousStress));
         Assert.Null(Report([], [], previous: null).PreviousStress);
     }
 
