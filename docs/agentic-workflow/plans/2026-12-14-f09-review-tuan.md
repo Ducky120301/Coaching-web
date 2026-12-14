@@ -3944,7 +3944,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** @BR-f09-review-tuan-054 | @ADR-f09-review-tuan-006
 
-- [ ] **Step 1: Integration test đỏ**
+- [x] **Step 1: Integration test đỏ**
 
 `backend/tests/Coaching.Api.IntegrationTests/Reviews/StudentReviewsApiTests.cs`:
 
@@ -4023,12 +4023,12 @@ public sealed class StudentReviewsApiTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~StudentReviewsApiTests"`
 Expected: FAIL — 404.
 
-- [ ] **Step 3: Cài đặt**
+- [x] **Step 3: Cài đặt**
 
 `backend/src/Coaching.Application/Reviews/AdminReviewDtos.cs`:
 
@@ -4279,7 +4279,7 @@ public sealed class StudentReviewsController(ListStudentReviewsHandler list, Get
 
 > `AdminControllerBase` có `[Route("api/admin/[controller]")]`; `[Route]` trên lớp con ghi đè. Kiểm bằng test route (Step 1). DI: `AdminReviewLoader`, `ListStudentReviewsHandler`, `GetStudentReviewHandler`, `MarkReviewViewedHandler`, `MarkReviewLinkHandler` — `AddScoped`.
 
-- [ ] **Step 4: Acceptance + gỡ tag**
+- [x] **Step 4: Acceptance + gỡ tag**
 
 `AdminReviewApi` (token coach): `List(studentId)`, `Get(studentId, phaseId, week, number?)`, `Viewed`, `Links`, `Respond`, `MoreInfo` (hai lệnh sau dùng ở Task 12). `ReviewCoachSteps`/`ReviewReportSteps`: bind các câu Task 11 ở "Ghép plan" 3; Given dựng số liệu tuần (`ReviewReportSteps`) gọi API học viên F12 (nhật ký, check-in) với đồng hồ tua tới ngày tương ứng rồi tua về "hôm nay" của scenario; "phiên bản giáo án hiệu lực ngày … đặt chỉ tiêu …" và "coach đã phát hành phiên bản mới …" dùng `PhaseVersionApi` (F06); "học viên đó có check-in tuần 2 với bước "a, b, …"" ghi 7 check-in theo thứ tự 17/11…23/11, "chưa nhập" = bỏ ngày đó; "học viên đó có <chỉ số> trung bình "x" trên n ngày của tuần 2" ghi n check-in cùng giá trị x.
 
@@ -4329,12 +4329,12 @@ untag $C "Bản chụp hiển thị lại khi dữ liệu gốc đã đổi"
 grep -c "@chua-lam-f09" $H $C
 ```
 
-- [ ] **Step 5: Chạy test**
+- [x] **Step 5: Chạy test**
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~StudentReviewsApiTests"` — PASS.
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"` — PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Reviews backend/src/Coaching.Api/Controllers/Admin/StudentReviewsController.cs backend/src/Coaching.Application/DependencyInjection.cs backend/tests/Coaching.Api.IntegrationTests/Reviews/StudentReviewsApiTests.cs backend/tests/Coaching.Acceptance/Support/AdminReviewApi.cs backend/tests/Coaching.Acceptance/Steps/ReviewCoachSteps.cs backend/tests/Coaching.Acceptance/Steps/ReviewReportSteps.cs features/hoc-vien/review/nop-review-tuan.feature features/theo-doi/review/xu-ly-review-tuan.feature
