@@ -1,4 +1,3 @@
-@ignore @chua-lam-f13
 Feature: Tiến độ của học viên — chương trình, các phase, trung bình theo tuần và thay đổi giáo án
   # spec: docs/agentic-workflow/specs/2026-12-14-f13-tien-do-hoc-vien.md
   Là học viên của Duobexiuuu Coaching
@@ -65,6 +64,7 @@ Feature: Tiến độ của học viên — chương trình, các phase, trung b
   @BR-f13-tien-do-hoc-vien-005
   Rule: Phase Đang chạy chưa qua ngày kết thúc dự kiến được nêu với khoảng ngày tới ngày kết thúc dự kiến và tuần hiện tại trên tổng số tuần
 
+    @ignore @chua-lam-f13
     @web
     Scenario: Phase đang chạy nêu tuần hiện tại
       Given học viên đó có phase "Accumulation 2" đang chạy từ "10/11/2026", 4 tuần
@@ -114,6 +114,7 @@ Feature: Tiến độ của học viên — chương trình, các phase, trung b
   @BR-f13-tien-do-hoc-vien-008
   Rule: Phase Đã lên lịch được nêu với tên và ngày hẹn; khi đã tới ngày hẹn mà còn phase Đang chạy hoặc Tạm dừng thì phase đó bắt đầu khi phase hiện tại kết thúc
 
+    @ignore @chua-lam-f13
     @web
     Scenario: Phase sắp tới nêu tên và ngày hẹn
       Given học viên đó có phase "Accumulation 2" đang chạy từ "10/11/2026", 4 tuần
@@ -134,6 +135,7 @@ Feature: Tiến độ của học viên — chương trình, các phase, trung b
   @BR-f13-tien-do-hoc-vien-009
   Rule: Học viên không có phase nào ngoài phase Nháp thì danh sách phase trống và học viên biết coach đang chuẩn bị giáo án
 
+    @ignore @chua-lam-f13
     @web
     Scenario Outline: Học viên chưa có phase nào được phát hành
       Given <tinh_huong>
@@ -158,6 +160,7 @@ Feature: Tiến độ của học viên — chương trình, các phase, trung b
       When học viên xem trang tiến độ
       Then biểu đồ trung bình theo tuần lần lượt có "P1 T1", "P1 T2", "P1 T3", "P1 T4", "P2 T1", "P2 T2"
 
+    @ignore @chua-lam-f13
     @web
     Scenario: Biểu đồ chỉ giữ 6 tuần gần nhất
       Given học viên đó có phase "Accumulation 2" đang chạy từ "06/10/2026", 8 tuần
@@ -286,6 +289,7 @@ Feature: Tiến độ của học viên — chương trình, các phase, trung b
   @BR-f13-tien-do-hoc-vien-016
   Rule: Ngoài mốc phát hành, mốc thay đổi giáo án gồm các phiên bản sau phiên bản đầu tiên đang chờ, đang áp dụng hoặc đã được thay của các phase Đang chạy, Tạm dừng hoặc Đã kết thúc; phiên bản đã huỷ hoặc không được áp dụng không là mốc
 
+    @ignore @chua-lam-f13
     @web
     Scenario: Phiên bản đang chờ có mốc hiệu lực
       Given học viên đó có phase "Accumulation 2" đang chạy từ "10/11/2026", 4 tuần
@@ -343,6 +347,7 @@ Feature: Tiến độ của học viên — chương trình, các phase, trung b
   @BR-f13-tien-do-hoc-vien-018
   Rule: Mỗi phase Đang chạy, Tạm dừng hoặc Đã kết thúc có một mốc phát hành hiệu lực từ ngày bắt đầu phase, kể cả khi chưa có phiên bản nào được ghi nhận
 
+    @ignore @chua-lam-f13
     @web
     Scenario: Mốc phát hành của phase
       Given học viên đó có phase "Accumulation 2" đang chạy từ "10/11/2026", 4 tuần

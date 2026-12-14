@@ -564,8 +564,8 @@ public sealed class ReviewCoachSteps(AcceptanceContext ctx, AdminReviewApi coach
         Assert.Equal(expected, review.GetProperty("deadline").GetDateTimeOffset());
     }
 
-    // NFR-f09-review-tuan-004 …: lệnh của coach bị từ chối đúng mã
-    [Then("^coach bị từ chối vì (.+)$")]
+    // NFR-f09-review-tuan-004 …: lệnh của coach bị từ chối đúng mã (F13: "… vì không phải học viên" thuộc StudentProgressSteps — loại ra, tránh Ambiguous)
+    [Then("^coach bị từ chối vì (?!không phải học viên$)(.+)$")]
     public void CoachRejected(string reason) => Assert.Equal(Reason(reason), coach.LastWriteError());
 
     // NFR-f09-review-tuan-001: học viên gọi route admin → 403

@@ -202,6 +202,7 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
         await using (var scope = ctx.Host.Services.CreateAsyncScope())
             start = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Phases.Where(p => p.Id == phaseId).Select(p => p.StartDate).SingleAsync();
         await seeder.EndedAsync(phaseId, start, Date(endedOn));
+        await myPlan.PendingNotAppliedAfterAsync(phaseId, Date(endedOn)); // F13: như Phase.End — bản chờ sau ngày kết thúc không được áp dụng
     }
 
     // @BR-f12-nhat-ky-checkin-007: bản mới (đã có hiệu lực theo ngày) đổi liều một bài — Phase.CreateVersion qua TrackingSeeder

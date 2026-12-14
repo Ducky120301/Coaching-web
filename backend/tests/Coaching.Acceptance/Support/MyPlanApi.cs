@@ -257,13 +257,91 @@ public sealed class MyPlanApi(AcceptanceContext ctx, StudentApi students, PhaseA
     /// Phiên bản hiệu lực <paramref name="effectiveDate"/> tạo "hôm nay" của scenario qua Phase.CreateVersion (coach phụ trách là người sửa): hiệu lực hôm nay
     /// → áp dụng ngay; sau hôm nay → chờ. Phase dựng bằng DB chưa có phiên bản → Domain tự dựng Bản 1, bản mới là Bản 2. Không ghi lịch sử phase.
     /// </summary>
-    public async Task<Guid> CreateVersionAsync(Guid phaseId, DateOnly effectiveDate, Func<PhaseContent, PhaseContent> change, string reason = "Kịch bản F11")
+    /// F13: <paramref name="createdOn"/> = ngày coach tạo phiên bản (khác "hôm nay" của scenario) — không tua đồng hồ.
+    public async Task<Guid> CreateVersionAsync(Guid phaseId, DateOnly effectiveDate, Func<PhaseContent, PhaseContent> change, string reason = "Kịch bản F11",
+        DateOnly? createdOn = null)
     {
         var created = Guid.Empty;
-        var today = Today;
+        var today = createdOn ?? Today;
         await ChangePhaseAsync(phaseId, (phase, coachUserId) =>
             created = phase.CreateVersion(change(phase.CaptureContent()), effectiveDate, reason, today, coachUserId, TrackingSeeder.Vn(today, 8)).Id);
         return created;
+    }
+
+    /// <summary>
+    /// F13: phiên bản chỉ chốt lại thực đơn gốc (phase Đang chạy không gọi được Phase.PinOriginalMenu — EnsureEditable): bản chụp hiện tại + thực đơn gốc
+    /// chép từ thực đơn đang dùng, tạo ngày <paramref name="createdOn"/>. Tóm tắt thay đổi chỉ có <see cref="PhaseContentDiff.OriginalMenuLine"/>.
+    /// </summary>
+    public async Task<Guid> PinOriginalMenuVersionAsync(Guid phaseId, DateOnly effectiveDate, DateOnly createdOn)
+    {
+        PhaseVersion? created = null;
+        await ChangePhaseAsync(phaseId, (phase, coachUserId) =>
+        {
+            var content = phase.CaptureContent();
+            Assert.NotEmpty(content.Meals);
+            var pinned = content with
+            {
+                OriginalMeals = content.Meals.Select(m => new OriginalMealContent(Guid.CreateVersion7(), m.Name, m.StartTime, m.EndTime,
+                    m.Items.Select(i => new OriginalMealItemContent(Guid.CreateVersion7(), i.FoodId, i.Snapshot, i.Quantity)).ToList())).ToList(),
+            };
+            created = phase.CreateVersion(pinned, effectiveDate, "Kịch bản F13", createdOn, coachUserId, TrackingSeeder.Vn(createdOn, 8));
+        });
+        Assert.Equal([PhaseContentDiff.OriginalMenuLine], created!.Changes);
+        return created.Id;
+    }
+
+    /// <summary>F13: chỉ số check-in của phase (ghi DB — phase dựng bằng SeedAsync chưa có phiên bản, Bản 1 sau này chụp lại cột này).</summary>
+    public async Task SetCheckInMetricsAsync(Guid phaseId, CheckInMetric metrics)
+    {
+        await using var scope = ctx.Host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var rows = await db.Phases.Where(p => p.Id == phaseId).ExecuteUpdateAsync(s => s.SetProperty(p => p.CheckInMetrics, metrics));
+        Assert.Equal(1, rows);
+    }
+
+    /// <summary>F13 NFR-f13-tien-do-hoc-vien-002: mục tiêu phase tiếp theo (thông tin nội bộ của coach) — ghi DB.</summary>
+    public async Task SetNextPhaseNoteAsync(Guid phaseId, string note)
+    {
+        await using var scope = ctx.Host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var rows = await db.Phases.Where(p => p.Id == phaseId).ExecuteUpdateAsync(s => s.SetProperty(p => p.NextPhaseNote, note));
+        Assert.Equal(1, rows);
+    }
+
+    /// <summary>F13: phase có phiên bản nào chưa (phase dựng bằng DB chưa có — Bản 1 dựng khi tạo phiên bản đầu tiên).</summary>
+    public async Task<bool> HasVersionsAsync(Guid phaseId)
+    {
+        await using var scope = ctx.Host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.Set<PhaseVersion>().AnyAsync(v => v.PhaseId == phaseId);
+    }
+
+    /// <summary>
+    /// Như Phase.End (@BR-f06b-phien-ban-giao-an-016) cho phase kết thúc bằng DB (PhaseStateSeeder.EndedAsync): bản chờ hiệu lực sau ngày kết thúc không
+    /// bao giờ được áp dụng. Phase chưa có bản chờ → không đổi gì.
+    /// </summary>
+    public async Task PendingNotAppliedAfterAsync(Guid phaseId, DateOnly endedOn)
+    {
+        await using var scope = ctx.Host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Set<PhaseVersion>().Where(v => v.PhaseId == phaseId && v.Status == PhaseVersionStatus.Pending && v.EffectiveDate > endedOn)
+            .ExecuteUpdateAsync(s => s.SetProperty(v => v.Status, PhaseVersionStatus.NotApplied));
+    }
+
+    /// <summary>
+    /// Như Phase.Resume (@BR-f10-chuyen-phase-022) cho khoảng dừng đã đóng dựng bằng DB (PhaseStateSeeder.PastPauseAsync): bản chờ hiệu lực từ ngày tạm
+    /// dừng trở đi lùi đúng số ngày đã dừng. Phase chưa có bản chờ → không đổi gì.
+    /// </summary>
+    public async Task ShiftPendingAsync(Guid phaseId, DateOnly pausedOn, int days)
+    {
+        await using var scope = ctx.Host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var pending = await db.Set<PhaseVersion>()
+            .Where(v => v.PhaseId == phaseId && v.Status == PhaseVersionStatus.Pending && v.EffectiveDate >= pausedOn)
+            .Select(v => new { v.Id, v.EffectiveDate }).ToListAsync();
+        foreach (var v in pending)
+            await db.Set<PhaseVersion>().Where(x => x.Id == v.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.EffectiveDate, v.EffectiveDate.AddDays(days)));
     }
 
     public Task CancelVersionAsync(Guid phaseId, Guid versionId)

@@ -172,10 +172,14 @@ public sealed class StudentPlanSteps(AcceptanceContext ctx, MyPlanApi myPlan, St
     public Task NamedRunningWith(string student, string phase, string start, int weeks, string schedule) =>
         myPlan.SeedAsync(student, phase, Date(start), weeks, Schedule(schedule), PhaseStatus.Running);
 
-    // @BR-f11-hom-nay-lich-dinh-duong-007: khoảng dừng đã đóng [từ, tiếp tục)
+    // @BR-f11-hom-nay-lich-dinh-duong-007: khoảng dừng đã đóng [từ, tiếp tục); F13: bản chờ lùi như Phase.Resume (BR-f10-chuyen-phase-022)
     [Given("^phase " + Q + " đã tạm dừng từ " + Q + " và tiếp tục ngày " + Q + "$")]
-    public Task PausedAndResumed(string phase, string from, string resumedOn) =>
-        seeder.PastPauseAsync(phases.IdOf(phase), Date(from), Date(resumedOn).DayNumber - Date(from).DayNumber);
+    public async Task PausedAndResumed(string phase, string from, string resumedOn)
+    {
+        var days = Date(resumedOn).DayNumber - Date(from).DayNumber;
+        await seeder.PastPauseAsync(phases.IdOf(phase), Date(from), days);
+        await myPlan.ShiftPendingAsync(phases.IdOf(phase), Date(from), days);
+    }
 
     [Given("^học viên đó có trạng thái coaching (Tạm dừng|Đã kết thúc)$")]
     public Task ThatCoaching(string status) =>
