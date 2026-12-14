@@ -2633,7 +2633,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 - Consumes: Task 1–4 (entity, value object), F12 v0.13.0 đã include.
 - Produces: `IWeeklyReviewRepository`, `IReviewDraftRepository` (chữ ký "Ghép plan" 1); `ReviewJson.Options` (internal).
 
-- [ ] **Step 1: Test lưu trữ đỏ**
+- [x] **Step 1: Test lưu trữ đỏ**
 
 `backend/tests/Coaching.Api.IntegrationTests/Reviews/ReviewPersistenceTests.cs` (cùng khuôn `Tracking/TrackingRepositoryTests.cs`: `ApiFactory`, scope `AppDbContext`):
 
@@ -2742,12 +2742,12 @@ public sealed class ReviewPersistenceTests(ApiFactory factory)
 
 > `StudentRequests.CreateAsync`, `PhaseRequests.CreateAsync/Command` là helper có sẵn (`Students/`, `Plans/`). Đường dẫn script tính từ `bin/Debug/net10.0` lên gốc repo (6 cấp) — kiểm `File.Exists` và sửa số cấp nếu layout khác. Trong script, mỗi lệnh `INSERT` dữ liệu cũ nằm trong một khối `GO` riêng và có điều kiện chống chạy lặp: bản — `WHERE NOT EXISTS (SELECT 1 FROM [WeeklyReviewSubmissions] x WHERE x.[WeeklyReviewId] = [WeeklyReviews].[Id])`; phản hồi — thêm `AND NOT EXISTS (SELECT 1 FROM [WeeklyReviewResponses] x WHERE x.[WeeklyReviewId] = r.[Id])`.
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~ReviewPersistenceTests"`
 Expected: build FAIL — repository chưa có.
 
-- [ ] **Step 3: Changeset Liquibase**
+- [x] **Step 3: Changeset Liquibase**
 
 `database/changelog/v0.14.0/changelog.xml`:
 
@@ -2808,7 +2808,7 @@ GO
 
 `database/changelog/db.changelog-master.xml`: thêm `  <include file="v0.14.0/changelog.xml" relativeToChangelogFile="true"/>` ngay sau dòng include `v0.13.0`.
 
-- [ ] **Step 4: Repository + EF mapping**
+- [x] **Step 4: Repository + EF mapping**
 
 `backend/src/Coaching.Domain/Tracking/IWeeklyReviewRepository.cs`, `IReviewDraftRepository.cs` — đúng chữ ký "Ghép plan" 1.
 
@@ -3013,12 +3013,12 @@ internal sealed class ReviewDraftRepository(AppDbContext db) : IReviewDraftRepos
 
 `AppDbContext.cs`: `public DbSet<ReviewDraft> ReviewDrafts => Set<ReviewDraft>();`. `DependencyInjection.cs`: `services.AddScoped<IWeeklyReviewRepository, WeeklyReviewRepository>(); services.AddScoped<IReviewDraftRepository, ReviewDraftRepository>(); // @ADR-f09-review-tuan-001 @ADR-f09-review-tuan-002`.
 
-- [ ] **Step 5: Chạy test, xác nhận xanh**
+- [x] **Step 5: Chạy test, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~ReviewPersistenceTests|FullyQualifiedName~Dashboard|FullyQualifiedName~Tracking"`
 Expected: PASS (test dashboard F08 đọc `WeeklyReviews` vẫn xanh sau changeset).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add database/changelog/v0.14.0 database/changelog/db.changelog-master.xml backend/src/Coaching.Domain/Tracking/IWeeklyReviewRepository.cs backend/src/Coaching.Domain/Tracking/IReviewDraftRepository.cs backend/src/Coaching.Domain/Students/Student.cs backend/src/Coaching.Infrastructure/Persistence/ReviewJson.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/WeeklyReviewConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/ReviewSubmissionConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/ReviewResponseConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/ReviewDraftConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/StudentConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/AppDbContext.cs backend/src/Coaching.Infrastructure/Tracking/WeeklyReviewRepository.cs backend/src/Coaching.Infrastructure/Tracking/ReviewDraftRepository.cs backend/src/Coaching.Infrastructure/DependencyInjection.cs backend/tests/Coaching.Api.IntegrationTests/Reviews/ReviewPersistenceTests.cs
