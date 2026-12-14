@@ -295,7 +295,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-043
   Rule: Coach phản hồi được review đang Đã nộp, Đã xem hoặc Cần bổ sung; phản hồi chuyển review sang Đã phản hồi
 
-    @ignore @chua-lam-f09
     @web
     Scenario: Coach phản hồi review đã xem
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -368,7 +367,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-047
   Rule: Coach yêu cầu bổ sung được review đang Đã nộp hoặc Đã xem; yêu cầu chuyển review sang Cần bổ sung
 
-    @ignore @chua-lam-f09
     @web
     Scenario: Yêu cầu bổ sung chuyển review sang Cần bổ sung
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -521,7 +519,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-055
   Rule: Hạn riêng của học viên gồm số ngày sau ngày cuối tuần từ 0 đến 6 và một giờ phút trong ngày
 
-    @ignore @chua-lam-f09
     @web
     Scenario: Coach đặt hạn riêng cho học viên
       When coach đặt hạn review riêng "1 ngày sau, 23:59" cho học viên "Hoàng Minh Đức"
@@ -565,7 +562,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-058
   Rule: Việc "Review chờ xem" của học viên đưa coach tới review Đã nộp có bản mới nhất nộp sớm nhất
 
-    @ignore @chua-lam-f09
     @web
     Scenario: Mở review từ việc cần xử lý tới review nộp sớm nhất
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"

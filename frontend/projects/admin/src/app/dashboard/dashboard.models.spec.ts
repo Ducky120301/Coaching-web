@@ -55,9 +55,15 @@ describe('dashboard.models', () => {
     expect(activityText(null, today)).toBe('Chưa có hoạt động');
   });
 
+  // @BR-f09-review-tuan-058 @ADR-f09-review-tuan-011: "Mở review" → review nộp sớm nhất
+  it('Mở review dẫn thẳng vào review', () => {
+    expect(rowAction(row([{ ...task('review', { weeks: [2] }), review: { phaseId: 'p2', week: 2 } }])))
+      .toEqual({ label: 'Mở review', link: ['/hoc-vien', 's1', 'review', 'p2', 2], primary: true });
+  });
+
   it('picks the row action and dot colour from the first task', () => {
     expect(rowAction(row([task('review', { weeks: [2] }), task('missingCheckIn', { days: 1 })])))
-      .toEqual({ label: 'Mở review', link: ['/hoc-vien', 's1'], primary: true });
+      .toEqual({ label: 'Mở review', link: ['/hoc-vien', 's1', 'review'], primary: true });
     expect(rowAction(row([task('ending'), task('noNext')]))).toEqual({ label: 'Soạn phase', link: ['/hoc-vien', 's1', 'giao-an'], primary: false });
     expect(rowAction(row([task('ending')]))).toEqual({ label: 'Tổng kết phase', link: ['/hoc-vien', 's1', 'giao-an'], primary: false });
     expect(rowAction(row([task('missingLog', { sessions: 2 })]))).toEqual({ label: 'Xem hồ sơ', link: ['/hoc-vien', 's1'], primary: false });

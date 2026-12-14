@@ -65,6 +65,16 @@ export class StudentsApi {
     return this.http.get<PhaseProgress>(this.url(`/${id}/phases/${phaseId}/progress`));
   }
 
+  /** F09: đặt hạn review riêng (@BR-f09-review-tuan-055) → hồ sơ mới nhất. */
+  setReviewDeadline(id: string, body: { offsetDays: number; time: string; version: string }): Observable<StudentDetail> {
+    return this.http.put<StudentDetail>(this.url(`/${id}/review-deadline`), body);
+  }
+
+  /** F09: bỏ hạn riêng, về hạn mặc định (@BR-f09-review-tuan-056) → hồ sơ mới nhất. */
+  clearReviewDeadline(id: string, version: string): Observable<StudentDetail> {
+    return this.http.delete<StudentDetail>(this.url(`/${id}/review-deadline`), { params: { version } });
+  }
+
   /** F08: hoạt động gần đây, mới nhất trước (@BR-f08-dashboard-tien-do-028). */
   activities(id: string, take = 20): Observable<Activity[]> {
     return this.http.get<Activity[]>(this.url(`/${id}/activities`), { params: { take } });

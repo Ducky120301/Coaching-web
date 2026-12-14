@@ -13,7 +13,11 @@ export interface DashboardGroup { key: DashboardGroupKey; count: number; }
 
 export interface NextPhase { name: string; status: 'Draft' | 'Scheduled'; }
 
-export interface CoachTask { kind: TaskKind; weeks: number[] | null; days: number | null; sessions: number | null; nextPhase: NextPhase | null; }
+/** `review`: review chờ xem nộp sớm nhất (chỉ ở việc `review` — F09 Task 14, @BR-f09-review-tuan-058). */
+export interface CoachTask {
+  kind: TaskKind; weeks: number[] | null; days: number | null; sessions: number | null; nextPhase: NextPhase | null;
+  review?: { phaseId: string; week: number } | null;
+}
 
 export interface PhasePosition {
   kind: 'week' | 'lastWeek' | 'startsOn' | 'overdue' | 'paused' | 'none';
@@ -47,7 +51,7 @@ export interface Dashboard { today: string; groups: DashboardGroup[]; rows: Dash
 
 export interface DashboardFilter { q: string; status: DashboardStatusFilter; phase: DashboardPhaseFilter; group: DashboardGroupKey; }
 
-export interface RowAction { label: string; link: string[]; primary: boolean; }
+export interface RowAction { label: string; link: (string | number)[]; primary: boolean; }
 
 /** Mục con dưới "Dashboard" ở rail — nhãn nguyên văn prototype; "Phase quá hạn" (suy ra, BR-002). */
 export const GROUPS: readonly { key: DashboardGroupKey; label: string }[] = [
@@ -169,8 +173,11 @@ export function rowAction(row: DashboardRow): RowAction {
   const kinds = row.tasks.map((t) => t.kind);
   const noNext = kinds.includes('noNext') || kinds.includes('noPhase');
   switch (kinds[0]) {
-    case 'review':
-      return { label: 'Mở review', link: profile, primary: true };
+    case 'review': {
+      // @BR-f09-review-tuan-058 @ADR-f09-review-tuan-011: đích = review nộp sớm nhất (API Task 14); thiếu đích → màn review của học viên
+      const target = row.tasks[0].review;
+      return { label: 'Mở review', link: target ? [...profile, 'review', target.phaseId, target.week] : [...profile, 'review'], primary: true };
+    }
     case 'overdue':
     case 'ending':
       return noNext ? { label: 'Soạn phase', link: plan, primary: false } : { label: 'Tổng kết phase', link: plan, primary: false };

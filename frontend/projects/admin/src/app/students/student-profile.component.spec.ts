@@ -31,7 +31,7 @@ function detail(overrides: Partial<StudentDetail> = {}): StudentDetail {
     createdAt: '2026-11-20T02:00:00+00:00',
     registration: { trainingGoal: 'Giảm mỡ, giữ cơ', sessionsPerWeek: '4 buổi', mealAndTrainingTimes: null, weightKg: 72.5 },
     missingRequired: ['pack', 'bodyPhotoUrl'], updatedAt: null, updatedBy: null, version: 'AAAAAAAAB9E=',
-    internalNote: null, internalNoteUpdatedAt: null, statusHistory: [], account: notSent,
+    internalNote: null, internalNoteUpdatedAt: null, statusHistory: [], account: notSent, reviewDeadline: null,
     ...overrides,
   };
 }

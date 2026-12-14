@@ -15,7 +15,7 @@ export const OWN_PASSWORD = 'Coach2025';
 const WEEKDAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 
 /** Hồ sơ đủ trường bắt buộc — thiếu thì API gửi thông tin đăng nhập trả 400 (BR-f01-p1-tai-khoan-hoc-vien-002). */
-const FULL_REGISTRATION = {
+export const FULL_REGISTRATION = {
   pack: 'Pack 2', price: 3500000, transferDate: '2026-01-15', address: 'Hà Nội', age: 28, heightCm: 170, weightKg: 72.5,
   trainingYears: '1–2 năm', weeklyTrainingTime: '5 buổi, mỗi buổi 75 phút', weightHeightBeforeLifting: '65 kg, 168 cm',
   trainingGoal: 'Giảm mỡ, giữ cơ', medicalHistory: 'Không', foodBudgetReadiness: 'Sẵn sàng', activityLevel: 'Vừa',
@@ -51,7 +51,7 @@ export async function adminHeaders(world: E2EWorld): Promise<Record<string, stri
   return { authorization: `Bearer ${accessToken}` };
 }
 
-async function tempPasswordFor(world: E2EWorld, email: string): Promise<string> {
+export async function tempPasswordFor(world: E2EWorld, email: string): Promise<string> {
   const deadline = Date.now() + 15_000;
   for (;;) {
     const res = await world.page.request.get(`${ADMIN_URL}/api/test/emails`, { params: { to: email.trim().toLowerCase() } });

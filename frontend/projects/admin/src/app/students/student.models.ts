@@ -63,7 +63,11 @@ export interface StudentDetail {
   internalNoteUpdatedAt: string | null;
   statusHistory: StatusChange[];
   account: AccountInfo;
+  /** F09: hạn review riêng (số ngày sau ngày cuối tuần 0–6 + giờ "HH:mm"); null = hạn mặc định 23:59 ngày cuối tuần. */
+  reviewDeadline: ReviewDeadline | null;
 }
+
+export interface ReviewDeadline { offsetDays: number; time: string; }
 
 export interface CreateStudentBody {
   fullName: string;

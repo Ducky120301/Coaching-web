@@ -21,7 +21,7 @@ function detail(overrides: Partial<StudentDetail> = {}): StudentDetail {
     id: 's1', coachId: 'c1', fullName: 'Lan', email: 'lan@gmail.com', accountStatus: 'PendingActivation', coachingStatus: 'Active',
     createdAt: '2026-11-25T02:00:00+00:00', registration: { weightKg: 72.5, sessionsPerWeek: '4 buổi' }, missingRequired: [],
     updatedAt: null, updatedBy: null, version: 'AAAAAAAAB9E=', internalNote: null, internalNoteUpdatedAt: null, statusHistory: [],
-    account: notSent,
+    account: notSent, reviewDeadline: null,
     ...overrides,
   };
 }

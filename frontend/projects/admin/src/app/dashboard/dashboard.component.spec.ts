@@ -20,7 +20,7 @@ const DATA: Dashboard = {
       studentId: 'a', fullName: 'Hoàng Minh Đức', email: 'duc.hoang@gmail.com', status: 'active', coachingStatus: 'Active', accountStatus: 'Activated',
       phase: { id: 'p2', name: 'Phase 2: Accumulation 2', status: 'Running', startDate: '2026-11-10', endDate: '2026-12-07', week: 2, weeks: 4 },
       position: { kind: 'week', week: 2, weeks: 4, from: '2026-11-17', to: '2026-11-23', date: null, days: null },
-      tasks: [{ kind: 'review', weeks: [2], days: null, sessions: null, nextPhase: null }],
+      tasks: [{ kind: 'review', weeks: [2], days: null, sessions: null, nextPhase: null, review: { phaseId: 'p2', week: 2 } }],
       lastActivity: { kind: 'review', week: 2, session: null, at: '2026-11-23T00:30:00+00:00' },
     },
     {
@@ -81,7 +81,7 @@ describe('DashboardComponent', () => {
     expect(second).toContain('Chưa có hoạt động');
     const actions = [...el.querySelectorAll('tbody a.action')] as HTMLAnchorElement[];
     expect(actions.map((a) => [a.textContent?.trim(), a.getAttribute('href'), a.classList.contains('primary')])).toEqual([
-      ['Mở review', '/hoc-vien/a', true],
+      ['Mở review', '/hoc-vien/a/review/p2/2', true],
       ['Xem hồ sơ', '/hoc-vien/b', false],
     ]);
     expect(el.querySelector('a.create')?.getAttribute('href')).toBe('/hoc-vien/moi');

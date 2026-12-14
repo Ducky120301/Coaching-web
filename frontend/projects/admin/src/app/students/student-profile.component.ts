@@ -10,6 +10,7 @@ import { CoachingStatusPanelComponent } from './coaching-status-panel.component'
 import { formatDateOnly, formatNumber, formatVnDay, formatVnDayTime, formatVnFullDate } from './format';
 import { PhaseCompareComponent } from './phase-compare.component';
 import { PhaseProgressComponent } from './phase-progress.component';
+import { ReviewDeadlineCardComponent } from './review-deadline-card.component';
 import { StudentActivitiesComponent } from './student-activities.component';
 import { FIELD_LABEL, FORM_SECTIONS, FieldDef } from './registration-fields';
 import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, COACHING_STATUS_LABEL, COACHING_STATUS_TONE } from './student-status';
@@ -73,7 +74,7 @@ function defaultPhase(list: PhaseListItem[]): PhaseListItem | null {
 @Component({
   selector: 'app-student-profile',
   imports: [RouterLink, StatusBadgeComponent, CoachingStatusPanelComponent, AccountCardComponent, PhaseProgressComponent, PhaseCompareComponent,
-    StudentActivitiesComponent],
+    StudentActivitiesComponent, ReviewDeadlineCardComponent],
   templateUrl: './student-profile.component.html',
   styleUrl: './student-profile.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -254,6 +255,11 @@ export class StudentProfileComponent implements OnInit {
     const d = this.detail()!;
     const saved = await this.save(this.api.updateNote(d.id, this.noteDraft(), d.version), (m) => this.noteError.set(m));
     if (saved) this.editingNote.set(false);
+  }
+
+  /** F09: thẻ Hạn review tuần lưu xong → hồ sơ mới nhất (version mới). @ADR-f09-review-tuan-010 */
+  protected onSaved(student: StudentDetail): void {
+    this.detail.set(student);
   }
 
   protected text(d: StudentDetail, key: string): string {

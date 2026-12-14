@@ -154,6 +154,8 @@
         }
       </section>
 
+      <app-review-deadline-card [student]="d" (changed)="onSaved($event)" />
+
       <section class="card history">
         <h2 class="history-title">Lịch sử coaching</h2>
         @if (d.statusHistory.length > 0) {
