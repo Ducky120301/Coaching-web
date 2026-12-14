@@ -57,7 +57,7 @@ export class SessionLogPageComponent {
   private inflight = 0;
   /** Việc chờ lần tải lại mới nhất về (bỏ ô nháp của set đã lưu/xoá) — chạy khi dữ liệu mới đã có để không nháy giá trị cũ. */
   private afterReload: (() => void)[] = [];
-  /** Bài có ghi chú lưu hỏng: giữ chữ đang gõ trong ô, lần rời ô sau gửi lại dù chữ không đổi. */
+  /** Bài có ghi chú lưu hỏng: giữ chữ đang gõ; lần ghi thành công kế tiếp (bất kỳ) hoặc lần rời ô sau gửi lại. */
   private readonly unsavedNote = new Set<number>();
 
   readonly exercise = computed(() => this.log()?.exercises.find((e) => e.slot === this.current()) ?? null);
@@ -225,16 +225,27 @@ export class SessionLogPageComponent {
 
   /**
    * Ghi nhận RIR/ghi chú mới ngay (lệnh sau mang giá trị mới nhất). Lưu hỏng: RIR trả về giá trị cũ; ghi chú giữ chữ đang gõ nhưng đánh dấu
-   * chưa lưu để lần rời ô sau gửi lại.
+   * chưa lưu để lần ghi thành công kế tiếp hoặc lần rời ô sau gửi lại.
    */
-  private saveExercise(e: MyLogExercise, actualRir: string | null, note: string | null): void {
+  private saveExercise(e: MyLogExercise, actualRir: string | null, note: string | null, resend = true): void {
     const rirBefore = this.pendingRir();
     if (actualRir != null) this.pendingRir.update((p) => ({ ...p, [e.slot]: actualRir }));
     this.pendingNote.update((p) => ({ ...p, [e.slot]: note }));
     this.run(this.api.saveExercise(this.date, e.slot, { actualRir, note }), undefined, () => {
       this.pendingRir.set(rirBefore);
       this.unsavedNote.add(e.slot);
-    }, () => this.unsavedNote.delete(e.slot));
+    }, () => this.unsavedNote.delete(e.slot), resend);
+  }
+
+  /**
+   * @BR-f14-chinh-hanh-vi-nho-001 @ADR-f14-chinh-hanh-vi-nho-006: sau một lần ghi thành công, gửi lại mọi ghi chú còn chưa lưu với ghi chú mới nhất và RIR
+   * mới nhất máy chủ đã nhận. Lần gửi lại không tự kích hoạt vòng gửi lại khác; hỏng thì chờ lần thành công sau.
+   */
+  private resendUnsavedNotes(): void {
+    for (const slot of [...this.unsavedNote]) {
+      const e = this.log()?.exercises.find((x) => x.slot === slot);
+      if (e) this.saveExercise(e, this.currentRir(e), this.currentNote(e), false);
+    }
   }
 
   setStatus(status: 'Draft' | 'Completed' | 'Skipped'): void {
@@ -277,7 +288,7 @@ export class SessionLogPageComponent {
    * Mỗi lệnh ghi xong thì tải lại nhật ký (tiến độ, volume, tóm tắt). `done` chạy khi lần tải lại MỚI NHẤT về (lần tải cũ về muộn bị bỏ),
    * để ô nháp của set vừa lưu không bị xoá bởi dữ liệu cũ.
    */
-  private run(call: Observable<MySessionLogSummary>, done?: () => void, failed?: () => void, ok?: () => void): void {
+  private run(call: Observable<MySessionLogSummary>, done?: () => void, failed?: () => void, ok?: () => void, resend = true): void {
     this.error.set(null);
     this.inflight++;
     call.subscribe({
@@ -286,6 +297,8 @@ export class SessionLogPageComponent {
         ok?.();
         this.savedAt.set(summary.savedAt);
         if (done) this.afterReload.push(done);
+        // @BR-f14-chinh-hanh-vi-nho-001 @ADR-f14-chinh-hanh-vi-nho-006
+        if (resend) this.resendUnsavedNotes();
         this.load(false);
       },
       error: (err: HttpErrorResponse) => {

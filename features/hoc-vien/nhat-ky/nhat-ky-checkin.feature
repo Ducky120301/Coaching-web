@@ -922,7 +922,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f14-chinh-hanh-vi-nho-001
   Rule: Ghi chú theo bài chưa lưu được tự gửi lại ngay khi một lần ghi kế tiếp bất kỳ của nhật ký đó thành công, mang ghi chú mới nhất và RIR mới nhất máy chủ đã nhận
 
-    @ignore @chua-lam-f14
     @manual
     Scenario: Ghi chú lưu lỗi được lưu ở lần ghi set kế tiếp
       Given học viên đã ghi set 1 của bài "Incline dumbbell press" ngày "23/11/2026" là 26 kg × 10 reps
@@ -930,14 +929,12 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
       When học viên ghi set 2 của bài "Incline dumbbell press" ngày "23/11/2026" là 26 kg × 9 reps
       Then bài "Incline dumbbell press" trong nhật ký ngày "23/11/2026" có ghi chú "vai hơi đau"
 
-    @ignore @chua-lam-f14
     @manual
     Scenario: Gửi lại ghi chú không ghi đè RIR mới
       Given ghi chú "vai hơi đau" của bài "Incline dumbbell press" ngày "23/11/2026" lưu không thành công vì mất mạng
       When học viên ghi RIR thực tế "2" cho bài "Incline dumbbell press" ngày "23/11/2026"
       Then bài "Incline dumbbell press" trong nhật ký ngày "23/11/2026" có RIR thực tế "2" và ghi chú "vai hơi đau"
 
-    @ignore @chua-lam-f14
     @manual
     Scenario: Lần ghi kế tiếp cũng lỗi thì ghi chú vẫn chờ
       Given ghi chú "vai hơi đau" của bài "Incline dumbbell press" ngày "23/11/2026" lưu không thành công vì mất mạng

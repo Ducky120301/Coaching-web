@@ -288,6 +288,57 @@ describe('SessionLogPageComponent', () => {
     expect(api.saveExercise).toHaveBeenLastCalledWith(DATE, 4, { actualRir: null, note: 'Đau vai' });
   });
 
+  // @BR-f14-chinh-hanh-vi-nho-001 @ADR-f14-chinh-hanh-vi-nho-006: ghi chú lưu lỗi → gửi lại khi lưu set kế tiếp thành công
+  it('resends an unsaved note after the next successful write', async () => {
+    const api = fakeApi();
+    api.saveExercise.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })) as never);
+    const { el, render, type } = await setup(api);
+    const note = el.querySelector<HTMLTextAreaElement>('textarea#note')!;
+    type(note, 'Đau vai');
+    note.dispatchEvent(new Event('blur'));
+    await render();
+    const row = el.querySelectorAll('[role="table"] [role="row"]')[1];
+    type(row.querySelector<HTMLInputElement>('input[inputmode="numeric"]')!, '15');
+    row.querySelector<HTMLButtonElement>('button[aria-label="Đánh dấu set 1 xong"]')!.click();
+    await render();
+    expect(api.saveSet).toHaveBeenCalledTimes(1);
+    expect(api.saveExercise).toHaveBeenCalledTimes(2);
+    expect(api.saveExercise).toHaveBeenLastCalledWith(DATE, 4, { actualRir: null, note: 'Đau vai' });
+  });
+
+  // @BR-f14-chinh-hanh-vi-nho-001: lần ghi kế tiếp cũng lỗi → không gửi lại; lần thành công sau mới gửi
+  it('waits for a successful write before resending', async () => {
+    const api = fakeApi();
+    api.saveExercise.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })) as never);
+    api.setStatus.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })) as never);
+    const { el, render, type, button } = await setup(api);
+    const note = el.querySelector<HTMLTextAreaElement>('textarea#note')!;
+    type(note, 'Đau vai');
+    note.dispatchEvent(new Event('blur'));
+    await render();
+    button('Lưu dở')!.click();
+    await render();
+    expect(api.saveExercise).toHaveBeenCalledTimes(1);
+    button('Lưu dở')!.click();
+    await render();
+    expect(api.saveExercise).toHaveBeenCalledTimes(2);
+  });
+
+  // @BR-f14-chinh-hanh-vi-nho-001: lệnh RIR mang ghi chú thành công → không gửi lại thêm lần nào (không đè RIR mới)
+  it('does not resend over a newer RIR that already carried the note', async () => {
+    const api = fakeApi();
+    api.saveExercise.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })) as never);
+    const { el, render, type, button } = await setup(api);
+    const note = el.querySelector<HTMLTextAreaElement>('textarea#note')!;
+    type(note, 'Đau vai');
+    note.dispatchEvent(new Event('blur'));
+    await render();
+    button('2')!.click();
+    await render();
+    expect(api.saveExercise).toHaveBeenCalledTimes(2);
+    expect(api.saveExercise).toHaveBeenLastCalledWith(DATE, 4, { actualRir: '2', note: 'Đau vai' });
+  });
+
   // review: nhật ký tải lại là nguồn đúng cho RIR/ghi chú (vd. máy khác vừa sửa) — bỏ giá trị chờ cũ
   it('takes RIR and note from the reloaded log', async () => {
     const api = fakeApi();
