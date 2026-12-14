@@ -13,6 +13,8 @@ using Coaching.Application.Coaches;
 using Coaching.Application.Plans;
 using Coaching.Application.Plans.Commands;
 using Coaching.Application.Plans.Queries;
+using Coaching.Application.Reviews;
+using Coaching.Application.Reviews.Queries;
 using Coaching.Application.Students;
 using Coaching.Application.Students.Commands;
 using Coaching.Application.Students.Import;
@@ -95,6 +97,9 @@ public static class DependencyInjection
         services.AddScoped<GetMyCheckInHandler>(); // @BR-f12-nhat-ky-checkin-036 @BR-f12-nhat-ky-checkin-044
         services.AddScoped<SaveMyCheckInHandler>(); // @ADR-f12-nhat-ky-checkin-006 @BR-f12-nhat-ky-checkin-029
         services.AddScoped<MoveMySessionHandler>(); // @ADR-f11-hom-nay-lich-dinh-duong-004
+        services.AddScoped<ReviewWeekLoader>(); // @ADR-f09-review-tuan-004
+        services.AddScoped<ListMyReviewsHandler>(); // @ADR-f09-review-tuan-008 @BR-f09-review-tuan-024
+        services.AddScoped<GetMyReviewHandler>(); // @ADR-f09-review-tuan-008 @BR-f09-review-tuan-038
         services.AddScoped<GetPhaseSummaryHandler>(); // @ADR-f10-chuyen-phase-006
         services.AddScoped<PublishPhaseHandler>(); // @ADR-f06a-phat-hanh-vong-doi-011
         services.AddScoped<GetPublishCheckHandler>(); // @ADR-f06a-phat-hanh-vong-doi-002 @ADR-f06a-phat-hanh-vong-doi-011

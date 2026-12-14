@@ -4,6 +4,7 @@ using Coaching.Application.Auth;
 using Coaching.Application.Plans;
 using Coaching.Application.Students;
 using Coaching.Application.Students.Import;
+using Coaching.Application.Reviews;
 using Coaching.Application.Tracking;
 using Coaching.Domain.Coaches;
 using Coaching.Domain.Exercises;
@@ -83,6 +84,7 @@ public static class DependencyInjection
         services.AddScoped<ICheckInRepository, CheckInRepository>(); // @ADR-f12-nhat-ky-checkin-006
         services.AddScoped<IWeeklyReviewRepository, WeeklyReviewRepository>(); // @ADR-f09-review-tuan-001
         services.AddScoped<IReviewDraftRepository, ReviewDraftRepository>(); // @ADR-f09-review-tuan-002
+        services.AddSingleton<IReviewSnapshotSerializer, ReviewSnapshotSerializer>(); // @ADR-f09-review-tuan-004
         services.AddScoped<IDashboardSnapshotReader, DashboardSnapshotReader>(); // @ADR-f08-dashboard-tien-do-004
         services.AddScoped<IStudentAccounts, StudentAccounts>();
         services.AddScoped<IAccountCredentials, AccountCredentials>();

@@ -10,7 +10,9 @@ internal sealed class TrackingRepository(AppDbContext db) : ITrackingRepository
 {
     public async Task<IReadOnlyList<SessionLog>> ListLogsAsync(IReadOnlyCollection<Guid> phaseIds, CancellationToken ct = default) =>
         await db.SessionLogs.AsNoTracking()
+            .Include(l => l.Exercises) // @ADR-f09-review-tuan-004: SessionLog.Progress (đã ghi / tổng bài) cho số liệu theo ngày của review
             .Include(l => l.Sets)
+            .AsSplitQuery()
             .Where(l => phaseIds.Contains(l.PhaseId))
             .OrderBy(l => l.Date).ThenBy(l => l.Id)
             .ToListAsync(ct);

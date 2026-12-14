@@ -1,4 +1,3 @@
-@ignore @chua-lam-f09
 Feature: Học viên nộp review tuần và xem phản hồi của coach
   # spec: docs/agentic-workflow/specs/2026-12-14-f09-review-tuan.md
   Là học viên của Duobexiuuu Coaching
@@ -15,6 +14,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-001
   Rule: Review chỉ có cho tuần 1 tới tuần cuối theo số tuần của phase ở trạng thái Đang chạy, Tạm dừng hoặc Đã kết thúc
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Phase đã kết thúc vẫn nộp được review tuần chưa nộp
       Given phase "Phase 2" đã kết thúc ngày "07/12/2026"
@@ -53,12 +53,14 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-004
   Rule: Học viên nộp được review của một tuần kể từ ngày cuối của tuần đó
 
+    @ignore @chua-lam-f09
     @web
     Scenario: Nộp review vào ngày cuối tuần
       Given bây giờ là "23/11/2026 00:00" theo giờ Việt Nam
       When học viên nộp review tuần 2 với stress 4
       Then review tuần 2 ở trạng thái "Đã nộp"
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Tuần sau nộp được dù tuần trước chưa nộp
       Given hôm nay là "30/11/2026" theo giờ Việt Nam
@@ -66,6 +68,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
       Then review tuần 3 ở trạng thái "Đã nộp"
       And tuần 2 chưa có review
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Tuần có ngày tạm dừng nộp được vào ngày cuối mới
       Given phase "Phase 2" đã tạm dừng từ "19/11/2026" và tiếp tục ngày "21/11/2026"
@@ -73,6 +76,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
       When học viên nộp review tuần 2 với stress 4
       Then review tuần 2 ở trạng thái "Đã nộp"
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Phase đang tạm dừng vẫn nộp được tuần đã kết thúc
       Given hôm nay là "27/11/2026" theo giờ Việt Nam
@@ -98,6 +102,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-006
   Rule: Hạn review của học viên có hạn riêng là ngày cuối tuần cộng số ngày của hạn riêng, vào giờ và phút của hạn riêng, giây 59
 
+    @ignore @chua-lam-f09
     @api
     Scenario Outline: Hạn riêng tính từ ngày cuối tuần
       Given học viên đó có hạn review riêng "<han_rieng>"
@@ -109,6 +114,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
         | 1 ngày sau, 23:59  | 24/11/2026 23:59:59 |
         | 0 ngày sau, 20:00  | 23/11/2026 20:00:59 |
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Hạn riêng của một học viên không đổi hạn của học viên khác
       Given học viên đó có hạn review riêng "1 ngày sau, 23:59"
@@ -120,6 +126,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-007
   Rule: Hạn của một review được chốt vào lúc nộp bản 1
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Đổi hạn riêng sau khi nộp không đổi hạn của review đã nộp
       Given hôm nay là "25/11/2026" theo giờ Việt Nam
@@ -129,6 +136,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
       Then review tuần 2 có hạn "23/11/2026 23:59:59"
       And review tuần 2 có nhãn "Trễ"
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Đổi hạn riêng trước khi nộp thì tuần đó theo hạn mới
       Given coach đặt hạn review riêng "1 ngày sau, 23:59" cho học viên đó
@@ -139,6 +147,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-008
   Rule: Review có bản 1 nộp sau hạn của review bị gắn nhãn Trễ và vẫn được nhận
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Nộp đúng giây cuối của hạn không bị Trễ
       Given bây giờ là "23/11/2026 23:59:59" theo giờ Việt Nam
@@ -146,6 +155,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
       Then review tuần 2 ở trạng thái "Đã nộp"
       And review tuần 2 không có nhãn "Trễ"
 
+    @ignore @chua-lam-f09
     @api
     Scenario Outline: Nộp sau hạn vẫn được nhận và có nhãn Trễ
       Given bây giờ là "<luc_nop>" theo giờ Việt Nam
@@ -161,6 +171,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-009
   Rule: Nhãn Trễ của review chỉ xét bản 1; các bản nộp lại không đổi nhãn
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Nộp lại sau hạn không làm review đúng hạn thành Trễ
       Given học viên đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -170,6 +181,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
       Then review tuần 2 có bản 2
       And review tuần 2 không có nhãn "Trễ"
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Nộp lại không xoá nhãn Trễ của review nộp trễ
       Given học viên đã nộp review tuần 2 lúc "24/11/2026 08:00"
@@ -183,11 +195,13 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-010
   Rule: Bản nộp phải có mức stress tuần là số nguyên từ 1 đến 10
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Chỉ cần stress là nộp được
       When học viên nộp review tuần 2 với stress 4, không ghi chú, không link
       Then review tuần 2 ở trạng thái "Đã nộp"
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Nộp review không có stress bị từ chối
       When học viên nộp review tuần 2 không có stress
@@ -197,6 +211,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-011
   Rule: Ghi chú cho coach trong bản nộp và nháp dài tối đa 2000 ký tự
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Ghi chú cho coach được lưu cùng bản nộp
       When học viên nộp review tuần 2 với stress 4 và ghi chú "Push 2 chủ nhật hết giờ nên còn 2 bài."
@@ -205,6 +220,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-012
   Rule: Link ảnh và link video trong bản nộp và nháp phải là địa chỉ http hoặc https có tên miền đúng là drive.google.com hoặc docs.google.com
 
+    @ignore @chua-lam-f09
     @api
     Scenario Outline: Link Google Drive được nhận
       When học viên nộp review tuần 2 với stress 4 và link ảnh bốn góc "<link>"
@@ -216,6 +232,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
         | https://docs.google.com/document/d/7Qp       |
         | http://drive.google.com/file/d/7Qp/view      |
 
+    @ignore @chua-lam-f09
     @api
     Scenario Outline: Link không phải Google Drive bị từ chối
       When học viên nộp review tuần 2 với stress 4 và link ảnh bốn góc "<link>"
@@ -229,6 +246,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
         | https://evil.com/?u=drive.google.com  |
         | ftp://drive.google.com/x              |
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Nháp có link không phải Google Drive bị từ chối
       When học viên lưu nháp review tuần 2 với link ảnh bốn góc "https://facebook.com/abc"
@@ -238,6 +256,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-013
   Rule: Mỗi link ảnh hoặc video trong review dài tối đa 2048 ký tự
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Link Drive dài vẫn được lưu
       When học viên nộp review tuần 2 với stress 4 và link ảnh bốn góc Google Drive dài 300 ký tự
@@ -246,6 +265,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-014
   Rule: Video form chỉ gắn được với bài có trong các buổi dự kiến của tuần đó
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Video form cho bài có trong tuần được nhận
       Given buổi "Push 2" của phase đó có bài "Incline dumbbell press"
@@ -263,6 +283,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-015
   Rule: Mỗi bài có tối đa một link video form trong một bản nộp hoặc nháp
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Mỗi bài một video form
       Given buổi "Push 2" của phase đó có bài "Incline dumbbell press"
@@ -275,12 +296,14 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-016
   Rule: Học viên lưu nháp được stress, ghi chú và link của review một tuần kể từ ngày cuối của tuần đó, không cần stress; nháp được giữ trên máy chủ cho lần mở sau
 
+    @ignore @chua-lam-f09
     @web
     Scenario: Nháp được giữ cho lần mở sau
       Given học viên đã lưu nháp review tuần 2 với stress 4 và link ảnh bốn góc "https://drive.google.com/drive/folders/1aX"
       When học viên đăng nhập lại và xem review tuần 2
       Then học viên thấy nháp review tuần 2 có stress 4 và link ảnh bốn góc "https://drive.google.com/drive/folders/1aX"
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Nháp không cần stress
       When học viên lưu nháp review tuần 2 chỉ với ghi chú "Vai trái hơi mỏi"
@@ -289,6 +312,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-017
   Rule: Học viên lưu nháp được cho tuần chưa có bản nộp và cho review đang Đã nộp, Đã xem hoặc Cần bổ sung; review Đã phản hồi không lưu nháp được
 
+    @ignore @chua-lam-f09
     @api
     Scenario Outline: Lưu nháp không đổi trạng thái của review đã nộp
       Given review tuần 2 của học viên đó ở trạng thái "<trang_thai>"
@@ -301,6 +325,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
         | Đã xem       |
         | Cần bổ sung  |
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Review đã phản hồi không lưu nháp được
       Given review tuần 1 của học viên đó ở trạng thái "Đã phản hồi"
@@ -311,6 +336,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-018
   Rule: Nộp một bản mới xoá nháp của review đó
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Nộp bản 1 xoá nháp
       Given học viên đã lưu nháp review tuần 2 với stress 4
@@ -321,6 +347,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-019
   Rule: Nháp không phải bản nộp: coach không thấy nội dung nháp, và tuần chỉ có nháp vẫn chưa được nộp
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Coach thấy tuần chỉ có nháp là chưa nộp
       Given học viên đã lưu nháp review tuần 2 với stress 4 và ghi chú "Vai trái hơi mỏi"
@@ -328,12 +355,14 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
       Then coach thấy tuần 2 chưa nộp
       And coach không thấy "Vai trái hơi mỏi"
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Tuần chỉ có nháp không vào nhóm review chờ xem
       Given học viên đã lưu nháp review tuần 2 với stress 4
       When coach xem việc cần xử lý
       Then học viên "Hoàng Minh Đức" không thuộc nhóm "Review chờ xem"
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Tuần chỉ có nháp đã qua hạn chưa có nhãn Trễ
       Given hôm nay là "25/11/2026" theo giờ Việt Nam
@@ -344,6 +373,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-020
   Rule: Học viên có trạng thái coaching Đã kết thúc không lưu nháp, nộp hay nộp lại review, vẫn xem được review đã có
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Học viên đã kết thúc coaching không nộp được review
       Given học viên đó có trạng thái coaching Đã kết thúc
@@ -351,6 +381,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
       Then học viên bị từ chối vì đã kết thúc coaching
       And tuần 2 chưa có review
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Học viên đã kết thúc coaching không lưu nháp được
       Given học viên đó có trạng thái coaching Đã kết thúc
@@ -358,6 +389,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
       Then học viên bị từ chối vì đã kết thúc coaching
       And tuần 2 không có nháp
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Học viên đã kết thúc coaching vẫn xem review và phản hồi cũ
       Given review tuần 1 của học viên đó đã được coach phản hồi với nhận xét tuần "Cân giảm đúng nhịp."
@@ -365,6 +397,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
       When học viên xem review tuần 1
       Then học viên thấy nhận xét tuần "Cân giảm đúng nhịp."
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Học viên tạm dừng coaching vẫn nộp được review
       Given học viên đó có trạng thái coaching Tạm dừng
@@ -376,6 +409,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-021
   Rule: Mỗi học viên có tối đa một review cho mỗi tuần của mỗi phase; mỗi lần nộp thêm một bản đánh số tiếp theo vào review của tuần đó
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Nộp lại thêm bản 2 vào cùng một review
       Given học viên đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -386,6 +420,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-022
   Rule: Bản đã nộp không thay đổi nội dung (stress, ghi chú, link) và thời điểm nộp; coach xem được mọi bản của review
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Coach thấy mỗi bản giữ nguyên nội dung và thời điểm nộp
       Given học viên đã nộp review tuần 2 lúc "23/11/2026 07:30" với stress 4 và ghi chú "Bản đầu"
@@ -397,6 +432,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-023
   Rule: Học viên nộp lại được review đang Đã nộp, Đã xem hoặc Cần bổ sung; bản mới đưa review về Đã nộp
 
+    @ignore @chua-lam-f09
     @api
     Scenario Outline: Nộp lại đưa review về Đã nộp
       Given review tuần 2 của học viên đó ở trạng thái "<trang_thai>"
@@ -410,6 +446,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
         | Đã xem       |
         | Cần bổ sung  |
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Review đã phản hồi không nộp lại được
       Given review tuần 2 của học viên đó ở trạng thái "Đã phản hồi"
@@ -417,6 +454,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
       Then học viên bị từ chối vì review tuần 2 đã được phản hồi
       And review tuần 2 chỉ có bản 1
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Nháp lưu khi cần bổ sung không nộp được sau khi coach đã phản hồi chốt
       Given review tuần 2 của học viên đó ở trạng thái "Cần bổ sung"
@@ -431,6 +469,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-024
   Rule: Danh sách review của học viên gồm mọi tuần có review của các phase của học viên mà ngày cuối tuần không sau hôm nay, tuần mới nhất trước, mỗi tuần kèm hạn và nhãn Trễ
 
+    @ignore @chua-lam-f09
     @web
     Scenario: Danh sách review gồm các tuần đã tới ngày cuối, mới nhất trước
       Given học viên đã nộp review tuần 1 lúc "17/11/2026 08:00"
@@ -441,6 +480,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-025
   Rule: Mỗi tuần trong danh sách của học viên mang trạng thái của review khi đã có bản nộp, Nháp khi chỉ có nháp, và Chưa nộp khi chưa có gì
 
+    @ignore @chua-lam-f09
     @api
     Scenario Outline: Trạng thái của tuần trong danh sách review
       Given tuần 2 của học viên đó <tinh_trang>
@@ -457,6 +497,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-026
   Rule: Review Đã phản hồi cho học viên thấy nhận xét tuần, nhận xét theo bài và ngày coach phản hồi
 
+    @ignore @chua-lam-f09
     @web
     Scenario: Học viên thấy phản hồi theo tuần và theo bài
       Given học viên đã nộp review tuần 1 lúc "16/11/2026 20:00"
@@ -468,6 +509,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-027
   Rule: Review Cần bổ sung cho học viên thấy các mục coach yêu cầu bổ sung
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Học viên thấy mục cần bổ sung
       Given học viên đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -497,6 +539,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
       When học viên "Hoàng Minh Đức" xem review tuần 2 của phase "Phase 1"
       Then phase đó coi như không tồn tại với học viên "Hoàng Minh Đức"
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Học viên không nộp được review vào phase của học viên khác
       Given học viên "Lê Thu Hà" có phase "Phase 1" đang chạy từ "10/11/2026", 4 tuần, thứ Ba tập "Pull"
@@ -504,12 +547,14 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
       Then phase đó coi như không tồn tại với học viên "Hoàng Minh Đức"
       And học viên "Lê Thu Hà" chưa có review tuần 2
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Tài khoản coach không nộp được review bằng chức năng của học viên
       Given coach "Duobexiuuu" đã đăng nhập
       When coach nộp review tuần 2 với stress 4 bằng chức năng của học viên
       Then coach bị từ chối
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Học viên không dùng được chức năng xử lý review của coach
       Given học viên đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -520,6 +565,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @NFR-f09-review-tuan-002
   Rule: Dữ liệu trả cho học viên không bao giờ chứa ghi chú nội bộ của review, dấu Mở được / Chưa cấp quyền của link, ghi chú hồ sơ nội bộ hay mục tiêu phase tiếp theo
 
+    @ignore @chua-lam-f09
     @api
     Scenario: Review học viên nhận không có ghi chú nội bộ và dấu link
       Given học viên đã nộp review tuần 2 lúc "23/11/2026 07:30" với link ảnh bốn góc "https://drive.google.com/drive/folders/1aX"
@@ -533,6 +579,7 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @NFR-f09-review-tuan-006
   Rule: API p95 dưới 500 ms; riêng nộp review (tính bản chụp) p95 dưới 1 giây
 
+    @ignore @chua-lam-f09
     @manual
     Scenario: Nộp và xem review nhanh
       Given học viên đã ghi nhật ký và check-in đủ tuần 1 và tuần 2
