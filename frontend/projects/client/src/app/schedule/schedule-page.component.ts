@@ -129,7 +129,8 @@ export class SchedulePageComponent implements OnInit {
 
   protected pickWeek(n: number): void {
     const p = this.phase();
-    if (!p || n === this.requested()) return;
+    // tuần đang chọn đã tải xong thì bỏ qua; tuần vừa tải lỗi thì bấm lại để thử lại (@BR-f14-chinh-hanh-vi-nho-009)
+    if (!p || (n === this.requested() && this.week()?.number === n)) return;
     this.status.set(null);
     this.error.set(null);
     this.router.navigate([], { queryParams: { tuan: n }, queryParamsHandling: 'merge', replaceUrl: true }).catch(() => false);

@@ -103,9 +103,15 @@ export const visibleWeeks = (p: MyPhase): number => Math.max(p.weekStarts.length
  * 6 ngày sau mốc đó (ngày dừng có thể kéo dài tuần, server mới biết chắc — chỉ dùng để chọn mặc định và gắn nhãn "hiện tại").
  */
 export function currentWeekOf(p: MyPhase, today: string): number | null {
+  const n = lastStartedWeek(p, today);
+  return n !== null && today <= addDays(weekStartOf(p, n), 6) ? n : null;
+}
+
+/** Tuần có mốc ≤ date lớn nhất (không chặn ngày cuối tuần) — null khi date trước tuần 1. */
+function lastStartedWeek(p: MyPhase, date: string): number | null {
   let found: number | null = null;
   for (let n = 1; n <= visibleWeeks(p); n++) {
-    if (weekStartOf(p, n) <= today) found = n; // ngày ISO so sánh được dạng chuỗi
+    if (weekStartOf(p, n) <= date) found = n; // ngày ISO so sánh được dạng chuỗi
   }
   return found;
 }
@@ -119,7 +125,7 @@ export function initialWeek(p: MyPhase, requested: string | undefined, today: st
   const last = visibleWeeks(p);
   if (Number.isInteger(n) && n >= 1 && n <= last) return n;
   // @BR-f14-chinh-hanh-vi-nho-008
-  if (p.status === 'Ended' && p.endedOn) return currentWeekOf(p, p.endedOn) ?? 1;
+  if (p.status === 'Ended' && p.endedOn) return lastStartedWeek(p, p.endedOn) ?? 1; // kẹp 1…số tuần xem được (giữ hành vi F11)
   if (p.weekNumber !== null) return p.weekNumber;
   // @BR-f14-chinh-hanh-vi-nho-005
   if (p.status === 'Running' && today > p.endDate) return currentWeekOf(p, today) ?? last;

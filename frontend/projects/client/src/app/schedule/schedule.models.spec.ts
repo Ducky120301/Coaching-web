@@ -95,6 +95,11 @@ describe('schedule.models', () => {
     expect(currentWeekOf(overdue, '2026-12-29')).toBe(5);
     expect(currentWeekOf(PHASE, '2026-12-01')).toBe(1);
     expect(currentWeekOf(PHASE, '2026-11-29')).toBeNull();
+    expect(initialWeek(overdue, '2', '2026-12-29')).toBe(2); // BR-005 ví dụ 2: ?tuan= trong khoảng vẫn ưu tiên
+    // @ADR-f14-chinh-hanh-vi-nho-004: tuần hiện tại chỉ khi hôm nay ≤ ngày cuối tuần đó
+    expect(currentWeekOf(PHASE, '2026-12-27')).toBe(4);
+    expect(currentWeekOf(PHASE, '2026-12-28')).toBeNull();
+    expect(currentWeekOf(PHASE, '2027-03-01')).toBeNull();
   });
 
   // @BR-f14-chinh-hanh-vi-nho-008: phase Đã kết thúc mở tuần chứa ngày kết thúc, kể cả tuần sau số tuần dự kiến

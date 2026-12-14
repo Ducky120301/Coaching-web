@@ -268,9 +268,26 @@ describe('SchedulePageComponent', () => {
     await render();
     http.expectOne('/api/client/me/phases/p1/weeks/2').flush({}, { status: 500, statusText: 'Error' });
     await render();
-    expect(el.querySelector('[role="alert"], .error')?.textContent?.trim()).toBe('Không tải được lịch tập. Thử lại sau.');
+    expect(el.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Không tải được lịch tập. Thử lại sau.');
     expect(el.querySelectorAll('ol.days > li').length).toBe(0);
     expect(el.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim()).toBe('Tuần 2 (07/12)');
+
+    // bấm lại chip tuần vừa lỗi → thử tải lại
+    [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')][1].click();
+    http.expectOne('/api/client/me/phases/p1/weeks/2').flush({ ...week, number: 2, start: '2026-12-07', end: '2026-12-13' });
+    await render();
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+    expect(el.querySelectorAll('ol.days > li').length).toBe(7);
+  });
+
+  // @ADR-f14-chinh-hanh-vi-nho-004: phase đã kết thúc từ lâu → không chip nào là "hiện tại"
+  it('marks no week as current for a long-ended phase', async () => {
+    const ended = { ...PHASE, status: 'Ended' as const, weekNumber: null, endedOn: '2026-12-27' };
+    const { http, el, render } = await setup({ ...today, today: '2027-03-01', phase: ended });
+    http.expectOne('/api/client/me/phases/p1/weeks/4').flush({ ...week, phase: ended, number: 4, start: '2026-12-21', end: '2026-12-27' });
+    await render();
+    const chips = [...el.querySelectorAll('[role="tab"]')].map((c) => c.textContent?.trim());
+    expect(chips).toEqual(['Tuần 1 (30/11)', 'Tuần 2 (07/12)', 'Tuần 3 (14/12)', 'Tuần 4 (21/12)']);
   });
 
   // @BR-f14-chinh-hanh-vi-nho-010: lời nhắc ngày nghỉ theo chỉ tiêu của chính ngày đó
