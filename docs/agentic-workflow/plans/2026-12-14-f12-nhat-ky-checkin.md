@@ -1565,7 +1565,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 (Task hạ tầng — không sở hữu id; hiện thực schema của ADR-001, ADR-002, ADR-006 của F12: ghi comment id đầy đủ trong SQL/config.)
 
-- [ ] **Step 1: Changeset**
+- [x] **Step 1: Changeset**
 
 `database/changelog/v0.13.0/changelog.xml`:
 
@@ -1680,11 +1680,11 @@ GO
 
 Thêm vào cuối `database/changelog/db.changelog-master.xml` (sau dòng v0.12.0): `  <include file="v0.13.0/changelog.xml" relativeToChangelogFile="true"/>`.
 
-- [ ] **Step 2: Repository interface (Domain)**
+- [x] **Step 2: Repository interface (Domain)**
 
 `backend/src/Coaching.Domain/Tracking/ISessionLogRepository.cs` và `ICheckInRepository.cs` — đúng chữ ký Task 5 ở mục "Ghép plan" 1, kèm `/// <summary>` (ADR-f12-nhat-ky-checkin-003 cho `GetForUpdateAsync`).
 
-- [ ] **Step 3: Integration test đỏ**
+- [x] **Step 3: Integration test đỏ**
 
 `backend/tests/Coaching.Api.IntegrationTests/Tracking/TrainingLogPersistenceTests.cs` (dùng `ApiFactory` + học viên/phase như `backend/tests/Coaching.Api.IntegrationTests/Tracking/TrackingRepositoryTests.cs` — chép helper dựng học viên + phase Đang chạy + bài thư viện của file đó):
 
@@ -1708,7 +1708,7 @@ Viết đủ 7 test `[Fact]` theo mô tả trên (tên đúng như liệt kê, m
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~TrainingLogPersistenceTests"`
 Expected: FAIL (chưa mapping / chưa repo).
 
-- [ ] **Step 4: EF mapping**
+- [x] **Step 4: EF mapping**
 
 `backend/src/Coaching.Infrastructure/Persistence/Configurations/ExerciseLogConfiguration.cs`:
 
@@ -1762,7 +1762,7 @@ internal sealed class ExerciseLogConfiguration : IEntityTypeConfiguration<Exerci
 
 `CheckInConfiguration.cs` — thêm `builder.Property(c => c.Note).HasMaxLength(CheckIn.NoteMaxLength);`.
 
-- [ ] **Step 5: Repository**
+- [x] **Step 5: Repository**
 
 `backend/src/Coaching.Infrastructure/Tracking/SessionLogRepository.cs`:
 
@@ -1844,12 +1844,12 @@ internal sealed class CheckInRepository(AppDbContext db) : ICheckInRepository
         services.AddScoped<ICheckInRepository, CheckInRepository>(); // @ADR-f12-nhat-ky-checkin-006
 ```
 
-- [ ] **Step 6: Chạy — xanh**
+- [x] **Step 6: Chạy — xanh**
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~TrainingLogPersistenceTests|FullyQualifiedName~Tracking"`
 Expected: PASS (7 test mới + test F08 `Tracking` cũ). Testcontainers chạy Liquibase changelog đầy đủ (như các bản trước).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add database/changelog/v0.13.0 database/changelog/db.changelog-master.xml backend/src/Coaching.Domain/Tracking/ISessionLogRepository.cs backend/src/Coaching.Domain/Tracking/ICheckInRepository.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/ExerciseLogConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/SessionLogConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/SetLogConfiguration.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/CheckInConfiguration.cs backend/src/Coaching.Infrastructure/Tracking/SessionLogRepository.cs backend/src/Coaching.Infrastructure/Tracking/CheckInRepository.cs backend/src/Coaching.Infrastructure/DependencyInjection.cs backend/tests/Coaching.Api.IntegrationTests/Tracking/TrainingLogPersistenceTests.cs
