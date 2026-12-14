@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MyProgressPhase } from './my-progress.models';
-import { barHeights, formatValue, phaseChip, phaseLine, programLine, weekLabel } from './progress-format';
+import { barHeights, editedLine, formatValue, milestoneDate, phaseChip, phaseLine, programLine, weekLabel } from './progress-format';
 
 const base: MyProgressPhase = {
   number: 2, name: 'Accumulation 2', stage: 'Running', start: '2026-11-10', end: '2026-12-07', weeks: 4, week: 2,
@@ -42,4 +42,12 @@ describe('progress-format (biểu đồ)', () => {
     expect(barHeights([7, 7])).toEqual([50, 50]);
   });
   it('nhãn tuần', () => expect(weekLabel({ phaseNumber: 2, week: 2, weight: null, steps: null, sleep: null })).toBe('P2 T2'));
+});
+
+// @BR-f13-tien-do-hoc-vien-017 @BR-f13-tien-do-hoc-vien-019: "Hiệu lực từ dd/MM", "Coach sửa dd/MM."
+describe('progress-format (mốc)', () => {
+  it('ngày hiệu lực và ngày sửa', () => {
+    expect(milestoneDate('2026-11-24')).toBe('Hiệu lực từ 24/11');
+    expect(editedLine('2026-11-23')).toBe('Coach sửa 23/11.');
+  });
 });

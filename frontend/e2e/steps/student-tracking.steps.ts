@@ -2,8 +2,9 @@ import { After, Given, Status, Then, When } from '@cucumber/cucumber';
 import { BrowserContext, Page } from 'playwright';
 import { expect } from '../support/expect';
 import { ADMIN_URL, CLIENT_URL } from '../support/env';
+import { createExercise, saveAndPublish } from '../support/phase-api';
 import { E2EWorld } from '../support/world';
-import { Category, OWN_PASSWORD, adminHeaders, apiWeekday, ddMM, unique, vnDate } from './student-plan.steps';
+import { OWN_PASSWORD, adminHeaders, apiWeekday, ddMM, unique, vnDate } from './student-plan.steps';
 
 /**
  * F12 — web học viên: nhật ký buổi tập (HvNhatKy), check-in ngày (HvCheckIn), "Việc còn thiếu" trên Hôm nay (HvHomNay).
@@ -107,20 +108,9 @@ Given(/^buổi "([^"]*)" của phase đó có (\d+) bài, bài đầu là "([^"]
   async function (this: E2EWorld, sessionName: string, count: string, first: string, sets: string, low: string, high: string) {
     const spec = state(this).phase!;
     const headers = await adminHeaders(this);
-    const cats = await this.page.request.get(`${ADMIN_URL}/api/admin/exercise-categories`, { headers });
-    expect(cats.ok()).toBe(true);
-    const { muscleGroups, equipment } = (await cats.json()) as { muscleGroups: Category[]; equipment: Category[] };
     const suffix = unique();
     const ids: string[] = [];
-    for (let i = 0; i < Number(count); i++) {
-      const name = i === 0 ? `${first} ${suffix}` : `Bài ${i + 1} ${suffix}`;
-      const created = await this.page.request.post(`${ADMIN_URL}/api/admin/exercises`, {
-        headers,
-        data: { name, muscleGroupId: muscleGroups.find((c) => c.name === 'Ngực')!.id, equipmentId: equipment.find((c) => c.name === 'Machine')!.id },
-      });
-      expect(created.status()).toBe(201);
-      ids.push(((await created.json()) as { id: string }).id);
-    }
+    for (let i = 0; i < Number(count); i++) ids.push(await createExercise(this, headers, i === 0 ? `${first} ${suffix}` : `Bài ${i + 1} ${suffix}`));
     state(this).exercises[first] = `${first} ${suffix}`;
 
     const startDate = vnDate();
@@ -135,14 +125,7 @@ Given(/^buổi "([^"]*)" của phase đó có (\d+) bài, bài đầu là "([^"]
     const created = await this.page.request.post(`${ADMIN_URL}/api/admin/students/${this.student!.id}/phases`, { headers, data: info });
     expect(created.status()).toBe(201);
     const draft = (await created.json()) as { id: string; version: string };
-    const saved = await this.page.request.put(`${ADMIN_URL}/api/admin/phases/${draft.id}`,
-      { headers, data: { ...info, sessions, version: draft.version } });
-    expect(saved.status()).toBe(200);
-    const { version } = (await saved.json()) as { version: string };
-    const published = await this.page.request.post(`${ADMIN_URL}/api/admin/phases/${draft.id}/publish`,
-      { headers, data: { version, startToday: false } });
-    expect(published.status()).toBe(200);
-    expect(((await published.json()) as { status: string }).status).toBe('Running');
+    expect(await saveAndPublish(this, headers, draft, info, sessions)).toBe('Running');
   });
 
 // ---- Ghi set trên điện thoại, mở máy tính vẫn thấy (@BR-f12-nhat-ky-checkin-011, NFR-f12-nhat-ky-checkin-004) ----

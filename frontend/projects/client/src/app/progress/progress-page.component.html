@@ -83,5 +83,25 @@
         @if (list()) { <p class="empty">Coach chưa phản hồi review nào.</p> }
       }
     </section>
+    @if (progress()) {
+      <!-- @BR-f13-tien-do-hoc-vien-016 @BR-f13-tien-do-hoc-vien-017 @BR-f13-tien-do-hoc-vien-018 @BR-f13-tien-do-hoc-vien-019: tpl prototype HvTienDo; không dòng "Lý do", mốc phát hành không có ngày coach phát hành -->
+      <section aria-labelledby="h-ch" class="sec">
+        <h2 id="h-ch">Thay đổi giáo án</h2>
+        @if (milestones().length) {
+          <ol class="timeline">
+            @for (m of milestones(); track $index) {
+              <li>
+                <span class="md">{{ m.date }}</span>
+                <!-- *(suy ra — prototype một câu)*: mỗi dòng tóm tắt một span, tech-design OQ-02 -->
+                @for (line of m.lines; track $index) { <span class="ml">{{ line }}</span> }
+                @if (m.edited) { <span class="me">{{ m.edited }}</span> }
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="empty">Chưa có thay đổi giáo án.</p> <!-- *(suy ra)* -->
+        }
+      </section>
+    }
   </div>
 </div>

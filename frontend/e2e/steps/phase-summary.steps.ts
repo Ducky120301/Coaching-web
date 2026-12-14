@@ -1,14 +1,13 @@
 import { Given, Then, When } from '@cucumber/cucumber';
 import { expect } from '../support/expect';
 import { ADMIN, ADMIN_URL } from '../support/env';
+import { createExercise, saveAndPublish } from '../support/phase-api';
 import { E2EWorld } from '../support/world';
 
 /**
  * F10 — màn AD07 "Tổng kết và chuyển phase" (prototype AdChuyenPhase). Compose chạy đồng hồ thật: phase bắt đầu hôm nay (giờ VN) và mọi thao tác trong
  * cùng ngày (tạm dừng rồi tiếp tục cùng ngày = dừng 0 ngày — BR-f10-chuyen-phase-020). DB compose giữ dữ liệu → học viên / bài có hậu tố duy nhất.
  */
-interface Category { id: string; name: string; }
-
 const unique = () => `e2e${Date.now()}${Math.floor(Math.random() * 1000)}`;
 
 async function authHeaders(world: E2EWorld): Promise<Record<string, string>> {
@@ -48,19 +47,7 @@ Given('học viên {string} có phase {string} đang chạy từ hôm nay, {int}
     expect(student.status()).toBe(201);
     const { id: studentId } = (await student.json()) as { id: string };
 
-    const cats = await this.page.request.get(`${ADMIN_URL}/api/admin/exercise-categories`, { headers });
-    expect(cats.ok()).toBe(true);
-    const { muscleGroups, equipment } = (await cats.json()) as { muscleGroups: Category[]; equipment: Category[] };
-    const exercise = await this.page.request.post(`${ADMIN_URL}/api/admin/exercises`, {
-      headers,
-      data: {
-        name: `Goblet squat ${unique()}`,
-        muscleGroupId: muscleGroups.find((c) => c.name === 'Đùi trước')!.id,
-        equipmentId: equipment.find((c) => c.name === 'Machine')!.id,
-      },
-    });
-    expect(exercise.status()).toBe(201);
-    const { id: exerciseId } = (await exercise.json()) as { id: string };
+    const exerciseId = await createExercise(this, headers, `Goblet squat ${unique()}`, 'Đùi trước');
 
     const startDate = todayVn();
     const info = { name: phaseName, startDate, weeks, sessionsPerWeek: 1, goal: null, scheduleNote: null };
@@ -71,14 +58,7 @@ Given('học viên {string} có phase {string} đang chạy từ hôm nay, {int}
       id: null, name: 'Full body', type: null, muscleGroups: null, durationMinutes: null, note: null, weekday: weekdayOf(startDate),
       exercises: [{ id: null, exerciseId, sets: null, reps: null, rir: null, restSeconds: null, note: null }],
     }];
-    const saved = await this.page.request.put(`${ADMIN_URL}/api/admin/phases/${draft.id}`,
-      { headers, data: { ...info, sessions, version: draft.version } });
-    expect(saved.status()).toBe(200);
-    const { version } = (await saved.json()) as { version: string };
-    const published = await this.page.request.post(`${ADMIN_URL}/api/admin/phases/${draft.id}/publish`,
-      { headers, data: { version, startToday: false } });
-    expect(published.status()).toBe(200);
-    expect(((await published.json()) as { status: string }).status).toBe('Running');
+    expect(await saveAndPublish(this, headers, draft, info, sessions)).toBe('Running');
     this.summaryPlan = { studentId, phaseId: draft.id, phaseName };
   });
 

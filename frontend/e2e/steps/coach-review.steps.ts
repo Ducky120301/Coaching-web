@@ -1,9 +1,10 @@
 import { Given, Then, When } from '@cucumber/cucumber';
 import { expect } from '../support/expect';
 import { ADMIN_URL, CLIENT_URL } from '../support/env';
+import { createExercise, saveAndPublish } from '../support/phase-api';
 import { E2EWorld } from '../support/world';
 import { expectStudentReviewStatus } from './student-review.steps';
-import { Category, FULL_REGISTRATION, OWN_PASSWORD, adminHeaders, apiWeekday, tempPasswordFor, unique, vnDate } from './student-plan.steps';
+import { FULL_REGISTRATION, OWN_PASSWORD, adminHeaders, apiWeekday, tempPasswordFor, unique, vnDate } from './student-plan.steps';
 
 /**
  * F09 — coach xử lý review tuần (AD06, prototype Admin-Review), thẻ "Hạn review tuần" trên hồ sơ (AdHoSo), "Mở review" trên Dashboard.
@@ -69,15 +70,7 @@ Given(/^học viên "([^"]*)" có phase "([^"]*)" đang chạy từ "([^"]*)", (
     expect(activated.status()).toBe(200);
     this.student = { id: student.id, fullName, email: student.email };
 
-    const cats = await this.page.request.get(`${ADMIN_URL}/api/admin/exercise-categories`, { headers });
-    expect(cats.ok()).toBe(true);
-    const { muscleGroups, equipment } = (await cats.json()) as { muscleGroups: Category[]; equipment: Category[] };
-    const exercise = await this.page.request.post(`${ADMIN_URL}/api/admin/exercises`, {
-      headers,
-      data: { name: `Chest press ${unique()}`, muscleGroupId: muscleGroups.find((c) => c.name === 'Ngực')!.id, equipmentId: equipment.find((c) => c.name === 'Machine')!.id },
-    });
-    expect(exercise.status()).toBe(201);
-    const { id: exerciseId } = (await exercise.json()) as { id: string };
+    const exerciseId = await createExercise(this, headers, `Chest press ${unique()}`);
 
     const plan = [...schedule.matchAll(/(thứ (?:Hai|Ba|Tư|Năm|Sáu|Bảy)|Chủ nhật) tập "([^"]*)"/g)].map((m) => ({ weekday: WEEKDAY_INDEX[m[1]], name: m[2] }));
     expect(plan.length).toBeGreaterThan(0);
@@ -91,14 +84,7 @@ Given(/^học viên "([^"]*)" có phase "([^"]*)" đang chạy từ "([^"]*)", (
     const phase = await this.page.request.post(`${ADMIN_URL}/api/admin/students/${student.id}/phases`, { headers, data: info });
     expect(phase.status()).toBe(201);
     const draft = (await phase.json()) as { id: string; version: string };
-    const saved = await this.page.request.put(`${ADMIN_URL}/api/admin/phases/${draft.id}`,
-      { headers, data: { ...info, sessions, version: draft.version } });
-    expect(saved.status()).toBe(200);
-    const { version } = (await saved.json()) as { version: string };
-    const published = await this.page.request.post(`${ADMIN_URL}/api/admin/phases/${draft.id}/publish`,
-      { headers, data: { version, startToday: false } });
-    expect(published.status()).toBe(200);
-    expect(((await published.json()) as { status: string }).status).toBe('Running');
+    expect(await saveAndPublish(this, headers, draft, info, sessions)).toBe('Running');
     states.set(this, { studentId: student.id, fullName, email: student.email, phaseId: draft.id });
   });
 

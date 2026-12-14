@@ -2,8 +2,9 @@ import { Given, Then, When } from '@cucumber/cucumber';
 import { Page } from 'playwright';
 import { expect } from '../support/expect';
 import { ADMIN_URL, CLIENT_URL } from '../support/env';
+import { createExercise, saveAndPublish } from '../support/phase-api';
 import { E2EWorld } from '../support/world';
-import { Category, OWN_PASSWORD, adminHeaders, apiWeekday, ddMM, unique, vnDate } from './student-plan.steps';
+import { OWN_PASSWORD, adminHeaders, apiWeekday, ddMM, unique, vnDate } from './student-plan.steps';
 import { backgroundPhase } from './student-tracking.steps';
 
 /**
@@ -46,16 +47,8 @@ async function ensurePhase(world: E2EWorld): Promise<StudentReviewState> {
   const spec = backgroundPhase(world);
   if (!spec) throw new Error('Chưa có lịch phase của Background F09 (bước "học viên đó có phase … đang chạy từ …")');
   const headers = await adminHeaders(world);
-  const cats = await world.page.request.get(`${ADMIN_URL}/api/admin/exercise-categories`, { headers });
-  expect(cats.ok()).toBe(true);
-  const { muscleGroups, equipment } = (await cats.json()) as { muscleGroups: Category[]; equipment: Category[] };
   const name = `${EXERCISE} ${unique()}`;
-  const created = await world.page.request.post(`${ADMIN_URL}/api/admin/exercises`, {
-    headers,
-    data: { name, muscleGroupId: muscleGroups.find((c) => c.name === 'Ngực')!.id, equipmentId: equipment.find((c) => c.name === 'Machine')!.id },
-  });
-  expect(created.status()).toBe(201);
-  const { id: exerciseId } = (await created.json()) as { id: string };
+  const exerciseId = await createExercise(world, headers, name);
 
   const start = vnDate(-DAYS_SINCE_START);
   const shift = apiWeekday(start) - apiWeekday(spec.start); // dời cả lịch tuần, giữ khoảng cách giữa các thứ
@@ -67,12 +60,7 @@ async function ensurePhase(world: E2EWorld): Promise<StudentReviewState> {
   const phase = await world.page.request.post(`${ADMIN_URL}/api/admin/students/${world.student!.id}/phases`, { headers, data: info });
   expect(phase.status()).toBe(201);
   const draft = (await phase.json()) as { id: string; version: string };
-  const saved = await world.page.request.put(`${ADMIN_URL}/api/admin/phases/${draft.id}`, { headers, data: { ...info, sessions, version: draft.version } });
-  expect(saved.status()).toBe(200);
-  const { version } = (await saved.json()) as { version: string };
-  const published = await world.page.request.post(`${ADMIN_URL}/api/admin/phases/${draft.id}/publish`, { headers, data: { version, startToday: false } });
-  expect(published.status()).toBe(200);
-  expect(((await published.json()) as { status: string }).status).toBe('Running');
+  expect(await saveAndPublish(world, headers, draft, info, sessions)).toBe('Running');
 
   const state: StudentReviewState = {
     phaseId: draft.id, phaseName: spec.name, start, featureStart: spec.start,

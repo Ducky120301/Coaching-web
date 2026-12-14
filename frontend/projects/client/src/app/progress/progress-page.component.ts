@@ -7,7 +7,7 @@ import { MyPhaseConclusion, MyReviewList, MyReviewWeek, statusChip } from '../re
 import { problemText } from '../tracking/number-input';
 import { MyProgressApi } from './my-progress.api';
 import { MyProgress, TrendMetric } from './my-progress.models';
-import { METRICS, barHeights, dm, formatValue, phaseChip, phaseLine, programLine, weekLabel } from './progress-format';
+import { METRICS, barHeights, dm, editedLine, formatValue, milestoneDate, phaseChip, phaseLine, programLine, weekLabel } from './progress-format';
 
 const TZ = 'Asia/Ho_Chi_Minh';
 const LOAD_FAILED = 'Không tải được review các tuần. Thử lại sau.'; // *(suy ra)*
@@ -64,6 +64,11 @@ export class ProgressPageComponent {
       aria: `${label} trung bình ${weeks.length} tuần: ${values.map((v) => formatValue(m, v)).join(', ')}`,
     };
   });
+
+  // @BR-f13-tien-do-hoc-vien-016 @BR-f13-tien-do-hoc-vien-018: thứ tự mốc (mới nhất trước) do server trả; @BR-f13-tien-do-hoc-vien-019: không lý do
+  readonly milestones = computed(() => (this.progress()?.milestones ?? []).map((m) => ({
+    date: milestoneDate(m.effectiveDate), lines: m.lines, edited: m.createdOn ? editedLine(m.createdOn) : null,
+  })));
 
   // @BR-f09-review-tuan-024: thứ tự tuần (mới nhất trước) do server trả; @BR-f09-review-tuan-025: chip theo trạng thái
   readonly weeks = computed(() => (this.list()?.weeks ?? []).map((w) => ({ ...w, title: `Tuần ${w.week}, ${lower(w.phaseName)}`, line: this.line(w) })));

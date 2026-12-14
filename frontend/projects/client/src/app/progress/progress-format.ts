@@ -53,3 +53,8 @@ export function barHeights(values: (number | null)[]): (number | null)[] {
 
 /** @BR-f13-tien-do-hoc-vien-013 */
 export const weekLabel = (w: MyTrendWeek) => `P${w.phaseNumber} T${w.week}`;
+
+/** @BR-f13-tien-do-hoc-vien-017 */
+export const milestoneDate = (iso: string) => `Hiệu lực từ ${dm(iso)}`;
+/** @BR-f13-tien-do-hoc-vien-019: chỉ ngày coach tạo, không lý do (spec OQ-01). */
+export const editedLine = (iso: string) => `Coach sửa ${dm(iso)}.`;

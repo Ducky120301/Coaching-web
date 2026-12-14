@@ -36,6 +36,13 @@ const PROGRESS = {
     { number: 3, name: 'Intensification', stage: 'Scheduled', start: '2026-12-08', end: null, weeks: 4, week: null, overdueDays: null, pausedSince: null, waitsForNumber: null, isCurrent: false },
   ],
 };
+const MILESTONES = {
+  ...EMPTY_PROGRESS,
+  milestones: [
+    { effectiveDate: '2026-11-24', kind: 'Changed', lines: ['Machine shoulder press: 3 → 4 set'], createdOn: '2026-11-23' },
+    { effectiveDate: '2026-11-10', kind: 'Published', lines: ['Phát hành phase 2: Accumulation 2.'], createdOn: null },
+  ],
+};
 
 describe('ProgressPageComponent (HV07 phần F09)', () => {
   let http: HttpTestingController;
@@ -184,5 +191,34 @@ describe('ProgressPageComponent (HV07 phần F09)', () => {
   it('chưa có tuần → câu trống', () => {
     const el = render(LIST, [], EMPTY_PROGRESS);
     expect(el.querySelector('section[aria-labelledby="h-chart"]')!.textContent).toContain('Chưa có tuần tập nào để vẽ biểu đồ.');
+  });
+
+  // @BR-f13-tien-do-hoc-vien-016 @BR-f13-tien-do-hoc-vien-018 @BR-f13-tien-do-hoc-vien-019: mốc mới nhất trước, không có "Lý do"
+  it('thay đổi giáo án', () => {
+    const el = render(LIST, [], MILESTONES);
+    const items = [...el.querySelectorAll('section[aria-labelledby="h-ch"] li')].map((li) => [...li.querySelectorAll('span')].map((s) => s.textContent));
+    expect(items).toEqual([
+      ['Hiệu lực từ 24/11', 'Machine shoulder press: 3 → 4 set', 'Coach sửa 23/11.'],
+      ['Hiệu lực từ 10/11', 'Phát hành phase 2: Accumulation 2.'],
+    ]);
+    expect(el.textContent).not.toContain('Lý do');
+  });
+
+  it('chưa có mốc → câu trống', () => {
+    const el = render(LIST, [], EMPTY_PROGRESS);
+    expect(el.querySelector('section[aria-labelledby="h-ch"]')!.textContent).toContain('Chưa có thay đổi giáo án.');
+  });
+
+  it('lỗi tải tiến độ không che phần review', () => {
+    const fixture = TestBed.createComponent(ProgressPageComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/client/me/reviews').flush(LIST);
+    http.expectOne('/api/client/me/phase-conclusions').flush([]);
+    http.expectOne('/api/client/me/progress').flush(null, { status: 500, statusText: 'x' }); // không ProblemDetails → câu mặc định
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('[role="alert"]')!.textContent).toBe('Không tải được tiến độ. Thử lại sau.');
+    expect(el.textContent).toContain('Review các tuần');
+    expect(el.querySelector('section[aria-labelledby="h-ch"]')).toBeNull();
   });
 });
