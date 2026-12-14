@@ -4768,7 +4768,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** @BR-f09-review-tuan-057, @BR-f09-review-tuan-058, @BR-f09-review-tuan-059 | @ADR-f09-review-tuan-011
 
-- [ ] **Step 1: Test đỏ** — `CoachTaskRulesTrackingTests.cs` thay mọi `SubmittedReviewWeeks = [2]` bằng `SubmittedReviews = [new PendingReview(phaseId, 2, at)]` và thêm:
+- [x] **Step 1: Test đỏ** — `CoachTaskRulesTrackingTests.cs` thay mọi `SubmittedReviewWeeks = [2]` bằng `SubmittedReviews = [new PendingReview(phaseId, 2, at)]` và thêm:
 
 ```csharp
     // @BR-f09-review-tuan-057: tuần 2 của hai phase là hai review
@@ -4827,9 +4827,9 @@ public sealed class ReviewActivityApiTests(ApiFactory factory)
 
 > Bốn hành động trong test cùng "hôm nay" nhưng thời điểm `UtcNow` tăng dần — `ActivityTimeline.Order` sắp mới nhất trước.
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ** — Domain filter `CoachTaskRules`, integration filter `ReviewActivityApiTests` → FAIL.
+- [x] **Step 2: Chạy test, xác nhận đỏ** — Domain filter `CoachTaskRules`, integration filter `ReviewActivityApiTests` → FAIL.
 
-- [ ] **Step 3: Cài đặt**
+- [x] **Step 3: Cài đặt**
 
 `DashboardSnapshot.cs`: thay `SubmittedReviewWeeks` bằng
 
@@ -4887,7 +4887,7 @@ và thêm `public sealed record PendingReview(Guid PhaseId, int Week, DateTimeOf
 
 (Nếu `ListReviewsAsync` không còn ai dùng sau thay đổi — kiểm `grep -rn ListReviewsAsync backend/src` — xoá khỏi interface và repository.)
 
-- [ ] **Step 4: Acceptance + gỡ tag** — bind câu Task 14 ("Ghép plan" 3); Gỡ tag (hàm `untag` ở Global Constraints; danh sách đúng bảng "Lịch tag" dòng Task 14):
+- [x] **Step 4: Acceptance + gỡ tag** — bind câu Task 14 ("Ghép plan" 3); Gỡ tag (hàm `untag` ở Global Constraints; danh sách đúng bảng "Lịch tag" dòng Task 14):
 
 ```bash
 H=features/hoc-vien/review/nop-review-tuan.feature
@@ -4900,9 +4900,9 @@ untag $C "Lưu nháp không là hoạt động"
 grep -c "@chua-lam-f09" $H $C
 ```
 
-- [ ] **Step 5: Chạy test** — `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`; `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj`; integration `FullyQualifiedName~Dashboard|FullyQualifiedName~Activit|FullyQualifiedName~Review`; acceptance — tất cả PASS (gồm `features/theo-doi/dashboard/viec-can-xu-ly.feature` và `tien-do-phase.feature` của F08).
+- [x] **Step 5: Chạy test** — `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`; `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj`; integration `FullyQualifiedName~Dashboard|FullyQualifiedName~Activit|FullyQualifiedName~Review`; acceptance — tất cả PASS (gồm `features/theo-doi/dashboard/viec-can-xu-ly.feature` và `tien-do-phase.feature` của F08).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/DashboardSnapshot.cs backend/src/Coaching.Domain/Tracking/CoachTask.cs backend/src/Coaching.Domain/Tracking/CoachTaskRules.cs backend/src/Coaching.Infrastructure/Tracking/DashboardSnapshotReader.cs backend/src/Coaching.Infrastructure/Tracking/TrackingRepository.cs backend/src/Coaching.Application/Tracking/TrackingDtos.cs backend/src/Coaching.Application/Tracking/DashboardViews.cs backend/src/Coaching.Application/Tracking/ITrackingRepository.cs backend/src/Coaching.Application/Tracking/Queries/ListStudentActivities.cs backend/tests/Coaching.Domain.Tests/Tracking/CoachTaskRulesTrackingTests.cs backend/tests/Coaching.Api.IntegrationTests/Reviews/ReviewActivityApiTests.cs backend/tests/Coaching.Acceptance/Steps/ReviewCoachSteps.cs features/hoc-vien/review/nop-review-tuan.feature features/theo-doi/review/xu-ly-review-tuan.feature
