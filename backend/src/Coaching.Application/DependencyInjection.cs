@@ -103,6 +103,11 @@ public static class DependencyInjection
         services.AddScoped<GetMyReviewHandler>(); // @ADR-f09-review-tuan-008 @BR-f09-review-tuan-038
         services.AddScoped<SaveMyReviewDraftHandler>(); // @BR-f09-review-tuan-019 @ADR-f09-review-tuan-005
         services.AddScoped<SubmitMyReviewHandler>(); // @BR-f09-review-tuan-018 @ADR-f09-review-tuan-005
+        services.AddScoped<AdminReviewLoader>(); // NFR-f09-review-tuan-001
+        services.AddScoped<ListStudentReviewsHandler>();
+        services.AddScoped<GetStudentReviewHandler>(); // @ADR-f09-review-tuan-006
+        services.AddScoped<MarkReviewViewedHandler>(); // @ADR-f09-review-tuan-006 @BR-f09-review-tuan-039
+        services.AddScoped<MarkReviewLinkHandler>(); // @BR-f09-review-tuan-052
         services.AddScoped<GetPhaseSummaryHandler>(); // @ADR-f10-chuyen-phase-006
         services.AddScoped<PublishPhaseHandler>(); // @ADR-f06a-phat-hanh-vong-doi-011
         services.AddScoped<GetPublishCheckHandler>(); // @ADR-f06a-phat-hanh-vong-doi-002 @ADR-f06a-phat-hanh-vong-doi-011

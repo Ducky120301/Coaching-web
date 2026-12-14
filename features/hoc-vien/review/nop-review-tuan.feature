@@ -329,7 +329,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-019
   Rule: Nháp không phải bản nộp: coach không thấy nội dung nháp, và tuần chỉ có nháp vẫn chưa được nộp
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Coach thấy tuần chỉ có nháp là chưa nộp
       Given học viên đã lưu nháp review tuần 2 với stress 4 và ghi chú "Vai trái hơi mỏi"
@@ -397,7 +396,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-022
   Rule: Bản đã nộp không thay đổi nội dung (stress, ghi chú, link) và thời điểm nộp; coach xem được mọi bản của review
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Coach thấy mỗi bản giữ nguyên nội dung và thời điểm nộp
       Given học viên đã nộp review tuần 2 lúc "23/11/2026 07:30" với stress 4 và ghi chú "Bản đầu"
@@ -457,7 +455,6 @@ Feature: Học viên nộp review tuần và xem phản hồi của coach
   @BR-f09-review-tuan-025
   Rule: Mỗi tuần trong danh sách của học viên mang trạng thái của review khi đã có bản nộp, Nháp khi chỉ có nháp, và Chưa nộp khi chưa có gì
 
-    @ignore @chua-lam-f09
     @api
     Scenario Outline: Trạng thái của tuần trong danh sách review
       Given tuần 2 của học viên đó <tinh_trang>

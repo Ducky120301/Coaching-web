@@ -14,7 +14,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-028
   Rule: Số liệu buổi tập của tuần là số buổi Hoàn thành trên số buổi dự kiến, kèm tên và trạng thái các buổi dự kiến chưa Hoàn thành
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Số buổi hoàn thành kèm buổi chưa hoàn thành
       Given học viên đó đã hoàn thành các buổi "Pull", "Push", "Posterior", "Pull 2" của tuần 2
@@ -23,7 +22,6 @@ Feature: Coach xử lý review tuần của học viên
       When coach xem review tuần 2 của học viên "Hoàng Minh Đức"
       Then số liệu tuần 2 có buổi tập "4/5" kèm "Push 2 lưu dở"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Buổi bỏ vẫn là buổi dự kiến
       Given học viên đó đã hoàn thành các buổi "Pull", "Push", "Pull 2", "Push 2" của tuần 2
@@ -35,7 +33,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-029
   Rule: Mỗi chỉ số check-in phase theo dõi (cân nặng, bước, giấc ngủ, tuân thủ tập, tuân thủ ăn) có trung bình tuần chỉ tính trên các ngày có giá trị, kèm số ngày có giá trị trên số ngày của tuần
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Trung bình chỉ tính ngày có giá trị
       Given học viên đó có check-in tuần 2 với bước "11.200, 10.450, 12.100, chưa nhập, 9.800, 10.900, 10.590"
@@ -43,7 +40,6 @@ Feature: Coach xử lý review tuần của học viên
       When coach xem review tuần 2 của học viên "Hoàng Minh Đức"
       Then số liệu tuần 2 có bước trung bình "10.840" trên 6/7 ngày
 
-    @ignore @chua-lam-f09
     @api
     Scenario Outline: Trung bình tuần của từng chỉ số kèm số ngày có giá trị
       Given học viên đó có <chi_so> trung bình "<trung_binh>" trên <so_ngay> ngày của tuần 2
@@ -58,7 +54,6 @@ Feature: Coach xử lý review tuần của học viên
         | tuân thủ tập  | 8,6        | 7       | 8,6/10, 7/7 ngày   |
         | tuân thủ ăn   | 7,9        | 7       | 7,9/10, 7/7 ngày   |
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Chỉ số không có ngày nào có giá trị thì không có trung bình
       Given học viên đó có check-in mọi ngày tuần 2 nhưng không nhập giấc ngủ
@@ -69,7 +64,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-030
   Rule: Volume tuần của một bài là tổng kg × reps của các set có đủ kg và reps trong các nhật ký của tuần
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Volume tuần của một bài
       Given học viên đó đã ghi bài "Incline dumbbell press" ngày "22/11/2026" là 26 kg × 9, 26 kg × 8, 26 kg × 8
@@ -80,7 +74,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-031
   Rule: Chỉ tiêu trong số liệu tuần lấy từ phiên bản giáo án hiệu lực trong tuần đó
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Chỉ tiêu theo phiên bản hiệu lực trong tuần
       Given phiên bản giáo án hiệu lực ngày "23/11/2026" đặt chỉ tiêu bước "10.000–12.000" và chỉ tiêu cân nặng "Giảm 0,2–0,4 kg/tuần"
@@ -91,7 +84,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-032
   Rule: Số liệu tuần của review tính trên đủ các ngày của tuần, kể cả ngày cuối tuần khi nộp ngay trong ngày đó
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Nộp sáng ngày cuối tuần vẫn tính buổi của ngày cuối
       Given buổi "Push 2" Chủ nhật "22/11/2026" đã được dời sang thứ Hai "23/11/2026"
@@ -100,7 +92,6 @@ Feature: Coach xử lý review tuần của học viên
       When coach xem review tuần 2 của học viên "Hoàng Minh Đức"
       Then số liệu tuần 2 có buổi tập "4/5" kèm "Push 2 chưa ghi"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Ngày cuối chưa check-in vẫn được tính vào số ngày của tuần
       Given học viên đó có check-in cân nặng từ "17/11/2026" tới "22/11/2026"
@@ -111,7 +102,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-033
   Rule: Số liệu tuần n được so với tuần n−1 của cùng phase; tuần 1 không có phần so sánh
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Tuần 2 so với tuần 1
       Given học viên đó có cân nặng trung bình tuần 1 là "72,7" kg và tuần 2 là "72,4" kg
@@ -121,7 +111,6 @@ Feature: Coach xử lý review tuần của học viên
       Then review tuần 2 có cân nặng "72,4" kg so với tuần 1 "72,7" kg, thay đổi "−0,3" kg
       And review tuần 2 có volume bài "Incline dumbbell press" "648 → 650" kg, thay đổi "+0,3%"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Tuần 1 không so với phase trước
       Given học viên đó có phase "Phase 1" đã kết thúc ngày "09/11/2026"
@@ -132,7 +121,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-034
   Rule: Stress của tuần n−1 trong phần so sánh lấy từ bản nộp mới nhất của review tuần n−1; tuần n−1 chưa nộp thì không có stress so sánh
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Stress tuần trước lấy từ bản mới nhất của tuần trước
       Given học viên đó đã nộp review tuần 1 với stress 6 rồi nộp lại với stress 5
@@ -140,7 +128,6 @@ Feature: Coach xử lý review tuần của học viên
       When coach xem review tuần 2 của học viên "Hoàng Minh Đức"
       Then review tuần 2 có stress "4/10" so với tuần 1 "5/10"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Tuần trước chưa nộp thì không có stress so sánh
       Given học viên đó đã nộp review tuần 2 với stress 4
@@ -150,7 +137,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-035
   Rule: Mỗi bản nộp lưu bản chụp số liệu tuần, phần so sánh và chỉ tiêu tại thời điểm nộp; thay đổi nhật ký, check-in hay giáo án sau đó không đổi bản đã nộp
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Bản nộp lại chụp số mới, bản cũ giữ số cũ
       Given học viên đó đã check-in ngày "20/11/2026" với cân nặng "72,4" kg
@@ -160,7 +146,6 @@ Feature: Coach xử lý review tuần của học viên
       When coach xem review tuần 2 của học viên "Hoàng Minh Đức"
       Then ngày "20/11/2026" có cân nặng "71,9" kg trong bản 2 và "72,4" kg trong bản 1
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Sửa check-in tuần trước sau khi nộp không đổi phần so sánh đã chụp
       Given học viên đó có cân nặng trung bình tuần 1 là "72,7" kg
@@ -169,7 +154,6 @@ Feature: Coach xử lý review tuần của học viên
       When coach xem review tuần 2 của học viên "Hoàng Minh Đức"
       Then review tuần 2 so với tuần 1 có cân nặng tuần 1 "72,7" kg
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Phiên bản giáo án mới sau khi nộp không đổi chỉ tiêu đã chụp
       Given phiên bản giáo án hiệu lực ngày "23/11/2026" đặt chỉ tiêu bước "10.000–12.000"
@@ -181,7 +165,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-036
   Rule: Bản chụp gồm từng ngày của tuần với buổi tập thực tế (tên buổi, trạng thái nhật ký, tiến độ ghi) và các chỉ số check-in của ngày đó
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Ngày có buổi lưu dở và ngày nghỉ
       Given học viên đó đã ghi set cho 3 trong 5 bài của buổi "Push 2" ngày "22/11/2026"
@@ -195,7 +178,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-037
   Rule: Bản chụp gồm, cho mỗi bài có set trong tuần n hoặc tuần n−1, các set của lần tập gần nhất trong mỗi tuần và volume mỗi tuần
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Set của lần tập gần nhất trong mỗi tuần
       Given học viên đó đã ghi bài "Incline dumbbell press" ngày "15/11/2026" là 24 kg × 10, 24 kg × 9, 24 kg × 8
@@ -212,7 +194,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-039
   Rule: Coach mở bản mới nhất của review Đã nộp thì review chuyển sang Đã xem
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Mở review vừa nộp chuyển sang Đã xem
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -220,7 +201,6 @@ Feature: Coach xử lý review tuần của học viên
       Then review tuần 2 ở trạng thái "Đã xem"
       And học viên "Hoàng Minh Đức" không thuộc nhóm "Review chờ xem"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Mở bản mới nộp lại chuyển sang Đã xem
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -228,14 +208,12 @@ Feature: Coach xử lý review tuần của học viên
       When coach mở review tuần 2 của học viên "Hoàng Minh Đức"
       Then review tuần 2 ở trạng thái "Đã xem"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Học viên mở review của mình không đổi trạng thái
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
       When học viên "Hoàng Minh Đức" xem review tuần 2
       Then review tuần 2 ở trạng thái "Đã nộp"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Mở bản cũ khi đã có bản mới không đổi trạng thái
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -431,7 +409,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-048
   Rule: Gợi ý bổ sung theo dữ liệu hiện tại có một mục thêm check-in cho mỗi ngày của tuần không tạm dừng, không sau hôm nay và chưa có check-in, khi phase theo dõi ít nhất một chỉ số check-in hằng ngày
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Ngày thiếu check-in được gợi ý
       Given học viên đó có check-in mọi ngày tuần 2 trừ thứ Sáu "20/11/2026"
@@ -439,7 +416,6 @@ Feature: Coach xử lý review tuần của học viên
       When coach xem gợi ý bổ sung của review tuần 2
       Then gợi ý bổ sung có "Thêm check-in thứ Sáu 20/11"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Check-in đã bổ sung sau khi nộp không còn được gợi ý
       Given học viên đó có check-in mọi ngày tuần 2 trừ thứ Sáu "20/11/2026"
@@ -448,7 +424,6 @@ Feature: Coach xử lý review tuần của học viên
       When coach xem gợi ý bổ sung của review tuần 2
       Then gợi ý bổ sung không có mục check-in nào
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Phase không theo dõi chỉ số check-in hằng ngày thì không gợi ý check-in
       Given phase "Phase 2" không theo dõi chỉ số check-in hằng ngày nào
@@ -456,7 +431,6 @@ Feature: Coach xử lý review tuần của học viên
       When coach xem gợi ý bổ sung của review tuần 2
       Then gợi ý bổ sung không có mục check-in nào
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Ngày tạm dừng không được gợi ý check-in
       Given phase "Phase 2" đã tạm dừng từ "19/11/2026" và tiếp tục ngày "20/11/2026"
@@ -469,7 +443,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-049
   Rule: Gợi ý bổ sung theo dữ liệu hiện tại có một mục ghi nhật ký cho mỗi buổi dự kiến của tuần chưa có nhật ký
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Buổi chưa có nhật ký được gợi ý, buổi bỏ thì không
       Given học viên đó đã hoàn thành các buổi "Pull", "Push", "Push 2" của tuần 2
@@ -482,7 +455,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-050
   Rule: Gợi ý bổ sung theo dữ liệu hiện tại có một mục ghi nốt cho mỗi buổi Lưu dở của tuần còn bài chưa có set
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Buổi lưu dở còn bài được gợi ý ghi nốt, buổi hoàn thành thì không
       Given học viên đó đã hoàn thành các buổi "Push", "Posterior", "Pull 2" của tuần 2
@@ -496,7 +468,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-051
   Rule: Gợi ý bổ sung có một mục cấp quyền cho mỗi link của bản mới nhất đang đánh dấu Chưa cấp quyền
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Link chưa cấp quyền được gợi ý, link mở được thì không
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30" với link ảnh bốn góc và video form bài "Incline dumbbell press"
@@ -506,7 +477,6 @@ Feature: Coach xử lý review tuần của học viên
       Then gợi ý bổ sung có "Cấp quyền xem video form Incline dumbbell press"
       And gợi ý bổ sung không có "Cấp quyền xem ảnh bốn góc"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Ảnh bốn góc chưa cấp quyền được gợi ý
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30" với link ảnh bốn góc
@@ -528,7 +498,6 @@ Feature: Coach xử lý review tuần của học viên
       When coach đánh dấu video form bài "Incline dumbbell press" của review tuần 2 là "Mở được"
       Then video form bài "Incline dumbbell press" của bản 1 review tuần 2 là "Mở được"
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Không đánh dấu được link của bản cũ
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30" với link ảnh bốn góc và video form bài "Incline dumbbell press"
@@ -540,7 +509,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-053
   Rule: Link của một bản mới nộp ở trạng thái Chưa kiểm tra; dấu đã đặt cho bản cũ giữ nguyên
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Bản mới có link chưa kiểm tra, bản cũ giữ dấu
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30" với link ảnh bốn góc và video form bài "Incline dumbbell press"
@@ -552,7 +520,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f09-review-tuan-054
   Rule: Coach không sửa được set, nhật ký, check-in học viên đã ghi hay số liệu trong bản chụp review
 
-    @ignore @chua-lam-f09
     @api
     Scenario Outline: Coach không sửa được số liệu học viên đã ghi
       Given học viên đó đã ghi bài "Incline dumbbell press" ngày "22/11/2026" là 26 kg × 9
@@ -655,7 +622,6 @@ Feature: Coach xử lý review tuần của học viên
   @NFR-f09-review-tuan-003
   Rule: Bản chụp của mỗi bản nộp đủ để hiển thị lại toàn bộ số liệu tuần, phần so sánh, theo ngày và theo bài mà không đọc dữ liệu gốc
 
-    @ignore @chua-lam-f09
     @api
     Scenario: Bản chụp hiển thị lại khi dữ liệu gốc đã đổi
       Given học viên đó đã ghi bài "Incline dumbbell press" ngày "22/11/2026" là 26 kg × 9, 26 kg × 8, 26 kg × 8

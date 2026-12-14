@@ -17,7 +17,8 @@ namespace Coaching.Acceptance.Steps;
 /// để đồng hồ ở thời điểm đó). "Học viên đó" = học viên đăng nhập web học viên (file học viên) hoặc học viên của Background (file coach).
 /// </summary>
 [Binding]
-public sealed class ReviewSubmitSteps(AcceptanceContext ctx, MyReviewApi api, MyPlanApi myPlan, StudentApi students, PhaseApi phases)
+public sealed class ReviewSubmitSteps(AcceptanceContext ctx, MyReviewApi api, MyPlanApi myPlan, StudentApi students, PhaseApi phases,
+    ReviewPlanSetup planSetup)
 {
     private const string Q = @"""([^""]*)""";
 
@@ -300,6 +301,14 @@ public sealed class ReviewSubmitSteps(AcceptanceContext ctx, MyReviewApi api, My
     {
         var (status, current) = await api.Get(phaseId, week, who);
         var found = status == HttpStatusCode.OK;
+        // Task 11: file coach không có bước thêm bài vào buổi — video form của bài chưa có trong tuần → thêm bài vào buổi đầu của phase rồi đọc lại
+        var named = Regex.Matches(tail, "video form bài " + Q).Select(m => m.Groups[1].Value).ToList();
+        if (found && named.Any(n => current.GetProperty("exercises").EnumerateArray().All(e => e.GetProperty("name").GetString() != n)))
+        {
+            foreach (var name in named)
+                await planSetup.AddExerciseAsync(null, name);
+            (status, current) = await api.Get(phaseId, week, who);
+        }
         var exercises = found
             ? current.GetProperty("exercises").EnumerateArray().ToDictionary(e => e.GetProperty("name").GetString()!, e => e.GetProperty("exerciseId").GetGuid())
             : [];
