@@ -7,6 +7,8 @@ import { AdminReview, AdminReviewWeek, LinkMark } from './review.models';
 
 const STEPS = ['Nháp', 'Đã nộp', 'Đã xem', 'Đã phản hồi'];
 const SESSION_GAP: Record<string, string> = { Draft: 'lưu dở', Skipped: 'bỏ buổi' };
+/** Tối đa số mục một lần yêu cầu bổ sung (@BR-f09-review-tuan-045). */
+const MAX_PRESELECTED = 10;
 
 /**
  * F09 AD06 "Admin-Review" — bám `.kv/sdd/f09-prototype-Admin-Review.txt`.
@@ -156,7 +158,8 @@ export class ReviewPageComponent {
   private show(r: AdminReview): void {
     this.review.set(r);
     this.notSubmitted.set(false);
-    if (!this.asking()) this.items.set(r.suggestions.map((text) => ({ text, checked: true })));
+    // @BR-f09-review-tuan-045: tối đa 10 mục mỗi lần yêu cầu → chỉ chọn sẵn 10 gợi ý đầu
+    if (!this.asking()) this.items.set(r.suggestions.map((text, i) => ({ text, checked: i < MAX_PRESELECTED })));
     if (!r.exercises.some((e) => e.exerciseId === this.exerciseId())) this.exerciseId.set(r.exercises[0]?.exerciseId ?? '');
   }
 

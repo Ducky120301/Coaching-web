@@ -207,6 +207,24 @@ describe('ReviewPageComponent (AD06)', () => {
     expect([...el.querySelectorAll('ol.steps li')][3].textContent).toContain('Cần bổ sung');
   });
 
+  // @BR-f09-review-tuan-045: tối đa 10 mục → chỉ chọn sẵn 10 gợi ý đầu, còn lại bỏ chọn
+  it('chỉ chọn sẵn tối đa 10 gợi ý', async () => {
+    const suggestions = Array.from({ length: 12 }, (_, i) => `Gợi ý ${i + 1}`);
+    const { http, el, render } = await open({ ...REVIEW, suggestions });
+    http.expectOne(`${BASE}/p2/2/viewed`).flush({ ...REVIEW, suggestions, status: 'Viewed' });
+    await render();
+    el.querySelector<HTMLButtonElement>('button.ask-btn')!.click();
+    await render();
+    const boxes = [...el.querySelectorAll<HTMLInputElement>('fieldset.ask input[type=checkbox]')];
+    expect(boxes.length).toBe(12);
+    expect(boxes.filter((b) => b.checked).length).toBe(10);
+    expect(boxes[10].checked).toBe(false);
+    el.querySelector<HTMLButtonElement>('button.ask-send')!.click();
+    const req = http.expectOne(`${BASE}/p2/2/more-info`);
+    expect(req.request.body.items).toEqual(suggestions.slice(0, 10));
+    req.flush({ ...REVIEW, status: 'NeedsMoreInfo' });
+  });
+
   // @BR-f09-review-tuan-052: đánh dấu link
   it('đánh dấu link chưa cấp quyền', async () => {
     const { http, el, render } = await open();
