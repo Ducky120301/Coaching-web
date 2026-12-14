@@ -19,7 +19,7 @@ public sealed record ExerciseVolume(Guid ExerciseId, string Name, decimal Kg);
 public sealed record WeekProgress(int Number, DateOnly From, DateOnly To, bool Partial, int DaysPassed, SessionCount Sessions,
     IReadOnlyList<MetricProgress> Metrics, IReadOnlyList<ExerciseVolume> Volume);
 
-/// <summary>Cả phase: số tuần đã bắt đầu, số ngày đã qua, buổi, trung bình trên mọi ngày có giá trị, volume mỗi tuần theo bài.</summary>
+/// <summary>Cả phase: số tuần đã bắt đầu, số ngày đã qua, buổi, trung bình trên mọi ngày có giá trị thuộc các tuần theo dõi chỉ số (@BR-f14-chinh-hanh-vi-nho-020), volume mỗi tuần theo bài.</summary>
 public sealed record PhaseSummary(int StartedWeeks, int DaysPassed, SessionCount Sessions, IReadOnlyList<MetricProgress> Averages,
     IReadOnlyList<ExerciseVolume> VolumePerWeek);
 
@@ -94,7 +94,7 @@ public static class PhaseProgressCalculator
         var sessions = new SessionCount(weeks.Sum(w => w.Sessions.Planned), weeks.Sum(w => w.Sessions.Completed));
         if (weeks.Count == 0)
             return new PhaseSummary(0, 0, sessions, [], []);
-        // @BR-f08-dashboard-tien-do-026: trung bình phase trên mọi ngày có giá trị (không phải trung bình của các tuần)
+        // @BR-f08-dashboard-tien-do-026: trung bình phase trên mọi ngày có giá trị thuộc các tuần theo dõi chỉ số (@BR-f14-chinh-hanh-vi-nho-020; không phải trung bình của các tuần)
         // @BR-f14-chinh-hanh-vi-nho-019 @BR-f14-chinh-hanh-vi-nho-020 @BR-f14-chinh-hanh-vi-nho-021 @ADR-f14-chinh-hanh-vi-nho-007: chỉ số có khi ít nhất một
         // tuần theo dõi; trung bình trên ngày có giá trị của các tuần theo dõi; chỉ tiêu của tuần cuối theo dõi
         var union = tracked.Aggregate(default(CheckInMetric), (all, w) => all | w.Content.Metrics);

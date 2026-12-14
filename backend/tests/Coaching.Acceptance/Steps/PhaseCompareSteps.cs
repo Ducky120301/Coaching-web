@@ -207,7 +207,12 @@ public sealed class PhaseCompareSteps(ProgressApi progress, DashboardApi dashboa
     {
         Assert.Equal("Phase 1", phase);
         return SeedFirstPhaseWithVersionAsync(student, ProgressApi.FirstStart.AddDays(21),
-            c => c with { CheckInMetrics = CheckInMetric.Weight | CheckInMetric.Steps | CheckInMetric.Adherence | CheckInMetric.Waist },
+            // Targets.Sleep = null: phiên bản từ tuần 4 không còn chỉ tiêu ngủ → "tuần cuối có theo dõi ngủ" (tuần 3) khác "tuần cuối" (tuần 4)
+            c => c with
+            {
+                CheckInMetrics = CheckInMetric.Weight | CheckInMetric.Steps | CheckInMetric.Adherence | CheckInMetric.Waist,
+                Targets = c.Targets with { Sleep = null },
+            },
             sleepTarget: target);
     }
 

@@ -67,8 +67,9 @@ public sealed class StudentSchedule
 
     /// <summary>
     /// @BR-f11-hom-nay-lich-dinh-duong-008: buổi dự kiến của một ngày — như <see cref="SessionsOn"/>, thêm các ngày sau <see cref="LastDay"/> của phase
-    /// Đang chạy / Tạm dừng (coach chưa kết thúc nên lịch tuần vẫn tiếp diễn). Dải 7 ngày của trang Hôm nay và buổi kế tiếp dùng hàm này; lịch tuần và
-    /// kiểm dời buổi vẫn dừng ở <see cref="LastDay"/> (không dời được tới sau ngày kết thúc dự kiến — BR-f11-hom-nay-lich-dinh-duong-015).
+    /// Đang chạy / Tạm dừng (coach chưa kết thúc nên lịch tuần vẫn tiếp diễn). Dải 7 ngày của trang Hôm nay, buổi kế tiếp và lịch tuần (tuần quá hạn —
+    /// @BR-f14-chinh-hanh-vi-nho-006) dùng hàm này; kiểm dời buổi vẫn dừng ở <see cref="LastDay"/> (không dời được tới sau ngày kết thúc dự kiến —
+    /// BR-f11-hom-nay-lich-dinh-duong-015).
     /// </summary>
     public IReadOnlyList<StudentSession> ExpectedSessionsOn(DateOnly day) => ExpectedSessions(day, day);
 

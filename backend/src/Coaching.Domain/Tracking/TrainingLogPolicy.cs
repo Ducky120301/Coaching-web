@@ -19,7 +19,7 @@ public static class TrainingLogCodes
 
 /// <summary>
 /// @ADR-f12-nhat-ky-checkin-005: học viên tạo / sửa được nhật ký (và check-in — Task 4) hay không. Thứ tự kiểm cố định để mã lỗi ổn định:
-/// coaching Đã kết thúc → phase Đang chạy → ngày ≤ hôm nay → đúng một buổi dự kiến.
+/// coaching Đã kết thúc → phase Đã kết thúc → phase Đang chạy → ngày ≤ hôm nay → đúng một buổi dự kiến.
 /// </summary>
 public static class TrainingLogPolicy
 {

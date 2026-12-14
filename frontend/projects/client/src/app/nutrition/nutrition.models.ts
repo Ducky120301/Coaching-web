@@ -62,7 +62,7 @@ export function mealNote(m: MyMeal): string {
     : `Khoảng ${formatNumber(m.totals.kcal)} kcal, protein ${formatNumber(m.totals.protein)} g`;
 }
 
-/** @BR-f11-hom-nay-lich-dinh-duong-023: nhóm thực phẩm bổ sung theo thứ tự nhóm, kèm ngày dùng của nhóm. */
+/** @BR-f11-hom-nay-lich-dinh-duong-023: nhóm thực phẩm bổ sung theo thứ tự nhóm, kèm nhãn đầy đủ "{nhóm}, {ngày dùng}" trong `days`. */
 export function supplementGroups(list: MySupplement[]): SupplementGroupView[] {
   return GROUP_ORDER
     .map((group) => ({ group, items: list.filter((s) => s.group === group) }))

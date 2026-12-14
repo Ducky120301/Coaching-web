@@ -37,7 +37,7 @@ h1 { margin: 0; font-family: var(--font-head); font-weight: 800; line-height: 1;
   gap: 6px; }
 .shead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
 .shead h3 { margin: 0; font-size: 17px; font-weight: 700; }
-// prototype "{when}, {days}"; dữ liệu chỉ có thời điểm theo từng dòng nên chip chỉ ghi ngày dùng *(suy ra)*
+// prototype "{when}, {days}": chip ghi nhãn đầy đủ "{nhóm}, {ngày dùng}" (trường `days` đã chứa cả nhóm)
 .when { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600;
   background: var(--soft); color: var(--navInk); }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }

@@ -95,7 +95,7 @@ export async function expectStudentReviewStatus(page: Page, week: number, status
 /** Dòng phụ hạn trên Tiến độ cho tuần chưa nộp: "Hạn 23:59 hôm nay" / "Hạn dd/MM 23:59". */
 const deadlineLine = (realIso: string, time: string) => (realIso === vnDate() ? `Hạn ${time} hôm nay` : `Hạn ${ddMM(realIso)} ${time}`);
 const reviewList = (page: Page) => page.getByRole('region', { name: 'Review các tuần' });
-const weekTitle = (s: StudentReviewState, week: number) => `Tuần ${week}, ${s.phaseName.charAt(0).toLowerCase()}${s.phaseName.slice(1)}`;
+const weekTitle = (s: StudentReviewState, week: number) => `Tuần ${week}, ${s.phaseName}`;
 
 // ---- Thời điểm (đồng hồ thật — xem chú thích đầu file) ----
 
