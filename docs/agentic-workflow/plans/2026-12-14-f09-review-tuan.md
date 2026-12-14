@@ -1077,7 +1077,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** @BR-f09-review-tuan-007, @BR-f09-review-tuan-008, @BR-f09-review-tuan-009, @BR-f09-review-tuan-016, @BR-f09-review-tuan-017, @BR-f09-review-tuan-021, @BR-f09-review-tuan-022, @BR-f09-review-tuan-023 | @ADR-f09-review-tuan-001, @ADR-f09-review-tuan-002
 
-- [ ] **Step 1: Test đỏ**
+- [x] **Step 1: Test đỏ**
 
 `backend/tests/Coaching.Domain.Tests/Tracking/WeeklyReviewSubmitTests.cs`:
 
@@ -1234,12 +1234,12 @@ public sealed class ReviewDraftTests
 }
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~WeeklyReviewSubmitTests|FullyQualifiedName~ReviewDraftTests"`
 Expected: build FAIL — `WeeklyReview.Submit` sai chữ ký, `ReviewDraft` chưa có.
 
-- [ ] **Step 3: Cài đặt**
+- [x] **Step 3: Cài đặt**
 
 `backend/src/Coaching.Domain/Tracking/ReviewSubmission.cs`:
 
@@ -1527,7 +1527,7 @@ public sealed class WeeklyReview : AggregateRoot<Guid>
     }
 ```
 
-- [ ] **Step 4: Giữ EF model dựng được tới Task 8**
+- [x] **Step 4: Giữ EF model dựng được tới Task 8**
 
 `backend/src/Coaching.Infrastructure/Persistence/Configurations/WeeklyReviewConfiguration.cs` — thêm vào cuối `Configure` (cột/bảng mới có ở Task 8; Task 8 thay khối này bằng mapping thật):
 
@@ -1544,7 +1544,7 @@ public sealed class WeeklyReview : AggregateRoot<Guid>
 
 > Trong lúc này `SubmitLegacy` lưu được (chỉ cột cũ); review đọc từ DB chưa có bản nên KHÔNG gọi `Latest` / `Version` trên dữ liệu DB cho tới Task 8 (không code F08 nào gọi).
 
-- [ ] **Step 5: Đổi lời gọi F08 và chạy toàn bộ Domain.Tests**
+- [x] **Step 5: Đổi lời gọi F08 và chạy toàn bộ Domain.Tests**
 
 Run: `grep -rln "WeeklyReview.Submit(\|\.MarkViewed()\|\.Respond(.*At\|\.RequestMoreInfo(\|\.Resubmit(" backend --include=*.cs` — sửa từng chỗ ngoài file mới của F09: `WeeklyReview.Submit(` → `WeeklyReview.SubmitLegacy(`; `r.MarkViewed()` → `r.LegacyTransition(WeeklyReviewStatus.Viewed, at)`; `r.Respond(at)` → `r.LegacyTransition(WeeklyReviewStatus.Responded, at)`; `r.RequestMoreInfo(at)` → `r.LegacyTransition(WeeklyReviewStatus.NeedsMoreInfo, at)`; `r.Resubmit(at)` (F08) → `r.LegacyTransition(WeeklyReviewStatus.Submitted, at)`.
 `backend/tests/Coaching.Domain.Tests/Tracking/TrackingEntityTests.cs:89` kiểm `other.Resubmit(At)` ném `review.transition_invalid` (luật F08 đã bị F09 thay — BR-f09-review-tuan-023): xoá dòng đó (giữ dòng kiểm `review.week_invalid` ngay sau, đổi `WeeklyReview.Submit(Student, Phase, 0, At)` thành `WeeklyReview.SubmitLegacy(Student, Phase, 0, At)`).
@@ -1552,7 +1552,7 @@ Run: `grep -rln "WeeklyReview.Submit(\|\.MarkViewed()\|\.Respond(.*At\|\.Request
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj`
 Expected: PASS (test F08 về review vẫn xanh, test mới xanh). Rồi `dotnet build backend/Coaching.slnx` — 0 lỗi; `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~Tracking|FullyQualifiedName~Dashboard"` — PASS; `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"` — PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/WeeklyReview.cs backend/src/Coaching.Domain/Tracking/ReviewSubmission.cs backend/src/Coaching.Domain/Tracking/ReviewResponse.cs backend/src/Coaching.Domain/Tracking/ReviewDraft.cs backend/src/Coaching.Infrastructure/Persistence/Configurations/WeeklyReviewConfiguration.cs backend/tests/Coaching.Domain.Tests/Tracking/WeeklyReviewSubmitTests.cs backend/tests/Coaching.Domain.Tests/Tracking/ReviewDraftTests.cs backend/tests/Coaching.Domain.Tests/Tracking/TrackingEntityTests.cs
