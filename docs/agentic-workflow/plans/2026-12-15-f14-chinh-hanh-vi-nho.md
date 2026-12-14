@@ -318,7 +318,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** `@BR-f14-chinh-hanh-vi-nho-004` | `@ADR-f14-chinh-hanh-vi-nho-003`
 
-- [ ] **Step 1: Test Domain (đỏ)**
+- [x] **Step 1: Test Domain (đỏ)**
 
 Thêm vào `StudentScheduleTests.cs` (fixture `Running()` = Phase 1 từ 30/11/2026, 4 tuần, Push T2, Pull T3, Legs T5, Upper T7; kết thúc dự kiến 27/12):
 
@@ -373,7 +373,7 @@ Thêm vào `StudentScheduleTests.cs` (fixture `Running()` = Phase 1 từ 30/11/2
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~StudentSchedule"` → FAIL (`VisibleWeeks` không tồn tại).
 
-- [ ] **Step 2: Cài đặt**
+- [x] **Step 2: Cài đặt**
 
 `StudentSchedule.cs` — thêm sau `WeekOf`:
 
@@ -407,12 +407,12 @@ Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.cspr
             return MyPlanErrors.WeekInvalid;
 ```
 
-- [ ] **Step 3: Chạy test**
+- [x] **Step 3: Chạy test**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~StudentSchedule"` → PASS.
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~MyPlan"` → PASS (test cũ "tuần 5 → 400" của phase chưa quá hạn vẫn đúng; nếu có test cũ dựng phase quá hạn và kỳ vọng 400 ở tuần N+1, đổi kỳ vọng theo BR-f14-chinh-hanh-vi-nho-004 và ghi comment `// @BR-f14-chinh-hanh-vi-nho-004`).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/StudentSchedule.cs backend/src/Coaching.Application/Client/Queries/GetMyWeek.cs backend/tests/Coaching.Domain.Tests/Tracking/StudentScheduleTests.cs backend/tests/Coaching.Api.IntegrationTests
