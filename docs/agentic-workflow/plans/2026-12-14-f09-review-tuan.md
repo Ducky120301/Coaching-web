@@ -2272,7 +2272,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 > DECISION (PO-delegated, exec-plan 14/12): BR-030 (volume tuần của bài) chuyển từ Task 5 sang Task 6 — volume nằm trong `WeekExerciseRow` do Task 6 dựng; Task 6 kiểm ví dụ "26 kg × 9, 8, 8 → 650 kg" và ví dụ volume của BR-033 ("648 → 650 kg, +0,3%").
 
-- [ ] **Step 1: Test đỏ** — thêm vào `WeekReportCalculatorTests.cs`:
+- [x] **Step 1: Test đỏ** — thêm vào `WeekReportCalculatorTests.cs`:
 
 ```csharp
     // @BR-f09-review-tuan-036
@@ -2333,12 +2333,12 @@ Thêm test "bài chỉ có ở tuần n":
     }
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~WeekReportCalculatorTests"`
 Expected: FAIL — `Days`, `Exercises` rỗng.
 
-- [ ] **Step 3: Cài đặt** — trong `WeekReportCalculator.Calculate`, thay `[], []` cuối bằng `Days(phase, moves, logs, checkIns, week), Exercises(phase, logs, week)` và thêm:
+- [x] **Step 3: Cài đặt** — trong `WeekReportCalculator.Calculate`, thay `[], []` cuối bằng `Days(phase, moves, logs, checkIns, week), Exercises(phase, logs, week)` và thêm:
 
 ```csharp
     /// <summary>@BR-f09-review-tuan-036: mỗi ngày của tuần — buổi thực tế (tên, trạng thái nhật ký, tiến độ ghi) + chỉ số check-in.</summary>
@@ -2397,12 +2397,12 @@ Expected: FAIL — `Days`, `Exercises` rỗng.
 
 > Nếu `ProgressMath.VolumeChangePercent` trả `decimal?` thì gán thẳng; nếu trả `decimal` thì bọc `(decimal?)`. `PhaseWeek.End` của tuần trước trên timeline `LastDay + 1` là mốc đã lùi theo ngày dừng.
 
-- [ ] **Step 4: Chạy test, xác nhận xanh**
+- [x] **Step 4: Chạy test, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~WeekReportCalculatorTests"`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/WeekReportCalculator.cs backend/tests/Coaching.Domain.Tests/Tracking/WeekReportCalculatorTests.cs
