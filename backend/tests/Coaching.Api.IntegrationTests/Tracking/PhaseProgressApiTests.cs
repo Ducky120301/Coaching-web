@@ -128,10 +128,10 @@ public sealed class PhaseProgressApiTests(ApiFactory factory)
         var submitted = new DateTimeOffset(2026, 11, 23, 7, 30, 0, vn);
         await DashboardRequests.SeedAsync(factory, db =>
         {
-            var week1 = WeeklyReview.Submit(student.Id, phase.Id, 1, responded.AddHours(-20));
-            week1.Respond(responded);
+            var week1 = WeeklyReview.SubmitLegacy(student.Id, phase.Id, 1, responded.AddHours(-20));
+            week1.LegacyTransition(WeeklyReviewStatus.Responded, responded);
             db.WeeklyReviews.Add(week1);
-            db.WeeklyReviews.Add(WeeklyReview.Submit(student.Id, phase.Id, 2, submitted));
+            db.WeeklyReviews.Add(WeeklyReview.SubmitLegacy(student.Id, phase.Id, 2, submitted));
             db.AuditLogs.Add(new AuditLogEntry
             {
                 OccurredAt = started, Action = PhaseAudit.Activated, EntityType = PhaseAudit.EntityType, EntityId = phase.Id.ToString(),

@@ -34,7 +34,7 @@ public sealed class DashboardAccessTests(ApiFactory factory)
         foreach (var (student, phase) in created)
         {
             db.CheckIns.Add(CheckIn.Record(student, today.AddDays(-1), new CheckInValues(72m, null, null, null, null, null), DateTimeOffset.UtcNow));
-            db.WeeklyReviews.Add(WeeklyReview.Submit(student, phase, 1, DateTimeOffset.UtcNow));
+            db.WeeklyReviews.Add(WeeklyReview.SubmitLegacy(student, phase, 1, DateTimeOffset.UtcNow));
         }
         await db.SaveChangesAsync();
     }

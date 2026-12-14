@@ -100,7 +100,7 @@ public sealed class TrackingSeeder(AcceptanceContext ctx)
     {
         await using var scope = ctx.Host.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var review = WeeklyReview.Submit(studentId, phaseId, week, submittedAt);
+        var review = WeeklyReview.SubmitLegacy(studentId, phaseId, week, submittedAt);
         db.WeeklyReviews.Add(review);
         await db.SaveChangesAsync();
         return review.Id;

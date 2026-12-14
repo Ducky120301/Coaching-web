@@ -36,7 +36,7 @@ public sealed class TrackingRepositoryTests(ApiFactory factory)
             db.SessionLogs.Add(SessionLog.Record(studentId, phaseId, Day, "Pull", SessionLogStatus.Completed,
                 [new SetEntry(exerciseId, "Lat pulldown", 20m, 10), new SetEntry(exerciseId, "Lat pulldown", 22.5m, null)], At));
             db.CheckIns.Add(CheckIn.Record(studentId, Day, new CheckInValues(72.5m, 0, 7.25m, 8, 9, null), At));
-            db.WeeklyReviews.Add(WeeklyReview.Submit(studentId, phaseId, 2, At));
+            db.WeeklyReviews.Add(WeeklyReview.SubmitLegacy(studentId, phaseId, 2, At));
             db.SessionMoves.Add(SessionMove.Create(phaseId, Day, Day.AddDays(1)));
             await db.SaveChangesAsync();
         }

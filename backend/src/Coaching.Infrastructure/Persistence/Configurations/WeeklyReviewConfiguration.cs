@@ -21,5 +21,13 @@ internal sealed class WeeklyReviewConfiguration : IEntityTypeConfiguration<Weekl
         builder.HasOne<Student>().WithMany().HasForeignKey(r => r.StudentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Phase>().WithMany().HasForeignKey(r => r.PhaseId).OnDelete(DeleteBehavior.Restrict);
         builder.Ignore(r => r.DomainEvents);
+        // F09 T3 — tạm bỏ qua tới khi Liquibase v0.14.0 (Task 8) có cột/bảng
+        builder.Ignore(r => r.DeadlineAt);
+        builder.Ignore(r => r.IsLate);
+        builder.Ignore(r => r.LatestNumber);
+        builder.Ignore(r => r.Submissions);
+        builder.Ignore(r => r.Responses);
+        builder.Ignore(r => r.Latest);
+        builder.Ignore(r => r.LatestResponse);
     }
 }

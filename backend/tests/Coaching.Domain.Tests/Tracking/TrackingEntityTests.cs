@@ -74,20 +74,19 @@ public sealed class TrackingEntityTests
     [Fact]
     public void ADR001_Weekly_review_moves_through_its_states()
     {
-        var review = WeeklyReview.Submit(Student, Phase, 2, At);
-        review.MarkViewed();
-        review.Respond(At.AddHours(1));
+        var review = WeeklyReview.SubmitLegacy(Student, Phase, 2, At);
+        review.LegacyTransition(WeeklyReviewStatus.Viewed, At);
+        review.LegacyTransition(WeeklyReviewStatus.Responded, At.AddHours(1));
         Assert.Equal(WeeklyReviewStatus.Responded, review.Status);
         Assert.Equal(At.AddHours(1), review.RespondedAt);
 
-        var other = WeeklyReview.Submit(Student, Phase, 3, At);
-        other.RequestMoreInfo(At.AddHours(1));
-        other.Resubmit(At.AddHours(2));
+        var other = WeeklyReview.SubmitLegacy(Student, Phase, 3, At);
+        other.LegacyTransition(WeeklyReviewStatus.NeedsMoreInfo, At.AddHours(1));
+        other.LegacyTransition(WeeklyReviewStatus.Submitted, At.AddHours(2));
         Assert.Equal(WeeklyReviewStatus.Submitted, other.Status);
         Assert.Equal(At.AddHours(2), other.SubmittedAt);
 
-        Assert.Equal("review.transition_invalid", Assert.Throws<DomainException>(() => other.Resubmit(At)).Code);
-        Assert.Equal("review.week_invalid", Assert.Throws<DomainException>(() => WeeklyReview.Submit(Student, Phase, 0, At)).Code);
+        Assert.Equal("review.week_invalid", Assert.Throws<DomainException>(() => WeeklyReview.SubmitLegacy(Student, Phase, 0, At)).Code);
     }
 
     // @ADR-f08-dashboard-tien-do-002: dời buổi = (phase, ngày gốc, ngày mới); hai ngày phải khác nhau

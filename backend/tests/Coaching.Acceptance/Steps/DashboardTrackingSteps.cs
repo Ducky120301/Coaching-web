@@ -195,8 +195,8 @@ public sealed class DashboardTrackingSteps(DashboardApi dashboard, StudentApi st
         dashboard.Reviews[(student, week)] = id;
         if (how != "nộp lại sau khi coach yêu cầu bổ sung")
             return;
-        await tracking.ChangeReviewAsync(id, r => r.RequestMoreInfo(submitted.AddHours(1)));
-        await tracking.ChangeReviewAsync(id, r => r.Resubmit(submitted.AddHours(2)));
+        await tracking.ChangeReviewAsync(id, r => r.LegacyTransition(WeeklyReviewStatus.NeedsMoreInfo, submitted.AddHours(1)));
+        await tracking.ChangeReviewAsync(id, r => r.LegacyTransition(WeeklyReviewStatus.Submitted, submitted.AddHours(2)));
     }
 
     // @BR-f08-dashboard-tien-do-008
@@ -217,9 +217,9 @@ public sealed class DashboardTrackingSteps(DashboardApi dashboard, StudentApi st
         var id = await tracking.ReviewAsync(studentId, phaseId, week, at);
         Action<WeeklyReview> change = status switch
         {
-            "Đã xem" => r => r.MarkViewed(),
-            "Đã phản hồi" => r => r.Respond(at.AddHours(2)),
-            "Cần bổ sung" => r => r.RequestMoreInfo(at.AddHours(2)),
+            "Đã xem" => r => r.LegacyTransition(WeeklyReviewStatus.Viewed, at.AddHours(1)),
+            "Đã phản hồi" => r => r.LegacyTransition(WeeklyReviewStatus.Responded, at.AddHours(2)),
+            "Cần bổ sung" => r => r.LegacyTransition(WeeklyReviewStatus.NeedsMoreInfo, at.AddHours(2)),
             _ => throw new ArgumentException($"Trạng thái review lạ: {status}"),
         };
         await tracking.ChangeReviewAsync(id, change);
@@ -291,7 +291,7 @@ public sealed class DashboardTrackingSteps(DashboardApi dashboard, StudentApi st
     // @BR-f08-dashboard-tien-do-016: hành động của coach không phải hoạt động của học viên
     [Given(@"^coach phản hồi review tuần (\d+) đó lúc " + Q + "$")]
     public Task CoachRespondedToThat(int week, string at) =>
-        tracking.ChangeReviewAsync(dashboard.Reviews[(dashboard.ThatStudent, week)], r => r.Respond(At(at)));
+        tracking.ChangeReviewAsync(dashboard.Reviews[(dashboard.ThatStudent, week)], r => r.LegacyTransition(WeeklyReviewStatus.Responded, At(at)));
 
     // ---------- BR-029 (qua dashboard) ----------
 

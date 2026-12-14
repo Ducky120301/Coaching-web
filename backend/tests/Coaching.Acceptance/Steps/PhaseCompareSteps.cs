@@ -169,7 +169,7 @@ public sealed class PhaseCompareSteps(ProgressApi progress, DashboardApi dashboa
     {
         var student = dashboard.ThatStudent;
         var id = await tracking.ReviewAsync(StudentId(student), dashboard.RunningPhases[student], week, At(at).AddHours(-20));
-        await tracking.ChangeReviewAsync(id, r => r.Respond(At(at)));
+        await tracking.ChangeReviewAsync(id, r => r.LegacyTransition(WeeklyReviewStatus.Responded, At(at)));
     }
 
     // @BR-f08-dashboard-tien-do-028
