@@ -253,7 +253,6 @@ Feature: Tiến độ phase của học viên
   @BR-f14-chinh-hanh-vi-nho-018
   Rule: Giá trị trung bình cân nặng, ngủ, tuân thủ tập, tuân thủ ăn, vòng eo và số buổi hoàn thành trung bình mỗi tuần luôn có đúng một chữ số thập phân viết bằng dấu phẩy; bước là số nguyên phân nghìn bằng dấu chấm; không có giá trị thì "—"
 
-    @ignore @chua-lam-f14
     @web
     Scenario: Giá trị tròn vẫn có một chữ số thập phân
       Given học viên "Hoàng Minh Đức" có phase đang chạy theo dõi tuân thủ ăn và ngủ, tuần 1 check-in tuân thủ ăn 8 và ngủ 7 giờ mỗi ngày đã qua

@@ -2,7 +2,7 @@ import { After, Given, Status, Then, When } from '@cucumber/cucumber';
 import { BrowserContext, Page } from 'playwright';
 import { expect } from '../support/expect';
 import { ADMIN_URL, CLIENT_URL } from '../support/env';
-import { createExercise, saveAndPublish } from '../support/phase-api';
+import { createExercise, endPhase, saveAndPublish } from '../support/phase-api';
 import { E2EWorld } from '../support/world';
 import { apiWeekday, vnDate } from '../support/feature-dates';
 import { OWN_PASSWORD, adminHeaders, ddMM, unique } from './student-plan.steps';
@@ -23,6 +23,10 @@ interface TrackingState {
   exercises: Record<string, string>;
   /** Buổi dự kiến hôm nay của phase đã dựng. */
   todaySession?: string;
+  /** Id phase của Background (đã phát hành). */
+  phaseId?: string;
+  /** F14: ngày của buổi chưa có nhật ký mà scenario mở (yyyy-MM-dd). */
+  logDate?: string;
   contexts: BrowserContext[];
   desktop?: Page;
 }
@@ -127,6 +131,7 @@ Given(/^buổi "([^"]*)" của phase đó có (\d+) bài, bài đầu là "([^"]
     expect(created.status()).toBe(201);
     const draft = (await created.json()) as { id: string; version: string };
     expect(await saveAndPublish(this, headers, draft, info, sessions)).toBe('Running');
+    state(this).phaseId = draft.id;
   });
 
 // ---- Ghi set trên điện thoại, mở máy tính vẫn thấy (@BR-f12-nhat-ky-checkin-011, NFR-f12-nhat-ky-checkin-004) ----
@@ -204,4 +209,41 @@ Then('việc còn thiếu hôm nay không có check-in hôm nay', async function
   await expect(todos).toBeVisible();
   await expect(todos.getByRole('link', { name: /Nhật ký buổi/ })).toHaveCount(1); // cột đã tải xong (hôm nay có buổi chưa ghi)
   await expect(todos.getByRole('link', { name: /Check-in hôm nay/ })).toHaveCount(0);
+});
+
+// ---- F14 — chỉnh hành vi nhỏ ----
+
+// @BR-f14-chinh-hanh-vi-nho-022: buổi hôm nay Hoàn thành — ghi một set của bài đầu rồi đổi trạng thái qua API client (cần ít nhất một set)
+Given('học viên đã hoàn thành buổi {string} hôm nay', async function (this: E2EWorld, sessionName: string) {
+  const headers = await studentToken(this);
+  const url = `${CLIENT_URL}/api/client/me/session-logs/${vnDate()}`;
+  const res = await this.page.request.get(url, { headers });
+  expect(res.status()).toBe(200);
+  const log = (await res.json()) as { sessionName: string; exercises: { slot: number }[] };
+  expect(log.sessionName).toBe(sessionName);
+  const slot = log.exercises[0].slot;
+  const set = await this.page.request.put(`${url}/exercises/${slot}/sets/1`, { headers, data: { kg: 20, reps: 10 } });
+  expect(set.status()).toBe(200);
+  const done = await this.page.request.put(`${url}/status`, { headers, data: { status: 'Completed' } });
+  expect(done.status()).toBe(200);
+  expect(((await done.json()) as { status: string }).status).toBe('Completed');
+});
+
+// @BR-f14-chinh-hanh-vi-nho-002: compose chạy đồng hồ thật, API kết thúc phase lấy hôm nay làm ngày kết thúc thực tế (không dựng được "hôm qua") →
+// phase của Background (bắt đầu hôm nay, buổi hôm nay chưa ghi) được coach kết thúc hôm nay; buổi hôm nay là buổi chưa có nhật ký của phase Đã kết thúc
+Given('học viên có phase đã kết thúc hôm qua với một buổi chưa có nhật ký trước đó', async function (this: E2EWorld) {
+  const s = state(this);
+  expect(s.todaySession, 'Background có buổi hôm nay').toBeDefined();
+  await endPhase(this, await adminHeaders(this), s.phaseId!);
+  s.logDate = vnDate();
+});
+
+When('học viên mở nhật ký của buổi đó', async function (this: E2EWorld) {
+  await this.page.goto(`${CLIENT_URL}/nhat-ky/${state(this).logDate}`);
+  await expect(this.page.getByRole('heading', { level: 1, name: state(this).todaySession!, exact: true })).toBeVisible();
+});
+
+// @BR-f14-chinh-hanh-vi-nho-002: lý do riêng "Phase đã kết thúc, không ghi được buổi mới."
+Then('học viên thấy {string}', async function (this: E2EWorld, text: string) {
+  await expect(this.page.getByText(text, { exact: true })).toBeVisible();
 });

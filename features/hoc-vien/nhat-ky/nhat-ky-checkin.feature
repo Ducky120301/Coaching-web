@@ -958,7 +958,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
       When học viên ghi set 1 của bài "Incline dumbbell press" ngày "16/11/2026" là 26 kg × 10 reps
       Then học viên bị từ chối vì đã kết thúc coaching
 
-    @ignore @chua-lam-f14
     @web
     Scenario: Học viên biết phase đã kết thúc khi mở buổi chưa ghi
       Given học viên có phase đã kết thúc hôm qua với một buổi chưa có nhật ký trước đó

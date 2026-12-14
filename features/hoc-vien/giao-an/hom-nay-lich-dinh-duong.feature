@@ -505,14 +505,12 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f14-chinh-hanh-vi-nho-022
   Rule: Câu hướng dẫn "Ghi tạ và reps từng set ngay sau mỗi bài." đi kèm buổi hôm nay chỉ khi buổi đó Chưa ghi hoặc Lưu dở
 
-    @ignore @chua-lam-f14
     @web
     Scenario: Buổi hôm nay chưa ghi có câu hướng dẫn ghi set
       Given học viên đó có phase "Phase 1" đang chạy từ hôm nay, 4 tuần, hôm nay tập "Push"
       When học viên xem trang hôm nay
       Then buổi hôm nay có câu "Ghi tạ và reps từng set ngay sau mỗi bài."
 
-    @ignore @chua-lam-f14
     @web
     Scenario: Buổi hôm nay đã hoàn thành không còn câu hướng dẫn ghi set
       Given học viên đó có phase "Phase 1" đang chạy từ hôm nay, 4 tuần, hôm nay tập "Push"
@@ -570,7 +568,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f14-chinh-hanh-vi-nho-005
   Rule: Lịch của phase Đang chạy đã qua ngày kết thúc dự kiến mở sẵn tuần chứa hôm nay khi học viên không chỉ định tuần
 
-    @ignore @chua-lam-f14
     @web
     Scenario: Phase quá hạn mở sẵn tuần của hôm nay
       Given học viên đó có phase "Phase 1" đang chạy, 4 tuần, đã qua ngày kết thúc dự kiến 2 ngày
@@ -606,7 +603,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f14-chinh-hanh-vi-nho-008
   Rule: Lịch của phase Đã kết thúc mở sẵn tuần chứa ngày kết thúc thực tế khi học viên không chỉ định tuần
 
-    @ignore @chua-lam-f14
     @web
     Scenario: Phase kết thúc sớm mở sẵn tuần có ngày kết thúc
       Given học viên đó có phase "Phase 1" 4 tuần bắt đầu 8 ngày trước, đã kết thúc hôm qua
@@ -643,7 +639,6 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
   @BR-f14-chinh-hanh-vi-nho-011
   Rule: Mỗi nhóm thực phẩm bổ sung được nêu kèm tên nhóm và ngày dùng, dạng "{tên nhóm}, {Chỉ ngày tập | Mỗi ngày}"
 
-    @ignore @chua-lam-f14
     @web
     Scenario: Nhóm thực phẩm bổ sung nêu tên nhóm và ngày dùng
       Given học viên đó có phase "Phase 1" đang chạy từ hôm nay với thực phẩm bổ sung "Creatine" nhóm "Post-workout"

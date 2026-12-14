@@ -625,7 +625,6 @@ Feature: Coach xử lý review tuần của học viên
   @BR-f14-chinh-hanh-vi-nho-012
   Rule: Khi soạn phản hồi review, coach thấy "Đã nhận xét: {bài}, {bài}…" gồm các bài đã có nhận xét không trống trong phản hồi đang soạn, theo thứ tự bài của tuần
 
-    @ignore @chua-lam-f14
     @web
     Scenario: Coach thấy các bài đã có nhận xét trong phản hồi đang soạn
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
@@ -633,7 +632,6 @@ Feature: Coach xử lý review tuần của học viên
       When coach viết nhận xét cho hai bài đầu của tuần 2
       Then coach thấy "Đã nhận xét" gồm đúng hai bài đó theo thứ tự bài của tuần
 
-    @ignore @chua-lam-f14
     @web
     Scenario: Bài xoá hết nhận xét không còn trong danh sách đã nhận xét
       Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"

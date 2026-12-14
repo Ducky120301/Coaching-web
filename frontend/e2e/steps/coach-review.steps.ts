@@ -5,7 +5,7 @@ import { createExercise, saveAndPublish } from '../support/phase-api';
 import { E2EWorld } from '../support/world';
 import { expectStudentReviewStatus } from './student-review.steps';
 import { apiWeekday, vnDate } from '../support/feature-dates';
-import { FULL_REGISTRATION, OWN_PASSWORD, adminHeaders, tempPasswordFor, unique } from './student-plan.steps';
+import { OWN_PASSWORD, adminHeaders, createActivatedStudent, unique } from './student-plan.steps';
 
 /**
  * F09 — coach xử lý review tuần (AD06, prototype Admin-Review), thẻ "Hạn review tuần" trên hồ sơ (AdHoSo), "Mở review" trên Dashboard.
@@ -52,49 +52,53 @@ async function openReview(world: E2EWorld, week: number): Promise<void> {
 
 // ---- Background F09 (coach) ----
 
+/**
+ * Học viên mới đã kích hoạt + phase Đang chạy dựng qua API admin, bắt đầu 20 ngày trước (lịch tuần `schedule` của feature dời giữ khoảng cách giữa
+ * các thứ). Mỗi buổi một bài riêng (F14 BR-012 cần nhiều bài trong tuần review). Dùng chung cho Background F09 và dashboard F14 (coach-dashboard.steps).
+ */
+export async function createStudentWithRunningPhase(world: E2EWorld, fullName: string, phaseName: string, start: string, weeks: number,
+  schedule: string): Promise<{ studentId: string; email: string; phaseId: string }> {
+  const student = await createActivatedStudent(world, fullName, 'f09');
+  world.student = { id: student.id, fullName, email: student.email };
+
+  const headers = await adminHeaders(world);
+  const plan = [...schedule.matchAll(/(thứ (?:Hai|Ba|Tư|Năm|Sáu|Bảy)|Chủ nhật) tập "([^"]*)"/g)].map((m) => ({ weekday: WEEKDAY_INDEX[m[1]], name: m[2] }));
+  expect(plan.length).toBeGreaterThan(0);
+  const suffix = unique();
+  const exerciseIds: string[] = [];
+  for (const s of plan) exerciseIds.push(await createExercise(world, headers, `${s.name} press ${suffix}`));
+  const startDate = vnDate(-DAYS_SINCE_START);
+  const shift = apiWeekday(startDate) - apiWeekday(iso(start)); // dời cả lịch tuần, giữ khoảng cách giữa các thứ
+  const sessions = plan.map((s, i) => ({
+    id: null, name: s.name, type: null, muscleGroups: null, durationMinutes: null, note: null, weekday: (s.weekday + shift + 7) % 7,
+    exercises: [{ id: null, exerciseId: exerciseIds[i], sets: 3, reps: '8-12', rir: null, restSeconds: 120, note: null }],
+  }));
+  const info = { name: phaseName, startDate, weeks, sessionsPerWeek: sessions.length, goal: null, scheduleNote: null };
+  const phase = await world.page.request.post(`${ADMIN_URL}/api/admin/students/${student.id}/phases`, { headers, data: info });
+  expect(phase.status()).toBe(201);
+  const draft = (await phase.json()) as { id: string; version: string };
+  expect(await saveAndPublish(world, headers, draft, info, sessions)).toBe('Running');
+  states.set(world, { studentId: student.id, fullName, email: student.email, phaseId: draft.id });
+  return { studentId: student.id, email: student.email, phaseId: draft.id };
+}
+
+/** Học viên của scenario nộp lần đầu review tuần `week` qua API client (basedOn 0); giờ nộp là giờ thật. */
+export async function submitReview(world: E2EWorld, week: number): Promise<void> {
+  const headers = await studentHeaders(world);
+  const res = await world.page.request.post(`${CLIENT_URL}/api/client/me/reviews/${state(world).phaseId}/${week}/submissions`,
+    { headers, data: { basedOn: 0, stress: 5, note: `Tuần ${week} ổn.`, photoUrl: null, videos: [] } });
+  expect(res.status()).toBe(200);
+}
+
 // Học viên mới (hồ sơ đủ mục → gửi thông tin đăng nhập → kích hoạt bằng mật khẩu riêng qua API) + phase Đang chạy dựng qua API admin.
 Given(/^học viên "([^"]*)" có phase "([^"]*)" đang chạy từ "([^"]*)", (\d+) tuần, (.+)$/,
   async function (this: E2EWorld, fullName: string, phaseName: string, start: string, weeks: string, schedule: string) {
-    const headers = await adminHeaders(this);
-    const created = await this.page.request.post(`${ADMIN_URL}/api/admin/students`,
-      { headers, data: { fullName, email: `f09+${unique()}@example.com`, registration: FULL_REGISTRATION } });
-    expect(created.status()).toBe(201);
-    const student = (await created.json()) as { id: string; email: string };
-    const sent = await this.page.request.post(`${ADMIN_URL}/api/admin/students/${student.id}/credentials`, { headers, data: {} });
-    expect(sent.status()).toBe(200);
-    const temp = await tempPasswordFor(this, student.email);
-    const login = await this.page.request.post(`${CLIENT_URL}/api/auth/login`, { data: { email: student.email, password: temp, app: 'client' } });
-    expect(login.status()).toBe(200);
-    const { activationToken } = (await login.json()) as { activationToken: string };
-    const activated = await this.page.request.post(`${CLIENT_URL}/api/auth/activate`,
-      { data: { activationToken, password: OWN_PASSWORD, confirmPassword: OWN_PASSWORD } });
-    expect(activated.status()).toBe(200);
-    this.student = { id: student.id, fullName, email: student.email };
-
-    const exerciseId = await createExercise(this, headers, `Chest press ${unique()}`);
-
-    const plan = [...schedule.matchAll(/(thứ (?:Hai|Ba|Tư|Năm|Sáu|Bảy)|Chủ nhật) tập "([^"]*)"/g)].map((m) => ({ weekday: WEEKDAY_INDEX[m[1]], name: m[2] }));
-    expect(plan.length).toBeGreaterThan(0);
-    const startDate = vnDate(-DAYS_SINCE_START);
-    const shift = apiWeekday(startDate) - apiWeekday(iso(start)); // dời cả lịch tuần, giữ khoảng cách giữa các thứ
-    const sessions = plan.map((s) => ({
-      id: null, name: s.name, type: null, muscleGroups: null, durationMinutes: null, note: null, weekday: (s.weekday + shift + 7) % 7,
-      exercises: [{ id: null, exerciseId, sets: 3, reps: '8-12', rir: null, restSeconds: 120, note: null }],
-    }));
-    const info = { name: phaseName, startDate, weeks: Number(weeks), sessionsPerWeek: sessions.length, goal: null, scheduleNote: null };
-    const phase = await this.page.request.post(`${ADMIN_URL}/api/admin/students/${student.id}/phases`, { headers, data: info });
-    expect(phase.status()).toBe(201);
-    const draft = (await phase.json()) as { id: string; version: string };
-    expect(await saveAndPublish(this, headers, draft, info, sessions)).toBe('Running');
-    states.set(this, { studentId: student.id, fullName, email: student.email, phaseId: draft.id });
+    await createStudentWithRunningPhase(this, fullName, phaseName, start, Number(weeks), schedule);
   });
 
 // Học viên nộp lần đầu qua API client (basedOn 0); giờ nộp là giờ thật — thứ tự nộp giữ như feature.
 Given('học viên đó đã nộp review tuần {int} lúc {string}', async function (this: E2EWorld, week: number, _at: string) {
-  const headers = await studentHeaders(this);
-  const res = await this.page.request.post(`${CLIENT_URL}/api/client/me/reviews/${state(this).phaseId}/${week}/submissions`,
-    { headers, data: { basedOn: 0, stress: 5, note: `Tuần ${week} ổn.`, photoUrl: null, videos: [] } });
-  expect(res.status()).toBe(200);
+  await submitReview(this, week);
 });
 
 // @BR-f09-review-tuan-039: mở bản mới nhất Đã nộp → Đã xem
@@ -179,4 +183,50 @@ Then('coach đang xem review tuần {int} của học viên {string}', async fun
   await expect(this.page).toHaveURL(new RegExp(`/hoc-vien/${studentId}/review/${phaseId}/${week}$`));
   await expect(this.page.getByRole('heading', { level: 1, name: fullName, exact: true })).toBeVisible();
   await expect(this.page.getByRole('group', { name: 'Chọn tuần' }).getByRole('button', { pressed: true })).toHaveText(`Tuần ${week}`);
+});
+
+// ---- F14 — "Đã nhận xét" khi soạn phản hồi theo bài (AD06, tab "Theo bài") ----
+
+/** Tên hai bài đầu của tuần (thứ tự của ô chọn "Bài" #exs = thứ tự bài của tuần) mà scenario vừa nhận xét. */
+const commentedOf = new WeakMap<E2EWorld, string[]>();
+
+/** Chọn bài `name` trong #exs rồi gõ nhận xét (chuỗi rỗng = xoá hết nhận xét của bài). */
+async function commentExercise(world: E2EWorld, name: string, comment: string): Promise<void> {
+  await world.page.locator('#exs').selectOption({ label: name });
+  await world.page.locator('#fbe').fill(comment);
+}
+
+// @BR-f14-chinh-hanh-vi-nho-012: viết bài thứ hai trước bài đầu → danh sách vẫn theo thứ tự bài của tuần, không theo thứ tự viết
+async function commentFirstTwo(world: E2EWorld): Promise<void> {
+  await world.page.getByRole('tab', { name: 'Theo bài', exact: true }).click();
+  const options = world.page.locator('#exs option');
+  await expect(options.nth(1)).toBeAttached(); // tuần 2 có ít nhất hai bài (mỗi buổi một bài riêng)
+  const names = (await options.allTextContents()).map((t) => t.trim()).slice(0, 2);
+  await commentExercise(world, names[1], `Nhận xét ${names[1]}.`);
+  await commentExercise(world, names[0], `Nhận xét ${names[0]}.`);
+  commentedOf.set(world, names);
+}
+
+When('coach viết nhận xét cho hai bài đầu của tuần {int}', async function (this: E2EWorld, _week: number) {
+  await commentFirstTwo(this);
+});
+
+Given('coach đã viết nhận xét cho hai bài đầu của tuần {int}', async function (this: E2EWorld, _week: number) {
+  await commentFirstTwo(this);
+  await expect(this.page.locator('.commented')).toHaveText(`Đã nhận xét: ${commentedOf.get(this)!.join(', ')}`);
+});
+
+// @BR-f14-chinh-hanh-vi-nho-012: bài xoá hết nhận xét không còn trong danh sách
+When('coach xoá hết nhận xét của bài thứ hai', async function (this: E2EWorld) {
+  await commentExercise(this, commentedOf.get(this)![1], '');
+});
+
+// @BR-f14-chinh-hanh-vi-nho-012
+Then('coach thấy {string} gồm đúng hai bài đó theo thứ tự bài của tuần', async function (this: E2EWorld, label: string) {
+  await expect(this.page.locator('.commented')).toHaveText(`${label}: ${commentedOf.get(this)!.join(', ')}`);
+});
+
+// @BR-f14-chinh-hanh-vi-nho-012
+Then('coach thấy {string} chỉ gồm bài đầu của tuần {int}', async function (this: E2EWorld, label: string, _week: number) {
+  await expect(this.page.locator('.commented')).toHaveText(`${label}: ${commentedOf.get(this)![0]}`);
 });

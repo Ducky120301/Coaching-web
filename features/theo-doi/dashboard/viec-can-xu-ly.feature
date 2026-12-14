@@ -487,14 +487,12 @@ Feature: Việc cần xử lý của coach
   @BR-f14-chinh-hanh-vi-nho-014
   Rule: Tìm kiếm hoặc lọc theo trạng thái, theo phase không ra học viên nào thì coach được báo "Không tìm thấy học viên phù hợp.", khác câu của nhóm việc rỗng
 
-    @ignore @chua-lam-f14
     @web
     Scenario: Tìm không ra học viên nào
       Given coach có ít nhất một học viên
       When coach tìm học viên "zzz"
       Then coach thấy "Không tìm thấy học viên phù hợp."
 
-    @ignore @chua-lam-f14
     @web
     Scenario: Nhóm việc rỗng dùng câu của nhóm
       Given coach có học viên nhưng không review nào chờ xem
@@ -504,7 +502,6 @@ Feature: Việc cần xử lý của coach
   @BR-f14-chinh-hanh-vi-nho-015
   Rule: Ở mọi trang của khu vực coach, coach thấy các nhóm việc kèm số đếm mà không cần mở dashboard trước; số đếm khi chưa mở dashboard là số không tìm kiếm, không lọc
 
-    @ignore @chua-lam-f14
     @web
     Scenario: Mở thẳng hồ sơ học viên vẫn thấy số việc theo nhóm
       Given học viên "Hoàng Minh Đức" có một review tuần chờ xem
@@ -514,7 +511,6 @@ Feature: Việc cần xử lý của coach
   @BR-f14-chinh-hanh-vi-nho-016
   Rule: Tên học viên trong danh sách việc cần xử lý dẫn tới hồ sơ của học viên đó
 
-    @ignore @chua-lam-f14
     @web
     Scenario: Từ tên học viên tới hồ sơ
       Given coach có học viên "Hoàng Minh Đức"

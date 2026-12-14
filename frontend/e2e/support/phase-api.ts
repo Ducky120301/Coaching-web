@@ -121,3 +121,16 @@ export async function createSetsVersion(world: E2EWorld, headers: Headers, phase
   });
   expect(created.status()).toBe(201);
 }
+
+/**
+ * F14: coach kết thúc phase Đang chạy qua API (POST …/end, kết luận bắt buộc — BR-f10-chuyen-phase-002). Compose chạy đồng hồ thật nên ngày kết thúc
+ * thực tế luôn là hôm nay (Phase.End dùng IClock.Today) — không có API dựng phase "đã kết thúc hôm qua".
+ */
+export async function endPhase(world: E2EWorld, headers: Headers, phaseId: string): Promise<void> {
+  const res = await world.page.request.get(`${ADMIN_URL}/api/admin/phases/${phaseId}`, { headers });
+  expect(res.ok()).toBe(true);
+  const { version } = (await res.json()) as { version: string };
+  const ended = await world.page.request.post(`${ADMIN_URL}/api/admin/phases/${phaseId}/end`,
+    { headers, data: { version, conclusion: 'Kết thúc phase (e2e).' } });
+  expect(ended.status()).toBe(200);
+}
