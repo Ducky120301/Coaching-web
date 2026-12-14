@@ -472,3 +472,52 @@ Feature: Việc cần xử lý của coach
       When coach xem việc cần xử lý
       Then học viên "Hoàng Minh Đức" thuộc nhóm "Phase quá hạn"
       And học viên "Hoàng Minh Đức" không thuộc nhóm "Sắp hết phase"
+
+  # ---------- F14 — chỉnh hành vi nhỏ sau chạy thử (spec: docs/agentic-workflow/specs/2026-12-15-f14-chinh-hanh-vi-nho.md) ----------
+
+  @BR-f14-chinh-hanh-vi-nho-013
+  Rule: Khi việc cần xử lý đang được tải, coach được báo đang tải, không được báo là không có việc hay không có học viên
+
+    @ignore @chua-lam-f14
+    @manual
+    Scenario: Mạng chậm thì coach thấy đang tải
+      Given mạng của coach chậm
+      When coach xem việc cần xử lý
+      Then trong lúc chờ coach thấy "Đang tải việc cần xử lý…" và không thấy câu nhóm rỗng
+
+  @BR-f14-chinh-hanh-vi-nho-014
+  Rule: Tìm kiếm hoặc lọc theo trạng thái, theo phase không ra học viên nào thì coach được báo "Không tìm thấy học viên phù hợp.", khác câu của nhóm việc rỗng
+
+    @ignore @chua-lam-f14
+    @web
+    Scenario: Tìm không ra học viên nào
+      Given coach có ít nhất một học viên
+      When coach tìm học viên "zzz"
+      Then coach thấy "Không tìm thấy học viên phù hợp."
+
+    @ignore @chua-lam-f14
+    @web
+    Scenario: Nhóm việc rỗng dùng câu của nhóm
+      Given coach có học viên nhưng không review nào chờ xem
+      When coach xem nhóm việc "Review chờ xem"
+      Then coach thấy "Không còn việc trong nhóm này. Chọn nhóm khác để xem tiếp."
+
+  @BR-f14-chinh-hanh-vi-nho-015
+  Rule: Ở mọi trang của khu vực coach, coach thấy các nhóm việc kèm số đếm mà không cần mở dashboard trước; số đếm khi chưa mở dashboard là số không tìm kiếm, không lọc
+
+    @ignore @chua-lam-f14
+    @web
+    Scenario: Mở thẳng hồ sơ học viên vẫn thấy số việc theo nhóm
+      Given học viên "Hoàng Minh Đức" có một review tuần chờ xem
+      When coach mở thẳng hồ sơ của học viên "Hoàng Minh Đức"
+      Then coach thấy nhóm việc "Review chờ xem" kèm số đếm không nhỏ hơn 1
+
+  @BR-f14-chinh-hanh-vi-nho-016
+  Rule: Tên học viên trong danh sách việc cần xử lý dẫn tới hồ sơ của học viên đó
+
+    @ignore @chua-lam-f14
+    @web
+    Scenario: Từ tên học viên tới hồ sơ
+      Given coach có học viên "Hoàng Minh Đức"
+      When coach chọn tên "Hoàng Minh Đức" trong việc cần xử lý
+      Then coach đang xem hồ sơ của học viên "Hoàng Minh Đức"

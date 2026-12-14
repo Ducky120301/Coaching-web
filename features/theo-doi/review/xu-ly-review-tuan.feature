@@ -619,3 +619,25 @@ Feature: Coach xử lý review tuần của học viên
       When coach phản hồi bản 1 review tuần 2 với nhận xét tuần "Tuần tốt."
       Then coach bị từ chối vì review tuần 2 đã có bản mới
       And review tuần 2 ở trạng thái "Đã nộp"
+
+  # ---------- F14 — chỉnh hành vi nhỏ sau chạy thử (spec: docs/agentic-workflow/specs/2026-12-15-f14-chinh-hanh-vi-nho.md) ----------
+
+  @BR-f14-chinh-hanh-vi-nho-012
+  Rule: Khi soạn phản hồi review, coach thấy "Đã nhận xét: {bài}, {bài}…" gồm các bài đã có nhận xét không trống trong phản hồi đang soạn, theo thứ tự bài của tuần
+
+    @ignore @chua-lam-f14
+    @web
+    Scenario: Coach thấy các bài đã có nhận xét trong phản hồi đang soạn
+      Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
+      And coach đã mở review tuần 2 của học viên "Hoàng Minh Đức"
+      When coach viết nhận xét cho hai bài đầu của tuần 2
+      Then coach thấy "Đã nhận xét" gồm đúng hai bài đó theo thứ tự bài của tuần
+
+    @ignore @chua-lam-f14
+    @web
+    Scenario: Bài xoá hết nhận xét không còn trong danh sách đã nhận xét
+      Given học viên đó đã nộp review tuần 2 lúc "23/11/2026 07:30"
+      And coach đã mở review tuần 2 của học viên "Hoàng Minh Đức"
+      And coach đã viết nhận xét cho hai bài đầu của tuần 2
+      When coach xoá hết nhận xét của bài thứ hai
+      Then coach thấy "Đã nhận xét" chỉ gồm bài đầu của tuần 2

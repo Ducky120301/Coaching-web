@@ -499,3 +499,164 @@ Feature: Hôm nay, lịch và giáo án, dinh dưỡng, thuật ngữ của họ
       Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push", thứ Ba tập "Pull"
       When học viên cùng lúc dời buổi "Push" thứ Hai và buổi "Pull" thứ Ba sang thứ Tư "02/12/2026"
       Then đúng một lần dời thành công, lần còn lại bị từ chối vì ngày đó đã có buổi
+
+  # ---------- F14 — chỉnh hành vi nhỏ sau chạy thử (spec: docs/agentic-workflow/specs/2026-12-15-f14-chinh-hanh-vi-nho.md) ----------
+
+  @BR-f14-chinh-hanh-vi-nho-022
+  Rule: Câu hướng dẫn "Ghi tạ và reps từng set ngay sau mỗi bài." đi kèm buổi hôm nay chỉ khi buổi đó Chưa ghi hoặc Lưu dở
+
+    @ignore @chua-lam-f14
+    @web
+    Scenario: Buổi hôm nay chưa ghi có câu hướng dẫn ghi set
+      Given học viên đó có phase "Phase 1" đang chạy từ hôm nay, 4 tuần, hôm nay tập "Push"
+      When học viên xem trang hôm nay
+      Then buổi hôm nay có câu "Ghi tạ và reps từng set ngay sau mỗi bài."
+
+    @ignore @chua-lam-f14
+    @web
+    Scenario: Buổi hôm nay đã hoàn thành không còn câu hướng dẫn ghi set
+      Given học viên đó có phase "Phase 1" đang chạy từ hôm nay, 4 tuần, hôm nay tập "Push"
+      And học viên đã hoàn thành buổi "Push" hôm nay
+      When học viên xem trang hôm nay
+      Then buổi hôm nay không có câu "Ghi tạ và reps từng set ngay sau mỗi bài."
+
+  @BR-f14-chinh-hanh-vi-nho-003
+  Rule: Lần dời buổi của học viên bị từ chối vì lịch dời vừa thay đổi ở nơi khác cùng lúc được báo "Lịch vừa thay đổi, tải lại để xem mới nhất."
+
+    @ignore @chua-lam-f14
+    @manual
+    Scenario: Coach tạm dừng phase đúng lúc học viên dời tiếp buổi đã dời
+      Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push"
+      And buổi "Push" thứ Hai "30/11/2026" đã được dời sang thứ Tư "02/12/2026"
+      When học viên dời tiếp buổi "Push" sang thứ Năm "03/12/2026" đúng lúc coach tạm dừng phase "Phase 1" từ "01/12/2026"
+      Then học viên được báo "Lịch vừa thay đổi, tải lại để xem mới nhất."
+
+  @BR-f14-chinh-hanh-vi-nho-004
+  Rule: Lịch của phase có nội dung xem được các tuần từ tuần 1 tới tuần muộn hơn giữa tuần cuối dự kiến và tuần chứa ngày mốc của phase (phase Đang chạy: ngày muộn hơn giữa hôm nay và buổi kế tiếp; Tạm dừng: ngày liền trước ngày bắt đầu tạm dừng; Đã kết thúc: ngày kết thúc thực tế)
+
+    @ignore @chua-lam-f14
+    @api
+    Scenario: Phase đang chạy quá hạn xem được tuần chứa hôm nay
+      Given hôm nay là "28/12/2026" theo giờ Việt Nam
+      And học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push"
+      When học viên xem lịch tuần 5 của phase "Phase 1"
+      Then tuần 5 của phase "Phase 1" từ "28/12/2026" tới "03/01/2027"
+      And phase "Phase 1" vẫn có 4 tuần dự kiến
+
+    @ignore @chua-lam-f14
+    @api
+    Scenario: Buổi kế tiếp sau ngày kết thúc dự kiến nằm trong tuần xem được
+      Given hôm nay là "26/12/2026" theo giờ Việt Nam
+      And học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push"
+      When học viên xem lịch tuần 5 của phase "Phase 1"
+      Then thứ Hai "28/12/2026" có buổi "Push"
+
+    @ignore @chua-lam-f14
+    @api
+    Scenario: Phase kết thúc sau ngày kết thúc dự kiến xem được tuần chứa ngày kết thúc
+      Given hôm nay là "30/12/2026" theo giờ Việt Nam
+      And học viên đó có phase "Phase 1" bắt đầu "30/11/2026", 4 tuần, thứ Hai tập "Push", đã kết thúc ngày "29/12/2026"
+      When học viên xem lịch tuần 5 của phase "Phase 1"
+      Then thứ Hai "28/12/2026" có buổi "Push"
+
+    @ignore @chua-lam-f14
+    @api
+    Scenario Outline: Tuần sau khoảng xem được bị từ chối
+      Given hôm nay là "<hom_nay>" theo giờ Việt Nam
+      And học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push"
+      When học viên xem lịch tuần <tuan> của phase "Phase 1"
+      Then việc xem lịch bị từ chối vì tuần không thuộc phase
+
+      Examples:
+        | hom_nay    | tuan |
+        | 28/12/2026 | 7    |
+        | 16/12/2026 | 5    |
+
+  @BR-f14-chinh-hanh-vi-nho-005
+  Rule: Lịch của phase Đang chạy đã qua ngày kết thúc dự kiến mở sẵn tuần chứa hôm nay khi học viên không chỉ định tuần
+
+    @ignore @chua-lam-f14
+    @web
+    Scenario: Phase quá hạn mở sẵn tuần của hôm nay
+      Given học viên đó có phase "Phase 1" đang chạy, 4 tuần, đã qua ngày kết thúc dự kiến 2 ngày
+      When học viên xem lịch tập
+      Then lịch đang mở tuần 5, tuần hiện tại
+
+  @BR-f14-chinh-hanh-vi-nho-006
+  Rule: Mỗi ngày của tuần quá hạn thuộc phase Đang chạy có buổi theo lịch tuần, kể cả các ngày sau hôm nay
+
+    @ignore @chua-lam-f14
+    @api
+    Scenario: Tuần quá hạn có buổi ở các ngày sau hôm nay
+      Given hôm nay là "28/12/2026" theo giờ Việt Nam
+      And học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push", thứ Ba tập "Pull"
+      When học viên xem lịch tuần 5 của phase "Phase 1"
+      Then thứ Ba "29/12/2026" có buổi "Pull"
+
+    @ignore @chua-lam-f14
+    @api
+    Scenario: Buổi của tuần quá hạn vẫn không dời được sau ngày kết thúc dự kiến
+      Given hôm nay là "28/12/2026" theo giờ Việt Nam
+      And học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Hai tập "Push"
+      When học viên dời buổi "Push" thứ Hai "28/12/2026" sang thứ Tư "30/12/2026"
+      Then việc dời bị từ chối vì ngày mới sau ngày kết thúc dự kiến của phase
+
+  @BR-f14-chinh-hanh-vi-nho-007
+  Rule: Lần dời buổi vào ngày đã có buổi bị từ chối với câu "Ngày này đã có buổi."
+
+    @ignore @chua-lam-f14
+    @api
+    Scenario: Học viên được báo ngày này đã có buổi
+      Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, thứ Ba tập "Pull", thứ Năm tập "Legs"
+      When học viên dời buổi "Pull" thứ Ba "01/12/2026" sang thứ Năm "03/12/2026"
+      Then học viên được báo "Ngày này đã có buổi."
+
+  @BR-f14-chinh-hanh-vi-nho-008
+  Rule: Lịch của phase Đã kết thúc mở sẵn tuần chứa ngày kết thúc thực tế khi học viên không chỉ định tuần
+
+    @ignore @chua-lam-f14
+    @web
+    Scenario: Phase kết thúc sớm mở sẵn tuần có ngày kết thúc
+      Given học viên đó có phase "Phase 1" 4 tuần bắt đầu 8 ngày trước, đã kết thúc hôm qua
+      When học viên xem lịch tập
+      Then lịch đang mở tuần 2
+
+  @BR-f14-chinh-hanh-vi-nho-009
+  Rule: Khi tải lịch của tuần học viên vừa chọn thất bại, học viên được báo lỗi cho tuần đó và không còn thấy lịch của tuần trước như thể là tuần vừa chọn
+
+    @ignore @chua-lam-f14
+    @manual
+    Scenario: Tải tuần mới lỗi không giữ lịch tuần cũ
+      Given học viên đang xem lịch tuần 1 của phase "Phase 1"
+      When học viên chuyển sang tuần 2 và lịch tuần 2 tải không thành công
+      Then học viên được báo "Không tải được lịch tập. Thử lại sau." cho tuần 2
+      And học viên không thấy buổi nào của tuần 1
+
+  @BR-f14-chinh-hanh-vi-nho-010
+  Rule: Lời nhắc của một ngày nghỉ trong lịch dùng chỉ tiêu bước và nước của phiên bản giáo án có hiệu lực vào chính ngày nghỉ đó; chỉ tiêu nào phiên bản không đặt thì không nhắc
+
+    @ignore @chua-lam-f14
+    @api
+    Scenario: Ngày nghỉ tuần cũ nhắc chỉ tiêu của phiên bản cũ
+      Given hôm nay là "16/12/2026" theo giờ Việt Nam
+      And học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, chỉ tiêu bước "8.000–10.000" và nước "3 lít"
+      And phase đó có bản 2 hiệu lực từ "14/12/2026" với chỉ tiêu bước "từ 10.000"
+      When học viên xem lịch tuần 1 của phase "Phase 1"
+      Then ngày nghỉ Chủ nhật "06/12/2026" nhắc chỉ tiêu bước "8.000–10.000" và nước "3 lít"
+
+    @ignore @chua-lam-f14
+    @api
+    Scenario: Phiên bản không đặt chỉ tiêu nước thì không nhắc nước
+      Given học viên đó có phase "Phase 1" đang chạy từ "30/11/2026", 4 tuần, chỉ tiêu bước "8.000–10.000", không có chỉ tiêu nước
+      When học viên xem lịch tuần 1 của phase "Phase 1"
+      Then ngày nghỉ Chủ nhật "06/12/2026" nhắc chỉ tiêu bước "8.000–10.000" và không nhắc nước
+
+  @BR-f14-chinh-hanh-vi-nho-011
+  Rule: Mỗi nhóm thực phẩm bổ sung được nêu kèm tên nhóm và ngày dùng, dạng "{tên nhóm}, {Chỉ ngày tập | Mỗi ngày}"
+
+    @ignore @chua-lam-f14
+    @web
+    Scenario: Nhóm thực phẩm bổ sung nêu tên nhóm và ngày dùng
+      Given học viên đó có phase "Phase 1" đang chạy từ hôm nay với thực phẩm bổ sung "Creatine" nhóm "Post-workout"
+      When học viên xem dinh dưỡng
+      Then nhóm "Post-workout" được nêu "Post-workout, Chỉ ngày tập"

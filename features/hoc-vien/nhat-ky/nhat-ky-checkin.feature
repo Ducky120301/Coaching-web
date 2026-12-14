@@ -84,10 +84,10 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
       Then học viên bị từ chối vì phase không đang chạy
       And ngày "16/11/2026" không có nhật ký
 
+      # F14: phase Đã kết thúc từ chối với lý do riêng — dòng "đã kết thúc" chuyển sang Rule @BR-f14-chinh-hanh-vi-nho-002
       Examples:
         | trang_thai_phase                               |
         | phase "Phase 1" đã tạm dừng từ "20/11/2026"    |
-        | phase "Phase 1" đã kết thúc ngày "21/11/2026"  |
 
     @api
     Scenario: Phase tạm dừng thì không bỏ buổi được buổi chưa có nhật ký
@@ -916,3 +916,56 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
     Scenario: Hai thiết bị cùng ghi set đầu tiên của một buổi
       When học viên cùng lúc ghi set 1 của bài "Incline dumbbell press" từ điện thoại và set 2 từ máy tính cho buổi "Push" ngày "23/11/2026"
       Then buổi "Push" ngày "23/11/2026" có đúng một nhật ký với cả set 1 và set 2
+
+  # ---------- F14 — chỉnh hành vi nhỏ sau chạy thử (spec: docs/agentic-workflow/specs/2026-12-15-f14-chinh-hanh-vi-nho.md) ----------
+
+  @BR-f14-chinh-hanh-vi-nho-001
+  Rule: Ghi chú theo bài chưa lưu được tự gửi lại ngay khi một lần ghi kế tiếp bất kỳ của nhật ký đó thành công, mang ghi chú mới nhất và RIR mới nhất máy chủ đã nhận
+
+    @ignore @chua-lam-f14
+    @manual
+    Scenario: Ghi chú lưu lỗi được lưu ở lần ghi set kế tiếp
+      Given học viên đã ghi set 1 của bài "Incline dumbbell press" ngày "23/11/2026" là 26 kg × 10 reps
+      And ghi chú "vai hơi đau" của bài "Incline dumbbell press" ngày "23/11/2026" lưu không thành công vì mất mạng
+      When học viên ghi set 2 của bài "Incline dumbbell press" ngày "23/11/2026" là 26 kg × 9 reps
+      Then bài "Incline dumbbell press" trong nhật ký ngày "23/11/2026" có ghi chú "vai hơi đau"
+
+    @ignore @chua-lam-f14
+    @manual
+    Scenario: Gửi lại ghi chú không ghi đè RIR mới
+      Given ghi chú "vai hơi đau" của bài "Incline dumbbell press" ngày "23/11/2026" lưu không thành công vì mất mạng
+      When học viên ghi RIR thực tế "2" cho bài "Incline dumbbell press" ngày "23/11/2026"
+      Then bài "Incline dumbbell press" trong nhật ký ngày "23/11/2026" có RIR thực tế "2" và ghi chú "vai hơi đau"
+
+    @ignore @chua-lam-f14
+    @manual
+    Scenario: Lần ghi kế tiếp cũng lỗi thì ghi chú vẫn chờ
+      Given ghi chú "vai hơi đau" của bài "Incline dumbbell press" ngày "23/11/2026" lưu không thành công vì mất mạng
+      When lần ghi set kế tiếp của học viên cũng không thành công
+      Then ghi chú "vai hơi đau" vẫn chưa được lưu và được gửi lại ở lần ghi thành công sau
+
+  @BR-f14-chinh-hanh-vi-nho-002
+  Rule: Ghi mới cho buổi chưa có nhật ký của phase Đã kết thúc bị từ chối với lý do riêng "Phase đã kết thúc, không ghi được buổi mới."
+
+    @ignore @chua-lam-f14
+    @api
+    Scenario: Phase đã kết thúc thì không ghi được buổi mới, lý do là phase đã kết thúc
+      Given phase "Phase 1" đã kết thúc ngày "21/11/2026"
+      When học viên ghi set 1 của bài "Incline dumbbell press" ngày "16/11/2026" là 26 kg × 10 reps
+      Then học viên bị từ chối vì phase đã kết thúc
+      And ngày "16/11/2026" không có nhật ký
+
+    @ignore @chua-lam-f14
+    @api
+    Scenario: Học viên đã kết thúc coaching thì lý do là đã kết thúc coaching
+      Given phase "Phase 1" đã kết thúc ngày "21/11/2026"
+      And học viên đó có trạng thái coaching Đã kết thúc
+      When học viên ghi set 1 của bài "Incline dumbbell press" ngày "16/11/2026" là 26 kg × 10 reps
+      Then học viên bị từ chối vì đã kết thúc coaching
+
+    @ignore @chua-lam-f14
+    @web
+    Scenario: Học viên biết phase đã kết thúc khi mở buổi chưa ghi
+      Given học viên có phase đã kết thúc hôm qua với một buổi chưa có nhật ký trước đó
+      When học viên mở nhật ký của buổi đó
+      Then học viên thấy "Phase đã kết thúc, không ghi được buổi mới."

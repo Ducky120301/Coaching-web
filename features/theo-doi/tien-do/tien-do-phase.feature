@@ -157,6 +157,8 @@ Feature: Tiến độ phase của học viên
 
   @BR-f08-dashboard-tien-do-026
   Rule: Phase được so sánh với phase liền trước của cùng học viên; trung bình phase tính trên mọi ngày có giá trị trong phase
+  # F14 thay vế "trung bình phase": tính trên các ngày có giá trị thuộc những tuần theo dõi chỉ số — Rule @BR-f14-chinh-hanh-vi-nho-019, -020, -021.
+  # Các scenario dưới đây vẫn đúng (mọi tuần đều theo dõi chỉ số); câu rule giữ để truy vết spec F08.
 
     Scenario: So sánh với phase kết thúc gần nhất trước nó
       Given học viên "Hoàng Minh Đức" có "Phase 1" và "Phase 2" đã kết thúc, "Phase 3" đang chạy
@@ -236,3 +238,71 @@ Feature: Tiến độ phase của học viên
       And học viên đó check-in cân nặng 72 kg ngày "08/12/2026"
       When coach xem tiến độ phase "Phase 2" của học viên "Hoàng Minh Đức"
       Then chỉ tiêu và thực tế không có tuần 5
+
+  # ---------- F14 — chỉnh hành vi nhỏ sau chạy thử (spec: docs/agentic-workflow/specs/2026-12-15-f14-chinh-hanh-vi-nho.md) ----------
+
+  @BR-f14-chinh-hanh-vi-nho-017
+  Rule: Tiến độ phase coach đang xem luôn được gọi bằng tên phase coach vừa chọn, kể cả khi số liệu của phase đó chưa tải xong hoặc tải lỗi
+
+    @ignore @chua-lam-f14
+    @manual
+    Scenario: Đổi phase khi số liệu chưa về
+      Given coach đang xem tiến độ phase "Phase 2" của học viên "Hoàng Minh Đức"
+      When coach chọn phase "Phase 1" và số liệu tải không thành công
+      Then tiến độ đang xem được gọi là "Chỉ tiêu và thực tế phase 1"
+
+  @BR-f14-chinh-hanh-vi-nho-018
+  Rule: Giá trị trung bình cân nặng, ngủ, tuân thủ tập, tuân thủ ăn, vòng eo và số buổi hoàn thành trung bình mỗi tuần luôn có đúng một chữ số thập phân viết bằng dấu phẩy; bước là số nguyên phân nghìn bằng dấu chấm; không có giá trị thì "—"
+
+    @ignore @chua-lam-f14
+    @web
+    Scenario: Giá trị tròn vẫn có một chữ số thập phân
+      Given học viên "Hoàng Minh Đức" có phase đang chạy theo dõi tuân thủ ăn và ngủ, tuần 1 check-in tuân thủ ăn 8 và ngủ 7 giờ mỗi ngày đã qua
+      When coach xem tiến độ phase đó trên hồ sơ học viên
+      Then tuần 1 có tuân thủ ăn "8,0" và ngủ "7,0 giờ"
+
+  @BR-f14-chinh-hanh-vi-nho-019
+  Rule: Một chỉ số check-in có trong trung bình phase và so sánh phase khi ít nhất một tuần đã bắt đầu của phase theo dõi chỉ số đó (bộ chỉ số của tuần theo phiên bản có hiệu lực vào ngày cuối được tính của tuần)
+
+    @ignore @chua-lam-f14
+    @api
+    Scenario: Chỉ số bị bỏ giữa phase vẫn có trong trung bình phase
+      Given phase "Phase 1" của học viên "Hoàng Minh Đức" theo dõi vòng eo ở tuần 1 và 2, phiên bản từ tuần 3 không theo dõi vòng eo
+      When coach xem tiến độ phase "Phase 2" của học viên "Hoàng Minh Đức"
+      Then trung bình của phase "Phase 1" có vòng eo
+
+    @ignore @chua-lam-f14
+    @api
+    Scenario: Chỉ số chưa tuần nào theo dõi không có trong trung bình phase
+      Given phase "Phase 1" của học viên "Hoàng Minh Đức" không tuần nào theo dõi vòng eo
+      When coach xem tiến độ phase "Phase 2" của học viên "Hoàng Minh Đức"
+      Then trung bình của phase "Phase 1" không có vòng eo
+
+  @BR-f14-chinh-hanh-vi-nho-020
+  Rule: Trung bình phase của một chỉ số check-in tính trên các ngày có giá trị thuộc những tuần đã bắt đầu theo dõi chỉ số đó
+
+    @ignore @chua-lam-f14
+    @api
+    Scenario: Ngày của tuần không theo dõi không vào trung bình phase
+      Given phase "Phase 1" của học viên "Hoàng Minh Đức" theo dõi vòng eo ở tuần 1 và 2, phiên bản từ tuần 3 không theo dõi vòng eo
+      And học viên đó check-in vòng eo đều 80 cm ở tuần 1, đều 79 cm ở tuần 2 và đều 70 cm ở tuần 3
+      When coach xem tiến độ phase "Phase 2" của học viên "Hoàng Minh Đức"
+      Then vòng eo trung bình của phase "Phase 1" là "79,5 cm"
+
+    @ignore @chua-lam-f14
+    @api
+    Scenario: Phiên bản bỏ chỉ số giữa tuần thì cả tuần đó không tính chỉ số
+      Given phase "Phase 1" của học viên "Hoàng Minh Đức" theo dõi vòng eo, phiên bản bỏ vòng eo có hiệu lực thứ Tư của tuần 2
+      And học viên đó check-in vòng eo đều 80 cm ở tuần 1 và 76 cm ở thứ Hai, thứ Ba tuần 2
+      When coach xem tiến độ phase "Phase 2" của học viên "Hoàng Minh Đức"
+      Then vòng eo trung bình của phase "Phase 1" là "80,0 cm"
+
+  @BR-f14-chinh-hanh-vi-nho-021
+  Rule: Chỉ tiêu đi kèm trung bình phase của một chỉ số là chỉ tiêu của tuần cuối cùng theo dõi chỉ số đó
+
+    @ignore @chua-lam-f14
+    @api
+    Scenario: Chỉ tiêu của chỉ số bị bỏ lấy từ tuần cuối còn theo dõi
+      Given phase "Phase 1" của học viên "Hoàng Minh Đức" theo dõi ngủ với chỉ tiêu "từ 7 giờ" ở tuần 1 đến 3, phiên bản từ tuần 4 không theo dõi ngủ
+      When coach xem tiến độ phase "Phase 2" của học viên "Hoàng Minh Đức"
+      Then ngủ trung bình của phase "Phase 1" đi kèm chỉ tiêu "từ 7 giờ"
