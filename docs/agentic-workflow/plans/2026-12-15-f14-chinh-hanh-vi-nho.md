@@ -212,7 +212,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** `@BR-f14-chinh-hanh-vi-nho-003`, `@BR-f14-chinh-hanh-vi-nho-007` | `@ADR-f14-chinh-hanh-vi-nho-002`
 
-- [ ] **Step 1: Test Domain (đỏ)**
+- [x] **Step 1: Test Domain (đỏ)**
 
 Thêm vào `SessionReschedulerTests.cs` (dùng helper sẵn có của file để dựng lịch Push thứ Hai/Pull thứ Ba/Legs thứ Năm từ 30/11 — đọc đầu file):
 
@@ -235,7 +235,7 @@ Thêm vào `SessionReschedulerTests.cs` (dùng helper sẵn có của file để
 
 Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.csproj --filter "FullyQualifiedName~SessionRescheduler"` → FAIL (câu cũ "Ngày đó đã có buổi tập.").
 
-- [ ] **Step 2: Cài đặt Domain + Application**
+- [x] **Step 2: Cài đặt Domain + Application**
 
 `SessionRescheduler.cs:85`:
 
@@ -268,12 +268,12 @@ Run: `dotnet test backend/tests/Coaching.Domain.Tests/Coaching.Domain.Tests.cspr
 
 Thêm unit test Application (file test của `MoveMySessionHandler` nếu có trong `backend/tests/Coaching.Application.Tests` — `grep -rln MoveMySession backend/tests`): giả lập `unitOfWork.ExecuteInTransactionAsync` ném `ConcurrencyConflictException` → `Result.Error.Code == "session_move.schedule_changed"`, tên `BR003_Concurrency_conflict_returns_schedule_changed`. Nếu không có test Application cho handler này, thêm vào integration test dời buổi sẵn có một assert hằng: `Assert.Equal("session_move.schedule_changed", MyPlanErrors.ScheduleChanged.Code)` là KHÔNG đủ — khi đó viết test Application mới `backend/tests/Coaching.Application.Tests/Client/MoveMySessionConflictTests.cs` theo cách các test handler khác trong thư mục đó dựng fake (đọc một file mẫu cùng thư mục).
 
-- [ ] **Step 3: Chạy test**
+- [x] **Step 3: Chạy test**
 
 Run lần lượt: Domain (`~SessionRescheduler`), Application (`~MoveMySession`), Integration (`~SessionMove|~MyPlan`).
 Expected: PASS.
 
-- [ ] **Step 4: Acceptance**
+- [x] **Step 4: Acceptance**
 
 `SessionMoveSteps.cs` thêm binding (kiểm `title` của ProblemDetails của lệnh dời cuối):
 
@@ -294,7 +294,7 @@ Expected: PASS.
 
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"` → PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Tracking/SessionRescheduler.cs backend/src/Coaching.Application/Client/MyPlanErrors.cs backend/src/Coaching.Application/Client/Commands/MoveMySession.cs backend/tests features/hoc-vien/giao-an/hom-nay-lich-dinh-duong.feature
