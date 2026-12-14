@@ -51,7 +51,7 @@ public sealed class ProgramPhasesTests
         Assert.Null(ProgramPhases.Of([Scheduled("Intensification", D(12, 8), Today)], Today).ProgramStart);
     }
 
-    // @BR-f13-tien-do-hoc-vien-002 @BR-f13-tien-do-hoc-vien-009: phase Nháp không được đưa vào (handler đã lọc) — đưa vào là lỗi lập trình
+    // @BR-f13-tien-do-hoc-vien-002: phase Nháp không được đưa vào (handler đã lọc) — đưa vào là lỗi lập trình
     [Fact]
     public void BR002_Draft_phase_is_rejected()
     {

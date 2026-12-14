@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using Coaching.Api.IntegrationTests.Plans;
@@ -84,12 +83,10 @@ public sealed class MyProgressApiTests(ApiFactory factory)
         await ClientRequests.RunningTodayAsync(factory, admin, studentId, "Phase 10");
         await student.GetAsync(Url); // làm nóng
 
-        var watch = Stopwatch.StartNew();
         var (dto, _) = await ReadAsync(await student.GetAsync(Url));
-        watch.Stop();
 
         Assert.Equal(10, dto.Phases.Count);
         Assert.Equal(PhaseLifecycleRequests.Today(factory), dto.Today);
-        Assert.True(watch.ElapsedMilliseconds < 1500, $"{watch.ElapsedMilliseconds} ms"); // ngưỡng nới cho Testcontainers; p95 500 ms đo ở staging
+        // NFR-004: p95 < 500 ms đo ở staging, không assert thời gian trong Testcontainers (chập chờn trên CI)
     }
 }
