@@ -14,7 +14,7 @@ public sealed class GetMyTodayHandlerTests
     private static DateOnly D(int month, int day) => ClientFixture.D(month, day);
 
     private Task<Result<MyTodayDto>> TodayAsync(DateOnly today, bool anonymous = false) =>
-        new GetMyTodayHandler(_f.Reader(today, anonymous)).HandleAsync();
+        new GetMyTodayHandler(_f.Reader(today, anonymous), new FakeCheckInRepository(), new FakeSessionLogRepository()).HandleAsync();
 
     // @ADR-f11-hom-nay-lich-dinh-duong-007 @BR-f11-hom-nay-lich-dinh-duong-004 @BR-f11-hom-nay-lich-dinh-duong-010: phase Đang chạy → tên, tuần, buổi hôm nay,
     // dải 7 ngày của tuần, buổi kế tiếp (thứ Hai tuần sau — phase chỉ có buổi Push thứ Hai); lời chào bằng tên gọi

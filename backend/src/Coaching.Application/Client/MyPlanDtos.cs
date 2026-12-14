@@ -13,7 +13,8 @@ public sealed record MyPhaseDto(Guid Id, string Name, string Status, DateOnly St
 /// <summary>@BR-f11-hom-nay-lich-dinh-duong-002: phase Đã lên lịch — chỉ tên + ngày hẹn; WaitsForCurrent = đã tới hẹn nhưng chờ phase hiện tại kết thúc.</summary>
 public sealed record MyUpcomingDto(string Name, DateOnly StartDate, bool WaitsForCurrent);
 
-public sealed record MyStripDayDto(DateOnly Date, string? SessionName, bool IsToday, bool IsPaused);
+/// <summary>@BR-f12-nhat-ky-checkin-043: LogStatus = trạng thái nhật ký của ngày ("Draft" | "Completed" | "Skipped"); null = chưa có nhật ký.</summary>
+public sealed record MyStripDayDto(DateOnly Date, string? SessionName, bool IsToday, bool IsPaused, string? LogStatus);
 
 public sealed record MyWeekStripDto(int Number, DateOnly Start, DateOnly End, IReadOnlyList<MyStripDayDto> Days);
 
@@ -23,7 +24,7 @@ public sealed record MyExerciseDto(string Name, string MuscleGroup, string Equip
 
 /// <summary>Buổi của một ngày: Date = ngày tập (đã dời), Origin = ngày gốc. CanMove / MoveTargets do lịch tuần tính (ADR-005); trang hôm nay trả false / [].</summary>
 public sealed record MySessionDto(string Name, DateOnly Date, DateOnly Origin, string? Type, string? MuscleGroups, int? DurationMinutes,
-    string? Note, IReadOnlyList<MyExerciseDto> Exercises, bool CanMove, IReadOnlyList<DateOnly> MoveTargets);
+    string? Note, IReadOnlyList<MyExerciseDto> Exercises, bool CanMove, IReadOnlyList<DateOnly> MoveTargets, string? LogStatus);
 
 /// <summary>Kind = "Exact" | "Range" | "AtLeast".</summary>
 public sealed record MyTargetDto(string Kind, decimal From, decimal? To);
@@ -34,9 +35,18 @@ public sealed record MyMenuSummaryDto(decimal Kcal, decimal Protein);
 
 public sealed record MyNextSessionDto(string Name, DateOnly Date);
 
-/// <summary>GET /api/client/me/today. Phase null = phase hiện tại không có nội dung (chưa có phase / chỉ Đã lên lịch).</summary>
+/// <summary>@BR-f12-nhat-ky-checkin-040: việc nhật ký còn thiếu hôm nay. Status = "NotStarted" | "Draft"; Logged / Total = số bài đã ghi / số bài của buổi.</summary>
+public sealed record MyLogTodoDto(string SessionName, DateOnly Date, string Status, int Logged, int Total);
+
+/// <summary>@BR-f12-nhat-ky-checkin-040 @BR-f12-nhat-ky-checkin-041: Log null = không còn việc nhật ký; CheckIn true = hôm nay chưa check-in.</summary>
+public sealed record MyTodosDto(MyLogTodoDto? Log, bool CheckIn);
+
+/// <summary>@BR-f12-nhat-ky-checkin-042: Today = số bước check-in hôm nay (0 nếu chưa); Min / Remaining / Percent null khi phase không có chỉ tiêu bước.</summary>
+public sealed record MyStepsDto(int Today, decimal? Min, decimal? Remaining, int? Percent);
+
+/// <summary>@ADR-f12-nhat-ky-checkin-007: GET /api/client/me/today mở rộng thêm Todos (việc còn thiếu) và Steps (bước chân hôm nay). Phase null = phase hiện tại không có nội dung (chưa có phase / chỉ Đã lên lịch).</summary>
 public sealed record MyTodayDto(DateOnly Today, string GreetingName, MyPhaseDto? Phase, MyUpcomingDto? Upcoming, MyWeekStripDto? Week,
-    MySessionDto? Session, MyTargetsDto? Targets, MyMenuSummaryDto? Menu, MyNextSessionDto? NextSession);
+    MySessionDto? Session, MyTargetsDto? Targets, MyMenuSummaryDto? Menu, MyNextSessionDto? NextSession, MyTodosDto Todos, MyStepsDto Steps);
 
 /// <summary>Một ngày của lịch tuần: IsPaused = ngày phase đang / đã tạm dừng (@BR-f11-hom-nay-lich-dinh-duong-007). Nhiều buổi chỉ khi coach đổi lịch sau khi dời.</summary>
 public sealed record MyDayDto(DateOnly Date, bool IsToday, bool IsPaused, IReadOnlyList<MySessionDto> Sessions);
@@ -68,23 +78,25 @@ internal static class MyPlanViews
     /// Dải các ngày của tuần chứa hôm nay (phase quá hạn: tuần sau tuần cuối vẫn có số); null khi hôm nay chưa tới ngày bắt đầu.
     /// @BR-f11-hom-nay-lich-dinh-duong-008: ngày sau hôm nay của tuần quá hạn có buổi theo lịch tuần (StudentSchedule.ExpectedSessionsOn).
     /// </summary>
-    public static MyWeekStripDto? Strip(StudentSchedule schedule)
+    public static MyWeekStripDto? Strip(StudentSchedule schedule, IReadOnlyDictionary<DateOnly, SessionLogStatus> statuses)
     {
         if (schedule.Timeline.WeekOf(schedule.Today) is not { } number)
             return null;
         var week = schedule.Timeline.WeekRange(number);
         var days = new List<MyStripDayDto>();
         for (var day = week.Start; day <= week.End; day = day.AddDays(1))
-            days.Add(new MyStripDayDto(day, schedule.ExpectedSessionsOn(day).FirstOrDefault()?.Content.Name, day == schedule.Today, schedule.IsPausedOn(day)));
+            // @BR-f12-nhat-ky-checkin-043
+            days.Add(new MyStripDayDto(day, schedule.ExpectedSessionsOn(day).FirstOrDefault()?.Content.Name, day == schedule.Today, schedule.IsPausedOn(day),
+                statuses.TryGetValue(day, out var status) ? status.ToString() : null));
         return new MyWeekStripDto(number, week.Start, week.End, days);
     }
 
-    public static MySessionDto Session(StudentSession session, bool canMove, IReadOnlyList<DateOnly> moveTargets)
+    public static MySessionDto Session(StudentSession session, bool canMove, IReadOnlyList<DateOnly> moveTargets, string? logStatus)
     {
         ArgumentNullException.ThrowIfNull(session);
         var content = session.Content;
         return new MySessionDto(content.Name, session.Date, session.Origin, content.Type is { } type ? SessionTypes.ToCode(type) : null,
-            content.MuscleGroups, content.DurationMinutes, content.Note, content.Exercises.Select(Exercise).ToList(), canMove, moveTargets);
+            content.MuscleGroups, content.DurationMinutes, content.Note, content.Exercises.Select(Exercise).ToList(), canMove, moveTargets, logStatus);
     }
 
     public static MyTargetsDto Targets(ActivityTargets targets)

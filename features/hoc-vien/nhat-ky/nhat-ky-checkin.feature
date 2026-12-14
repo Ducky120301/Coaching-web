@@ -771,7 +771,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-040
   Rule: Việc còn thiếu hôm nay có nhật ký buổi hôm nay khi hôm nay có buổi dự kiến và nhật ký buổi đó đang Chưa ghi hoặc Lưu dở, kèm tiến độ ghi
 
-    @ignore @chua-lam-f12
     @api
     Scenario Outline: Nhật ký hôm nay còn thiếu
       Given <da_ghi>
@@ -783,7 +782,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
         | học viên chưa ghi gì cho buổi "Push" ngày "23/11/2026"                  | 0/5 bài |
         | học viên đã ghi set cho 3 trong 5 bài của buổi "Push" ngày "23/11/2026" | 3/5 bài |
 
-    @ignore @chua-lam-f12
     @api
     Scenario Outline: Nhật ký hôm nay đã xong thì không còn thiếu
       Given nhật ký buổi "Push" ngày "23/11/2026" đang "<trang_thai>"
@@ -795,7 +793,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
         | Hoàn thành |
         | Bỏ buổi    |
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Ngày nghỉ không có việc nhật ký
       Given hôm nay là "25/11/2026" theo giờ Việt Nam
@@ -805,14 +802,12 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-041
   Rule: Việc còn thiếu hôm nay có check-in hôm nay khi học viên chưa check-in ngày hôm nay
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Chưa check-in hôm nay
       Given hôm nay là "25/11/2026" theo giờ Việt Nam
       When học viên xem việc còn thiếu hôm nay
       Then việc còn thiếu có check-in hôm nay
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Đã check-in một phần thì không còn thiếu
       Given học viên đã check-in ngày "23/11/2026" với cân nặng "72,2" kg
@@ -829,7 +824,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-042
   Rule: Bước chân hôm nay là số bước trong check-in hôm nay, so với chỉ tiêu bước tối thiểu của ngày: còn lại bằng chỉ tiêu tối thiểu trừ số bước (không nhỏ hơn 0), tỉ lệ đạt bằng số bước chia chỉ tiêu tối thiểu (tối đa 100%)
 
-    @ignore @chua-lam-f12
     @api
     Scenario Outline: Bước chân hôm nay so với chỉ tiêu
       Given phase "Phase 1" có chỉ tiêu bước "8.000" đến "10.000"
@@ -843,7 +837,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
         | học viên đã check-in ngày "23/11/2026" với "9.000" bước         | 9.000 | 0       | 100%  |
         | học viên chưa check-in hôm nay                                  | 0     | 8.000   | 0%    |
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Phase không có chỉ tiêu bước
       Given phase "Phase 1" không có chỉ tiêu bước
@@ -854,7 +847,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-043
   Rule: Mỗi ngày có buổi dự kiến trong lịch của học viên mang trạng thái tập theo nhật ký của ngày đó: Đã tập, Lưu dở, Bỏ buổi hoặc Chưa tập
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Trạng thái tập từng ngày của tuần
       Given hôm nay là "22/11/2026" theo giờ Việt Nam

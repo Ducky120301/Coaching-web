@@ -13,7 +13,8 @@ namespace Coaching.Application.Client;
 public sealed record StudentContext(Student Student, IReadOnlyList<Phase> Phases, Phase? Current, Phase? Upcoming, DateOnly Today);
 
 /// <summary>Một phase có nội dung đã nạp trọn + lịch học viên + lần dời + các ngày đã có nhật ký (mọi trạng thái).</summary>
-public sealed record StudentPhaseView(Phase Phase, StudentSchedule Schedule, IReadOnlyList<SessionMove> Moves, IReadOnlySet<DateOnly> LoggedDays);
+public sealed record StudentPhaseView(Phase Phase, StudentSchedule Schedule, IReadOnlyList<SessionMove> Moves, IReadOnlySet<DateOnly> LoggedDays,
+    IReadOnlyDictionary<DateOnly, SessionLogStatus> LogStatuses);
 
 /// <summary>@ADR-f12-nhat-ky-checkin-004: phase có nội dung chứa ngày + buổi dự kiến của ngày (null = ngày không có buổi).</summary>
 public sealed record StudentDayView(StudentPhaseView Phase, StudentSession? Session);
@@ -64,7 +65,8 @@ public sealed class StudentPlanReader(ICurrentUser currentUser, IStudentReposito
 
         var moves = await tracking.ListMovesAsync([phase.Id], ct);
         var logs = await tracking.ListLogsAsync([phase.Id], ct);
-        return new StudentPhaseView(phase, StudentSchedule.Of(phase, moves, context.Today), moves, logs.Select(l => l.Date).ToHashSet());
+        return new StudentPhaseView(phase, StudentSchedule.Of(phase, moves, context.Today), moves, logs.Select(l => l.Date).ToHashSet(),
+            logs.ToDictionary(l => l.Date, l => l.Status)); // @BR-f12-nhat-ky-checkin-043
     }
 
     /// <summary>@ADR-f11-hom-nay-lich-dinh-duong-004: các ngày đã có nhật ký (mọi trạng thái) của phase — lệnh dời gọi lại SAU khi khoá chương trình.</summary>

@@ -32,7 +32,9 @@ public sealed class GetMyWeekHandler(StudentPlanReader reader)
             {
                 // @ADR-f11-hom-nay-lich-dinh-duong-005: web không nhân đôi luật dời — chỉ hiển thị các ngày này
                 var targets = SessionRescheduler.TargetsFor(schedule, view.Moves, view.LoggedDays, coaching, session.Date);
-                return MyPlanViews.Session(session, targets.Count > 0, targets);
+                // @BR-f12-nhat-ky-checkin-043: trạng thái nhật ký của ngày tập
+                return MyPlanViews.Session(session, targets.Count > 0, targets,
+                    view.LogStatuses.TryGetValue(session.Date, out var status) ? status.ToString() : null);
             }).ToList();
             days.Add(new MyDayDto(day, day == context.Today, schedule.IsPausedOn(day), sessions));
         }
