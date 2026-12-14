@@ -305,7 +305,7 @@ public sealed class ReviewSubmitSteps(AcceptanceContext ctx, MyReviewApi api, My
             : [];
         Guid ExerciseId(string name) => exercises.TryGetValue(name, out var id) ? id : Guid.NewGuid();
 
-        int? stress = Regex.Match(tail, @"stress (\d+)") is { Success: true } s ? int.Parse(s.Groups[1].Value, CultureInfo.InvariantCulture)
+        int? stress = Regex.Match(tail, @"^(?: chỉ)? với stress (\d+)") is { Success: true } s ? int.Parse(s.Groups[1].Value, CultureInfo.InvariantCulture)
             : action == SaveDraft || tail.Contains("không có stress", StringComparison.Ordinal) ? null : 4;
         var note = Regex.Match(tail, "ghi chú " + Q) is { Success: true } n ? n.Groups[1].Value : null;
         string? photo = null;

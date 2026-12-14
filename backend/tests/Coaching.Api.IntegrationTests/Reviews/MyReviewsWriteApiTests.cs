@@ -20,7 +20,7 @@ public sealed class MyReviewsWriteApiTests(ApiFactory factory)
     public async Task BR018_Submit_removes_draft()
     {
         var world = await ReviewTestWorld.CreateAsync(factory);
-        await world.Student.PutJsonAsync($"/api/client/me/reviews/{world.PhaseId}/2/draft", new { stress = 4, videos = Array.Empty<object>() });
+        await world.Student.PutJsonAsync<JsonElement>($"/api/client/me/reviews/{world.PhaseId}/2/draft", new { stress = 4, videos = Array.Empty<object>() });
 
         var review = await world.Student.PostJsonAsync<JsonElement>($"/api/client/me/reviews/{world.PhaseId}/2/submissions", Submit(0, 5));
 
@@ -34,9 +34,9 @@ public sealed class MyReviewsWriteApiTests(ApiFactory factory)
     public async Task BR035_Snapshot_is_frozen()
     {
         var world = await ReviewTestWorld.CreateAsync(factory);
-        await world.Student.PutJsonAsync($"/api/client/me/check-ins/{world.Iso(10)}", new { weightKg = 72.4m });
+        await world.Student.PutJsonAsync<JsonElement>($"/api/client/me/check-ins/{world.Iso(10)}", new { weightKg = 72.4m });
         await world.Student.PostJsonAsync<JsonElement>($"/api/client/me/reviews/{world.PhaseId}/2/submissions", Submit(0));
-        await world.Student.PutJsonAsync($"/api/client/me/check-ins/{world.Iso(10)}", new { weightKg = 71.9m });
+        await world.Student.PutJsonAsync<JsonElement>($"/api/client/me/check-ins/{world.Iso(10)}", new { weightKg = 71.9m });
 
         var review = await world.Student.GetJsonAsync<JsonElement>($"/api/client/me/reviews/{world.PhaseId}/2");
 
@@ -66,7 +66,7 @@ public sealed class MyReviewsWriteApiTests(ApiFactory factory)
     public async Task BR019_Draft_is_not_pending_for_coach()
     {
         var world = await ReviewTestWorld.CreateAsync(factory);
-        await world.Student.PutJsonAsync($"/api/client/me/reviews/{world.PhaseId}/2/draft", new { stress = 4, note = "Vai trái hơi mỏi", videos = Array.Empty<object>() });
+        await world.Student.PutJsonAsync<JsonElement>($"/api/client/me/reviews/{world.PhaseId}/2/draft", new { stress = 4, note = "Vai trái hơi mỏi", videos = Array.Empty<object>() });
 
         var dashboard = await world.Coach.GetJsonAsync<JsonElement>("/api/admin/dashboard?group=review");
 

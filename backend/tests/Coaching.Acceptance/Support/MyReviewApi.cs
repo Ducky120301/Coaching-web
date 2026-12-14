@@ -33,10 +33,10 @@ public sealed class MyReviewApi(MyPlanApi myPlan)
         Remember(await ReadAsync(await myPlan.GetAsync(ReviewUrl(phaseId, week), fullName)));
 
     public async Task<(HttpStatusCode Status, JsonElement Body)> SaveDraft(Guid phaseId, int week, object body, string? fullName = null) =>
-        Written(Remember(await ReadAsync(await myPlan.SendAsync(HttpMethod.Put, $"{ReviewUrl(phaseId, week)}/draft", body, fullName))));
+        await WriteAsync(await myPlan.SendAsync(HttpMethod.Put, $"{ReviewUrl(phaseId, week)}/draft", body, fullName));
 
     public async Task<(HttpStatusCode Status, JsonElement Body)> Submit(Guid phaseId, int week, object body, string? fullName = null) =>
-        Written(Remember(await ReadAsync(await myPlan.SendAsync(HttpMethod.Post, $"{ReviewUrl(phaseId, week)}/submissions", body, fullName))));
+        await WriteAsync(await myPlan.SendAsync(HttpMethod.Post, $"{ReviewUrl(phaseId, week)}/submissions", body, fullName));
 
     /// <summary>NFR-f09-review-tuan-004: hai lần nộp gửi song song bằng cùng một token (hai thiết bị) — không nhớ phản hồi.</summary>
     public async Task<IReadOnlyList<HttpStatusCode>> SubmitConcurrently(Guid phaseId, int week, object body, string fullName)
@@ -56,8 +56,18 @@ public sealed class MyReviewApi(MyPlanApi myPlan)
         return body.ValueKind == JsonValueKind.Object && body.TryGetProperty("code", out var code) ? code.GetString() : null;
     }
 
-    private (HttpStatusCode Status, JsonElement Body) Written((HttpStatusCode Status, JsonElement Body) result)
+    /// <summary>
+    /// Lệnh ghi review gần nhất có phải là phản hồi cuối cùng của scenario (<paramref name="lastResponse"/> = AcceptanceContext.LastResponse) không —
+    /// lệnh nhật ký / check-in gửi sau đó thì bước "bị từ chối vì …" kiểm phản hồi của lệnh đó.
+    /// </summary>
+    public bool IsLastResponse(HttpResponseMessage? lastResponse) => _lastWriteResponse is not null && ReferenceEquals(_lastWriteResponse, lastResponse);
+
+    private HttpResponseMessage? _lastWriteResponse;
+
+    private async Task<(HttpStatusCode Status, JsonElement Body)> WriteAsync(HttpResponseMessage response)
     {
+        _lastWriteResponse = response;
+        var result = Remember(await ReadAsync(response));
         LastWrite = result;
         return result;
     }
