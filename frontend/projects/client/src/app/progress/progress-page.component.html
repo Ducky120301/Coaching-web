@@ -1,17 +1,20 @@
 <header class="head"><h1>Tiến độ</h1></header>
-@if (loadError()) { <p role="alert" class="err">{{ loadError() }}</p> }
 <div class="cols">
   <div class="col">
     <section aria-labelledby="h-rv" class="sec">
       <h2 id="h-rv">Review các tuần</h2>
+      @if (loadError()) { <p role="alert" class="err">{{ loadError() }}</p> }
+      <!-- *(suy ra)*: mọi tuần là link tới HV05 (prototype chỉ tuần đang mở là <a>, tuần đã phản hồi là thẻ tĩnh) — xem lại phản hồi, bản đã nộp -->
       @for (w of weeks(); track w.phaseId + '/' + w.week) {
         <a class="card" [routerLink]="['/review', w.phaseId, w.week]">
           <span class="grow"><span class="t">{{ w.title }}</span><span class="l">{{ w.line }}</span></span>
           <span class="chip" [class.ok]="chip(w.status).tone === 'ok'" [class.warn]="chip(w.status).tone === 'warn'">{{ chip(w.status).text }}</span>
         </a>
       } @empty {
-        @if (list()) { <p class="empty">Chưa có tuần nào tới hạn review.</p> }
+        <!-- *(suy ra)*: prototype không có trạng thái rỗng; chỉ hiện khi không có cả tuần lẫn kết luận phase -->
+        @if (list() && !conclusionCards().length) { <p class="empty">Chưa có tuần nào tới hạn review.</p> }
       }
+      @if (conclusionsError()) { <p role="alert" class="err">{{ conclusionsError() }}</p> }
       @for (c of conclusionCards(); track $index) {
         <div class="card"><span class="grow"><span class="t">{{ c.title }}</span><span class="l">{{ c.line }}</span></span><span class="chip ok">Đã phản hồi</span></div>
       }

@@ -37,6 +37,8 @@ export interface MyReviewFeedback {
   phaseId: string; phaseName: string; week: number; respondedAt: string; weekComment: string | null; exercises: MyExerciseComment[];
 }
 export interface MyReviewList { weeks: MyReviewWeek[]; feedback: MyReviewFeedback[] }
+/** Khớp `MyPhaseConclusionDto` của GET /api/client/me/phase-conclusions (F10). Ngày `yyyy-MM-dd`. */
+export interface MyPhaseConclusion { phaseName: string; startDate: string; endedOn: string; conclusion: string }
 /** Thân PUT …/draft; POST …/submissions thêm `basedOn` (số bản mới nhất học viên đang thấy). */
 export interface MyReviewBody { stress: number | null; note: string | null; photoUrl: string | null; videos: { exerciseId: string; url: string }[] }
 

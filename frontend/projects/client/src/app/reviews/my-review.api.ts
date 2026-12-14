@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from '@coaching/shared';
 import { Observable } from 'rxjs';
-import { MyReview, MyReviewBody, MyReviewList } from './my-review.models';
+import { MyPhaseConclusion, MyReview, MyReviewBody, MyReviewList } from './my-review.models';
 
 /**
  * @ADR-f09-review-tuan-008: review tuần của học viên đang đăng nhập — không gửi studentId, server lấy từ token (NFR-f09-review-tuan-001).
@@ -19,6 +19,11 @@ export class MyReviewApi {
 
   list(): Observable<MyReviewList> {
     return this.http.get<MyReviewList>(this.url());
+  }
+
+  /** Kết luận các phase đã kết thúc (F10, @ADR-f10-chuyen-phase-007) — hiện cùng phản hồi trên Tiến độ. */
+  phaseConclusions(): Observable<MyPhaseConclusion[]> {
+    return this.http.get<MyPhaseConclusion[]>(this.auth.apiUrl('/api/client/me/phase-conclusions'));
   }
 
   get(phaseId: string, week: number): Observable<MyReview> {

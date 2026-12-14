@@ -198,9 +198,15 @@ Then('danh sách review không có tuần {int}', async function (this: E2EWorld
 Given('coach đã phản hồi review tuần {int} lúc {string} với nhận xét tuần {string} và nhận xét bài {string} là {string}',
   async function (this: E2EWorld, week: number, _at: string, weekComment: string, exercise: string, comment: string) {
     const s = await ensurePhase(this);
-    const res = await this.page.request.post(`${ADMIN_URL}/api/admin/students/${this.student!.id}/reviews/${s.phaseId}/${week}/response`, {
-      headers: await adminHeaders(this),
-      data: { number: null, weekComment, exercises: [{ exerciseId: s.exercises[exercise].id, comment }], internalNote: null },
+    const headers = await adminHeaders(this);
+    const url = `${ADMIN_URL}/api/admin/students/${this.student!.id}/reviews/${s.phaseId}/${week}`;
+    // RespondReviewCommand.Number bắt buộc (null → 409 review.stale): phản hồi bản mới nhất coach đang thấy
+    const current = await this.page.request.get(url, { headers });
+    expect(current.status()).toBe(200);
+    const { latestNumber } = (await current.json()) as { latestNumber: number };
+    const res = await this.page.request.post(`${url}/response`, {
+      headers,
+      data: { number: latestNumber, weekComment, exercises: [{ exerciseId: s.exercises[exercise].id, comment }], internalNote: null },
     });
     expect(res.status()).toBe(200);
     s.respondedOn[week] = vnDate();

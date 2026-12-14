@@ -94,6 +94,23 @@ describe('ProgressPageComponent (HV07 phần F09)', () => {
     expect(text).toContain('Coach chưa phản hồi review nào.');
   });
 
+  it('shows conclusions without the empty-weeks text', () => {
+    const text = render({ weeks: [], feedback: [] }, [{ phaseName: 'Phase 1', startDate: '2026-10-13', endedOn: '2026-11-09', conclusion: 'Giảm 0,9 kg.' }]).textContent!;
+    expect(text).toContain('Kết luận phase 1');
+    expect(text).not.toContain('Chưa có tuần nào tới hạn review.');
+  });
+
+  it('keeps the review list when phase conclusions fail to load', () => {
+    const fixture = TestBed.createComponent(ProgressPageComponent);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url.endsWith('/api/client/me/reviews')).flush(LIST);
+    http.expectOne((r) => r.url.endsWith('/api/client/me/phase-conclusions')).flush(null, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Tuần 2, phase 2');
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Không tải được kết luận phase. Thử lại sau.');
+  });
+
   it('shows the server message when loading fails', () => {
     const fixture = TestBed.createComponent(ProgressPageComponent);
     fixture.detectChanges();

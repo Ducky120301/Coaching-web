@@ -1,17 +1,14 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { AuthService } from '@coaching/shared';
 import { MyReviewApi } from '../reviews/my-review.api';
-import { MyReviewList, MyReviewWeek, statusChip } from '../reviews/my-review.models';
+import { MyPhaseConclusion, MyReviewList, MyReviewWeek, statusChip } from '../reviews/my-review.models';
 import { problemText } from '../tracking/number-input';
 
-/** Khớp `MyPhaseConclusionDto` của GET /api/client/me/phase-conclusions (F10). Ngày `yyyy-MM-dd`. */
-interface Conclusion { phaseName: string; startDate: string; endedOn: string; conclusion: string; }
-
 const TZ = 'Asia/Ho_Chi_Minh';
-const LOAD_FAILED = 'Không tải được tiến độ. Thử lại sau.'; // *(suy ra)*
+const LOAD_FAILED = 'Không tải được review các tuần. Thử lại sau.'; // *(suy ra)*
+const CONCLUSIONS_FAILED = 'Không tải được kết luận phase. Thử lại sau.'; // *(suy ra)*
 const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 /** Ngày theo giờ Việt Nam, `yyyy-MM-dd`. */
 const vnDate = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
@@ -31,10 +28,11 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProgressPageComponent {
-  private readonly auth = inject(AuthService);
   readonly list = signal<MyReviewList | null>(null);
-  readonly conclusions = signal<Conclusion[]>([]);
+  readonly conclusions = signal<MyPhaseConclusion[]>([]);
+  /** Lỗi tải danh sách review và lỗi tải kết luận phase tách riêng — một nguồn lỗi không che phần đã tải của nguồn kia. */
   readonly loadError = signal('');
+  readonly conclusionsError = signal('');
   protected readonly chip = statusChip;
 
   // @BR-f09-review-tuan-024: thứ tự tuần (mới nhất trước) do server trả; @BR-f09-review-tuan-025: chip theo trạng thái
@@ -52,10 +50,15 @@ export class ProgressPageComponent {
   ].sort((a, b) => b.at - a.at));
 
   constructor() {
-    const fail = (err: HttpErrorResponse) => this.loadError.set(problemText(err, LOAD_FAILED));
-    inject(MyReviewApi).list().pipe(takeUntilDestroyed()).subscribe({ next: (l) => this.list.set(l), error: fail });
-    inject(HttpClient).get<Conclusion[]>(this.auth.apiUrl('/api/client/me/phase-conclusions')).pipe(takeUntilDestroyed())
-      .subscribe({ next: (c) => this.conclusions.set(c), error: fail });
+    const api = inject(MyReviewApi);
+    api.list().pipe(takeUntilDestroyed()).subscribe({
+      next: (l) => this.list.set(l),
+      error: (err: HttpErrorResponse) => this.loadError.set(problemText(err, LOAD_FAILED)),
+    });
+    api.phaseConclusions().pipe(takeUntilDestroyed()).subscribe({
+      next: (c) => this.conclusions.set(c),
+      error: (err: HttpErrorResponse) => this.conclusionsError.set(problemText(err, CONCLUSIONS_FAILED)),
+    });
   }
 
   /** Prototype: "Hạn 23:59 hôm nay", "Nộp 16/11, coach phản hồi 17/11"; "Hạn dd/MM HH:mm", "Nộp dd/MM, trễ" *(suy ra)*. */
