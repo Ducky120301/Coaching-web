@@ -5832,7 +5832,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 Màn hình: **HvReview** (tech-design §3 UI — bản trích `.kv/sdd/f09-prototype-HvReview.txt`).
 
-- [ ] **Step 1: Test đỏ**
+- [x] **Step 1: Test đỏ**
 
 `review-page.component.spec.ts` (theo cách test `home/client-home.component.spec.ts` F11):
 
@@ -5901,9 +5901,9 @@ describe('ReviewPageComponent (HV05)', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy, xác nhận đỏ** — `npx ng test client --watch=false --include="**/reviews/**"` → FAIL.
+- [x] **Step 2: Chạy, xác nhận đỏ** — `npx ng test client --watch=false --include="**/reviews/**"` → FAIL.
 
-- [ ] **Step 3: Cài đặt**
+- [x] **Step 3: Cài đặt**
 
 `my-review.models.ts`:
 
@@ -6234,11 +6234,11 @@ input[type='url'], select { box-sizing: border-box; width: 100%; height: 48px; b
 
 `app.routes.ts` client — thêm trong nhóm route đã đăng nhập: `{ path: 'review/:phaseId/:tuan', loadComponent: () => import('./reviews/review-page.component').then((m) => m.ReviewPageComponent), title: 'Review tuần — Duobexiuuu Coaching' },`.
 
-- [ ] **Step 4: Chạy test** — `npx ng test client --watch=false --include="**/reviews/**"` PASS; `npx tsc -p projects/client/tsconfig.app.json --noEmit && npx ng build client` 0 lỗi.
+- [x] **Step 4: Chạy test** — `npx ng test client --watch=false --include="**/reviews/**"` PASS; `npx tsc -p projects/client/tsconfig.app.json --noEmit && npx ng build client` 0 lỗi.
 
-- [ ] **Step 5: So ảnh** — `/review/<phase>/2` ở 390px và 1280px cạnh `HvReview`.
+- [x] **Step 5: So ảnh** — `/review/<phase>/2` ở 390px và 1280px cạnh `HvReview`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add frontend/projects/client/src/app/reviews frontend/projects/client/src/app/app.routes.ts
