@@ -862,7 +862,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** `@ADR-f13-tien-do-hoc-vien-007`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseVersionInfoQueryTests.cs`:
 
@@ -900,12 +900,12 @@ public sealed class PhaseVersionInfoQueryTests(ApiFactory factory)
 
 (`ClientRequests.RunningTodayAsync` phát hành qua API publish nên phase có Bản 1 với `Changes = [PhaseVersion.InitialReason]` — đã kiểm khi soát plan.)
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseVersionInfoQueryTests"`
 Expected: FAIL — build error `'IPhaseRepository' does not contain a definition for 'ListVersionInfosAsync'`.
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `backend/src/Coaching.Domain/Plans/IPhaseRepository.cs` (sau `ListByStudentAsync`):
 
@@ -941,12 +941,12 @@ Mỗi fake `IPhaseRepository` trong `backend/tests` (danh sách từ `grep -rln 
 
 `Changes` có value converter JSON — chọn trong `Select` dịch được (đã kiểm khi soát plan).
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseVersionInfoQueryTests"`
 Expected: PASS. Sau đó `dotnet build backend/Coaching.slnx` xanh (mọi fake đã có method).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Plans/IPhaseRepository.cs backend/src/Coaching.Infrastructure/Persistence/Repositories/PhaseRepository.cs backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseVersionInfoQueryTests.cs
