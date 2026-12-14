@@ -92,6 +92,8 @@ public static class DependencyInjection
         services.AddScoped<DeleteMySetHandler>(); // @BR-f12-nhat-ky-checkin-013
         services.AddScoped<SaveMyExerciseNoteHandler>(); // @BR-f12-nhat-ky-checkin-015 @BR-f12-nhat-ky-checkin-016
         services.AddScoped<SetMySessionStatusHandler>(); // @BR-f12-nhat-ky-checkin-019 @BR-f12-nhat-ky-checkin-020 @BR-f12-nhat-ky-checkin-024
+        services.AddScoped<GetMyCheckInHandler>(); // @BR-f12-nhat-ky-checkin-036 @BR-f12-nhat-ky-checkin-044
+        services.AddScoped<SaveMyCheckInHandler>(); // @ADR-f12-nhat-ky-checkin-006 @BR-f12-nhat-ky-checkin-029
         services.AddScoped<MoveMySessionHandler>(); // @ADR-f11-hom-nay-lich-dinh-duong-004
         services.AddScoped<GetPhaseSummaryHandler>(); // @ADR-f10-chuyen-phase-006
         services.AddScoped<PublishPhaseHandler>(); // @ADR-f06a-phat-hanh-vong-doi-011

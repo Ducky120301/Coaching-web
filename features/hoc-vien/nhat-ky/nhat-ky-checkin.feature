@@ -145,14 +145,12 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-006
   Rule: Học viên có trạng thái coaching Đã kết thúc không ghi và không sửa check-in, vẫn xem được check-in đã có
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Học viên tạm dừng coaching vẫn check-in được
       Given học viên đó có trạng thái coaching Tạm dừng
       When học viên check-in ngày "23/11/2026" với cân nặng "72,2" kg
       Then check-in ngày "23/11/2026" có cân nặng "72,2" kg
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Học viên đã kết thúc coaching không check-in được
       Given học viên đó có trạng thái coaching Đã kết thúc
@@ -544,14 +542,12 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-028
   Rule: Không check-in cho ngày sau hôm nay theo giờ Việt Nam
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Check-in lúc 23:59 cho chính ngày đó
       Given bây giờ là "23/11/2026 23:59" theo giờ Việt Nam
       When học viên check-in ngày "23/11/2026" với cân nặng "72,2" kg
       Then check-in ngày "23/11/2026" có cân nặng "72,2" kg
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Không check-in cho ngày tương lai
       When học viên check-in ngày "25/11/2026" với cân nặng "72,2" kg
@@ -561,14 +557,12 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-029
   Rule: Mỗi học viên có tối đa một check-in cho mỗi ngày; lưu lại check-in của ngày đã có thay toàn bộ giá trị cũ bằng giá trị của lần lưu mới, chỉ số để trống ở lần lưu mới thành chưa nhập
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Lưu lại check-in cùng ngày cập nhật bản đã có
       Given học viên đã check-in ngày "23/11/2026" với cân nặng "72,2" kg và "4.210" bước
       When học viên check-in ngày "23/11/2026" với cân nặng "72,2" kg và "10.900" bước
       Then học viên có đúng một check-in ngày "23/11/2026" với "10.900" bước
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Chỉ số để trống khi lưu lại thành chưa nhập
       Given học viên đã check-in ngày "23/11/2026" với cân nặng "72,2" kg và ngủ "7" giờ
@@ -585,7 +579,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-030
   Rule: Điểm tuân thủ tập và điểm tuân thủ ăn là số nguyên từ 1 đến 10
 
-    @ignore @chua-lam-f12
     @api
     Scenario Outline: Điểm tuân thủ hợp lệ được lưu
       When học viên check-in ngày "23/11/2026" với tuân thủ tập "<diem>"
@@ -600,13 +593,11 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-031
   Rule: Cân nặng check-in là số từ 20 đến 300 kg, tối đa 2 chữ số thập phân
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Cân nặng hợp lệ được lưu
       When học viên check-in ngày "23/11/2026" với cân nặng "72,2" kg
       Then check-in ngày "23/11/2026" có cân nặng "72,2" kg
 
-    @ignore @chua-lam-f12
     @api
     Scenario Outline: Cân nặng ngoài khoảng bị từ chối
       When học viên check-in ngày "23/11/2026" với cân nặng "<can>" kg
@@ -621,7 +612,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-032
   Rule: Số giờ ngủ check-in là số từ 0 đến 24, tối đa 2 chữ số thập phân
 
-    @ignore @chua-lam-f12
     @api
     Scenario Outline: Giờ ngủ hợp lệ được lưu
       When học viên check-in ngày "23/11/2026" với ngủ "<gio>" giờ
@@ -632,7 +622,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
         | 7,5 |
         | 0   |
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Giờ ngủ quá 24 bị từ chối
       When học viên check-in ngày "23/11/2026" với ngủ "25" giờ
@@ -642,13 +631,11 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-033
   Rule: Số bước check-in là số nguyên từ 0 đến 100.000
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Số bước hợp lệ được lưu
       When học viên check-in ngày "23/11/2026" với "4.210" bước
       Then check-in ngày "23/11/2026" có "4.210" bước
 
-    @ignore @chua-lam-f12
     @api
     Scenario Outline: Số bước không hợp lệ bị từ chối
       When học viên check-in ngày "23/11/2026" với "<buoc>" bước
@@ -663,13 +650,11 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-034
   Rule: Vòng eo check-in là số từ 30 đến 300 cm, tối đa 2 chữ số thập phân
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Vòng eo hợp lệ được lưu
       When học viên check-in ngày "23/11/2026" với vòng eo "78,5" cm
       Then check-in ngày "23/11/2026" có vòng eo "78,5" cm
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Vòng eo quá nhỏ bị từ chối
       When học viên check-in ngày "23/11/2026" với vòng eo "10" cm
@@ -679,7 +664,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-035
   Rule: Check-in phải có ít nhất một trong các chỉ số cân nặng, bước, giờ ngủ, tuân thủ tập, tuân thủ ăn, vòng eo; từng chỉ số đều được để trống
 
-    @ignore @chua-lam-f12
     @api
     Scenario Outline: Check-in chỉ với một chỉ số
       When học viên check-in ngày "23/11/2026" với <chi_so> "<gia_tri>"
@@ -690,7 +674,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
         | cân nặng    | 72,2    |
         | tuân thủ ăn | 8       |
 
-    @ignore @chua-lam-f12
     @api
     Scenario Outline: Check-in không có chỉ số nào bị từ chối
       When học viên check-in ngày "23/11/2026" <noi_dung>
@@ -705,7 +688,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-036
   Rule: Check-in của ngày đã có nhật ký cho biết buổi tập thực tế là tên buổi và trạng thái của nhật ký cùng ngày
 
-    @ignore @chua-lam-f12
     @api
     Scenario Outline: Buổi thực tế lấy từ nhật ký cùng ngày
       Given nhật ký buổi "Push" ngày "23/11/2026" đang "<trang_thai>"
@@ -721,7 +703,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-044
   Rule: Check-in của ngày chưa có nhật ký cho biết buổi dự kiến theo lịch kèm "chưa ghi nhật ký", hoặc ngày nghỉ khi ngày đó không có buổi dự kiến
 
-    @ignore @chua-lam-f12
     @api
     Scenario Outline: Buổi thực tế theo lịch khi chưa có nhật ký
       Given hôm nay là "<ngay>" theo giờ Việt Nam
@@ -736,7 +717,6 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-037
   Rule: Việc học viên chưa có phase, hoặc phase của học viên đang ở bất kỳ trạng thái nào, không chặn check-in
 
-    @ignore @chua-lam-f12
     @api
     Scenario Outline: Check-in khi phase không đang chạy
       Given <trang_thai_phase>
@@ -748,14 +728,12 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
         | phase "Phase 1" đã tạm dừng từ "20/11/2026"    |
         | phase "Phase 1" đã kết thúc ngày "21/11/2026"  |
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Học viên chưa có phase nào vẫn check-in được
       Given học viên "Lê Thu Hà" chưa có phase nào được phát hành
       When học viên "Lê Thu Hà" check-in ngày "23/11/2026" với cân nặng "58,0" kg
       Then học viên "Lê Thu Hà" có check-in ngày "23/11/2026" với cân nặng "58,0" kg
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Ngày giữa hai phase vẫn check-in được
       Given phase "Phase 1" đã kết thúc ngày "21/11/2026"
@@ -777,13 +755,11 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
   @BR-f12-nhat-ky-checkin-039
   Rule: Thời gian đã trôi qua không chặn việc ghi mới hoặc sửa check-in của ngày đã qua
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Ghi bù check-in ngày đã qua
       When học viên check-in ngày "20/11/2026" với cân nặng "72,4" kg
       Then check-in ngày "20/11/2026" có cân nặng "72,4" kg
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Sửa check-in cũ làm đổi trung bình coach thấy
       Given học viên đã check-in cân nặng "72,0" kg ngày "17/11/2026" và "72,0" kg ngày "18/11/2026"
@@ -912,14 +888,12 @@ Feature: Nhật ký buổi tập và check-in ngày của học viên
       Then học viên bị từ chối vì ngày "18/11/2026" không có buổi tập
       And học viên "Lê Thu Hà" không có nhật ký ngày "18/11/2026"
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Học viên không xem được check-in của học viên khác
       Given học viên "Lê Thu Hà" đã check-in ngày "23/11/2026" với cân nặng "58,0" kg
       When học viên "Phạm Hoàng Quân" xem check-in ngày "23/11/2026"
       Then học viên "Phạm Hoàng Quân" không thấy cân nặng "58,0" kg
 
-    @ignore @chua-lam-f12
     @api
     Scenario: Tài khoản coach không check-in được
       Given coach "Duobexiuuu" đã đăng nhập

@@ -2,6 +2,7 @@ using Coaching.Api.Common;
 using Coaching.Application.Client;
 using Coaching.Application.Client.Commands;
 using Coaching.Application.Client.Queries;
+using Coaching.Application.Common;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Coaching.Api.Controllers.Client;
@@ -11,7 +12,7 @@ namespace Coaching.Api.Controllers.Client;
 /// @ADR-f12-nhat-ky-checkin-004: theo ngày "yyyy-MM-dd".
 /// </summary>
 public sealed class MyTrackingController(GetMySessionLogHandler getLog, SaveMySetHandler saveSet, DeleteMySetHandler deleteSet,
-    SaveMyExerciseNoteHandler exerciseNote, SetMySessionStatusHandler status) : ClientControllerBase
+    SaveMyExerciseNoteHandler exerciseNote, SetMySessionStatusHandler status, GetMyCheckInHandler getCheckIn, SaveMyCheckInHandler saveCheckIn) : ClientControllerBase
 {
     [HttpGet("~/api/client/me/session-logs/{date}")]
     [ProducesResponseType<MySessionLogDto>(StatusCodes.Status200OK)]
@@ -40,4 +41,20 @@ public sealed class MyTrackingController(GetMySessionLogHandler getLog, SaveMySe
     [ProducesResponseType<MySessionLogSummaryDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SetStatus(DateOnly date, [FromBody] SetStatusCommand command, CancellationToken cancellationToken) =>
         (await status.HandleAsync(date, command, cancellationToken)).ToActionResult(this);
+
+    [HttpGet("~/api/client/me/check-ins/{date}")]
+    [ProducesResponseType<MyCheckInDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> CheckIn(DateOnly date, CancellationToken cancellationToken) =>
+        (await getCheckIn.HandleAsync(date, cancellationToken)).ToActionResult(this);
+
+    // @ADR-f12-nhat-ky-checkin-006: số lẻ / ngoài khoảng của bước, điểm tuân thủ → checkin.value_invalid (SaveCheckInRequest.ToCommand)
+    [HttpPut("~/api/client/me/check-ins/{date}")]
+    [ProducesResponseType<MyCheckInDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SaveCheckIn(DateOnly date, [FromBody] SaveCheckInRequest request, CancellationToken cancellationToken)
+    {
+        var command = request.ToCommand();
+        if (!command.IsSuccess)
+            return Result<MyCheckInDto>.Failure(command.Error!).ToActionResult(this);
+        return (await saveCheckIn.HandleAsync(date, command.Value, cancellationToken)).ToActionResult(this);
+    }
 }

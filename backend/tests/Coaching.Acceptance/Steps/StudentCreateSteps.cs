@@ -21,7 +21,8 @@ public sealed class StudentCreateSteps(AcceptanceContext ctx, StudentApi api)
     [Given(@"^coach ""([^""]*)"" đã đăng nhập$")]
     public async Task CoachLoggedIn(string coachName)
     {
-        Assert.Equal(AcceptanceContext.AdminName, coachName);
+        // nhật-ky-checkin.feature gọi coach là "Duobexiuuu" (không có tiền tố "Coach ")
+        Assert.Contains(coachName, new[] { AcceptanceContext.AdminName, AcceptanceContext.AdminName.Replace("Coach ", "", StringComparison.Ordinal) });
         await api.LoginCoachAsync();
     }
 

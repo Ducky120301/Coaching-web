@@ -262,12 +262,19 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
 
     // @BR-f12-nhat-ky-checkin-021 @BR-f12-nhat-ky-checkin-024: buổi đã bỏ (PUT status Skipped trên buổi Chưa ghi tạo nhật ký Bỏ buổi)
     [Given("^nhật ký buổi " + Q + " ngày " + Q + " đang " + Q + "$")]
+    // F12 T9 (BR-036): "Hoàn thành" / "Lưu dở" không nêu set → Hoàn thành cần ít nhất một set (BR-019) nên ghi 26 kg × 10 cho bài đầu; Lưu dở không set
     public async Task LogInStatusAlone(string session, string date, string status)
     {
-        Assert.Equal("Skipped", StatusCode(status));
-        await tracking.SetStatusOkAsync(Date(date), "Skipped");
+        var code = StatusCode(status);
+        Assert.Contains(code, new[] { "Skipped", "Draft", "Completed" });
+        if (code == "Completed")
+        {
+            var first = (await tracking.SessionLogAsync(Date(date))).Exercises[0];
+            await tracking.SaveSetOkAsync(Date(date), first.Name, 1, 26m, 10m);
+        }
+        await tracking.SetStatusOkAsync(Date(date), code);
         var log = await tracking.SessionLogAsync(Date(date));
-        Assert.Equal((session, "Skipped"), (log.SessionName, log.Status));
+        Assert.Equal((session, code), (log.SessionName, log.Status));
     }
 
     // @BR-f12-nhat-ky-checkin-022: buổi Hoàn thành có tổng N set, trong đó bài nêu có M set (phần còn lại rải mỗi bài khác một set)

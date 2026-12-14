@@ -22,3 +22,19 @@ public sealed record MySessionLogDto(DateOnly Date, DateOnly Origin, Guid PhaseI
 
 /// <summary>Trả sau mỗi lệnh ghi nhật ký. ExerciseVolume: volume bài vừa sửa (null với lệnh trạng thái).</summary>
 public sealed record MySessionLogSummaryDto(string Status, MyLogProgressDto Progress, DateTimeOffset SavedAt, decimal? ExerciseVolume);
+
+// @BR-f12-nhat-ky-checkin-036 @BR-f12-nhat-ky-checkin-044
+public sealed record MyCheckInValuesDto(decimal? WeightKg, int? Steps, decimal? SleepHours, byte? TrainingAdherence, byte? DietAdherence,
+    decimal? WaistCm);
+
+/// <summary>@BR-f12-nhat-ky-checkin-036 @BR-f12-nhat-ky-checkin-044: Status "Completed" | "Draft" | "Skipped" | "NotLogged"; null ở MyCheckInDto = ngày nghỉ.</summary>
+public sealed record MyActualSessionDto(string Name, string Status);
+
+public sealed record MyCheckInDayDto(DateOnly Date, decimal? WeightKg, int? Steps, decimal? SleepHours);
+
+/// <summary>
+/// Metrics: chỉ số coach yêu cầu ("Weight", "Steps", "Sleep", "Adherence", "Waist"). Recent: 7 ngày tới Date. Note: ghi chú do học viên viết
+/// (@ADR-f12-nhat-ky-checkin-008), không phải ghi chú nội bộ của coach.
+/// </summary>
+public sealed record MyCheckInDto(DateOnly Date, int? WeekNumber, MyCheckInValuesDto Values, string? Note, DateTimeOffset? SavedAt,
+    IReadOnlyList<string> Metrics, MyActualSessionDto? ActualSession, IReadOnlyList<MyCheckInDayDto> Recent, bool CanEdit, string? BlockedCode);

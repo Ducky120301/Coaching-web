@@ -115,4 +115,39 @@ public sealed class MyTrackingApi(MyPlanApi myPlan)
         Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         return LastLog!;
     }
+
+    public static string CheckInUrl(DateOnly date) => $"/api/client/me/check-ins/{date:yyyy-MM-dd}";
+
+    /// <summary>Check-in gần nhất đọc được (null khi lần đọc gần nhất không 200).</summary>
+    public MyCheckInDto? LastCheckIn { get; private set; }
+
+    /// <summary>GET check-in của ngày bằng token học viên. Nhớ phản hồi.</summary>
+    public async Task<HttpResponseMessage> TryCheckInAsync(DateOnly date, string? fullName = null)
+    {
+        var response = await myPlan.GetAsync(CheckInUrl(date), fullName);
+        LastResponse = response;
+        LastCheckIn = response.StatusCode == HttpStatusCode.OK ? await response.Content.ReadFromJsonAsync<MyCheckInDto>() : null;
+        return response;
+    }
+
+    public async Task<MyCheckInDto> CheckInAsync(DateOnly date, string? fullName = null)
+    {
+        var response = await TryCheckInAsync(date, fullName);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return LastCheckIn!;
+    }
+
+    /// <summary>PUT check-in của ngày (thân JSON do bước dựng — số thập phân giữ nguyên để thử lỗi dữ liệu). Nhớ phản hồi.</summary>
+    public async Task<HttpResponseMessage> SaveCheckInAsync(DateOnly date, IReadOnlyDictionary<string, object?> body, string? fullName = null)
+    {
+        LastResponse = await myPlan.SendAsync(HttpMethod.Put, CheckInUrl(date), body, fullName);
+        return LastResponse;
+    }
+
+    /// <summary>Như <see cref="SaveCheckInAsync"/> nhưng phải thành công (200).</summary>
+    public async Task SaveCheckInOkAsync(DateOnly date, IReadOnlyDictionary<string, object?> body, string? fullName = null)
+    {
+        var response = await SaveCheckInAsync(date, body, fullName);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+    }
 }
