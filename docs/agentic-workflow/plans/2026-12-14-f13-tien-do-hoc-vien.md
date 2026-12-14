@@ -977,7 +977,7 @@ Claude-Session: https://claude.ai/code/session_017b7Z6S6aRRfSSpDxz9iGBs"
 
 **Owns:** `@ADR-f13-tien-do-hoc-vien-001`, `@ADR-f13-tien-do-hoc-vien-005` · `NFR-f13-tien-do-hoc-vien-001`, `NFR-f13-tien-do-hoc-vien-002`, `NFR-f13-tien-do-hoc-vien-003`, `NFR-f13-tien-do-hoc-vien-004`, `NFR-f13-tien-do-hoc-vien-005`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `backend/tests/Coaching.Api.IntegrationTests/Client/MyProgressApiTests.cs`:
 
@@ -1118,12 +1118,12 @@ Helper thêm vào `backend/tests/Coaching.Api.IntegrationTests/Client/ClientRequ
 
 (`PhaseRequests.Command(name, start, weeks)`: dùng đúng chữ ký sẵn có — `grep -n "public static" backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseRequests.cs`. `SetStatusAsync(factory, id, "Ended")` tự đặt `EndedOn = Start + 7×Weeks − 1`. Thêm `using`: `System.Net.Http.Json`, `Coaching.Application.Abstractions`.)
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~MyProgressApiTests"`
 Expected: FAIL — build error `The type or namespace name 'MyProgressDto' could not be found`.
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `backend/src/Coaching.Application/Client/MyProgressDtos.cs`:
 
@@ -1241,14 +1241,14 @@ public sealed class MyProgressController(GetMyProgressHandler handler) : ClientC
         services.AddScoped<GetMyProgressHandler>(); // @ADR-f13-tien-do-hoc-vien-001
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run (tuần tự):
 - `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~MyProgressApiTests|FullyQualifiedName~ClientDtoTests"`
 
 Expected: PASS (4 test mới + `ClientDtoTests` quét `MyProgressController` không có property "Note").
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Client/MyProgressDtos.cs backend/src/Coaching.Application/Client/Queries/GetMyProgress.cs backend/src/Coaching.Api/Controllers/Client/MyProgressController.cs backend/src/Coaching.Application/DependencyInjection.cs backend/tests/Coaching.Api.IntegrationTests/Client/MyProgressApiTests.cs backend/tests/Coaching.Api.IntegrationTests/Client/ClientRequests.cs
