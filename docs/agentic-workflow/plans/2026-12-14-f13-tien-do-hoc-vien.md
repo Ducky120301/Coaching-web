@@ -1699,7 +1699,7 @@ Màn: **HvTienDo — `/tien-do`** (tech-design §3 "Thiết kế giao diện (UI
 
 **Owns:** `@ADR-f13-tien-do-hoc-vien-006`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `frontend/projects/client/src/app/progress/progress-format.spec.ts`:
 
@@ -1798,12 +1798,12 @@ it('chưa có phase → "Coach đang chuẩn bị giáo án."', () => {
 
 (`render(list, conclusions, progress = EMPTY_PROGRESS)`: thêm `http.expectOne('/api/client/me/progress').flush(progress)` cạnh hai `expectOne` cũ.)
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/progress/*.spec.ts"`
 Expected: FAIL — `Cannot find module './progress-format'` / `./my-progress.api`.
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `frontend/projects/client/src/app/progress/my-progress.models.ts`:
 
@@ -1992,12 +1992,12 @@ Sửa doc comment class: bỏ câu "thẻ phase, biểu đồ, thay đổi giáo
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd frontend && npx ng test client --watch=false --include="**/progress/*.spec.ts"`
 Expected: PASS (spec cũ F09 + spec mới). Rồi `npx tsc -p projects/client/tsconfig.app.json --noEmit` sạch.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/projects/client/src/app/progress/
