@@ -48,3 +48,28 @@ article {
 }
 .empty { margin: 0; font-size: 14px; color: var(--muted); }
 .err { margin: 0; font-size: 14px; color: var(--alert); }
+// F13 — @ADR-f13-tien-do-hoc-vien-006: khối "Trung bình theo tuần" (tpl HvTienDo; chip = chip() của factory)
+.chart {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; }
+.tabs {
+  display: flex; gap: 6px;
+  button {
+    height: 44px; padding: 0 16px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--field);
+    &.on { background: var(--primary); color: var(--onPrimary); border: 0; font-weight: 600; }
+  }
+}
+.bars {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; align-items: end; height: 200px; border-bottom: 1px solid var(--line);
+  .bar { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+  .v { font-size: 12px; font-weight: 600; }
+  .col-bar { display: block; width: 100%; max-width: 44px; border-radius: 10px 10px 4px 4px; background: var(--soft); &.last { background: var(--primary); } }
+}
+.lbl {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: -6px;
+  span { font-size: 11px; color: var(--muted); text-align: center; }
+}
+.note { margin: 0; font-size: 13px; color: var(--ink2); }

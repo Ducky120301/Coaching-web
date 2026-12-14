@@ -1,4 +1,4 @@
-import { MyProgressPhase } from './my-progress.models';
+import { MyProgressPhase, MyTrendWeek, TrendMetric } from './my-progress.models';
 
 /** `yyyy-MM-dd` → `dd/MM`. */
 export const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
@@ -30,3 +30,26 @@ export function phaseChip(p: MyProgressPhase): PhaseChip | null {
     default: return null;
   }
 }
+
+/** Thứ tự tab của prototype: Cân nặng, Bước, Giấc ngủ. */
+export const METRICS: { key: TrendMetric; label: string }[] = [
+  { key: 'weight', label: 'Cân nặng' }, { key: 'steps', label: 'Bước' }, { key: 'sleep', label: 'Giấc ngủ' },
+];
+
+const ONE_DECIMAL = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const INTEGER = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
+
+/** @ADR-f13-tien-do-hoc-vien-006 @BR-f13-tien-do-hoc-vien-015: server đã làm tròn; ở đây chỉ định dạng vi-VN. Không giá trị → "–" *(suy ra)*. */
+export const formatValue = (metric: TrendMetric, v: number | null) =>
+  v == null ? '–' : metric === 'steps' ? INTEGER.format(v) : ONE_DECIMAL.format(v);
+
+/** @ADR-f13-tien-do-hoc-vien-006: % chiều cao cột = 15 + (v − min)/(max − min) × 70; min = max → 50 %; null giữ null (không cột). */
+export function barHeights(values: (number | null)[]): (number | null)[] {
+  const vals = values.filter((v): v is number => v != null);
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+  return values.map((v) => (v == null ? null : max === min ? 50 : Math.round(15 + ((v - min) / (max - min)) * 70)));
+}
+
+/** @BR-f13-tien-do-hoc-vien-013 */
+export const weekLabel = (w: MyTrendWeek) => `P${w.phaseNumber} T${w.week}`;

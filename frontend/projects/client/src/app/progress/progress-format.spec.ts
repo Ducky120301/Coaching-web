@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MyProgressPhase } from './my-progress.models';
-import { phaseChip, phaseLine, programLine } from './progress-format';
+import { barHeights, formatValue, phaseChip, phaseLine, programLine, weekLabel } from './progress-format';
 
 const base: MyProgressPhase = {
   number: 2, name: 'Accumulation 2', stage: 'Running', start: '2026-11-10', end: '2026-12-07', weeks: 4, week: 2,
@@ -27,4 +27,19 @@ describe('progress-format (HvTienDo thẻ phase)', () => {
     expect(phaseLine({ ...scheduled, waitsForNumber: 2 })).toBe('Phase 3, khi phase 2 kết thúc');
     expect(phaseChip(scheduled)).toBeNull();
   });
+});
+
+// @ADR-f13-tien-do-hoc-vien-006 @BR-f13-tien-do-hoc-vien-015: định dạng vi-VN + chiều cao cột 15 + (v − min)/(max − min) × 70 %
+describe('progress-format (biểu đồ)', () => {
+  it('định dạng số', () => {
+    expect(formatValue('weight', 73.8)).toBe('73,8');
+    expect(formatValue('sleep', 7)).toBe('7,0');
+    expect(formatValue('steps', 9297)).toBe('9.297');
+    expect(formatValue('weight', null)).toBe('–');
+  });
+  it('chiều cao cột', () => {
+    expect(barHeights([72, null, 74, 73])).toEqual([15, null, 85, 50]);
+    expect(barHeights([7, 7])).toEqual([50, 50]);
+  });
+  it('nhãn tuần', () => expect(weekLabel({ phaseNumber: 2, week: 2, weight: null, steps: null, sleep: null })).toBe('P2 T2'));
 });

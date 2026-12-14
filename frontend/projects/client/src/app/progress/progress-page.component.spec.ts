@@ -17,6 +17,16 @@ const LIST: MyReviewList = {
 };
 
 const EMPTY_PROGRESS = { today: '2026-11-23', programStart: null, phases: [], trend: { weeks: [], remarks: { weight: null, steps: null, sleep: null } }, milestones: [] };
+const TREND = {
+  ...EMPTY_PROGRESS,
+  trend: {
+    weeks: [
+      { phaseNumber: 1, week: 1, weight: 73.8, steps: 8900, sleep: null },
+      { phaseNumber: 2, week: 2, weight: 72.4, steps: 10840, sleep: 7.1 },
+    ],
+    remarks: { weight: 'Giảm 1,4 kg so với 1 tuần trước.', steps: 'Tăng 1.940 bước so với 1 tuần trước.', sleep: null },
+  },
+};
 const PROGRESS = {
   ...EMPTY_PROGRESS,
   programStart: '2026-10-13',
@@ -48,13 +58,17 @@ describe('ProgressPageComponent (HV07 phần F09)', () => {
   });
 
   function render(list: MyReviewList, conclusions: unknown[] = [], progress: unknown = EMPTY_PROGRESS) {
+    return renderFixture(list, conclusions, progress).nativeElement as HTMLElement;
+  }
+
+  function renderFixture(list: MyReviewList, conclusions: unknown[] = [], progress: unknown = EMPTY_PROGRESS) {
     const fixture = TestBed.createComponent(ProgressPageComponent);
     fixture.detectChanges();
     http.expectOne((r) => r.url.endsWith('/api/client/me/reviews')).flush(list);
     http.expectOne((r) => r.url.endsWith('/api/client/me/phase-conclusions')).flush(conclusions);
     http.expectOne((r) => r.url.endsWith('/api/client/me/progress')).flush(progress as object);
     fixture.detectChanges();
-    return fixture.nativeElement as HTMLElement;
+    return fixture;
   }
 
   // @BR-f09-review-tuan-024 @BR-f09-review-tuan-025 @BR-f09-review-tuan-026: tuần mới nhất trước, trạng thái, phản hồi của coach (prototype HvTienDo)
@@ -150,5 +164,25 @@ describe('ProgressPageComponent (HV07 phần F09)', () => {
     expect(el.querySelector('header p')).toBeNull();
     expect(el.querySelector('ol[aria-label="Các phase"]')).toBeNull();
     expect(el.textContent).toContain('Coach đang chuẩn bị giáo án.');
+  });
+
+  // @BR-f13-tien-do-hoc-vien-010 @BR-f13-tien-do-hoc-vien-012 @BR-f13-tien-do-hoc-vien-013 @BR-f13-tien-do-hoc-vien-014 @ADR-f13-tien-do-hoc-vien-006: cột, nhãn, nhận xét, đổi chỉ số
+  it('biểu đồ trung bình theo tuần', () => {
+    const fixture = renderFixture(LIST, [], TREND);
+    const el: HTMLElement = fixture.nativeElement;
+    const sec = el.querySelector('section[aria-labelledby="h-chart"]')!;
+    expect([...sec.querySelectorAll('.lbl span')].map((s) => s.textContent)).toEqual(['P1 T1', 'P2 T2']);
+    expect([...sec.querySelectorAll('.bar .v')].map((s) => s.textContent)).toEqual(['73,8', '72,4']);
+    expect(sec.querySelector('.note')!.textContent).toBe('Giảm 1,4 kg so với 1 tuần trước.');
+    (sec.querySelectorAll('[role="tab"]')[2] as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect([...sec.querySelectorAll('.bar .v')].map((s) => s.textContent)).toEqual(['–', '7,1']);
+    expect(sec.querySelector('.note')).toBeNull();
+    expect(sec.querySelectorAll('[role="tab"]')[2].getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('chưa có tuần → câu trống', () => {
+    const el = render(LIST, [], EMPTY_PROGRESS);
+    expect(el.querySelector('section[aria-labelledby="h-chart"]')!.textContent).toContain('Chưa có tuần tập nào để vẽ biểu đồ.');
   });
 });

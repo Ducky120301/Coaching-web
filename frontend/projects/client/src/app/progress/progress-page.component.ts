@@ -6,8 +6,8 @@ import { MyReviewApi } from '../reviews/my-review.api';
 import { MyPhaseConclusion, MyReviewList, MyReviewWeek, statusChip } from '../reviews/my-review.models';
 import { problemText } from '../tracking/number-input';
 import { MyProgressApi } from './my-progress.api';
-import { MyProgress } from './my-progress.models';
-import { dm, phaseChip, phaseLine, programLine } from './progress-format';
+import { MyProgress, TrendMetric } from './my-progress.models';
+import { METRICS, barHeights, dm, formatValue, phaseChip, phaseLine, programLine, weekLabel } from './progress-format';
 
 const TZ = 'Asia/Ho_Chi_Minh';
 const LOAD_FAILED = 'Không tải được review các tuần. Thử lại sau.'; // *(suy ra)*
@@ -47,6 +47,23 @@ export class ProgressPageComponent {
   readonly phaseCards = computed(() => (this.progress()?.phases ?? []).map((p) => ({
     key: `${p.number}`, line: phaseLine(p), name: p.name, chip: phaseChip(p), current: p.isCurrent, scheduled: p.stage === 'Scheduled',
   })));
+
+  // @BR-f13-tien-do-hoc-vien-010 @BR-f13-tien-do-hoc-vien-012 @BR-f13-tien-do-hoc-vien-014: tuần + nhận xét do server trả; @ADR-f13-tien-do-hoc-vien-006: biểu đồ HTML/CSS
+  protected readonly metrics = METRICS;
+  readonly metric = signal<TrendMetric>('weight');
+  readonly chart = computed(() => {
+    const trend = this.progress()?.trend;
+    const m = this.metric();
+    const weeks = trend?.weeks ?? [];
+    const values = weeks.map((w) => w[m]);
+    const heights = barHeights(values);
+    const label = METRICS.find((x) => x.key === m)!.label;
+    return {
+      bars: weeks.map((w, i) => ({ key: weekLabel(w), label: weekLabel(w), value: formatValue(m, values[i]), height: heights[i], last: i === weeks.length - 1 })),
+      remark: trend?.remarks[m] ?? null,
+      aria: `${label} trung bình ${weeks.length} tuần: ${values.map((v) => formatValue(m, v)).join(', ')}`,
+    };
+  });
 
   // @BR-f09-review-tuan-024: thứ tự tuần (mới nhất trước) do server trả; @BR-f09-review-tuan-025: chip theo trạng thái
   readonly weeks = computed(() => (this.list()?.weeks ?? []).map((w) => ({ ...w, title: `Tuần ${w.week}, ${lower(w.phaseName)}`, line: this.line(w) })));

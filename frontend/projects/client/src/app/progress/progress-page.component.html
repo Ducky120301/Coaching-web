@@ -22,6 +22,36 @@
 }
 <div class="cols">
   <div class="col">
+    @if (progress()) {
+      <!-- @ADR-f13-tien-do-hoc-vien-006 @BR-f13-tien-do-hoc-vien-010 @BR-f13-tien-do-hoc-vien-012 @BR-f13-tien-do-hoc-vien-013 @BR-f13-tien-do-hoc-vien-014: biểu đồ HTML/CSS theo tpl prototype HvTienDo -->
+      <section aria-labelledby="h-chart" class="chart">
+        <div class="chart-head">
+          <h2 id="h-chart">Trung bình theo tuần</h2>
+          @if (chart().bars.length) {
+            <div role="tablist" aria-label="Chỉ số" class="tabs">
+              @for (m of metrics; track m.key) {
+                <button type="button" role="tab" [attr.aria-selected]="metric() === m.key" [class.on]="metric() === m.key" (click)="metric.set(m.key)">{{ m.label }}</button>
+              }
+            </div>
+          }
+        </div>
+        @if (chart().bars.length) {
+          <div role="img" [attr.aria-label]="chart().aria" class="bars">
+            @for (b of chart().bars; track b.key) {
+              <div class="bar">
+                <span class="v">{{ b.value }}</span>
+                @if (b.height != null) { <span class="col-bar" [class.last]="b.last" [style.height.%]="b.height"></span> }
+              </div>
+            }
+          </div>
+          <div class="lbl">@for (b of chart().bars; track b.key) { <span>{{ b.label }}</span> }</div>
+          @if (chart().remark) { <p class="note">{{ chart().remark }}</p> }
+        } @else {
+          <!-- *(suy ra)*: prototype không có trạng thái rỗng -->
+          <p class="empty">Chưa có tuần tập nào để vẽ biểu đồ.</p>
+        }
+      </section>
+    }
     <section aria-labelledby="h-rv" class="sec">
       <h2 id="h-rv">Review các tuần</h2>
       @if (loadError()) { <p role="alert" class="err">{{ loadError() }}</p> }
