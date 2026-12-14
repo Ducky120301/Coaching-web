@@ -75,7 +75,9 @@ public sealed class AdminReviewApi(AcceptanceContext ctx, StudentApi students)
     private static async Task<(HttpStatusCode Status, JsonElement Body)> ReadAsync(HttpResponseMessage response)
     {
         var text = await response.Content.ReadAsStringAsync();
-        var body = string.IsNullOrWhiteSpace(text) ? default : JsonDocument.Parse(text).RootElement.Clone();
-        return (response.StatusCode, body);
+        if (string.IsNullOrWhiteSpace(text))
+            return (response.StatusCode, default);
+        using var document = JsonDocument.Parse(text);
+        return (response.StatusCode, document.RootElement.Clone());
     }
 }

@@ -8,11 +8,11 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Coaching.Acceptance.Support;
 
 /// <summary>
-/// F09: dựng nội dung buổi cho số liệu tuần của review — phase của Background chỉ có một bài mỗi buổi ("Bench press"); bài nêu trong câu step
+/// Sửa nội dung phase Đang chạy cho kịch bản (F12 nhật ký, F09 số liệu tuần của review) — phase của Background chỉ có một bài mỗi buổi ("Bench press"); bài nêu trong câu step
 /// (Incline dumbbell press, Lat pulldown…) hoặc số bài của buổi (3 trong 5 bài) được thêm vào cuối buổi. Sửa như SessionLogSteps: đưa phase về Nháp
 /// (ghi DB), lưu buổi qua API coach ở ngày an toàn, trả về Đang chạy đúng ngày bắt đầu cũ — không tạo phiên bản.
 /// </summary>
-public sealed class ReviewPlanSetup(AcceptanceContext ctx, PhaseApi phases, PhaseSessionApi sessionApi, PlanExerciseApi planExercises,
+public sealed class RunningPhaseSetup(AcceptanceContext ctx, PhaseApi phases, PhaseSessionApi sessionApi, PlanExerciseApi planExercises,
     PhaseStateSeeder seeder)
 {
     /// <summary>Bài lấp buổi (như SessionLogSteps.MoreExercises) khi câu step nêu số bài của buổi.</summary>
@@ -73,11 +73,17 @@ public sealed class ReviewPlanSetup(AcceptanceContext ctx, PhaseApi phases, Phas
             Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
         });
 
-    private Task EditAsync(Func<PhaseDetailDto, IReadOnlyList<SessionDraft>> drafts) =>
+    private Task EditAsync(Func<PhaseDetailDto, IReadOnlyList<SessionDraft>> drafts) => EditSessionsAsync(d => Task.FromResult(drafts(d)));
+
+    /// <summary>
+    /// Đưa phase hiện tại (Đang chạy) về Nháp (ghi DB), lưu lại các buổi do <paramref name="drafts"/> dựng qua API coach ở ngày an toàn rồi trả về Đang
+    /// chạy đúng ngày bắt đầu cũ — không tạo phiên bản. Dùng chung cho F12 (SessionLogSteps) và F09.
+    /// </summary>
+    public Task EditSessionsAsync(Func<PhaseDetailDto, Task<IReadOnlyList<SessionDraft>>> drafts) =>
         EditPhaseAsync(async () =>
         {
             var detail = await sessionApi.GetAsync(PhaseId);
-            var response = await sessionApi.TrySaveAsync(detail, drafts(detail));
+            var response = await sessionApi.TrySaveAsync(detail, await drafts(detail));
             Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
         });
 

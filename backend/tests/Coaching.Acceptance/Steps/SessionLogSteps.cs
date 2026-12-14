@@ -21,7 +21,8 @@ namespace Coaching.Acceptance.Steps;
 /// </summary>
 [Binding]
 public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyTrackingApi tracking, PhaseApi phases, PhaseSessionApi sessionApi,
-    PlanExerciseApi planExercises, PhaseStateSeeder seeder, StudentApi students, TrackingSeeder trackingSeeder, MyReviewApi reviews)
+    PlanExerciseApi planExercises, PhaseStateSeeder seeder, StudentApi students, TrackingSeeder trackingSeeder, MyReviewApi reviews,
+    RunningPhaseSetup phaseSetup)
 {
     private const string Q = @"""([^""]*)""";
 
@@ -157,28 +158,8 @@ public sealed class SessionLogSteps(AcceptanceContext ctx, MyPlanApi myPlan, MyT
 
     private static string VolumeText(decimal kg) => $"{kg.ToString("0.##", CultureInfo.InvariantCulture)} kg";
 
-    /// <summary>
-    /// Đưa phase hiện tại về Nháp (ghi DB), lưu lại các buổi do <paramref name="drafts"/> dựng qua API coach ở ngày an toàn rồi trả về Đang chạy đúng ngày
-    /// bắt đầu cũ — không tạo phiên bản.
-    /// </summary>
-    private async Task EditSessionsAsync(Func<PhaseDetailDto, Task<IReadOnlyList<SessionDraft>>> drafts)
-    {
-        var phaseId = phases.IdOf(phases.Phase);
-        DateOnly start;
-        await using (var scope = ctx.Host.Services.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var row = await db.Phases.Where(p => p.Id == phaseId).Select(p => new { p.StartDate, p.Status }).SingleAsync();
-            Assert.Equal(PhaseStatus.Running, row.Status);
-            start = row.StartDate;
-            await db.Phases.Where(p => p.Id == phaseId).ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, PhaseStatus.Draft));
-        }
-        await seeder.SetStartAsync(phaseId, PhaseLifecycleApi.SafeStart);
-        var detail = await sessionApi.GetAsync(phaseId);
-        var response = await sessionApi.TrySaveAsync(detail, await drafts(detail));
-        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
-        await seeder.RunningAsync(phaseId, start);
-    }
+    /// <summary>Sửa buổi của phase Đang chạy hiện tại — <see cref="RunningPhaseSetup.EditSessionsAsync"/>.</summary>
+    private Task EditSessionsAsync(Func<PhaseDetailDto, Task<IReadOnlyList<SessionDraft>>> drafts) => phaseSetup.EditSessionsAsync(drafts);
 
     private async Task<int> LogCountAsync(Guid studentId, DateOnly date)
     {

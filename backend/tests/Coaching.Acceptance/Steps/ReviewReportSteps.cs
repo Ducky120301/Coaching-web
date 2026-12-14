@@ -15,7 +15,7 @@ namespace Coaching.Acceptance.Steps;
 /// </summary>
 [Binding]
 public sealed class ReviewReportSteps(AcceptanceContext ctx, AdminReviewApi coach, MyReviewApi mine, MyPlanApi myPlan, MyTrackingApi tracking,
-    StudentApi students, PhaseApi phases, PhaseLifecycleApi lifecycle, ReviewPlanSetup planSetup)
+    StudentApi students, PhaseApi phases, PhaseLifecycleApi lifecycle, RunningPhaseSetup planSetup)
 {
     private const string Q = @"""([^""]*)""";
 

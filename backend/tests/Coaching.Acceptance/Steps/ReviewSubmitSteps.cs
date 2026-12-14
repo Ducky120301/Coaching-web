@@ -18,7 +18,7 @@ namespace Coaching.Acceptance.Steps;
 /// </summary>
 [Binding]
 public sealed class ReviewSubmitSteps(AcceptanceContext ctx, MyReviewApi api, MyPlanApi myPlan, StudentApi students, PhaseApi phases,
-    ReviewPlanSetup planSetup)
+    RunningPhaseSetup planSetup)
 {
     private const string Q = @"""([^""]*)""";
 
@@ -301,7 +301,9 @@ public sealed class ReviewSubmitSteps(AcceptanceContext ctx, MyReviewApi api, My
     {
         var (status, current) = await api.Get(phaseId, week, who);
         var found = status == HttpStatusCode.OK;
-        // Task 11: file coach không có bước thêm bài vào buổi — video form của bài chưa có trong tuần → thêm bài vào buổi đầu của phase rồi đọc lại
+        // Task 11 — CÓ CHỦ Ý thêm bài vào giáo án: file coach không có bước "buổi … có bài …", phase Background chỉ có "Bench press". Câu nêu
+        // "video form bài X" mà X chưa có trong tuần → thêm X vào cuối buổi đầu của phase (RunningPhaseSetup) rồi đọc lại. Hệ quả: bước này KHÔNG dùng
+        // được để thử lỗi review.exercise_not_in_week — kịch bản đó phải gửi exerciseId lạ trực tiếp.
         var named = Regex.Matches(tail, "video form bài " + Q).Select(m => m.Groups[1].Value).ToList();
         if (found && named.Any(n => current.GetProperty("exercises").EnumerateArray().All(e => e.GetProperty("name").GetString() != n)))
         {
