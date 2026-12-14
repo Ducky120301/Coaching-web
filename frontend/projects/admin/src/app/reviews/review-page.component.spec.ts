@@ -162,7 +162,7 @@ describe('ReviewPageComponent (AD06)', () => {
     http.expectOne(`${BASE}/p2/2/viewed`).flush({ ...REVIEW, status: 'Viewed' });
     await render();
     el.querySelector<HTMLButtonElement>('button.send')!.click();
-    http.expectOne(`${BASE}/p2/2/response`).flush({ title: 'Review đã có bản mới, hãy tải lại.', type: 'review.stale' }, { status: 409, statusText: 'Conflict' });
+    http.expectOne(`${BASE}/p2/2/response`).flush({ title: 'Review đã có bản mới, hãy tải lại.', type: 'review.stale', code: 'review.stale' }, { status: 409, statusText: 'Conflict' });
     await render();
     const alert = el.querySelector('[role="alert"]');
     expect(alert?.textContent).toContain('Review đã có bản mới, hãy tải lại.');
@@ -230,10 +230,34 @@ describe('ReviewPageComponent (AD06)', () => {
     fixture.componentRef.setInput('tuan', '3');
     fixture.detectChanges();
     http.expectOne(BASE).flush(WEEKS);
-    http.expectOne(`${BASE}/p2/3`).flush({ title: 'not found' }, { status: 404, statusText: 'Not Found' });
+    http.expectOne(`${BASE}/p2/3`).flush({ title: 'Review chưa được nộp.', code: 'review.not_submitted' }, { status: 404, statusText: 'Not Found' });
     await settle();
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Học viên chưa nộp review tuần này.');
+  });
+
+  it('404 khác (phase / tuần không có) → không tìm thấy, không phải "chưa nộp"', async () => {
+    const http = configure();
+    const fixture = TestBed.createComponent(ReviewPageComponent);
+    fixture.componentRef.setInput('id', 's1');
+    fixture.componentRef.setInput('phaseId', 'p9');
+    fixture.componentRef.setInput('tuan', '2');
+    fixture.detectChanges();
+    http.expectOne(BASE).flush(WEEKS);
+    http.expectOne(`${BASE}/p9/2`).flush({ title: 'Không tìm thấy phase.', code: 'phase.not_found' }, { status: 404, statusText: 'Not Found' });
+    await settle();
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent;
+    expect(text).toContain('Không tìm thấy review này.');
+    expect(text).not.toContain('Học viên chưa nộp review tuần này.');
+  });
+
+  it('đánh dấu Đã xem lỗi → vẫn hiện review đã tải', async () => {
+    const { http, el, render } = await open();
+    http.expectOne(`${BASE}/p2/2/viewed`).flush({ title: 'Review đã có bản mới, hãy tải lại.', code: 'review.stale' }, { status: 409, statusText: 'Conflict' });
+    await render();
+    expect(el.textContent).toContain('Push 2 chủ nhật hết giờ nên còn 2 bài.');
+    expect(el.querySelector('[role="alert"]')).toBeNull();
   });
 });
 

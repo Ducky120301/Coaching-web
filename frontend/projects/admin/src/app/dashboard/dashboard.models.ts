@@ -166,7 +166,7 @@ export function dotColor(tasks: CoachTask[]): string {
   return tasks.length > 0 ? 'var(--muted)' : 'transparent';
 }
 
-/** Thao tác theo việc đầu tiên (tech-design UI); màn review (F09) chưa có → tạm vào hồ sơ. */
+/** Thao tác theo việc đầu tiên (tech-design UI); việc review mở màn AD06 của review cần xử lý (F09). */
 export function rowAction(row: DashboardRow): RowAction {
   const profile = ['/hoc-vien', row.studentId];
   const plan = [...profile, 'giao-an'];

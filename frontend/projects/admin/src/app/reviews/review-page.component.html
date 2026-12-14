@@ -240,6 +240,12 @@
     <h1>Review tuần</h1>
     <p class="sub">Học viên chưa nộp review tuần này.</p>
   </div>
+} @else if (notFound()) {
+  <!-- *(suy ra)*: prototype không có màn review không tồn tại -->
+  <div class="col">
+    <h1>Review tuần</h1>
+    <p class="sub">Không tìm thấy review này.</p>
+  </div>
 } @else if (loadError()) {
   <div class="col">
     <p role="alert" class="err">Chưa tải được review. <button type="button" class="mini" (click)="reload()">Tải lại</button></p>

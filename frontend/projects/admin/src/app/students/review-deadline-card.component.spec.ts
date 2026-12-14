@@ -23,9 +23,21 @@ describe('ReviewDeadlineCardComponent', () => {
     fixture.detectChanges();
     el.querySelector<HTMLSelectElement>('#rd-days')!.value = '1';
     el.querySelector<HTMLSelectElement>('#rd-days')!.dispatchEvent(new Event('change'));
+    const emitted: unknown[] = [];
+    fixture.componentInstance.changed.subscribe((s) => emitted.push(s));
     el.querySelector<HTMLButtonElement>('button.save')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector<HTMLButtonElement>('button.cancel')!.disabled).toBe(true); // đang lưu
     const req = TestBed.inject(HttpTestingController).expectOne((r) => r.url.endsWith('/api/admin/students/s1/review-deadline'));
+    expect(req.request.method).toBe('PUT');
     expect(req.request.body).toEqual({ offsetDays: 1, time: '23:59', version: 'v1' });
+    const saved = { id: 's1', version: 'v2', reviewDeadline: { offsetDays: 1, time: '23:59' } };
+    req.flush(saved);
+    expect(emitted).toEqual([saved]);
+    fixture.componentRef.setInput('student', saved as never); // hồ sơ cha nhận hồ sơ mới
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Riêng: 1 ngày sau ngày cuối tuần, 23:59.');
+    expect(el.querySelector('button.save')).toBeNull();
   });
 
   // @BR-f09-review-tuan-056: bỏ hạn riêng → hạn mặc định; lỗi hiện câu của server (ProblemDetails.title)

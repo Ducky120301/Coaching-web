@@ -34,6 +34,7 @@ export class ReviewPageComponent {
   readonly weeks = signal<AdminReviewWeek[]>([]);
   readonly notSubmitted = signal(false);
   readonly loadError = signal(false);
+  readonly notFound = signal(false);
   readonly tab = signal<'week' | 'ex'>('week');
   readonly asking = signal(false);
   readonly notice = signal('');
@@ -108,6 +109,7 @@ export class ReviewPageComponent {
     const seq = ++this.loadSeq;
     const current = () => seq === this.loadSeq;
     this.loadError.set(false);
+    this.notFound.set(false);
     this.api.list(id).subscribe((w) => {
       if (current()) this.weeks.set(w);
     });
@@ -117,14 +119,21 @@ export class ReviewPageComponent {
         this.show(r);
         // @ADR-f09-review-tuan-006 @BR-f09-review-tuan-039: chỉ bản mới nhất Đã nộp chuyển sang Đã xem
         if (r.status === 'Submitted' && r.number === r.latestNumber)
-          this.api.viewed(id, phase, week, r.number).subscribe((v) => {
-            if (current()) this.show(v);
+          this.api.viewed(id, phase, week, r.number).subscribe({
+            next: (v) => {
+              if (current()) this.show(v);
+            },
+            // lỗi khi đánh dấu Đã xem (vd. 409 học viên vừa nộp bản mới) không chặn màn: giữ review đã tải, lần mở sau đánh dấu lại
+            error: () => undefined,
           });
       },
       error: (e: HttpErrorResponse) => {
         if (!current()) return;
         this.review.set(null);
-        this.notSubmitted.set(e.status === 404);
+        // 404 review.not_submitted = tuần chưa nộp; 404 khác (học viên / phase / tuần không có) = không tìm thấy — mã ở extension "code" (ResultExtensions)
+        const notSubmitted = e.status === 404 && e.error?.code === 'review.not_submitted';
+        this.notSubmitted.set(notSubmitted);
+        this.notFound.set(e.status === 404 && !notSubmitted);
         this.loadError.set(e.status !== 404);
       },
     });

@@ -29,7 +29,7 @@ import { StudentDetail } from './student.models';
         </div>
         <div class="acts">
           <button type="button" class="save" [disabled]="busy()" (click)="save()">Lưu</button>
-          <button type="button" class="cancel" (click)="cancel()">Huỷ</button>
+          <button type="button" class="cancel" [disabled]="busy()" (click)="cancel()">Huỷ</button>
           @if (student().reviewDeadline) {
             <button type="button" class="link-btn" [disabled]="busy()" (click)="clear()">Dùng hạn mặc định</button>
           }
@@ -51,9 +51,9 @@ import { StudentDetail } from './student.models';
       font-weight: 600; font-size: 14px; cursor: pointer; align-self: flex-start; }
     .cancel { height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); font: inherit;
       font-weight: 600; font-size: 14px; cursor: pointer; }
-    .save:disabled, .link-btn:disabled { opacity: .6; cursor: default; }
+    .save:disabled, .cancel:disabled, .link-btn:disabled { opacity: .6; cursor: default; }
     .link-btn { background: none; border: 0; padding: 0; color: var(--primary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: underline; }
-    .link-btn:hover { color: var(--navInk); }
+    .link-btn:hover { color: var(--linkHover); }
     .err { color: var(--alert); }`],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
