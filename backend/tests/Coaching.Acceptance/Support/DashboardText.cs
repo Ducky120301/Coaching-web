@@ -39,7 +39,7 @@ public static class DashboardText
         "review" when task.Weeks!.Count == 1 => $"Review tuần {task.Weeks![0]} chờ xem",
         "review" => $"{task.Weeks!.Count} review chờ xem (tuần {string.Join(", ", task.Weeks!)})",
         "overdue" when task.NextPhase is { } next =>
-            $"Quá {task.Days} ngày, {Lower(next.Name)} {(next.Status == "Scheduled" ? "đã lên lịch" : "đang nháp")}",
+            $"Quá {task.Days} ngày, {next.Name} {(next.Status == "Scheduled" ? "đã lên lịch" : "đang nháp")}",
         "overdue" => $"Quá {task.Days} ngày",
         "missingCheckIn" => $"Thiếu check-in {task.Days} ngày",
         "missingLog" => $"Thiếu nhật ký {task.Sessions} buổi",
@@ -79,6 +79,4 @@ public static class DashboardText
     /// <summary>"17–23/11"; khác tháng "28/11–04/12".</summary>
     public static string Range(DateOnly from, DateOnly to) =>
         from.Month == to.Month ? $"{from:dd}–{DayMonth(to)}" : $"{DayMonth(from)}–{DayMonth(to)}";
-
-    private static string Lower(string name) => name.Length == 0 ? name : char.ToLowerInvariant(name[0]) + name[1..];
 }

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { METRIC_LABEL, changeText, lowerFirst, metricValue, ratio, volumeKg } from './progress-format';
+import { METRIC_LABEL, changeText, metricValue, ratio, volumeKg } from './progress-format';
 import { ComparisonRow, MetricCode, PhaseProgress } from './student.models';
 
 /**
@@ -18,7 +18,7 @@ import { ComparisonRow, MetricCode, PhaseProgress } from './student.models';
         <p class="empty" role="status">Không tải được dữ liệu so sánh. Chọn lại phase ở tab Tổng quan để thử lại.</p>
       } @else if (progress(); as p) {
         @if (p.previous; as prev) {
-          <h2>So sánh {{ lower(prev.name) }} và {{ lower(p.phase.name) }}</h2>
+          <h2>So sánh {{ prev.name }} và {{ p.phase.name }}</h2>
           <div class="table-wrap">
             <table>
               <thead>
@@ -95,7 +95,6 @@ export class PhaseCompareComponent {
   protected readonly change = changeText;
   protected readonly ratio = ratio;
   protected readonly kg = volumeKg;
-  protected readonly lower = lowerFirst;
   protected readonly metricRows = computed<ComparisonRow[]>(() => (this.progress()?.comparison ?? []).filter((r) => r.code !== 'volume'));
   protected readonly volumeRows = computed<ComparisonRow[]>(() => (this.progress()?.comparison ?? []).filter((r) => r.code === 'volume'));
 }

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { PhaseListItem } from '../plans/plan.models';
-import { METRIC_LABEL, METRIC_ORDER, lowerFirst, metricTarget, metricValue, perWeek } from './progress-format';
+import { METRIC_LABEL, METRIC_ORDER, metricTarget, metricValue, perWeek } from './progress-format';
 import { MetricCode, PhaseProgress, ProgressMetric, ProgressWeek } from './student.models';
 
 /**
@@ -12,7 +12,7 @@ import { MetricCode, PhaseProgress, ProgressMetric, ProgressWeek } from './stude
   template: `
     <section aria-labelledby="h-ss">
       <div class="head">
-        <h2 id="h-ss">Chỉ tiêu và thực tế {{ lower(title()) }}</h2>
+        <h2 id="h-ss">Chỉ tiêu và thực tế {{ title() }}</h2>
         @if (phases().length > 1) {
           <label class="pick">Phase
             <select (change)="selected.emit($any($event.target).value)">
@@ -38,7 +38,7 @@ import { MetricCode, PhaseProgress, ProgressMetric, ProgressWeek } from './stude
                   <th scope="col" [class.now]="w.partial">Tuần {{ w.number }}</th>
                 }
                 @if (progress().previous; as prev) {
-                  <th scope="col">TB {{ lower(prev.name) }}</th>
+                  <th scope="col">TB {{ prev.name }}</th>
                 }
               </tr>
             </thead>
@@ -110,7 +110,6 @@ export class PhaseProgressComponent {
   protected readonly label = METRIC_LABEL;
   protected readonly value = metricValue;
   protected readonly perWeek = perWeek;
-  protected readonly lower = lowerFirst;
   /** @BR-f14-chinh-hanh-vi-nho-017 @ADR-f14-chinh-hanh-vi-nho-010: tên theo phase coach vừa chọn, không theo số liệu đã tải. */
   protected readonly title = computed(() => {
     const id = this.selectedId();

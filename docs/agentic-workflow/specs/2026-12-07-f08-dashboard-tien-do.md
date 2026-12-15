@@ -46,8 +46,8 @@ Quy ước chung: mọi ngày tính theo giờ Việt Nam. "Hôm nay" là ngày 
   - ❌ Học viên đã kết thúc coaching vẫn còn phase đang chạy quá hạn → không thuộc nhóm
 
 - `BR-f08-dashboard-tien-do-003` — Việc của một phase quá hạn nêu số ngày đã quá hạn và phase kế tiếp kèm trạng thái của phase đó, nếu có phase kế tiếp. _(Thêm mới — PRD rule 80)_
-  - ✅ Quá hạn 2 ngày, phase 3 Đã lên lịch → "Quá 2 ngày, phase 3 đã lên lịch"
-  - ✅ Quá hạn 1 ngày, phase 3 Nháp → "Quá 1 ngày, phase 3 đang nháp"
+  - ✅ Quá hạn 2 ngày, phase 3 Đã lên lịch → "Quá 2 ngày, Phase 3 đã lên lịch"
+  - ✅ Quá hạn 1 ngày, phase 3 Nháp → "Quá 1 ngày, Phase 3 đang nháp"
   - ✅ Có phase 3 Đã lên lịch và phase 4 Nháp bắt đầu sau → chỉ nêu phase 3
   - ✅ Quá hạn 1 ngày, không có phase kế tiếp → "Quá 1 ngày"
 

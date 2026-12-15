@@ -28,7 +28,7 @@ describe('PhaseCompareComponent', () => {
   it('compares the phase with the previous one without any judgement label', () => {
     const el = setup(COMPARED);
 
-    expect(el.querySelector('h2')?.textContent?.trim()).toBe('So sánh phase 1 và phase 2');
+    expect(el.querySelector('h2')?.textContent?.trim()).toBe('So sánh Phase 1 và Phase 2');
     expect([...el.querySelectorAll('thead th')].map((th) => th.textContent?.trim()))
       .toEqual(['Chỉ số', 'Phase 1 (4 tuần)', 'Phase 2 (2/4 tuần)', 'Thay đổi']);
     expect(rows(el)).toEqual([

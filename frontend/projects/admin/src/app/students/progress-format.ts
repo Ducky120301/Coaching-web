@@ -19,8 +19,6 @@ export const METRIC_LABEL: Record<MetricCode, string> = {
   waist: 'Vòng eo TB',
 };
 
-export const lowerFirst = (text: string): string => (text ? text[0].toLowerCase() + text.slice(1) : text);
-
 /** @BR-f08-dashboard-tien-do-020 @BR-f14-chinh-hanh-vi-nho-018: "72,7 kg", "9.620", "7,0 giờ", "8,0"; không có giá trị → "—". */
 export function metricValue(code: MetricCode, value: number | null): string {
   if (value === null) return '—';

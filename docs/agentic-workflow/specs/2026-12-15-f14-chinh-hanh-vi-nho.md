@@ -104,8 +104,8 @@ Quy ước chung: mọi ngày theo giờ Việt Nam. Tuần n của phase = 7 ng
 - `BR-f14-chinh-hanh-vi-nho-016` — Tên học viên trong danh sách việc cần xử lý dẫn tới hồ sơ của học viên đó. _(Thêm mới — đã có từ F08, F14 khoá thành rule)_
   - ✅ Coach chọn tên "Hoàng Minh Đức" → mở hồ sơ của Hoàng Minh Đức
 - `BR-f14-chinh-hanh-vi-nho-017` — Tiến độ phase coach đang xem luôn được gọi bằng tên phase coach vừa chọn, kể cả khi số liệu của phase đó chưa tải xong hoặc tải lỗi. _(Thêm mới)_
-  - ✅ Đang xem "Phase 2", chọn "Phase 1", số liệu chưa về → "Chỉ tiêu và thực tế phase 1"
-  - ❌ Số liệu "Phase 1" tải lỗi mà vẫn gọi "Chỉ tiêu và thực tế phase 2" → sai
+  - ✅ Đang xem "Phase 2", chọn "Phase 1", số liệu chưa về → "Chỉ tiêu và thực tế Phase 1"
+  - ❌ Số liệu "Phase 1" tải lỗi mà vẫn gọi "Chỉ tiêu và thực tế Phase 2" → sai
 - `BR-f14-chinh-hanh-vi-nho-018` — Giá trị trung bình cân nặng, ngủ, tuân thủ tập, tuân thủ ăn, vòng eo và số buổi hoàn thành trung bình mỗi tuần trong tiến độ, so sánh và tổng kết phase của coach luôn có đúng một chữ số thập phân, viết bằng dấu phẩy; bước là số nguyên, phân nghìn bằng dấu chấm; không có giá trị thì "—". _(Thay đổi: trước đây bỏ chữ số thập phân 0 — "8", "7 giờ" — F08)_
   - ✅ Tuân thủ ăn 8 → "8,0"
   - ✅ Ngủ 7 giờ → "7,0 giờ"; cân 72,66 kg → "72,7 kg"; buổi hoàn thành trung bình 4,8 mỗi tuần → "4,8"

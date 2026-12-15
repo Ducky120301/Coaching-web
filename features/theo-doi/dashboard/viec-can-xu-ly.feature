@@ -76,8 +76,8 @@ Feature: Việc cần xử lý của coach
 
       Examples:
         | hom_nay    | phase_sau                                                          | viec                             |
-        | 09/12/2026 | học viên đó có phase "Phase 3" đã lên lịch từ "15/12/2026"         | Quá 2 ngày, phase 3 đã lên lịch  |
-        | 08/12/2026 | học viên đó có phase "Phase 3" nháp từ "15/12/2026"                | Quá 1 ngày, phase 3 đang nháp    |
+        | 09/12/2026 | học viên đó có phase "Phase 3" đã lên lịch từ "15/12/2026"         | Quá 2 ngày, Phase 3 đã lên lịch  |
+        | 08/12/2026 | học viên đó có phase "Phase 3" nháp từ "15/12/2026"                | Quá 1 ngày, Phase 3 đang nháp    |
         | 08/12/2026 | học viên đó không có phase nào sau "Phase 2"                       | Quá 1 ngày                       |
 
     Scenario: Có nhiều phase sau thì việc chỉ nêu phase bắt đầu sớm nhất
@@ -85,7 +85,7 @@ Feature: Việc cần xử lý của coach
       And học viên "Hoàng Minh Đức" có phase "Phase 2" đang chạy từ "10/11/2026", 4 tuần
       And học viên "Hoàng Minh Đức" có phase "Phase 3" đã lên lịch từ "15/12/2026" và phase "Phase 4" nháp từ "12/01/2027"
       When coach xem việc cần xử lý
-      Then việc của học viên "Hoàng Minh Đức" có "Quá 2 ngày, phase 3 đã lên lịch"
+      Then việc của học viên "Hoàng Minh Đức" có "Quá 2 ngày, Phase 3 đã lên lịch"
 
   @BR-f08-dashboard-tien-do-004
   Rule: Học viên chưa kết thúc coaching, có phase đang chạy, thuộc nhóm "Chưa có phase sau" khi không có phase kế tiếp

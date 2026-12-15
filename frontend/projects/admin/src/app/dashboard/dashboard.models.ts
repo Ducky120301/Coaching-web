@@ -101,7 +101,7 @@ export function taskText(t: CoachTask): string {
       return t.weeks!.length === 1 ? `Review tuần ${t.weeks![0]} chờ xem` : `${t.weeks!.length} review chờ xem (tuần ${t.weeks!.join(', ')})`;
     case 'overdue':
       return t.nextPhase
-        ? `Quá ${t.days} ngày, ${lowerFirst(t.nextPhase.name)} ${t.nextPhase.status === 'Scheduled' ? 'đã lên lịch' : 'đang nháp'}`
+        ? `Quá ${t.days} ngày, ${t.nextPhase.name} ${t.nextPhase.status === 'Scheduled' ? 'đã lên lịch' : 'đang nháp'}`
         : `Quá ${t.days} ngày`;
     case 'missingCheckIn':
       return `Thiếu check-in ${t.days} ngày`;

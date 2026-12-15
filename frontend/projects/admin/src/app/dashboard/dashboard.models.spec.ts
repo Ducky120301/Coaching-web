@@ -17,8 +17,10 @@ describe('dashboard.models', () => {
   it('turns task codes into the Vietnamese task sentences', () => {
     expect(taskText(task('review', { weeks: [2] }))).toBe('Review tuần 2 chờ xem');
     expect(taskText(task('review', { weeks: [2, 3] }))).toBe('2 review chờ xem (tuần 2, 3)');
-    expect(taskText(task('overdue', { days: 2, nextPhase: { name: 'Phase 3', status: 'Scheduled' } }))).toBe('Quá 2 ngày, phase 3 đã lên lịch');
-    expect(taskText(task('overdue', { days: 1, nextPhase: { name: 'Phase 3', status: 'Draft' } }))).toBe('Quá 1 ngày, phase 3 đang nháp');
+    expect(taskText(task('overdue', { days: 2, nextPhase: { name: 'Phase 3', status: 'Scheduled' } }))).toBe('Quá 2 ngày, Phase 3 đã lên lịch');
+    expect(taskText(task('overdue', { days: 1, nextPhase: { name: 'Phase 3', status: 'Draft' } }))).toBe('Quá 1 ngày, Phase 3 đang nháp');
+    // PO chốt 2026-12-15: tên phase nguyên văn như coach đặt
+    expect(taskText(task('overdue', { days: 1, nextPhase: { name: 'QA Phase 3', status: 'Draft' } }))).toBe('Quá 1 ngày, QA Phase 3 đang nháp');
     expect(taskText(task('overdue', { days: 1 }))).toBe('Quá 1 ngày');
     expect(taskText(task('missingCheckIn', { days: 2 }))).toBe('Thiếu check-in 2 ngày');
     expect(taskText(task('missingLog', { sessions: 1 }))).toBe('Thiếu nhật ký 1 buổi');

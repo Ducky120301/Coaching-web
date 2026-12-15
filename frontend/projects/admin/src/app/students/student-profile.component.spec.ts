@@ -430,7 +430,7 @@ describe('StudentProfileComponent', () => {
     await settle();
     fixture.detectChanges();
 
-    expect(el.querySelector('app-phase-progress h2')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế phase 2');
+    expect(el.querySelector('app-phase-progress h2')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế Phase 2');
     expect(el.querySelectorAll('app-phase-progress select option').length).toBe(2);
   });
 
@@ -449,13 +449,13 @@ describe('StudentProfileComponent', () => {
     expect(tabs.map((t) => [t.textContent?.trim(), t.getAttribute('aria-selected')])).toEqual([
       ['Tổng quan', 'true'], ['So sánh phase', 'false'], ['Tài khoản', 'false'],
     ]);
-    expect(el.querySelector('app-phase-progress h2')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế phase 2');
+    expect(el.querySelector('app-phase-progress h2')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế Phase 2');
     expect(el.querySelector('app-student-activities')).not.toBeNull();
     expect(el.querySelector('app-account-card')).toBeNull();
 
     click('So sánh phase');
     fixture.detectChanges();
-    expect(el.querySelector('app-phase-compare h2')?.textContent?.trim()).toBe('So sánh phase 1 và phase 2');
+    expect(el.querySelector('app-phase-compare h2')?.textContent?.trim()).toBe('So sánh Phase 1 và Phase 2');
     expect(el.querySelector('app-phase-progress')).toBeNull();
 
     click('Tài khoản');
@@ -514,7 +514,7 @@ describe('StudentProfileComponent', () => {
     await settle();
     fixture.detectChanges();
 
-    expect(el.querySelector('app-phase-progress h2')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế phase 1');
+    expect(el.querySelector('app-phase-progress h2')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế Phase 1');
   });
 
   // tech-design UI: đổi phase nhanh — phản hồi của lần chọn cũ không ghi đè lần chọn mới
@@ -542,7 +542,7 @@ describe('StudentProfileComponent', () => {
     await settle();
     fixture.detectChanges();
 
-    expect(el.querySelector('app-phase-progress h2')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế phase 2');
+    expect(el.querySelector('app-phase-progress h2')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế Phase 2');
   });
 
   // Đổi phase lỗi sau khi đã tải được: thấy lỗi, ô chọn giữ lựa chọn mới, bảng cũ ẩn; Thử lại tải đúng phase đã chọn
@@ -572,7 +572,7 @@ describe('StudentProfileComponent', () => {
     await settle();
     fixture.detectChanges();
 
-    expect(el.querySelector('app-phase-progress h2')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế phase 1');
+    expect(el.querySelector('app-phase-progress h2')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế Phase 1');
     expect(el.querySelector('app-phase-progress table')).not.toBeNull();
     expect(el.textContent).not.toContain('Không tải được chỉ tiêu và thực tế.');
   });

@@ -194,6 +194,7 @@ CREATE UNIQUE INDEX UX_SessionMoves_Phase_From ON SessionMoves(PhaseId, FromDate
   - Tab **Tổng quan**: bố cục hiện tại, thêm khối "Chỉ tiêu và thực tế {phase}" (mặc định là phase đang chạy, nếu không có thì phase gần nhất; chọn phase khác từ danh sách phase) và khối "Hoạt động gần đây".
   - Tab **So sánh phase**: bảng "So sánh {phase trước} và {phase}".
   - Tab **Tài khoản**: khối tài khoản hiện có.
+  - Tên phase hiển thị nguyên văn như coach đặt, đồng nhất với web học viên — PO chốt 2026-12-15 (áp cho mọi chỗ ghép tên phase vào câu: tiêu đề "Chỉ tiêu và thực tế {phase}", cột "TB {phase trước}", "So sánh {phase trước} và {phase}", việc quá hạn trên Dashboard).
   - Kiểm ở hai khổ 390px và ≥ 1280px.
 
 ---

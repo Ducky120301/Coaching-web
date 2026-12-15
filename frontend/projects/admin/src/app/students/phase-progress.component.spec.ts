@@ -25,8 +25,8 @@ describe('PhaseProgressComponent', () => {
   it('shows a column per started week, the target and the previous phase average', () => {
     const { el } = setup();
 
-    expect(el.querySelector('h2')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế phase 2');
-    expect(cells(el.querySelector('thead tr')!)).toEqual(['Chỉ số', 'Chỉ tiêu', 'Tuần 1', 'Tuần 2', 'TB phase 1']);
+    expect(el.querySelector('h2')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế Phase 2');
+    expect(cells(el.querySelector('thead tr')!)).toEqual(['Chỉ số', 'Chỉ tiêu', 'Tuần 1', 'Tuần 2', 'TB Phase 1']);
     expect(el.querySelector('thead th.now')?.textContent?.trim()).toBe('Tuần 2');
     const rows = [...el.querySelectorAll('tbody tr')].map(cells);
     expect(rows[0]).toEqual(['Buổi tập', '5 buổi/tuần', '5', '4', '4,8']);
@@ -36,12 +36,30 @@ describe('PhaseProgressComponent', () => {
   });
 
   // @BR-f14-chinh-hanh-vi-nho-017: tiêu đề theo phase vừa chọn khi số liệu chưa về / lỗi
-  it('titles the progress with the selected phase while loading or failed', async () => {
+  it('titles the progress with the selected phase while failed', async () => {
     const { fixture, el } = setup(); // progress của "Phase 2", phases [Phase 1, Phase 2]
     fixture.componentRef.setInput('selectedId', 'p1');
     fixture.componentRef.setInput('failed', true);
     fixture.detectChanges();
-    expect(el.querySelector('#h-ss')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế phase 1');
+    expect(el.querySelector('#h-ss')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế Phase 1');
+  });
+
+  // @BR-f14-chinh-hanh-vi-nho-017: số liệu phase vừa chọn chưa về — tiêu đề đã theo phase vừa chọn
+  it('titles the progress with the selected phase while loading', () => {
+    const { fixture, el } = setup(); // progress của "Phase 2"
+    fixture.componentRef.setInput('selectedId', 'p1');
+    fixture.componentRef.setInput('loading', true);
+    fixture.detectChanges();
+    expect(el.querySelector('#h-ss')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế Phase 1');
+    expect(el.querySelector('p.empty')?.textContent?.trim()).toBe('Đang tải…');
+  });
+
+  // PO chốt 2026-12-15: tên phase nguyên văn như coach đặt (đồng nhất web học viên), không hạ chữ đầu
+  it('shows phase names verbatim as the coach typed them', () => {
+    const phases: PhaseListItem[] = [{ ...PHASES[0], name: 'QA Phase 1' }, { ...PHASES[1], name: 'QA Phase 2' }];
+    const { el } = setup({ ...PROGRESS, phase: { ...PROGRESS.phase, name: 'QA Phase 2' }, previous: PROGRESS.previous && { ...PROGRESS.previous, name: 'QA Phase 1' } }, phases);
+    expect(el.querySelector('#h-ss')?.textContent?.trim()).toBe('Chỉ tiêu và thực tế QA Phase 2');
+    expect(cells(el.querySelector('thead tr')!).at(-1)).toBe('TB QA Phase 1');
   });
 
   it('lets the coach pick another running or ended phase', () => {

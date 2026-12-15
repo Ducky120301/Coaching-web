@@ -248,7 +248,7 @@ Feature: Tiến độ phase của học viên
     Scenario: Đổi phase khi số liệu chưa về
       Given coach đang xem tiến độ phase "Phase 2" của học viên "Hoàng Minh Đức"
       When coach chọn phase "Phase 1" và số liệu tải không thành công
-      Then tiến độ đang xem được gọi là "Chỉ tiêu và thực tế phase 1"
+      Then tiến độ đang xem được gọi là "Chỉ tiêu và thực tế Phase 1"
 
   @BR-f14-chinh-hanh-vi-nho-018
   Rule: Giá trị trung bình cân nặng, ngủ, tuân thủ tập, tuân thủ ăn, vòng eo và số buổi hoàn thành trung bình mỗi tuần luôn có đúng một chữ số thập phân viết bằng dấu phẩy; bước là số nguyên phân nghìn bằng dấu chấm; không có giá trị thì "—"
