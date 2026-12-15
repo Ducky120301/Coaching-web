@@ -111,6 +111,19 @@ public sealed class GetMySessionLogHandlerTests
         Assert.Equal(("NotStarted", false, "training_log.phase_not_running"), (result.Value.Status, result.Value.CanEdit, result.Value.BlockedCode));
     }
 
+    // @BR-f14-chinh-hanh-vi-nho-002: phase Đã kết thúc (05/12), ngày 30/11 chưa có nhật ký → xem được, lý do riêng phase_ended
+    [Fact]
+    public async Task BR002_EndedPhase_NewLogBlockedWithOwnCode()
+    {
+        var phase = _f.Add(LifecyclePhases.Running(_f.Program, "Phase 1", D(11, 30)));
+        phase.End(D(12, 5), "Đạt mục tiêu");
+
+        var result = await GetAsync(D(12, 9), D(11, 30));
+
+        Assert.True(result.IsSuccess, result.Error?.Code);
+        Assert.Equal(("NotStarted", false, "training_log.phase_ended"), (result.Value.Status, result.Value.CanEdit, result.Value.BlockedCode));
+    }
+
     // @BR-f12-nhat-ky-checkin-005: coaching Đã kết thúc, có nhật ký → chỉ đọc, vẫn trả set
     [Fact]
     public async Task BR005_CoachingEnded_ReadOnly()

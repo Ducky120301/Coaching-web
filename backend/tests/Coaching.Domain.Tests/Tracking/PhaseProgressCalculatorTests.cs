@@ -308,6 +308,17 @@ public sealed class PhaseProgressCalculatorTests
         Assert.Equal(80m, summary.Averages.Single(m => m.Metric == TrackedMetric.Waist).Average);
     }
 
+    // @BR-f14-chinh-hanh-vi-nho-019 ví dụ 2: vòng eo có theo dõi nhưng không ngày nào có giá trị → có vòng eo, không có giá trị ("—")
+    [Fact]
+    public void BR019_Tracked_metric_without_values_is_listed_without_average()
+    {
+        var phase = Running(D(11, 10), TueToSat, D(11, 10), metrics: CheckInMetrics.Default | CheckInMetric.Waist);
+        var summary = PhaseProgressCalculator.Calculate(phase, [], [], [], D(11, 25)).Summary;
+
+        var waist = summary.Averages.Single(m => m.Metric == TrackedMetric.Waist);
+        Assert.Equal(((decimal?)null, 0), (waist.Average, waist.Days));
+    }
+
     // @BR-f14-chinh-hanh-vi-nho-019: chưa tuần nào theo dõi vòng eo → không có
     [Fact]
     public void BR019_Never_tracked_metric_is_left_out()
