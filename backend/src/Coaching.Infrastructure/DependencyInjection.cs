@@ -95,6 +95,8 @@ public static class DependencyInjection
         services.AddSingleton<IWorkbookReader, ClosedXmlWorkbookReader>(); // @ADR-f02-import-excel-004
 
         AddEmail(services, configuration, environment);
+        // Ngoài dev/e2e: khóa JWT / mật khẩu admin còn là giá trị mẫu → dừng khởi động
+        StartupSecretsValidator.EnsureValid(configuration, environment);
 
         return services;
     }
