@@ -230,7 +230,7 @@
     }
 
     @if (notice()) { <p role="status" class="notice">{{ notice() }}</p> }
-    @if (error()) { <p role="alert" class="err">{{ error() }} <button type="button" class="mini" (click)="reload()">Tải lại</button></p> }
+    @if (error()) { <p role="alert" class="err">{{ error() }}@if (reloadable()) { <button type="button" class="mini" (click)="reload()">Tải lại</button>}</p> }
 
     @if (!handled() && isLatest()) {
       <div class="acts">

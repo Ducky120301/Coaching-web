@@ -59,6 +59,8 @@ export class ReviewPageComponent {
   readonly asking = signal(false);
   readonly notice = signal('');
   readonly error = signal('');
+  /** BUG-11: lỗi kiểm tra (400) là câu báo thường; chỉ lỗi khác (409 bản mới, mạng…) mới kèm "Tải lại". */
+  readonly reloadable = signal(false);
   readonly weekComment = signal('');
   readonly exerciseId = signal('');
   readonly exerciseComments = signal<Record<string, string>>({});
@@ -225,7 +227,7 @@ export class ReviewPageComponent {
       },
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        this.error.set(e.error?.title ?? 'Chưa gửi được phản hồi.');
+        this.fail(e, 'Chưa gửi được phản hồi.');
       },
     });
   }
@@ -245,7 +247,7 @@ export class ReviewPageComponent {
       },
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        this.error.set(e.error?.title ?? 'Chưa gửi được yêu cầu bổ sung.');
+        this.fail(e, 'Chưa gửi được yêu cầu bổ sung.');
       },
     });
   }
@@ -262,9 +264,14 @@ export class ReviewPageComponent {
       },
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        this.error.set(e.error?.title ?? 'Chưa đánh dấu được link.');
+        this.fail(e, 'Chưa đánh dấu được link.');
       },
     });
+  }
+
+  private fail(e: HttpErrorResponse, fallback: string): void {
+    this.reloadable.set(e.status !== 400);
+    this.error.set(e.error?.title ?? fallback);
   }
 
   reload(): void {

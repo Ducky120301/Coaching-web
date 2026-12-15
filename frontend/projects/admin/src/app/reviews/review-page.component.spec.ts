@@ -185,6 +185,28 @@ describe('ReviewPageComponent (AD06)', () => {
     expect(alert?.querySelector('button')?.textContent?.trim()).toBe('Tải lại');
   });
 
+  // BUG-11: lỗi kiểm tra dữ liệu (400) là câu báo thường — không kèm "Tải lại" (tải lại không sửa được lỗi nhập)
+  it('hiện lỗi kiểm tra (400) như câu báo thường, không kèm nút Tải lại', async () => {
+    const { http, el, render } = await open();
+    http.expectOne(`${BASE}/p2/2/viewed`).flush({ ...REVIEW, status: 'Viewed' });
+    await render();
+    el.querySelector<HTMLButtonElement>('button.send')!.click();
+    http.expectOne(`${BASE}/p2/2/response`).flush({ title: 'Cần ít nhất một nhận xét.', code: 'review.feedback_empty' }, { status: 400, statusText: 'Bad Request' });
+    await render();
+    let alert = el.querySelector('[role="alert"]');
+    expect(alert?.textContent?.trim()).toBe('Cần ít nhất một nhận xét.');
+    expect(alert?.querySelector('button')).toBeNull();
+
+    el.querySelector<HTMLButtonElement>('button.ask-btn')!.click();
+    await render();
+    el.querySelector<HTMLButtonElement>('button.ask-send')!.click();
+    http.expectOne(`${BASE}/p2/2/more-info`).flush({ title: 'Chọn ít nhất một mục cần bổ sung.', code: 'review.items_empty' }, { status: 400, statusText: 'Bad Request' });
+    await render();
+    alert = el.querySelector('[role="alert"]');
+    expect(alert?.textContent?.trim()).toBe('Chọn ít nhất một mục cần bổ sung.');
+    expect(alert?.querySelector('button')).toBeNull();
+  });
+
   it('bỏ qua phản hồi muộn của tuần đã rời đi', async () => {
     const http = configure();
     const fixture = TestBed.createComponent(ReviewPageComponent);
