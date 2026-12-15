@@ -5,7 +5,8 @@ services:
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
-    ports: ["1433:1433"]
+    # Chỉ mở ở 127.0.0.1: SQL Server không lộ ra mạng ngoài
+    ports: ["127.0.0.1:1433:1433"]
     healthcheck:
       test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"]
       interval: 10s
@@ -56,12 +57,16 @@ services:
       # @ADR-f01-p1-tai-khoan-hoc-vien-008: địa chỉ đăng nhập / link đặt lại trong email trỏ về web học viên của compose
       App__ClientBaseUrl: ${CLIENT_BASE_URL:-http://localhost:4300}
       RateLimiting__AuthPermitPerMinute: ${AUTH_PERMIT_PER_MINUTE:-10}
-    ports: ["8080:8080"]
+    # @ADR-f00-codebase-004: chỉ mở ở 127.0.0.1 — gọi thẳng API từ ngoài sẽ tự đặt được X-Forwarded-For (né giới hạn theo IP).
+    # API chỉ tin X-Forwarded-For từ loopback/mạng riêng (nginx trong mạng compose); proxy khác thì khai
+    # ForwardedHeaders__KnownNetworks__0=<CIDR>.
+    ports: ["127.0.0.1:8080:8080"]
     depends_on:
       liquibase: { condition: service_completed_successfully }
     restart: on-failure
 
   web:
     build: { context: ../frontend }
-    ports: ["4200:4200", "4300:4300"]
+    # Chỉ mở ở 127.0.0.1: VPS đặt reverse proxy TLS (HTTPS) phía trước trỏ vào 4200 (admin) / 4300 (học viên)
+    ports: ["127.0.0.1:4200:4200", "127.0.0.1:4300:4300"]
     depends_on: [api]

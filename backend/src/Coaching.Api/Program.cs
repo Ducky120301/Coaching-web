@@ -19,8 +19,10 @@ builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddJwtAuth(builder.Configuration);
 builder.Services.AddCoachingRateLimiting(builder.Configuration);
 // @ADR-f00-codebase-004: mặc định lấy hop cuối X-Forwarded-For (ForwardLimit = 1; nginx compose nối IP thật vào cuối).
-// Giả định triển khai: API CHỈ nhận request qua proxy — gọi thẳng API thì client tự đặt được XFF.
-// Chỉnh được bằng cấu hình (vd. Render có thể thêm proxy): ForwardedHeaders:ForwardLimit, ForwardedHeaders:KnownProxies:N, ForwardedHeaders:KnownNetworks:N (CIDR).
+// Chỉ tin X-Forwarded-For khi kết nối tới từ proxy đã biết: mặc định loopback + mạng riêng (nginx trong mạng docker compose);
+// gọi thẳng API từ IP công khai thì header bị bỏ qua → không tự chọn được bucket giới hạn theo IP.
+// Chỉnh bằng cấu hình: ForwardedHeaders:ForwardLimit, ForwardedHeaders:KnownProxies:N (IP), ForwardedHeaders:KnownNetworks:N (CIDR).
+// Khai KnownProxies/KnownNetworks thì THAY danh sách mặc định (vd. Render: proxy ngoài, container không gọi thẳng được → 0.0.0.0/0, ::/0).
 var forwarded = builder.Configuration.GetSection("ForwardedHeaders");
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
@@ -28,9 +30,13 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardLimit = forwarded.GetValue("ForwardLimit", 1);
     options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
-    foreach (var proxy in forwarded.GetSection("KnownProxies").Get<string[]>() ?? [])
+    var proxies = forwarded.GetSection("KnownProxies").Get<string[]>() ?? [];
+    var networks = forwarded.GetSection("KnownNetworks").Get<string[]>() ?? [];
+    if (proxies.Length == 0 && networks.Length == 0)
+        networks = ForwardedDefaults.PrivateNetworks;
+    foreach (var proxy in proxies)
         options.KnownProxies.Add(System.Net.IPAddress.Parse(proxy));
-    foreach (var network in forwarded.GetSection("KnownNetworks").Get<string[]>() ?? [])
+    foreach (var network in networks)
         options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
 });
 
@@ -88,3 +94,10 @@ await app.RunAsync();
 
 /// <summary>Cho WebApplicationFactory trong integration test.</summary>
 public partial class Program;
+
+/// <summary>Proxy mặc định được tin X-Forwarded-For: loopback + mạng riêng (RFC 1918, ULA IPv6).</summary>
+internal static class ForwardedDefaults
+{
+    public static readonly string[] PrivateNetworks =
+        ["127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"];
+}

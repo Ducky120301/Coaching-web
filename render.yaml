@@ -33,6 +33,12 @@ services:
         sync: false
       - key: Email__Provider
         value: Log
+      # @ADR-f00-codebase-004: proxy Render nằm ngoài mạng riêng và container không gọi thẳng được từ Internet →
+      # tin X-Forwarded-For từ mọi địa chỉ (hop cuối do proxy Render nối = IP thật). VPS KHÔNG đặt như vậy.
+      - key: ForwardedHeaders__KnownNetworks__0
+        value: 0.0.0.0/0
+      - key: ForwardedHeaders__KnownNetworks__1
+        value: ::/0
       - key: Cors__AllowedOrigins__0
         sync: false
       - key: Cors__AllowedOrigins__1
