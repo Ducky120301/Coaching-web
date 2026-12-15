@@ -12,6 +12,7 @@ public sealed class SendCredentialsHandler(
     IStudentRepository students,
     CredentialsMailer mailer,
     IUnitOfWork unitOfWork,
+    IAuditLog audit,
     IClock clock)
 {
     public async Task<Result<StudentDetailDto>> HandleAsync(Guid id, CancellationToken cancellationToken = default)
@@ -33,7 +34,10 @@ public sealed class SendCredentialsHandler(
                     AccountErrors.RequiredFieldsMissing(student.MissingRequiredFields.Count)); // @BR-f01-p1-tai-khoan-hoc-vien-002
 
             var now = clock.UtcNow;
+            var resend = student.CredentialsSentAt is not null;
             student.RecordCredentialsSent(coach.UserId, now);
+            // Audit gửi / gửi lại thông tin đăng nhập — cùng transaction: gửi thư lỗi thì rollback cả dòng audit
+            audit.Record("student.credentials_sent", "Student", student.Id.ToString(), resend ? "Gửi lại" : "Gửi lần đầu");
             try
             {
                 // Lưu hồ sơ TRƯỚC khi UserManager tự SaveChanges → xung đột phiên bản đi qua ConcurrencyConflictException

@@ -16,6 +16,7 @@ public sealed class ChangeStudentEmailHandler(
     IAccountCredentials credentials,
     CredentialsMailer mailer,
     IUnitOfWork unitOfWork,
+    IAuditLog audit,
     IClock clock)
 {
     public async Task<Result<StudentDetailDto>> HandleAsync(Guid id, ChangeStudentEmailCommand command,
@@ -46,6 +47,9 @@ public sealed class ChangeStudentEmailHandler(
                 return Result<StudentDetailDto>.Failure(account.Error!);
 
             var mustSend = student.ChangeEmail(email, coach.UserId, now);
+            // Audit (người + thời điểm do IAuditLog lấy): không ghi địa chỉ email (dữ liệu cá nhân, đã có trong lịch sử tài khoản)
+            audit.Record("student.email_changed", "Student", student.Id.ToString(),
+                mustSend ? "Gửi lại thông tin đăng nhập tới email mới" : null);
             try
             {
                 await unitOfWork.SaveChangesAsync(ct); // trước mọi lệnh UserManager tiếp theo → xung đột phiên bản thành 409

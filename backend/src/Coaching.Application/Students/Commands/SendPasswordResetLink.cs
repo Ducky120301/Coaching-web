@@ -14,6 +14,7 @@ public sealed class SendPasswordResetLinkHandler(
     IAccountEmails emails,
     IEmailSender sender,
     IUnitOfWork unitOfWork,
+    IAuditLog audit,
     IClock clock)
 {
     public async Task<Result<StudentDetailDto>> HandleAsync(Guid id, CancellationToken cancellationToken = default)
@@ -31,6 +32,8 @@ public sealed class SendPasswordResetLinkHandler(
 
             var now = clock.UtcNow;
             student.RecordResetLinkSent(coach.UserId, now);
+            // Audit coach gửi link đặt lại mật khẩu — cùng transaction: gửi thư lỗi thì rollback cả dòng audit
+            audit.Record("student.reset_link_sent", "Student", student.Id.ToString());
             try
             {
                 await unitOfWork.SaveChangesAsync(ct);
