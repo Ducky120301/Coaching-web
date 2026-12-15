@@ -72,9 +72,13 @@
             @for (n of rows(e); track n) {
               <div class="set-row" role="row">
                 <span class="set-n" role="cell">{{ n }}</span>
-                <span role="cell"><input [attr.aria-label]="'Set ' + n + ' kg'" inputmode="decimal" [value]="cell(e, n).kg" [placeholder]="kgHint(e, n)"
+                <span role="cell"><input [id]="'set-' + e.slot + '-' + n + '-kg'" [attr.aria-label]="'Set ' + n + ' kg'"
+                  [attr.aria-invalid]="invalid(e, n, 'kg') ? 'true' : null" [attr.aria-describedby]="invalid(e, n, 'kg') ? 'set-error' : null"
+                  inputmode="decimal" [value]="cell(e, n).kg" [placeholder]="kgHint(e, n)"
                   [disabled]="!log.canEdit" (input)="edit(e, n, 'kg', $any($event.target).value)"></span>
-                <span role="cell"><input [attr.aria-label]="'Set ' + n + ' reps'" inputmode="numeric" [value]="cell(e, n).reps"
+                <span role="cell"><input [id]="'set-' + e.slot + '-' + n + '-reps'" [attr.aria-label]="'Set ' + n + ' reps'"
+                  [attr.aria-invalid]="invalid(e, n, 'reps') ? 'true' : null" [attr.aria-describedby]="invalid(e, n, 'reps') ? 'set-error' : null"
+                  inputmode="numeric" [value]="cell(e, n).reps"
                   [placeholder]="dash(e.plannedReps)" [disabled]="!log.canEdit" (input)="edit(e, n, 'reps', $any($event.target).value)"
                   (blur)="blurReps(e, n, $event)"></span>
                 <span role="cell"><button type="button" class="done" [attr.data-done]="e.slot + '-' + n"
@@ -84,6 +88,12 @@
               </div>
             }
           </div>
+          @if (setError(); as err) {
+            @if (err.slot === e.slot) {
+              <!-- lỗi lưu set ngay dưới bảng set, ô sai mang aria-invalid + aria-describedby -->
+              <p class="failed" id="set-error" role="alert">{{ err.message }}</p>
+            }
+          }
           @if (log.canEdit && rows(e).length < 10) {
             <!-- *(suy ra)* -->
             <button type="button" class="add-set" (click)="addRow(e)">Thêm set</button>

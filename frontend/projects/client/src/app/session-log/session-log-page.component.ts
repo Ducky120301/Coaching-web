@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { ddMM, formatNumber, weekdayLong } from '../plan/plan-format';
@@ -19,6 +19,14 @@ const NUMBER_INVALID = 'Số không hợp lệ.'; // *(suy ra)*
 const RELOAD_FAILED = 'Đã lưu, nhưng chưa tải lại được nhật ký. Tải lại trang để xem số liệu mới.'; // *(suy ra)*
 const LOAD_FAILED = 'Không tải được nhật ký. Thử lại sau.'; // *(suy ra)*
 
+type SetField = 'kg' | 'reps';
+/** Ô bị đánh dấu theo mã lỗi lưu set của API (SessionLog.RecordSet). */
+const SET_FIELD: Record<string, SetField> = {
+  'set_log.kg_invalid': 'kg',
+  'set_log.reps_invalid': 'reps',
+  'set_log.reps_required': 'reps',
+};
+
 const dash = (code: string) => code.replace('-', '–');
 const kgText = (kg: number) => formatNumber(kg, 2);
 const setText = (kg: number | null, reps: number | null) => `${kg != null ? `${kgText(kg)} kg × ` : ''}${reps ?? ''}`;
@@ -37,12 +45,15 @@ const setText = (kg: number | null, reps: number | null) => `${kg != null ? `${k
 })
 export class SessionLogPageComponent {
   private readonly api = inject(MyTrackingApi);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly date = inject(ActivatedRoute).snapshot.paramMap.get('ngay') ?? '';
   readonly log = signal<MySessionLog | null>(null);
   readonly notFound = signal(false);
   readonly current = signal(1);
   readonly savedAt = signal<string | null>(null);
   readonly error = signal<string | null>(null);
+  /** Lỗi lưu/xoá một set: hiện ngay dưới bảng set của bài (không ở cuối trang), đánh dấu ô sai nếu biết ô nào. */
+  readonly setError = signal<{ slot: number; n: number; field: SetField | null; message: string } | null>(null);
   readonly confirmSkip = signal(false);
   readonly extraRows = signal<Record<number, number>>({});
   readonly wide = signal(typeof window !== 'undefined' && window.innerWidth >= 880);
@@ -161,6 +172,11 @@ export class SessionLogPageComponent {
     return prev != null ? kgText(prev) : '';
   }
 
+  invalid(e: MyLogExercise, n: number, field: SetField): boolean {
+    const err = this.setError();
+    return err != null && err.slot === e.slot && err.n === n && err.field === field;
+  }
+
   edit(e: MyLogExercise, n: number, field: 'kg' | 'reps', value: string): void {
     this.drafts.update((d) => ({ ...d, [`${e.slot}-${n}`]: { ...this.cell(e, n), [field]: value } }));
   }
@@ -189,7 +205,7 @@ export class SessionLogPageComponent {
   // @ADR-f12-nhat-ky-checkin-009: "Xong" của set đã lưu → xoá set; chưa lưu → lưu set
   toggleSet(e: MyLogExercise, n: number): void {
     if (this.saved(e, n)) {
-      this.run(this.api.deleteSet(this.date, e.slot, n), () => this.clearDraft(e, n));
+      this.run(this.api.deleteSet(this.date, e.slot, n), () => this.clearDraft(e, n), (err) => this.failSet(e, n, null, this.message(err)));
       return;
     }
     this.saveSet(e, n);
@@ -275,10 +291,19 @@ export class SessionLogPageComponent {
     const kg = parseNumber(c.kg);
     if (reps == null) return;
     if (Number.isNaN(reps) || (kg != null && Number.isNaN(kg))) {
-      this.error.set(`Chưa lưu được: ${NUMBER_INVALID}`);
+      this.failSet(e, n, Number.isNaN(reps) ? 'reps' : 'kg', `Chưa lưu được: ${NUMBER_INVALID}`);
       return;
     }
-    this.run(this.api.saveSet(this.date, e.slot, n, { kg, reps }), () => this.clearDraft(e, n));
+    this.run(this.api.saveSet(this.date, e.slot, n, { kg, reps }), () => this.clearDraft(e, n),
+      (err) => this.failSet(e, n, SET_FIELD[err.error?.code] ?? null, this.message(err)));
+  }
+
+  /** Lỗi của một set: báo cạnh bảng set, đánh dấu và đưa focus về ô sai (focus cũng cuộn ô vào tầm nhìn). */
+  private failSet(e: MyLogExercise, n: number, field: SetField | null, message: string): true {
+    this.error.set(null);
+    this.setError.set({ slot: e.slot, n, field, message });
+    if (field) this.host.nativeElement.querySelector<HTMLInputElement>(`#set-${e.slot}-${n}-${field}`)?.focus();
+    return true;
   }
 
   private clearDraft(e: MyLogExercise, n: number): void {
@@ -292,8 +317,10 @@ export class SessionLogPageComponent {
    * Mỗi lệnh ghi xong thì tải lại nhật ký (tiến độ, volume, tóm tắt). `done` chạy khi lần tải lại MỚI NHẤT về (lần tải cũ về muộn bị bỏ),
    * để ô nháp của set vừa lưu không bị xoá bởi dữ liệu cũ.
    */
-  private run(call: Observable<MySessionLogSummary>, done?: () => void, failed?: () => void, ok?: () => void, resend = true): void {
+  private run(call: Observable<MySessionLogSummary>, done?: () => void, failed?: (err: HttpErrorResponse) => true | void, ok?: () => void,
+    resend = true): void {
     this.error.set(null);
+    this.setError.set(null);
     this.inflight++;
     call.subscribe({
       next: (summary) => {
@@ -307,8 +334,8 @@ export class SessionLogPageComponent {
       },
       error: (err: HttpErrorResponse) => {
         this.inflight--;
-        failed?.();
-        this.error.set(this.message(err));
+        // `failed` trả true = đã tự báo lỗi (lỗi của một set báo cạnh bảng set)
+        if (failed?.(err) !== true) this.error.set(this.message(err));
       },
     });
   }

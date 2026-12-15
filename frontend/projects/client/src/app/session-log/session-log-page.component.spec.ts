@@ -497,6 +497,33 @@ describe('SessionLogPageComponent', () => {
     expect(el.querySelector('p[role="alert"]')?.textContent?.trim()).toBe('Chưa lưu được: Mỗi bài tối đa 10 set.');
   });
 
+  // BUG-06: lỗi lưu set hiện ngay dưới bảng set của bài đang ghi, đánh dấu và focus ô sai
+  it('shows a set save error next to the sets and marks the offending input', async () => {
+    const api = fakeApi();
+    api.saveSet.mockReturnValue(throwError(() => new HttpErrorResponse({
+      status: 400, error: { title: 'Kg là số từ 0 đến 500, tối đa 2 chữ số thập phân.', code: 'set_log.kg_invalid' },
+    })) as never);
+    const { el, render, type } = await setup(api);
+    const row = el.querySelectorAll('[role="table"] [role="row"]')[2];
+    const kg = row.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
+    const reps = row.querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;
+    type(kg, '600');
+    type(reps, '10');
+    row.querySelector<HTMLButtonElement>('button')!.click();
+    await render();
+    const block = el.querySelector('section[aria-label="Bài đang ghi"]')!;
+    const alert = block.querySelector<HTMLElement>('.sets + p[role="alert"]');
+    expect(alert?.textContent?.trim()).toBe('Chưa lưu được: Kg là số từ 0 đến 500, tối đa 2 chữ số thập phân.');
+    expect(el.querySelectorAll('p[role="alert"]').length).toBe(1);
+    expect(kg.getAttribute('aria-invalid')).toBe('true');
+    expect(kg.getAttribute('aria-describedby')).toBe(alert!.id);
+    expect(reps.getAttribute('aria-invalid')).toBeNull();
+    expect(document.activeElement).toBe(kg);
+    // set 1 không bị đánh dấu
+    const other = el.querySelectorAll('[role="table"] [role="row"]')[1];
+    expect(other.querySelector('input')!.getAttribute('aria-invalid')).toBeNull();
+  });
+
   // @BR-f14-chinh-hanh-vi-nho-002
   it('says the phase has ended when the log is blocked by an ended phase', async () => {
     const api = fakeApi({ ...structuredClone(LOG), canEdit: false, blockedCode: 'training_log.phase_ended' });
