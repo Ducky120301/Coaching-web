@@ -6,6 +6,7 @@ import { problemCode, problemTitle } from '../exercises/exercises.api';
 import { formatDateOnly } from '../students/format';
 import { StudentDetail } from '../students/student.models';
 import { StudentsApi } from '../students/students.api';
+import { daysBetween } from './phase-summary.models';
 import { PHASE_STATUS_LABEL, PhaseDetail, PublishCheck, formatDayMonth, weekdayName } from './plan.models';
 import { PlansApi } from './plans.api';
 
@@ -122,6 +123,14 @@ export class PhasePublishComponent implements OnInit {
     const c = this.check();
     const p = this.preview();
     if (!c || !p) return '';
+    // @BR-f06a-phat-hanh-vong-doi-012 @BR-f06a-phat-hanh-vong-doi-006 (PO ủy quyền 2026-12-15): ngày bắt đầu đã qua → phase giữ
+    // ngày bắt đầu, học viên vào thẳng tuần đang chạy (tuần n = 7 ngày từ start + 7(n-1)); đã qua cả ngày kết thúc dự kiến → nêu ngày đó
+    if (c.startDate < c.today) {
+      const started = `${c.phaseName} đã bắt đầu ${formatDayMonth(c.startDate)}`;
+      if (c.today > c.endDate) return `${started}, đã qua ngày kết thúc dự kiến ${formatDayMonth(c.endDate)}`;
+      const week = Math.floor(daysBetween(c.startDate, c.today) / 7) + 1;
+      return `${started}, đang tuần ${week}/${c.weeks}`;
+    }
     return p.date === c.today ? `${c.phaseName} bắt đầu hôm nay` : `${c.phaseName} bắt đầu ${formatDayMonth(p.date)}`;
   });
 

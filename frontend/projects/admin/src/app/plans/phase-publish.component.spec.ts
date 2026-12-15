@@ -113,6 +113,28 @@ describe('PhasePublishComponent', () => {
     expect(el.querySelector('.p-goal')).toBeNull();
   });
 
+  // @BR-f06a-phat-hanh-vong-doi-012 (PO ủy quyền 2026-12-15): ngày bắt đầu đã qua → phase vào thẳng tuần đang chạy, không "bắt đầu hôm nay"
+  it('says the phase already started and which week it is in when the start date has passed', async () => {
+    const { text } = await setup(check({
+      phaseName: 'QA Phase 1', today: '2026-12-15', startDate: '2026-12-08', endDate: '2027-01-04', weeks: 4,
+      preview: { date: '2026-12-15', session: null, goal: null },
+    }));
+
+    expect(text('.p-date')).toBe('Thứ Ba, 15/12');
+    expect(text('.p-head')).toBe('QA Phase 1 đã bắt đầu 08/12, đang tuần 2/4');
+    expect([text('.p-label'), text('.p-name')]).toEqual(['Buổi hôm nay', 'Ngày nghỉ']);
+  });
+
+  // @BR-f06a-phat-hanh-vong-doi-006: đã qua cả ngày kết thúc dự kiến vẫn phát hành được — không ghi "tuần 10/4"
+  it('says the expected end has passed when the whole phase lies in the past', async () => {
+    const { text } = await setup(check({
+      today: '2026-12-04', startDate: '2026-10-01', endDate: '2026-10-28', weeks: 4,
+      preview: { date: '2026-12-04', session: null, goal: null },
+    }));
+
+    expect(text('.p-head')).toBe('Phase 3 đã bắt đầu 01/10, đã qua ngày kết thúc dự kiến 28/10');
+  });
+
   it('shows only the exercise count when the session has no duration', async () => {
     const { text } = await setup(check({ preview: { date: '2026-12-08', session: { name: 'Pull', exerciseCount: 5, durationMinutes: null }, goal: null } }));
 
