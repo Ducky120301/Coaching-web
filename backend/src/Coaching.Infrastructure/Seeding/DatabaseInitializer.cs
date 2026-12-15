@@ -1,3 +1,4 @@
+using Coaching.Infrastructure.Logging;
 using Coaching.Application.Abstractions;
 using Coaching.Application.Common;
 using Coaching.Domain.Coaches;
@@ -136,12 +137,12 @@ public static class DatabaseInitializer
                 FullName = fullName,
                 CreatedAt = clock.UtcNow,
             };
-            EnsureSucceeded(await userManager.CreateAsync(user, password), $"tạo tài khoản {email}");
-            logger.LogInformation("Đã tạo tài khoản {Email} (role {Role}).", email, role);
+            EnsureSucceeded(await userManager.CreateAsync(user, password), $"tạo tài khoản {LogMask.Email(email)}");
+            logger.LogInformation("Đã tạo tài khoản {Email} (role {Role}).", LogMask.Email(email), role);
         }
 
         if (!await userManager.IsInRoleAsync(user, role))
-            EnsureSucceeded(await userManager.AddToRoleAsync(user, role), $"gán role {role} cho {email}");
+            EnsureSucceeded(await userManager.AddToRoleAsync(user, role), $"gán role {role} cho {LogMask.Email(email)}");
         return user;
     }
 

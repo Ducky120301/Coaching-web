@@ -1,3 +1,4 @@
+using Coaching.Infrastructure.Logging;
 using Coaching.Application.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -20,7 +21,7 @@ internal sealed class EmailQueueWorker(QueuedEmailSender queue, IServiceScopeFac
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
-                logger.LogWarning(ex, "Gửi email trong hàng đợi lỗi: To={To} Subject={Subject}", message.To, message.Subject);
+                logger.LogWarning(ex, "Gửi email trong hàng đợi lỗi: To={To} Subject={Subject}", LogMask.Email(message.To), message.Subject);
             }
         }
     }

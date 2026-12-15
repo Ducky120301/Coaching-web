@@ -11,30 +11,45 @@ public sealed class LoggingEmailSenderTests
     private static readonly EmailMessage Mail =
         new("lan@gmail.com", "Thông tin đăng nhập Duobexiuuu Coaching", "<p>Mật khẩu tạm: K7m-PqR4</p>", "Mật khẩu tạm: K7m-PqR4");
 
-    // @NFR-f01-p1-tai-khoan-hoc-vien-001: ở Production chỉ ghi người nhận + tiêu đề, không ghi thân thư
-    [Fact]
-    public async Task Production_logs_recipient_and_subject_only()
+    // @NFR-f01-p1-tai-khoan-hoc-vien-001: ngoài máy dev (Production, Staging trên Render, Testing…) chỉ ghi người nhận đã che
+    // + tiêu đề, không ghi thân thư
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Staging")]
+    [InlineData("Testing")]
+    public async Task Outside_dev_machine_logs_masked_recipient_and_subject_only(string environment)
     {
         var logger = new ListLogger();
 
-        await new LoggingEmailSender(logger, new Env(Environments.Production)).SendAsync(Mail);
+        await new LoggingEmailSender(logger, new Env(environment)).SendAsync(Mail);
 
         var line = Assert.Single(logger.Messages);
-        Assert.Contains("lan@gmail.com", line);
+        Assert.Contains("l***@gmail.com", line);
+        Assert.DoesNotContain("lan@gmail.com", line);
         Assert.Contains("Thông tin đăng nhập Duobexiuuu Coaching", line);
         Assert.DoesNotContain("K7m-PqR4", line);
     }
 
-    // @NFR-f01-p1-tai-khoan-hoc-vien-001: môi trường thử ghi cả thân thư để kiểm tra
-    [Fact]
-    public async Task Non_production_logs_body_for_testing()
+    // @NFR-f01-p1-tai-khoan-hoc-vien-001: máy dev (dotnet run, compose Local) ghi cả thân thư để kiểm tra
+    [Theory]
+    [InlineData("Development")]
+    [InlineData("Local")]
+    public async Task Dev_machine_logs_body_for_testing(string environment)
     {
         var logger = new ListLogger();
 
-        await new LoggingEmailSender(logger, new Env(Environments.Development)).SendAsync(Mail);
+        await new LoggingEmailSender(logger, new Env(environment)).SendAsync(Mail);
 
         Assert.Contains("K7m-PqR4", Assert.Single(logger.Messages));
     }
+
+    [Theory]
+    [InlineData("hoang@gmail.com", "h***@gmail.com")]
+    [InlineData("  a@b.vn ", "a***@b.vn")]
+    [InlineData("khong-co-a-cong", "***")]
+    [InlineData(null, "(trống)")]
+    public void Email_is_masked_for_logs(string? email, string expected) =>
+        Assert.Equal(expected, Coaching.Infrastructure.Logging.LogMask.Email(email));
 
     private sealed class ListLogger : ILogger<LoggingEmailSender>
     {

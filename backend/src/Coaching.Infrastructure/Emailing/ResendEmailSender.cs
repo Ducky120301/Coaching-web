@@ -1,3 +1,4 @@
+using Coaching.Infrastructure.Logging;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Coaching.Application.Abstractions;
@@ -31,7 +32,7 @@ internal sealed class ResendEmailSender(HttpClient httpClient, IOptions<EmailOpt
             // @NFR-f01-p1-tai-khoan-hoc-vien-001: chỉ log người nhận + tiêu đề + mã trạng thái; không log thân thư/mật khẩu tạm
             // và không đọc body phản hồi (có thể lặp lại nội dung thư).
             logger.LogWarning("[Email:Resend] Gửi thất bại To={To} Subject={Subject} Status={Status}",
-                message.To, message.Subject, (int)response.StatusCode);
+                LogMask.Email(message.To), message.Subject, (int)response.StatusCode);
             throw new InvalidOperationException($"Resend trả lỗi {(int)response.StatusCode}");
         }
     }
