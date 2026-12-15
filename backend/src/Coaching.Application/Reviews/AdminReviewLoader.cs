@@ -58,6 +58,9 @@ public sealed class AdminReviewLoader(CurrentCoach currentCoach, IStudentReposit
             : [];
         // NFR-f09-review-tuan-003: số liệu từ bản chụp của bản đang xem, không đọc dữ liệu gốc
         var report = snapshots.Deserialize(shown.Snapshot) is { } snap ? WeekReportDto.From(snap) : null;
+        // BUG-04: gợi ý cập nhật giáo án từ tuần n+1 chỉ khi phase nhận được phiên bản hiệu lực từ ngày đó (phase kết thúc / ngày đã qua → không)
+        var nextWeekStart = c.Data.Week.LastDay.AddDays(1);
+        DateOnly? planUpdateFrom = c.Phase.AcceptsVersionFrom(nextWeekStart, c.Today) ? nextWeekStart : null;
         return new AdminReviewDto(new AdminStudentRefDto(c.Student.Id, c.Student.FullName), c.Phase.Id, c.PhaseNumber, c.Phase.Name,
             review.WeekNumber, c.Phase.Weeks, c.Data.Week.Start, c.Data.Week.LastDay,
             review.DeadlineAt ?? c.Student.EffectiveReviewDeadline.DeadlineFor(c.Data.Week.LastDay), review.IsLate, review.Status.ToString(),
@@ -67,6 +70,6 @@ public sealed class AdminReviewLoader(CurrentCoach currentCoach, IStudentReposit
             responded is null ? null : new AdminReviewResponseDto(responded.WeekComment,
                 responded.ExerciseComments.Select(x => new AdminExerciseCommentDto(x.ExerciseId, x.ExerciseName, x.Comment)).ToList(),
                 responded.InternalNote, responded.At, responded.ByUserId),
-            asked is null ? null : new AdminMoreInfoDto(asked.Items, asked.At, asked.ByUserId), suggestions);
+            asked is null ? null : new AdminMoreInfoDto(asked.Items, asked.At, asked.ByUserId), suggestions, planUpdateFrom);
     }
 }

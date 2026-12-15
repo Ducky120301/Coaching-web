@@ -1043,6 +1043,13 @@ public sealed class Phase : AggregateRoot<Guid>
     }
 
     // @BR-f06b-phien-ban-giao-an-008 @BR-f06b-phien-ban-giao-an-009 @BR-f06b-phien-ban-giao-an-010 NFR-f06b-phien-ban-giao-an-001: today = ngày giờ VN
+    /// <summary>
+    /// BUG-04 @BR-f06b-phien-ban-giao-an-004 @BR-f06b-phien-ban-giao-an-008 @BR-f06b-phien-ban-giao-an-009 @BR-f06b-phien-ban-giao-an-010:
+    /// phase nhận được phiên bản hiệu lực từ <paramref name="effectiveDate"/> không (đang chạy + ngày hiệu lực hợp lệ; chưa xét trùng ngày).
+    /// </summary>
+    public bool AcceptsVersionFrom(DateOnly effectiveDate, DateOnly today) =>
+        Status == PhaseStatus.Running && effectiveDate >= today && (today > EndDate ? effectiveDate == today : effectiveDate <= EndDate);
+
     private void CheckEffectiveDate(DateOnly effectiveDate, DateOnly today)
     {
         if (effectiveDate < today)

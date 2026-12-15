@@ -93,13 +93,10 @@ export class ReviewPageComponent {
     const names = (this.review()?.exercises ?? []).filter((e) => (comments[e.exerciseId] ?? '').trim()).map((e) => e.name);
     return names.length ? `Đã nhận xét: ${names.join(', ')}` : null;
   });
-  /** Ngày hiệu lực gợi ý = ngày đầu tuần n+1 (câu checkbox prototype). */
+  /** Ngày hiệu lực gợi ý = ngày đầu tuần n+1 (câu checkbox prototype) — server chỉ trả khi phase nhận được phiên bản từ ngày đó (BUG-04). */
   readonly nextWeekStart = computed(() => {
-    const r = this.review();
-    if (!r) return '';
-    const d = new Date(`${r.to}T00:00:00Z`);
-    d.setUTCDate(d.getUTCDate() + 1);
-    return dayMonth(d.toISOString());
+    const from = this.review()?.planUpdateFrom;
+    return from ? dayMonth(from) : '';
   });
 
   constructor() {
@@ -204,7 +201,7 @@ export class ReviewPageComponent {
         this.show(v);
         this.asking.set(false);
         this.notice.set('Đã gửi phản hồi. Học viên xem được trên trang Tiến độ.');
-        if (this.updatePlan()) this.router.navigate(['/hoc-vien', this.id(), 'giao-an', r.phaseId]);
+        if (this.updatePlan() && r.planUpdateFrom) this.router.navigate(['/hoc-vien', this.id(), 'giao-an', r.phaseId]);
       },
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);

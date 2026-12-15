@@ -266,4 +266,21 @@ public sealed class PhaseCreateVersionTests
             Assert.Empty(phase.Versions);
         }
     }
+    // BUG-04 @BR-f06b-phien-ban-giao-an-004 @BR-f06b-phien-ban-giao-an-008 @BR-f06b-phien-ban-giao-an-009 @BR-f06b-phien-ban-giao-an-010:
+    // AD06 chỉ gợi ý "Cập nhật giáo án từ tuần n+1" khi phase nhận được phiên bản hiệu lực từ ngày đó
+    [Fact]
+    public void BR004_AcceptsVersionFrom_only_a_valid_date_of_a_running_phase()
+    {
+        var phase = Running();
+
+        Assert.True(phase.AcceptsVersionFrom(D(11, 24), Today));
+        Assert.True(phase.AcceptsVersionFrom(Today, Today));
+        Assert.False(phase.AcceptsVersionFrom(D(11, 22), Today)); // trước hôm nay
+        Assert.False(phase.AcceptsVersionFrom(D(12, 8), Today)); // sau ngày kết thúc dự kiến 07/12
+        Assert.True(phase.AcceptsVersionFrom(D(12, 10), D(12, 10))); // quá hạn: chỉ hôm nay
+        Assert.False(phase.AcceptsVersionFrom(D(12, 11), D(12, 10)));
+
+        phase.End(D(12, 4), "Hoàn thành phase");
+        Assert.False(phase.AcceptsVersionFrom(D(12, 5), D(12, 4)));
+    }
 }

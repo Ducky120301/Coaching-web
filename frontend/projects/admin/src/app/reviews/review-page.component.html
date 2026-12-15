@@ -198,10 +198,13 @@
         </div>
       }
 
-      <label class="check">
-        <input type="checkbox" [checked]="updatePlan()" (change)="updatePlan.set($any($event.target).checked)">
-        <span>Cập nhật giáo án từ tuần {{ r.week + 1 }}. Mở Soạn giáo án sau khi gửi, thay đổi có ngày hiệu lực {{ nextWeekStart() }}.</span>
-      </label>
+      <!-- BUG-04: chỉ khi phase còn nhận được phiên bản hiệu lực từ đầu tuần sau (phase kết thúc / ngày đã qua → ẩn) -->
+      @if (r.planUpdateFrom) {
+        <label class="check">
+          <input type="checkbox" [checked]="updatePlan()" (change)="updatePlan.set($any($event.target).checked)">
+          <span>Cập nhật giáo án từ tuần {{ r.week + 1 }}. Mở Soạn giáo án sau khi gửi, thay đổi có ngày hiệu lực {{ nextWeekStart() }}.</span>
+        </label>
+      }
 
       <div class="field">
         <label for="nb">Ghi chú nội bộ</label>

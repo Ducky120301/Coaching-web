@@ -20,5 +20,7 @@ export interface AdminReview {
   links: { key: string; label: string; url: string; mark: LinkMark }[]; report: WeekReport | null; exercises: { exerciseId: string; name: string }[];
   response: { weekComment: string | null; exercises: { exerciseId: string; name: string; comment: string }[]; internalNote: string | null; at: string; by: string } | null;
   moreInfo: { items: string[]; at: string; by: string } | null; suggestions: string[];
+  /** BUG-04: ngày đầu tuần n+1 khi phase nhận được phiên bản hiệu lực từ ngày đó; null = ẩn "Cập nhật giáo án từ tuần n+1". */
+  planUpdateFrom: string | null;
 }
 export interface RespondBody { number: number; weekComment: string | null; exercises: { exerciseId: string; comment: string }[]; internalNote: string | null; }

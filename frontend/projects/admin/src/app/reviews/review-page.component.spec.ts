@@ -24,7 +24,7 @@ const REVIEW: AdminReview = {
     exercises: [{ exerciseId: 'e1', name: 'Incline dumbbell press', previousSets: [{ kg: 24, reps: 10 }], sets: [{ kg: 26, reps: 9 }], previousVolume: 648, volume: 650, changePercent: 0.3 }],
   },
   exercises: [{ exerciseId: 'e1', name: 'Machine shoulder press' }], response: null, moreInfo: null,
-  suggestions: ['Thêm check-in thứ Sáu 20/11'],
+  suggestions: ['Thêm check-in thứ Sáu 20/11'], planUpdateFrom: '2026-11-24',
 };
 
 const WEEKS: AdminReviewWeek[] = [
@@ -108,6 +108,22 @@ describe('ReviewPageComponent (AD06)', () => {
     const steps = [...el.querySelectorAll('ol.steps li')];
     expect(steps[2].classList).toContain('now');
     expect(steps[2].textContent).toContain('Đã xem');
+  });
+
+  // BUG-04: phase còn nhận phiên bản từ đầu tuần n+1 → hiện lối tắt kèm ngày hiệu lực; phase đã kết thúc / ngày đã qua → ẩn
+  it('chỉ hiện "Cập nhật giáo án từ tuần sau" khi phase còn nhận được phiên bản từ ngày đó', async () => {
+    const { http, el, render } = await open();
+    http.expectOne(`${BASE}/p2/2/viewed`).flush({ ...REVIEW, status: 'Viewed' });
+    await render();
+    expect(el.querySelector('label.check')?.textContent).toContain('Cập nhật giáo án từ tuần 3. Mở Soạn giáo án sau khi gửi, thay đổi có ngày hiệu lực 24/11.');
+  });
+
+  it('ẩn "Cập nhật giáo án từ tuần sau" khi phase không nhận phiên bản mới (đã kết thúc)', async () => {
+    const { http, el, render } = await open({ ...REVIEW, planUpdateFrom: null });
+    http.expectOne(`${BASE}/p2/2/viewed`).flush({ ...REVIEW, status: 'Viewed', planUpdateFrom: null });
+    await render();
+    expect(el.textContent).not.toContain('Cập nhật giáo án từ tuần');
+    expect(el.querySelector('button.send')).not.toBeNull();
   });
 
   // @BR-f09-review-tuan-040: gửi phản hồi theo tuần
