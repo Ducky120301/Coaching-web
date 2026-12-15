@@ -209,6 +209,17 @@ describe('AdminShellComponent', () => {
     expect(el.querySelector('.subnav a.sub .cnt')?.textContent?.trim()).toBe('4');
   });
 
+  // @BR-f14-chinh-hanh-vi-nho-015 ví dụ 3: tải số đếm lỗi → vẫn đủ 7 nhóm, không kèm số
+  it('still shows the seven task groups without counts when the counts fail to load', async () => {
+    const { fixture, el } = setup([{ path: 'thu-vien/bai-tap', component: BlankPage }]);
+    await TestBed.inject(Router).navigateByUrl('/thu-vien/bai-tap');
+    await fixture.whenStable();
+    TestBed.inject(HttpTestingController).expectOne((r) => r.url === '/api/admin/dashboard').flush({}, { status: 500, statusText: 'Error' });
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.subnav a.sub').length).toBe(7);
+    expect(el.querySelectorAll('.subnav .cnt').length).toBe(0);
+  });
+
   // @BR-f08-dashboard-tien-do-014 @BR-f08-dashboard-tien-do-015: mục con dưới Dashboard theo prototype — nhãn, số đếm, link ?nhom=, mục đang chọn
   it('shows the task groups with their counts under Dashboard once the dashboard has loaded', async () => {
     const { fixture, el } = setup([{ path: 'dashboard', component: BlankPage }]);
