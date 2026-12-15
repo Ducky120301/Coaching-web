@@ -78,7 +78,7 @@ export class DashboardComponent {
       .subscribe((data) => {
         this.data.set(data);
         this.failed.set(data === null);
-        if (data) this.store.groups.set(data.groups);
+        if (data) this.store.publish(data.groups);
       });
   }
 

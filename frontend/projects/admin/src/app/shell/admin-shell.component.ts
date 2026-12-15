@@ -1,10 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DomSanitizer } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService, ICONS, UserMenuComponent, initialsOf } from '@coaching/shared';
-import { catchError, distinctUntilChanged, filter, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, distinctUntilChanged, filter, map, merge, of, startWith, switchMap } from 'rxjs';
 import { DashboardGroupsStore } from '../dashboard/dashboard-groups.store';
 import { GROUPS, asGroup } from '../dashboard/dashboard.models';
 import { PlansApi } from '../plans/plans.api';
@@ -136,8 +136,14 @@ export class AdminShellComponent {
   }
 
   constructor() {
-    // @BR-f14-chinh-hanh-vi-nho-015 @ADR-f14-chinh-hanh-vi-nho-009 NFR-f14-chinh-hanh-vi-nho-003: /dashboard tự đặt số đếm — trang khác thì rail tự tải một lần
-    if (!this.router.url.startsWith('/dashboard')) this.groupStore.ensureLoaded();
+    // @BR-f14-chinh-hanh-vi-nho-015 @ADR-f14-chinh-hanh-vi-nho-009: /dashboard tự đặt số đếm (sau tìm / lọc) — trang khác thì rail tự tải.
+    // BUG-01: tải lại sau mỗi lần điều hướng và mỗi thay đổi dữ liệu (tạo học viên, kết thúc coaching, mở review…) → không cần F5
+    merge(this.router.events.pipe(filter((e) => e instanceof NavigationEnd)), this.groupStore.invalidated$)
+      .pipe(
+        filter(() => this.router.parseUrl(this.router.url).root.children['primary']?.segments[0]?.path !== 'dashboard'),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.groupStore.refresh());
   }
   /** Tên coach lấy từ hệ thống (hồ sơ coach). */
   protected readonly coachName = toSignal(

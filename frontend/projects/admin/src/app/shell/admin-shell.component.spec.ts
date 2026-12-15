@@ -244,4 +244,35 @@ describe('AdminShellComponent', () => {
     expect(el.querySelector('.subnav a.sub[aria-current="page"]')?.childNodes[0].textContent?.trim()).toBe('Review chờ xem');
     expect(el.querySelector('.subnav .cnt.hot')?.textContent?.trim()).toBe('3');
   });
+  // BUG-01 @BR-f14-chinh-hanh-vi-nho-015: số đếm trên rail làm mới khi điều hướng sang trang khác và sau mỗi thay đổi dữ liệu — không cần F5
+  it('reloads the task group counts after each navigation outside the dashboard and after a data change', async () => {
+    const { fixture, el } = setup([{ path: 'thu-vien/bai-tap', component: BlankPage }, { path: 'hoc-vien/moi', component: BlankPage }]);
+    const http = TestBed.inject(HttpTestingController);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/thu-vien/bai-tap');
+    await fixture.whenStable();
+    http.expectOne((r) => r.url === '/api/admin/dashboard').flush({ today: '2026-11-23', groups: [{ key: 'all', count: 2 }], rows: [] });
+
+    await router.navigateByUrl('/hoc-vien/moi');
+    await fixture.whenStable();
+    http.expectOne((r) => r.url === '/api/admin/dashboard').flush({ today: '2026-11-23', groups: [{ key: 'all', count: 3 }], rows: [] });
+    fixture.detectChanges();
+    expect(el.querySelector('.subnav a.sub .cnt')?.textContent?.trim()).toBe('3');
+
+    TestBed.inject(DashboardGroupsStore).invalidate();
+    const req = http.expectOne((r) => r.url === '/api/admin/dashboard');
+    expect(req.request.params.keys()).toEqual([]);
+    req.flush({ today: '2026-11-23', groups: [{ key: 'all', count: 2 }], rows: [] });
+    fixture.detectChanges();
+    expect(el.querySelector('.subnav a.sub .cnt')?.textContent?.trim()).toBe('2');
+  });
+
+  // @ADR-f14-chinh-hanh-vi-nho-009: trên /dashboard số do dashboard đặt (sau tìm / lọc) — rail không tự tải đè
+  it('does not reload the counts itself on the dashboard', async () => {
+    const { fixture } = setup([{ path: 'dashboard', component: BlankPage }]);
+    await TestBed.inject(Router).navigateByUrl('/dashboard');
+    await fixture.whenStable();
+    TestBed.inject(DashboardGroupsStore).invalidate();
+    TestBed.inject(HttpTestingController).expectNone((r) => r.url === '/api/admin/dashboard');
+  });
 });
