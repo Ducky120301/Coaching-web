@@ -72,6 +72,8 @@ describe('AuthService', () => {
     });
     await p;
     expect(auth.user()).not.toBeNull();
+    localStorage.setItem('dbx.admin.student-draft', '{"fullName":"Lan"}');
+    localStorage.setItem('dbx.client.rt', 'refresh-client');
 
     const other = new BroadcastChannel('dbx-auth-admin');
     other.postMessage('logout');
@@ -80,6 +82,8 @@ describe('AuthService', () => {
 
     expect(auth.user()).toBeNull();
     expect(localStorage.getItem('dbx.admin.rt')).toBeNull();
+    expect(localStorage.getItem('dbx.admin.student-draft')).toBeNull();
+    expect(localStorage.getItem('dbx.client.rt')).toBe('refresh-client');
   });
 });
 

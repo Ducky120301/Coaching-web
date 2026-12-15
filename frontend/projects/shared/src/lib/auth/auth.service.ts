@@ -38,8 +38,12 @@ export class AuthService {
   readonly isAuthenticated = computed(() => this.currentUser() !== null);
 
   constructor() {
-    // @BR-f00-codebase-014: tab khác đăng xuất → tab này cũng kết thúc phiên
-    this.coordinator.onLoggedOutElsewhere(() => this.endSession(true));
+    // @BR-f00-codebase-014: tab khác đăng xuất → tab này cũng kết thúc phiên và xoá dữ liệu riêng của web (dbx.<app>.*) — bộ nhớ
+    // trong tab này (vd. form bản nháp đang mở) có thể ghi lại bản nháp vào localStorage sau khi tab kia đã xoá
+    this.coordinator.onLoggedOutElsewhere(() => {
+      this.store.clearAppData();
+      this.endSession(true);
+    });
   }
 
   apiUrl(path: string): string {
