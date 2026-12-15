@@ -43,9 +43,11 @@ import { StudentDetail } from './student.models';
     .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
     h2 { margin: 0; font-size: 16px; font-weight: 600; }
     p { margin: 0; font-size: 14px; color: var(--ink2); }
-    .row { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; font-size: 14px; }
+    /* BUG-09: cột nhãn nhường chỗ (nhãn xuống dòng), cột ô ≥ 140px để ô giờ hiện đủ "11:59 PM" khi Chrome dùng locale 12 giờ */
+    .row { display: grid; grid-template-columns: minmax(0, auto) minmax(140px, 1fr); gap: 8px 12px; align-items: center; font-size: 14px; }
     select, input { box-sizing: border-box; min-width: 0; height: 44px; border-radius: 10px; border: 1px solid var(--field); background: var(--surface);
       color: var(--ink); padding: 0 12px; font: inherit; font-size: 14px; }
+    input[type="time"] { min-width: 140px; }
     .acts { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
     .save, .edit { height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: var(--primary); color: var(--onPrimary); font: inherit;
       font-weight: 600; font-size: 14px; cursor: pointer; align-self: flex-start; }

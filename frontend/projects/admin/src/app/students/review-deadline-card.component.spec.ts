@@ -65,4 +65,21 @@ describe('ReviewDeadlineCardComponent', () => {
     fixture.detectChanges();
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('Hồ sơ vừa được sửa ở nơi khác.');
   });
+  // BUG-09: thẻ nằm ở cột phụ hẹp — ô giờ không được co nhỏ hơn đủ chỗ cho "11:59 PM" (Chrome locale 12 giờ) + nút chọn giờ
+  it('keeps the time input wide enough for a 12-hour time', () => {
+    TestBed.configureTestingModule({ providers: [
+      { provide: APP_CONFIG, useValue: { apiBaseUrl: '' } },
+      { provide: CLIENT_APP, useValue: 'admin' },
+      provideHttpClient(),
+      provideHttpClientTesting(),
+    ] });
+    const fixture = TestBed.createComponent(ReviewDeadlineCardComponent);
+    fixture.componentRef.setInput('student', { id: 's1', version: 'v1', reviewDeadline: null } as never);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('button.edit')!.click();
+    fixture.detectChanges();
+    const time = el.querySelector<HTMLInputElement>('#rd-time')!;
+    expect(parseFloat(getComputedStyle(time).minWidth)).toBeGreaterThanOrEqual(140);
+  });
 });
