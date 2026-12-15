@@ -42,6 +42,23 @@ public sealed class RefreshGraceTests(ApiFactory factory)
         await RefreshOk(replay2.RefreshToken);
     }
 
+    // Xoay vòng nguyên tử: nhiều request gia hạn cùng một mã chạy song song không tạo ra hai phiên sống, không thu hồi mọi phiên
+    [Fact]
+    public async Task Concurrent_refreshes_with_same_token_keep_a_single_live_refresh_token()
+    {
+        var (email, password) = await factory.CreateStudentAsync();
+        var login = await factory.LoginAsync(email, password);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Refresh(login.RefreshToken)));
+
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal(1, await db.RefreshTokens.CountAsync(t => t.UserId == login.User.Id && t.RevokedAt == null));
+        Assert.Equal(0, await db.RefreshTokens.CountAsync(t => t.UserId == login.User.Id
+            && t.RevokedReason == Coaching.Infrastructure.Identity.RefreshTokenRevokedReason.ReuseDetected));
+    }
+
     // @BR-f00-codebase-013
     [Fact]
     public async Task Logout_replay_does_not_revoke_other_sessions()

@@ -19,9 +19,19 @@ internal sealed class AuthService(
     SessionRevoker sessions,
     IClock clock) : IAuthService
 {
-    // @BR-f00-codebase-007
+    // @BR-f00-codebase-007: áp cho MỌI tài khoản, kể cả admin. Đã cân nhắc bỏ khóa / khóa ngắn hơn cho admin (người ngoài cố tình
+    // nhập sai để khóa coach — DoS): giữ nguyên vì (1) BR-f00-codebase-007 trong living doc áp cho mọi tài khoản, đổi cần PO chốt;
+    // (2) giới hạn theo IP thật (@BR-f00-codebase-008, 10 lần/phút, chỉ tin X-Forwarded-For từ proxy đã biết) chỉ chặn một nguồn,
+    // còn khóa tài khoản chặn dò mật khẩu phân tán từ nhiều IP — với tài khoản admin, lộ mật khẩu nguy hiểm hơn bị khóa 5 phút;
+    // (3) khóa tự hết sau 5 phút kể từ lần sai thứ 5, không cần ai mở.
     public const int MaxFailedAttempts = 5;
     public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(5);
+
+    // Thua cuộc đua xoay vòng (request gia hạn trùng cùng lúc) → đọc lại và thử tối đa từng này lần
+    private const int MaxRotationAttempts = 5;
+
+    // Hash mật khẩu giả để kiểm khi email không tồn tại — thời gian phản hồi không lộ email nào có tài khoản (@BR-f00-codebase-006)
+    private static string? s_dummyPasswordHash;
 
     // @BR-f00-codebase-011 @BR-f00-codebase-012
     public static readonly TimeSpan ReuseGracePeriod = TimeSpan.FromSeconds(30);
@@ -36,7 +46,10 @@ internal sealed class AuthService(
 
         var user = await userManager.FindByEmailAsync(request.Email.Trim());
         if (user is null)
+        {
+            VerifyDummyPassword(request.Password); // @BR-f00-codebase-006: tốn thời gian như kiểm mật khẩu thật
             return AuthErrors.InvalidCredentials;
+        }
 
         // @ADR-f00-codebase-005: tự kiểm khóa theo IClock thay vì IsLockedOutAsync (đồng hồ thật)
         var now = clock.UtcNow;
@@ -99,6 +112,14 @@ internal sealed class AuthService(
         return new LoginOutcome(null, new ActivationChallenge(true, token, expiresAt));
     }
 
+    private void VerifyDummyPassword(string password)
+    {
+        var hasher = userManager.PasswordHasher;
+        var dummy = new AppUser();
+        var hash = s_dummyPasswordHash ??= hasher.HashPassword(dummy, Guid.NewGuid().ToString("N"));
+        hasher.VerifyHashedPassword(dummy, hash, password);
+    }
+
     private static bool IsLockedOut(AppUser user, DateTimeOffset now) =>
         user.LockoutEnd is { } end && end > now;
 
@@ -129,41 +150,60 @@ internal sealed class AuthService(
         if (string.IsNullOrWhiteSpace(request.RefreshToken))
             return AuthErrors.InvalidRefreshToken;
 
-        var now = clock.UtcNow;
         var hash = TokenHasher.Hash(request.RefreshToken);
-        var stored = await db.RefreshTokens.SingleOrDefaultAsync(t => t.TokenHash == hash, cancellationToken);
+        // Xoay vòng nguyên tử: hai request gia hạn cùng mã chạy song song thì chỉ một bên xoay được; bên thua đọc lại — lúc này mã
+        // đã "vừa được đổi" nên đi nhánh gửi trùng trong 30s (@BR-f00-codebase-011), xoay tiếp từ lá mới nhất → luôn một nhánh sống.
+        for (var attempt = 0; attempt < MaxRotationAttempts; attempt++)
+        {
+            if (await TryRefreshOnceAsync(hash, cancellationToken) is { } outcome)
+                return outcome;
+        }
+
+        return AuthErrors.InvalidRefreshToken;
+    }
+
+    /// <summary>Một lượt gia hạn; null = thua cuộc đua xoay vòng (mã vừa bị request khác xoay) → gọi lại với dữ liệu mới.</summary>
+    private async Task<Result<AuthTokens>?> TryRefreshOnceAsync(string hash, CancellationToken cancellationToken)
+    {
+        var now = clock.UtcNow;
+        // AsNoTracking: lần thử lại phải thấy giá trị mới trong DB, không phải bản đã theo dõi của lần trước
+        var stored = await db.RefreshTokens.AsNoTracking().SingleOrDefaultAsync(t => t.TokenHash == hash, cancellationToken);
         if (stored is null)
             return AuthErrors.InvalidRefreshToken;
 
+        RefreshToken rotateFrom;
         if (stored.RevokedAt is { } revokedAt)
         {
             if (stored.RevokedReason != RefreshTokenRevokedReason.Rotated)
                 return AuthErrors.InvalidRefreshToken; // @BR-f00-codebase-013: phiên đã đăng xuất / đã bị thu hồi
 
-            if (now - revokedAt <= ReuseGracePeriod)
+            if (now - revokedAt > ReuseGracePeriod)
             {
-                // @ADR-f00-codebase-003 @BR-f00-codebase-011: gửi trùng trong 30s → cấp cặp mới, không thu hồi
-                // Chuỗi chỉ được có MỘT nhánh sống: xoay từ lá mới nhất của chuỗi.
-                var leaf = await FindLiveLeafAsync(stored, now, cancellationToken);
-                var graceUser = leaf is null ? null : await FindActiveUserAsync(stored.UserId);
-                return graceUser is null
-                    ? AuthErrors.InvalidRefreshToken
-                    : await IssueTokensAsync(graceUser, cancellationToken, rotateFrom: leaf);
+                // @BR-f00-codebase-012: gửi lại sau 30s → coi là lộ mã, thu hồi mọi phiên
+                await sessions.RevokeAllAsync(stored.UserId, RefreshTokenRevokedReason.ReuseDetected, cancellationToken);
+                return AuthErrors.InvalidRefreshToken;
             }
 
-            // @BR-f00-codebase-012: gửi lại sau 30s → coi là lộ mã, thu hồi mọi phiên
-            await sessions.RevokeAllAsync(stored.UserId, RefreshTokenRevokedReason.ReuseDetected, cancellationToken);
-            return AuthErrors.InvalidRefreshToken;
+            // @ADR-f00-codebase-003 @BR-f00-codebase-011: gửi trùng trong 30s → cấp cặp mới, không thu hồi.
+            // Chuỗi chỉ được có MỘT nhánh sống: xoay từ lá mới nhất của chuỗi.
+            if (await FindLiveLeafAsync(stored, now, cancellationToken) is not { } leaf)
+                return AuthErrors.InvalidRefreshToken;
+            rotateFrom = leaf;
         }
-
-        if (!stored.IsActive(now))
-            return AuthErrors.InvalidRefreshToken;
+        else
+        {
+            if (!stored.IsActive(now))
+                return AuthErrors.InvalidRefreshToken;
+            rotateFrom = stored;
+        }
 
         var user = await FindActiveUserAsync(stored.UserId);
         if (user is null)
             return AuthErrors.InvalidRefreshToken;
 
-        return await IssueTokensAsync(user, cancellationToken, rotateFrom: stored);
+        return await RotateAsync(user, rotateFrom.Id, cancellationToken) is { } tokens
+            ? Result<AuthTokens>.Success(tokens)
+            : null;
     }
 
     // @ADR-f00-codebase-003: lần theo ReplacedByTokenHash (tối đa 5 bước) tới hậu duệ mới nhất còn hiệu lực.
@@ -172,7 +212,7 @@ internal sealed class AuthService(
         var current = start;
         for (var hop = 0; hop < 5 && current.ReplacedByTokenHash is { } next; hop++)
         {
-            var child = await db.RefreshTokens.SingleOrDefaultAsync(t => t.TokenHash == next, ct);
+            var child = await db.RefreshTokens.AsNoTracking().SingleOrDefaultAsync(t => t.TokenHash == next, ct);
             if (child is null)
                 return null;
             if (child.RevokedAt is null)
@@ -202,32 +242,68 @@ internal sealed class AuthService(
         }
     }
 
-    private async Task<AuthTokens> IssueTokensAsync(AppUser user, CancellationToken cancellationToken,
-        RefreshToken? rotateFrom = null)
+    private async Task<AuthTokens> IssueTokensAsync(AppUser user, CancellationToken cancellationToken)
+    {
+        var (refreshToken, refreshEntity) = NewRefreshToken(user.Id);
+        db.RefreshTokens.Add(refreshEntity);
+        await db.SaveChangesAsync(cancellationToken);
+        return await BuildTokensAsync(user, refreshToken, refreshEntity);
+    }
+
+    /// <summary>
+    /// Xoay mã gia hạn nguyên tử: thu hồi mã cũ bằng UPDATE có điều kiện "chưa bị thu hồi" và thêm mã mới trong cùng transaction.
+    /// null = mã cũ đã bị request khác xoay trước (không cấp phiên thứ hai).
+    /// </summary>
+    private async Task<AuthTokens?> RotateAsync(AppUser user, Guid rotateFromId, CancellationToken cancellationToken)
+    {
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async ct =>
+        {
+            var now = clock.UtcNow;
+            var (refreshToken, refreshEntity) = NewRefreshToken(user.Id);
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            var rotated = await db.RefreshTokens
+                .Where(t => t.Id == rotateFromId && t.RevokedAt == null)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(t => t.RevokedAt, now)
+                    .SetProperty(t => t.RevokedReason, RefreshTokenRevokedReason.Rotated)
+                    .SetProperty(t => t.ReplacedByTokenHash, refreshEntity.TokenHash), ct);
+            if (rotated == 0)
+                return null; // thua cuộc đua → rollback (transaction chưa commit)
+
+            db.RefreshTokens.Add(refreshEntity);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+            }
+            catch
+            {
+                db.Entry(refreshEntity).State = EntityState.Detached; // lần thử lại của execution strategy tạo mã mới
+                throw;
+            }
+
+            return await BuildTokensAsync(user, refreshToken, refreshEntity);
+        }, cancellationToken);
+    }
+
+    private (string Raw, RefreshToken Entity) NewRefreshToken(Guid userId)
     {
         var now = clock.UtcNow;
-        var roles = (await userManager.GetRolesAsync(user)).ToList();
-        var (accessToken, accessExpiresAt) = tokenGenerator.CreateAccessToken(user, roles);
-
-        var refreshToken = TokenHasher.NewToken();
-        var refreshEntity = new RefreshToken
+        var raw = TokenHasher.NewToken();
+        return (raw, new RefreshToken
         {
-            UserId = user.Id,
-            TokenHash = TokenHasher.Hash(refreshToken),
+            UserId = userId,
+            TokenHash = TokenHasher.Hash(raw),
             CreatedAt = now,
             ExpiresAt = now.AddDays(jwtOptions.Value.RefreshTokenDays),
-        };
-        db.RefreshTokens.Add(refreshEntity);
+        });
+    }
 
-        if (rotateFrom is not null)
-        {
-            rotateFrom.RevokedAt = now;
-            rotateFrom.RevokedReason = RefreshTokenRevokedReason.Rotated;
-            rotateFrom.ReplacedByTokenHash = refreshEntity.TokenHash;
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
-
+    private async Task<AuthTokens> BuildTokensAsync(AppUser user, string refreshToken, RefreshToken refreshEntity)
+    {
+        var roles = (await userManager.GetRolesAsync(user)).ToList();
+        var (accessToken, accessExpiresAt) = tokenGenerator.CreateAccessToken(user, roles);
         return new AuthTokens(
             accessToken,
             accessExpiresAt,
