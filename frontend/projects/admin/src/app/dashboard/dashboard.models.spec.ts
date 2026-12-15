@@ -63,13 +63,19 @@ describe('dashboard.models', () => {
       .toEqual({ label: 'Mở review', link: ['/hoc-vien', 's1', 'review', 'p2', 2], primary: true });
   });
 
+  // Change 2026-12-15-gui-thong-tin-lan-dau-tren-dashboard: chưa gửi thông tin đăng nhập lần nào → "Gửi thông tin", đã gửi → "Gửi lại thông tin"
+  it('offers "Gửi thông tin" to a pending student whose credentials were never sent', () => {
+    expect(rowAction(row([task('pending')]))).toEqual({ label: 'Gửi thông tin', link: ['/hoc-vien', 's1'], primary: false });
+  });
+
   it('picks the row action and dot colour from the first task', () => {
     expect(rowAction(row([task('review', { weeks: [2] }), task('missingCheckIn', { days: 1 })])))
       .toEqual({ label: 'Mở review', link: ['/hoc-vien', 's1', 'review'], primary: true });
     expect(rowAction(row([task('ending'), task('noNext')]))).toEqual({ label: 'Soạn phase', link: ['/hoc-vien', 's1', 'giao-an'], primary: false });
     expect(rowAction(row([task('ending')]))).toEqual({ label: 'Tổng kết phase', link: ['/hoc-vien', 's1', 'giao-an'], primary: false });
     expect(rowAction(row([task('missingLog', { sessions: 2 })]))).toEqual({ label: 'Xem hồ sơ', link: ['/hoc-vien', 's1'], primary: false });
-    expect(rowAction(row([task('pending')]))).toEqual({ label: 'Gửi lại thông tin', link: ['/hoc-vien', 's1'], primary: false });
+    expect(rowAction({ ...row([task('pending')]), lastActivity: { kind: 'credentialsSent', week: null, session: null, at: '2026-11-20T03:00:00Z' } }))
+      .toEqual({ label: 'Gửi lại thông tin', link: ['/hoc-vien', 's1'], primary: false });
     expect(rowAction(row([]))).toEqual({ label: 'Xem hồ sơ', link: ['/hoc-vien', 's1'], primary: false });
     expect(dotColor([task('missingLog', { sessions: 1 }), task('review', { weeks: [1] })])).toBe('var(--primary)');
     expect(dotColor([task('missingCheckIn', { days: 1 })])).toBe('var(--warn)');

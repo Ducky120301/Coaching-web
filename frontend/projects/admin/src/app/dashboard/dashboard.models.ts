@@ -185,7 +185,9 @@ export function rowAction(row: DashboardRow): RowAction {
     case 'noPhase':
       return { label: 'Soạn phase', link: plan, primary: false };
     case 'pending':
-      return { label: 'Gửi lại thông tin', link: profile, primary: false };
+      // Change 2026-12-15-gui-thong-tin-lan-dau-tren-dashboard: tài khoản chưa kích hoạt thì hoạt động duy nhất có thể có là lần gửi thông tin
+      // (@BR-f08-dashboard-tien-do-016) → chưa có = chưa gửi lần nào
+      return { label: row.lastActivity?.kind === 'credentialsSent' ? 'Gửi lại thông tin' : 'Gửi thông tin', link: profile, primary: false };
     default:
       return { label: 'Xem hồ sơ', link: profile, primary: false };
   }
