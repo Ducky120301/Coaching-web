@@ -4,3 +4,6 @@
 tests/
 .vs/
 *.user
+
+# appsettings.Development.json (khóa / mật khẩu mẫu cho dotnet run) không vào image
+**/appsettings.Development.json
