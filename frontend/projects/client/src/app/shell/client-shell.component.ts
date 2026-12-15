@@ -55,6 +55,9 @@ interface NavItem {
     .rail { display: none; }
     main { flex: 1; min-width: 0; width: 100%; max-width: 1160px; box-sizing: border-box; display: flex; flex-direction: column;
       gap: 20px; padding: 16px 20px 24px; }
+    /* <router-outlet> (cao 0) là con đầu của main: là flex item thì gap 20px chèn trước trang, đẩy trang xuống 20px so với prototype.
+       Ẩn nó khỏi bố cục; gap vẫn giữ cho các trang :host { display: contents } (Hôm nay, Lịch tập) dùng làm khoảng cách giữa khối. */
+    main > router-outlet { display: none; }
     .tabbar { position: sticky; bottom: 0; margin-top: auto; border-top: 1px solid var(--line); background: var(--chrome);
       display: grid; grid-template-columns: repeat(6, minmax(max-content, 1fr)); padding: 6px 4px 14px; z-index: 2; }
     /* 6 cột (thêm menu người dùng) hẹp hơn 5 cột prototype: ở 390px "Dinh dưỡng" (~66px) > cột 1fr (~64px) sẽ xuống dòng làm tab bar

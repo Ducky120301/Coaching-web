@@ -32,6 +32,26 @@ describe('ClientShellComponent', () => {
     expect(el.querySelector('.rail svg')?.getAttribute('aria-hidden')).toBe('true');
   });
 
+  // Lỗi staging 2026-12-15: <main> chỉ chứa <router-outlet> (cao 0) + trang; gap của main chèn 20px trước trang → lệch prototype
+  it('does not add a gap between the router outlet and the page', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: APP_CONFIG, useValue: { apiBaseUrl: '' } },
+        { provide: CLIENT_APP, useValue: 'client' },
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    const fixture = TestBed.createComponent(ClientShellComponent);
+    await fixture.whenStable();
+    const main = (fixture.nativeElement as HTMLElement).querySelector('main')!;
+    expect(main.firstElementChild?.tagName).toBe('ROUTER-OUTLET');
+    // outlet ra khỏi bố cục flex → gap không áp trước trang; main vẫn gap 20px cho trang :host { display: contents }
+    expect(getComputedStyle(main.firstElementChild!).display).toBe('none');
+    expect(getComputedStyle(main).getPropertyValue('row-gap')).toBe('20px');
+  });
+
   // @ADR-f12-nhat-ky-checkin-009: rail rộng có link-nút "Check-in hôm nay" giữa nav và khối người dùng (prototype HvHomNay); tab bar không có
   it('shows the "Check-in hôm nay" button in the rail only', async () => {
     TestBed.configureTestingModule({
