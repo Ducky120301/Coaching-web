@@ -4,12 +4,15 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DomSanitizer } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService, ICONS, UserMenuComponent, initialsOf } from '@coaching/shared';
-import { catchError, distinctUntilChanged, filter, map, merge, of, startWith, switchMap } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, filter, map, merge, of, startWith, switchMap } from 'rxjs';
 import { DashboardGroupsStore } from '../dashboard/dashboard-groups.store';
 import { GROUPS, asGroup } from '../dashboard/dashboard.models';
 import { PlansApi } from '../plans/plans.api';
 import { StudentsApi } from '../students/students.api';
 import { viewedPhaseId, viewedSection, viewedStudentId } from './viewed-student';
+
+/** Gom các lần kích hoạt tải số đếm sát nhau (lệnh ghi + điều hướng sau đó) thành một lần gọi /api/admin/dashboard. */
+const RAIL_REFRESH_DEBOUNCE_MS = 150;
 
 interface CoachProfile { id: string; displayName: string; email: string; }
 
@@ -138,8 +141,15 @@ export class AdminShellComponent {
   constructor() {
     // @BR-f14-chinh-hanh-vi-nho-015 @ADR-f14-chinh-hanh-vi-nho-009: /dashboard tự đặt số đếm (sau tìm / lọc) — trang khác thì rail tự tải.
     // BUG-01: tải lại sau mỗi lần điều hướng và mỗi thay đổi dữ liệu (tạo học viên, kết thúc coaching, mở review…) → không cần F5
-    merge(this.router.events.pipe(filter((e) => e instanceof NavigationEnd)), this.groupStore.invalidated$)
+    // Chỉ đổi query/fragment (vd. ?bai=, ?tuan=) không phải sang trang khác → bỏ qua; lệnh ghi rồi điều hướng ngay → gom một lần tải.
+    const pageChanges = this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects.split(/[?#]/)[0]),
+      distinctUntilChanged(),
+    );
+    merge(pageChanges, this.groupStore.invalidated$)
       .pipe(
+        debounceTime(RAIL_REFRESH_DEBOUNCE_MS),
         filter(() => this.router.parseUrl(this.router.url).root.children['primary']?.segments[0]?.path !== 'dashboard'),
         takeUntilDestroyed(),
       )

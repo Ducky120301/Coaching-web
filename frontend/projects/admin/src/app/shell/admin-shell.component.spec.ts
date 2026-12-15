@@ -11,6 +11,9 @@ import { AdminShellComponent } from './admin-shell.component';
 @Component({ template: '' })
 class BlankPage {}
 
+/** Rail gom các lần kích hoạt tải số đếm trong ~150ms (debounce) — chờ qua cửa sổ đó. */
+const settle = () => new Promise((r) => setTimeout(r, 200));
+
 describe('AdminShellComponent', () => {
   function setup(routes: Routes = []) {
     TestBed.configureTestingModule({
@@ -202,6 +205,7 @@ describe('AdminShellComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(el.querySelectorAll('.subnav a.sub').length).toBe(7);
+    await settle();
     TestBed.inject(HttpTestingController).expectOne((r) => r.url === '/api/admin/dashboard').flush({
       today: '2026-11-23', groups: [{ key: 'all', count: 4 }, { key: 'review', count: 2 }], rows: [],
     });
@@ -214,6 +218,7 @@ describe('AdminShellComponent', () => {
     const { fixture, el } = setup([{ path: 'thu-vien/bai-tap', component: BlankPage }]);
     await TestBed.inject(Router).navigateByUrl('/thu-vien/bai-tap');
     await fixture.whenStable();
+    await settle();
     TestBed.inject(HttpTestingController).expectOne((r) => r.url === '/api/admin/dashboard').flush({}, { status: 500, statusText: 'Error' });
     fixture.detectChanges();
     expect(el.querySelectorAll('.subnav a.sub').length).toBe(7);
@@ -251,15 +256,18 @@ describe('AdminShellComponent', () => {
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/thu-vien/bai-tap');
     await fixture.whenStable();
+    await settle();
     http.expectOne((r) => r.url === '/api/admin/dashboard').flush({ today: '2026-11-23', groups: [{ key: 'all', count: 2 }], rows: [] });
 
     await router.navigateByUrl('/hoc-vien/moi');
     await fixture.whenStable();
+    await settle();
     http.expectOne((r) => r.url === '/api/admin/dashboard').flush({ today: '2026-11-23', groups: [{ key: 'all', count: 3 }], rows: [] });
     fixture.detectChanges();
     expect(el.querySelector('.subnav a.sub .cnt')?.textContent?.trim()).toBe('3');
 
     TestBed.inject(DashboardGroupsStore).invalidate();
+    await settle();
     const req = http.expectOne((r) => r.url === '/api/admin/dashboard');
     expect(req.request.params.keys()).toEqual([]);
     req.flush({ today: '2026-11-23', groups: [{ key: 'all', count: 2 }], rows: [] });
@@ -273,6 +281,40 @@ describe('AdminShellComponent', () => {
     await TestBed.inject(Router).navigateByUrl('/dashboard');
     await fixture.whenStable();
     TestBed.inject(DashboardGroupsStore).invalidate();
+    await settle();
     TestBed.inject(HttpTestingController).expectNone((r) => r.url === '/api/admin/dashboard');
+  });
+
+  // BUG-01 (review): lệnh ghi xong rồi điều hướng ngay (vd. tạo học viên → mở hồ sơ) chỉ tải số đếm một lần
+  it('loads the counts once for a data change followed right away by a navigation', async () => {
+    const { fixture } = setup([{ path: 'thu-vien/bai-tap', component: BlankPage }, { path: 'hoc-vien/moi', component: BlankPage }]);
+    const http = TestBed.inject(HttpTestingController);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/thu-vien/bai-tap');
+    await fixture.whenStable();
+    await settle();
+    http.expectOne((r) => r.url === '/api/admin/dashboard').flush({ today: '2026-11-23', groups: [{ key: 'all', count: 2 }], rows: [] });
+
+    TestBed.inject(DashboardGroupsStore).invalidate();
+    await router.navigateByUrl('/hoc-vien/moi');
+    await fixture.whenStable();
+    await settle();
+    expect(http.match((r) => r.url === '/api/admin/dashboard').length).toBe(1);
+  });
+
+  // BUG-01 (review): chỉ đổi query (vd. ?bai= trong thư viện) không phải sang trang khác → không tải lại số đếm
+  it('does not reload the counts when only the query params change', async () => {
+    const { fixture } = setup([{ path: 'thu-vien/bai-tap', component: BlankPage }]);
+    const http = TestBed.inject(HttpTestingController);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/thu-vien/bai-tap');
+    await fixture.whenStable();
+    await settle();
+    http.expectOne((r) => r.url === '/api/admin/dashboard').flush({ today: '2026-11-23', groups: [{ key: 'all', count: 2 }], rows: [] });
+
+    await router.navigateByUrl('/thu-vien/bai-tap?bai=e1');
+    await fixture.whenStable();
+    await settle();
+    http.expectNone((r) => r.url === '/api/admin/dashboard');
   });
 });
