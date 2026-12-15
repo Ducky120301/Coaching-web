@@ -123,6 +123,8 @@ export class AuthService {
   async logout(): Promise<void> {
     const refreshToken = this.store.refreshToken();
     this.endSession(false);
+    // Dữ liệu riêng của web (bản nháp hồ sơ học viên…) không ở lại máy sau khi đăng xuất — localStorage dùng chung mọi tab
+    this.store.clearAppData();
     this.coordinator.broadcastLogout();
     if (refreshToken) {
       try {

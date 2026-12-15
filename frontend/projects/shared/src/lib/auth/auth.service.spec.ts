@@ -50,6 +50,19 @@ describe('AuthService', () => {
     expect(auth.user()).toBeNull();
   });
 
+  it('đăng xuất xoá mọi dữ liệu dbx.admin.* (bản nháp hồ sơ), giữ dữ liệu của web khác', async () => {
+    localStorage.setItem('dbx.admin.student-draft', '{"fullName":"Lan"}');
+    localStorage.setItem('dbx.client.rt', 'refresh-client');
+
+    const p = auth.logout();
+    backend.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    await p;
+
+    expect(localStorage.getItem('dbx.admin.rt')).toBeNull();
+    expect(localStorage.getItem('dbx.admin.student-draft')).toBeNull();
+    expect(localStorage.getItem('dbx.client.rt')).toBe('refresh-client');
+  });
+
   // @BR-f00-codebase-014
   it('tab khác đăng xuất qua BroadcastChannel thì tab này kết thúc phiên', async () => {
     const p = auth.restore();
