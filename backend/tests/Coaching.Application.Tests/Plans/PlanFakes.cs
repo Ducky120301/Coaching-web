@@ -122,8 +122,9 @@ internal sealed class FakeStudentRepository : IStudentRepository
             ? Task.FromResult<IReadOnlyList<StudentSummary>>(Summaries.ToList())
             : throw new NotSupportedException("SearchPhasesHandler chỉ gọi ListAsync với từ khoá rỗng.");
 
+    /// <summary>Bỏ qua phiên bản (xung đột phiên bản kiểm ở integration test).</summary>
     public Task<Student?> GetForUpdateAsync(Guid id, Guid coachId, byte[] expectedVersion, CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException();
+        GetAsync(id, coachId, cancellationToken);
 
     public Task<Student?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Students.SingleOrDefault(s => s.UserId == userId));

@@ -112,7 +112,7 @@ public sealed class PasswordResetSteps(AcceptanceContext ctx, StudentApi api, Ac
     public Task ResetWithLink(string password, string which) =>
         account.TryResetAsync(account.ResetTokens[which == "một" ? 0 : 1], password, password);
 
-    // @BR-f01-p1-tai-khoan-hoc-vien-021
+    // @BR-f01-p1-tai-khoan-hoc-vien-021 @BR-f01-p1-tai-khoan-hoc-vien-028
     [Given("học viên đang đăng nhập web học viên trên điện thoại")]
     public async Task LoggedInOnPhone()
     {
@@ -128,11 +128,20 @@ public sealed class PasswordResetSteps(AcceptanceContext ctx, StudentApi api, Ac
         Assert.Equal(HttpStatusCode.NoContent, (await account.TryResetAsync(account.ResetTokens[^1], "Coach2026", "Coach2026")).StatusCode);
     }
 
+    // @BR-f01-p1-tai-khoan-hoc-vien-021 @BR-f01-p1-tai-khoan-hoc-vien-028
     [Then("phiên đăng nhập trên điện thoại kết thúc, học viên phải đăng nhập lại")]
     public async Task PhoneSessionEnded()
     {
         var refresh = await ctx.PostJsonAsync("/api/auth/refresh", new { refreshToken = _phone!.RefreshToken });
         Assert.Equal(HttpStatusCode.Unauthorized, refresh.StatusCode);
+    }
+
+    // @BR-f01-p1-tai-khoan-hoc-vien-028: coaching Tạm dừng không thu hồi phiên
+    [Then("phiên đăng nhập trên điện thoại vẫn gia hạn được")]
+    public async Task PhoneSessionStillRefreshes()
+    {
+        var refresh = await ctx.PostJsonAsync("/api/auth/refresh", new { refreshToken = _phone!.RefreshToken });
+        Assert.Equal(HttpStatusCode.OK, refresh.StatusCode);
     }
 
     [Given(@"^học viên đã đặt lại mật khẩu từ ""([^""]*)"" sang ""([^""]*)""$")]

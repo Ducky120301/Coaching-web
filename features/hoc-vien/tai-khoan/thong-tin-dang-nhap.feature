@@ -224,3 +224,25 @@ Feature: Coach gửi thông tin đăng nhập và quản lý email tài khoản 
       Given một học viên với email "quan@gmial.com" đã được gửi thông tin đăng nhập
       When coach sửa email của học viên đó thành "quan@gmail.com"
       Then lịch sử tài khoản của học viên đó có thêm dòng sửa email từ "quan@gmial.com" sang "quan@gmail.com"
+
+  # ---------- Kết thúc coaching thu hồi phiên (change: docs/business-rules/changes/archived/2026-12-15-thu-hoi-phien-khi-ket-thuc-coaching.md) ----------
+
+  @BR-f01-p1-tai-khoan-hoc-vien-028
+  Rule: Khi coaching của học viên chuyển sang Đã kết thúc, mọi phiên đăng nhập đang có của học viên kết thúc; học viên vẫn đăng nhập lại và gia hạn phiên như thường để xem lại lịch sử của mình; coaching Tạm dừng không ảnh hưởng phiên
+
+    Scenario: Kết thúc coaching làm phiên đang có của học viên kết thúc
+      Given học viên đang đăng nhập web học viên trên điện thoại
+      When coach đổi trạng thái coaching của học viên đó sang "Đã kết thúc"
+      Then phiên đăng nhập trên điện thoại kết thúc, học viên phải đăng nhập lại
+
+    Scenario: Học viên đã kết thúc coaching đăng nhập lại được và vẫn xem được lịch sử
+      Given học viên đang đăng nhập web học viên trên điện thoại
+      When coach đổi trạng thái coaching của học viên đó sang "Đã kết thúc"
+      Then học viên đó đăng nhập được web học viên bằng mật khẩu riêng
+      And phiên đăng nhập mới của học viên đó gia hạn được
+      And học viên đó vẫn xem được lịch sử review và tiến độ của mình
+
+    Scenario: Tạm dừng coaching không ảnh hưởng phiên đăng nhập
+      Given học viên đang đăng nhập web học viên trên điện thoại
+      When coach đổi trạng thái coaching của học viên đó sang "Tạm dừng"
+      Then phiên đăng nhập trên điện thoại vẫn gia hạn được

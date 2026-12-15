@@ -15,6 +15,10 @@ internal sealed class SessionRevoker(AppDbContext db, IClock clock) : ISessionRe
     public Task RevokeAllAsync(Guid userId, CancellationToken ct = default) =>
         RevokeAllAsync(userId, RefreshTokenRevokedReason.PasswordReset, ct);
 
+    // @BR-f01-p1-tai-khoan-hoc-vien-028
+    public Task RevokeAllOnCoachingEndedAsync(Guid userId, CancellationToken ct = default) =>
+        RevokeAllAsync(userId, RefreshTokenRevokedReason.CoachingEnded, ct);
+
     public async Task RevokeAllAsync(Guid userId, RefreshTokenRevokedReason reason, CancellationToken ct = default)
     {
         var now = clock.UtcNow;

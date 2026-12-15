@@ -18,6 +18,7 @@ PRD gốc: `docs/prd/F01-tai-khoan-phan-quyen.md` (phần P1, cộng phần kíc
 | US-03 | Là học viên, tôi muốn kích hoạt tài khoản bằng mật khẩu tạm và đặt mật khẩu riêng, để tự quản lý mật khẩu của mình. | BR-f01-p1-tai-khoan-hoc-vien-011, BR-f01-p1-tai-khoan-hoc-vien-012, BR-f01-p1-tai-khoan-hoc-vien-013, BR-f01-p1-tai-khoan-hoc-vien-014, BR-f01-p1-tai-khoan-hoc-vien-015, BR-f01-p1-tai-khoan-hoc-vien-016 |
 | US-04 | Là học viên đã kích hoạt, tôi muốn đặt lại mật khẩu qua link (tự xin hoặc coach gửi), để vào lại được khi quên mật khẩu. | BR-f01-p1-tai-khoan-hoc-vien-017, BR-f01-p1-tai-khoan-hoc-vien-018, BR-f01-p1-tai-khoan-hoc-vien-019, BR-f01-p1-tai-khoan-hoc-vien-020, BR-f01-p1-tai-khoan-hoc-vien-021, BR-f01-p1-tai-khoan-hoc-vien-022, BR-f01-p1-tai-khoan-hoc-vien-023, BR-f01-p1-tai-khoan-hoc-vien-024 |
 | US-05 | Là coach, tôi muốn thấy trạng thái tài khoản và lịch sử gửi, kích hoạt của học viên, để biết khi nào cần gửi lại. | BR-f01-p1-tai-khoan-hoc-vien-025, BR-f01-p1-tai-khoan-hoc-vien-026, BR-f01-p1-tai-khoan-hoc-vien-027 |
+| US-06 | Là coach, tôi muốn khi kết thúc coaching thì mọi phiên đăng nhập đang có của học viên kết thúc, nhưng học viên vẫn đăng nhập lại để xem lịch sử của mình (chỉ đọc). | BR-f01-p1-tai-khoan-hoc-vien-028 |
 
 ## 3. Business Rules
 
@@ -140,6 +141,13 @@ PRD gốc: `docs/prd/F01-tai-khoan-phan-quyen.md` (phần P1, cộng phần kíc
   - ✅ Sửa email của hồ sơ đã gửi → thêm dòng sửa email từ email cũ sang email mới
   - ✅ Học viên tự xin link Quên mật khẩu → lịch sử không thêm dòng
   - ❌ Gửi bị lỗi → lịch sử không thêm dòng
+
+### Kết thúc coaching
+- `BR-f01-p1-tai-khoan-hoc-vien-028` — Khi coaching của học viên chuyển sang Đã kết thúc, mọi phiên đăng nhập đang có của học viên kết thúc (thu hồi mọi mã gia hạn còn sống, cùng transaction với lệnh đổi trạng thái); học viên vẫn đăng nhập lại, gia hạn phiên và dùng Quên mật khẩu như thường để xem lại lịch sử (review, nhật ký, check-in, tiến độ) — chỉ đọc, các thao tác ghi đã bị chặn theo rule của từng tính năng (BR-f09-review-tuan-020, BR-f11-hom-nay-lich-dinh-duong-020, BR-f12-nhat-ky-checkin-005, BR-f12-nhat-ky-checkin-006); coaching Tạm dừng không ảnh hưởng phiên. _(Thêm mới 15/12/2026 — PO chốt "Thu hồi + chỉ đọc", xem `docs/business-rules/changes/archived/2026-12-15-thu-hoi-phien-khi-ket-thuc-coaching.md`)_
+  - ✅ Học viên đang đăng nhập, coach kết thúc coaching → lần gia hạn phiên kế tiếp bị từ chối, học viên phải đăng nhập lại (access token đang có còn dùng tối đa 15 phút)
+  - ✅ Coaching Đã kết thúc, học viên đăng nhập lại bằng mật khẩu riêng → vào được, gia hạn phiên được, xem được review / tiến độ cũ
+  - ❌ Coaching Tạm dừng → phiên bị thu hồi → sai (Tạm dừng không ảnh hưởng)
+  - ❌ Coaching Đã kết thúc → chặn đăng nhập / gia hạn / Quên mật khẩu → sai (học viên cần đọc lại lịch sử)
 
 ## 4. Design Requirements / NFR + Compliance/Security
 - `NFR-f01-p1-tai-khoan-hoc-vien-001` (Security) — Mật khẩu tạm và mã đặt lại mật khẩu chỉ được lưu dạng băm; không ghi dạng rõ vào log ở môi trường production (môi trường thử chỉ-ghi-log được phép để kiểm tra).
