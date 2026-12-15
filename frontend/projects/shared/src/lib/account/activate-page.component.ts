@@ -24,12 +24,12 @@ import { PasswordChecklistComponent } from './password-checklist.component';
           <div class="stack-8">
             <label for="np">Mật khẩu mới</label>
             <input id="np" name="password" type="password" autocomplete="new-password" required
-                   [ngModel]="password()" (ngModelChange)="password.set($event)">
+                   #passwordInput (input)="password.set(passwordInput.value)">
           </div>
           <div class="stack-8">
             <label for="np2">Nhập lại mật khẩu</label>
             <input id="np2" name="confirm" type="password" autocomplete="new-password" required
-                   [ngModel]="confirm()" (ngModelChange)="confirm.set($event)">
+                   #confirmInput (input)="confirm.set(confirmInput.value)">
           </div>
           <dbx-password-checklist [password]="password()" [confirm]="confirm()" />
           @if (error(); as message) {

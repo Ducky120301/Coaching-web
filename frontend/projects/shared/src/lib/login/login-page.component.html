@@ -10,7 +10,7 @@
     <form class="stack-16" (ngSubmit)="submit()">
       <div class="stack-8">
         <label for="em">Email</label>
-        <input id="em" name="email" type="email" autocomplete="email" required [(ngModel)]="email">
+        <input id="em" name="email" type="email" autocomplete="email" required #emailInput (input)="email = emailInput.value">
       </div>
       <div class="stack-8">
         <div class="label-row">
@@ -19,7 +19,7 @@
             <button type="button" class="link-btn" (click)="goForgot()">Quên mật khẩu?</button>
           }
         </div>
-        <input id="pw" name="password" type="password" autocomplete="current-password" required [(ngModel)]="password">
+        <input id="pw" name="password" type="password" autocomplete="current-password" required #passwordInput (input)="password = passwordInput.value">
       </div>
       @if (error(); as message) {
         <p class="error" role="alert">{{ message }}</p>

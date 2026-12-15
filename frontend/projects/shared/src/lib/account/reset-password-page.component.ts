@@ -34,12 +34,12 @@ export const RESET_LINK_INVALID = 'Link đặt lại đã hết hạn hoặc đ�
             <div class="stack-8">
               <label for="rp">Mật khẩu mới</label>
               <input id="rp" name="password" type="password" autocomplete="new-password" required
-                     [ngModel]="password()" (ngModelChange)="password.set($event)">
+                     #passwordInput (input)="password.set(passwordInput.value)">
             </div>
             <div class="stack-8">
               <label for="rp2">Nhập lại mật khẩu</label>
               <input id="rp2" name="confirm" type="password" autocomplete="new-password" required
-                     [ngModel]="confirm()" (ngModelChange)="confirm.set($event)">
+                     #confirmInput (input)="confirm.set(confirmInput.value)">
             </div>
             <dbx-password-checklist [password]="password()" [confirm]="confirm()" />
             @if (error(); as message) {

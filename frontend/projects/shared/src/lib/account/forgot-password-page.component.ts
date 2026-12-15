@@ -20,7 +20,7 @@ import { accountErrorMessage } from './account-errors';
           <div class="stack-8">
             <label for="fe">Email</label>
             <input id="fe" name="email" type="email" autocomplete="email" required
-                   [ngModel]="email()" (ngModelChange)="email.set($event)">
+                   #emailInput (input)="email.set(emailInput.value)">
           </div>
           @if (error(); as message) {
             <p class="error" role="alert">{{ message }}</p>
@@ -41,6 +41,8 @@ export class ForgotPasswordPageComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
+  // Ô nhập ghi thẳng vào signal qua (input), không dùng ngModel: ở chế độ zoneless DOM có trước lần change detection
+  // đầu tiên, ngModel khi khởi tạo ghi đè '' lên chữ đã gõ trong khoảng đó → gửi email rỗng, không ai nhận được thư.
   readonly email = signal('');
   readonly sent = signal<string | null>(null);
   readonly submitting = signal(false);

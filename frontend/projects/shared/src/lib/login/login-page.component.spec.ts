@@ -34,6 +34,35 @@ describe('LoginPageComponent', () => {
 
   beforeEach(() => { loginImpl = () => Promise.resolve({ kind: 'session' }); });
 
+  // Zoneless: DOM có trước lần change detection đầu tiên; gõ trong khoảng đó không được mất (ngModel từng ghi đè '').
+  it('giữ email và mật khẩu gõ trước lần change detection đầu tiên', async () => {
+    const sent: [string, string][] = [];
+    const spy = { login: (email: string, password: string) => { sent.push([email, password]); return Promise.resolve({ kind: 'session' } as LoginResult); } };
+    TestBed.configureTestingModule({
+      imports: [LoginPageComponent],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: spy },
+        { provide: CLIENT_APP, useValue: 'client' },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
+      ],
+    });
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(LoginPageComponent);
+    const el = fixture.nativeElement as HTMLElement;
+    for (const [id, value] of [['#em', 'quan@gmail.com'], ['#pw', 'Coach2025']]) {
+      const input = el.querySelector(id) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect((el.querySelector('#em') as HTMLInputElement).value).toBe('quan@gmail.com');
+    await fixture.componentInstance.submit();
+    expect(sent).toEqual([['quan@gmail.com', 'Coach2025']]);
+  });
+
   // @BR-f00-codebase-004 @BR-f00-codebase-005 @ADR-f00-codebase-001
   it('hiển thị đúng thông báo API trả về khi bị từ chối', async () => {
     loginImpl = () => Promise.reject(new HttpErrorResponse({

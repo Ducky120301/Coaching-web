@@ -40,6 +40,25 @@ describe('ForgotPasswordPageComponent', () => {
     expect(el.querySelector('[role="status"]')?.textContent?.trim()).toBe(GENERIC);
   });
 
+  // Zoneless: router tạo DOM của trang (creation pass) rồi mới chạy change detection ở macrotask sau. Người dùng/Playwright
+  // gõ vào ô trong khoảng đó thì email không được mất (ngModel từng ghi đè '' khi khởi tạo → gửi email rỗng, không có thư).
+  it('giữ email gõ trước lần change detection đầu tiên', async () => {
+    TestBed.configureTestingModule({
+      imports: [ForgotPasswordPageComponent],
+      providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
+    });
+    const fixture = TestBed.createComponent(ForgotPasswordPageComponent);
+    const input = (fixture.nativeElement as HTMLElement).querySelector('#fe') as HTMLInputElement;
+    input.value = 'QUAN@gmail.com';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(input.value).toBe('QUAN@gmail.com');
+    await fixture.componentInstance.submit();
+    expect(emails).toEqual(['QUAN@gmail.com']);
+  });
+
   it('bị giới hạn tần suất thì hiện câu của API', async () => {
     forgotImpl = () => Promise.reject(new HttpErrorResponse({ status: 429, error: { title: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.' } }));
     const { fixture, el } = await setup();
