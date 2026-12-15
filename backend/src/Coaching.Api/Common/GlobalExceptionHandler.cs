@@ -25,6 +25,9 @@ internal sealed class GlobalExceptionHandler(
             // @ADR-f05b-thuc-don-chi-tieu-009: lỗi chỉ tiêu mang ô gây lỗi (steps|sleep|water|salt|weight) để web đặt câu báo cạnh ô
             if (domain.Field is { } field)
                 problem.Extensions["field"] = field;
+            // BUG-10: nhiều lỗi gom một lần → web đánh dấu mọi ô (code / field / message của từng lỗi; lỗi đầu = title, code)
+            if (domain.Errors.Count > 1)
+                problem.Extensions["errors"] = domain.Errors.Select(e => new { code = e.Code, field = e.Field, message = e.Message }).ToList();
         }
         else
         {

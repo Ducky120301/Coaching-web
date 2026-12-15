@@ -3,7 +3,8 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, si
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { formatVnTime } from './format';
-import { FORM_SECTIONS, FieldDef, FormPayload, FormValues, toFormValues, toPayload } from './registration-fields';
+import { problemErrors } from '../exercises/exercises.api';
+import { FORM_FIELDS, FORM_SECTIONS, FieldDef, FormPayload, FormValues, toFormValues, toPayload } from './registration-fields';
 import { ACCOUNT_STATUS_LABEL } from './student-status';
 import { StudentDetail } from './student.models';
 import { StudentsApi } from './students.api';
@@ -163,7 +164,7 @@ export class StudentFormComponent implements OnInit {
     } catch (error) {
       // @BR-f02-ho-so-hoc-vien-015: chỉ xung đột phiên bản mới hiện "Tải lại"; 409 khác (email đã dùng/đã khoá) hiện câu của server
       if (this.isEdit() && isVersionConflict(error)) this.conflict.set(true);
-      else this.warn(problemTitle(error));
+      else if (!this.markFields(error)) this.warn(problemTitle(error));
     } finally {
       this.saving.set(false);
     }
@@ -184,7 +185,7 @@ export class StudentFormComponent implements OnInit {
           state: { notice: `Đã lưu hồ sơ. Còn ${missing} mục bắt buộc chưa điền nên chưa gửi thông tin đăng nhập.` },
         });
       } catch (error) {
-        this.warn(problemTitle(error));
+        if (!this.markFields(error)) this.warn(problemTitle(error));
       } finally {
         this.saving.set(false);
       }
@@ -197,7 +198,7 @@ export class StudentFormComponent implements OnInit {
     try {
       created = await this.saveCreate(payload);
     } catch (error) {
-      this.warn(problemTitle(error));
+      if (!this.markFields(error)) this.warn(problemTitle(error));
       this.saving.set(false);
       return;
     }
@@ -220,6 +221,19 @@ export class StudentFormComponent implements OnInit {
       return null;
     }
     return payload;
+  }
+
+  /** BUG-10: lỗi kiểm tra (400) của API — một hay nhiều — gắn vào đúng ô (đỏ + aria-invalid); false = không có ô nào để gắn. */
+  private markFields(error: unknown): boolean {
+    const marked: Record<string, string> = {};
+    for (const e of problemErrors(error)) {
+      const key = fieldOf(e.code, e.field);
+      if (key && !marked[key]) marked[key] = e.message;
+    }
+    if (Object.keys(marked).length === 0) return false;
+    this.errors.set({ ...this.errors(), ...marked });
+    this.warn(FIX_FIELDS);
+    return true;
   }
 
   private begin(): void {
@@ -282,6 +296,17 @@ function clearDraft(): void {
   } catch {
     /* bỏ qua */
   }
+}
+
+const FIX_FIELDS = 'Có ô chưa đúng. Sửa các ô được đánh dấu đỏ.';
+const FIELD_KEYS = new Set(FORM_FIELDS.map((f) => f.key));
+
+/** BUG-10: ô của một lỗi API — `field` nếu có; email.* → email; student.full_name_* → fullName; student.{mục}.{lỗi} → mục. */
+function fieldOf(code: string, field: string | null): string | null {
+  const key = field ?? (code.startsWith('email.') ? 'email'
+    : code.startsWith('student.full_name_') ? 'fullName'
+    : /^student\.([A-Za-z]+)\.[a-z_]+$/.exec(code)?.[1] ?? null);
+  return key && FIELD_KEYS.has(key) ? key : null;
 }
 
 function isVersionConflict(error: unknown): boolean {

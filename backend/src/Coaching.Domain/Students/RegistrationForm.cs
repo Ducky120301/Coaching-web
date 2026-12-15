@@ -71,11 +71,19 @@ public sealed class RegistrationForm
         return (form, failures.Select(f => f.ToFieldError()).ToList());
     }
 
-    /// <summary>@ADR-f02-ho-so-hoc-vien-006: lỗi đầu tiên → DomainException (mã + câu chữ không đổi) → 400.</summary>
+    /// <summary>
+    /// @ADR-f02-ho-so-hoc-vien-006: lỗi đầu tiên → DomainException (mã + câu chữ không đổi) → 400; BUG-10: kèm mọi lỗi (Errors) theo thứ tự form.
+    /// </summary>
     public static RegistrationForm Create(RegistrationInput input, DateOnly today)
     {
         var (form, failures) = Check(input, today);
-        return failures.Count == 0 ? form! : throw failures[0].ToException();
+        if (failures.Count == 0)
+            return form!;
+        var errors = new DomainErrors();
+        foreach (var failure in failures)
+            errors.Run(() => throw failure.ToException());
+        errors.ThrowIfAny();
+        return form!;
     }
 
     private static (RegistrationForm? Form, List<Failure> Failures) Check(RegistrationInput input, DateOnly today)
@@ -168,7 +176,7 @@ public sealed class RegistrationForm
     {
         public RegistrationFieldError ToFieldError() => new(Field, Reason);
 
-        public DomainException ToException() => new($"student.{Field}.{Error}", Message);
+        public DomainException ToException() => new($"student.{Field}.{Error}", Message, Field);
     }
 
     /// <summary>@ADR-f02-import-excel-003: các luật kiểm của F02, ghi lỗi thay vì ném để gom đủ.</summary>

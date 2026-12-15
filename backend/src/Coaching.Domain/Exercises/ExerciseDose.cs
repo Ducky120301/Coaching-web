@@ -19,24 +19,28 @@ public sealed record ExerciseDose(int? Sets, int? RepsMin, int? RepsMax, int? Ri
 
     public static readonly ExerciseDose Empty = new(null, null, null, null, null, null);
 
+    /// <summary>BUG-10: kiểm đủ bốn phần rồi mới báo — lỗi đầu tiên giữ mã cũ, <see cref="DomainException.Errors"/> có mọi phần sai.</summary>
     public static ExerciseDose Create(int? sets, int? repsMin, int? repsMax, int? rirMin, int? rirMax, int? restSeconds)
     {
+        var errors = new DomainErrors();
+
         // @BR-f03-thu-vien-bai-tap-009
         if (sets is < SetsMin or > SetsMax)
-            throw new DomainException("exercise.sets_out_of_range", "Sets phải từ 1 đến 10.");
+            errors.Run(() => throw new DomainException("exercise.sets_out_of_range", "Sets phải từ 1 đến 10."));
 
         // @BR-f03-thu-vien-bai-tap-010
-        var (repsLow, repsHigh) = Range(repsMin, repsMax, RepsLowest, RepsHighest, "exercise.reps_invalid",
-            "Reps phải là một số hoặc khoảng thấp–cao trong 1–100, số thấp không lớn hơn số cao.");
+        var (repsLow, repsHigh) = errors.Run(() => Range(repsMin, repsMax, RepsLowest, RepsHighest, "exercise.reps_invalid",
+            "Reps phải là một số hoặc khoảng thấp–cao trong 1–100, số thấp không lớn hơn số cao."));
 
         // @BR-f03-thu-vien-bai-tap-011
-        var (rirLow, rirHigh) = Range(rirMin, rirMax, RirLowest, RirHighest, "exercise.rir_invalid",
-            "RIR phải là một số hoặc khoảng thấp–cao trong 0–5, số thấp không lớn hơn số cao.");
+        var (rirLow, rirHigh) = errors.Run(() => Range(rirMin, rirMax, RirLowest, RirHighest, "exercise.rir_invalid",
+            "RIR phải là một số hoặc khoảng thấp–cao trong 0–5, số thấp không lớn hơn số cao."));
 
         // @BR-f03-thu-vien-bai-tap-012
         if (restSeconds is < RestMinSeconds or > RestMaxSeconds)
-            throw new DomainException("exercise.rest_out_of_range", "Thời gian nghỉ phải từ 15 đến 600 giây.");
+            errors.Run(() => throw new DomainException("exercise.rest_out_of_range", "Thời gian nghỉ phải từ 15 đến 600 giây."));
 
+        errors.ThrowIfAny();
         return new ExerciseDose(sets, repsLow, repsHigh, rirLow, rirHigh, restSeconds);
     }
 

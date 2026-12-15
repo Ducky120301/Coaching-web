@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { formatRange, parseRange, parseWhole } from './dose-format';
 import { Categories, CategoryKind, ExerciseDetail, SaveExerciseBody } from './exercise.models';
-import { ExercisesApi, problemCode, problemTitle } from './exercises.api';
+import { ExercisesApi, problemCode, problemErrors, problemTitle } from './exercises.api';
 
 /** Câu 409 phiên bản nguyên văn tech-design (@BR-f03-thu-vien-bai-tap-020). */
 export const VERSION_CONFLICT = 'Bài vừa được sửa ở nơi khác. Tải lại để xem bản mới nhất.';
@@ -243,9 +243,14 @@ export class ExerciseFormComponent implements OnInit {
       this.message.set(typeof hidden === 'string' ? `${title} Bài đó đang ẩn.` : title);
       return;
     }
-    const field = code ? FIELD_BY_CODE[code] : undefined;
-    if (field) {
-      this.errors.set({ ...this.errors(), [field]: title });
+    // BUG-10: API có thể báo nhiều ô sai một lần → đánh dấu mọi ô có mã quen
+    const marked: Errors = {};
+    for (const e of problemErrors(error)) {
+      const field = FIELD_BY_CODE[e.code];
+      if (field && !marked[field]) marked[field] = e.message || title;
+    }
+    if (Object.keys(marked).length > 0) {
+      this.errors.set({ ...this.errors(), ...marked });
       this.message.set(FIX_FIELDS);
       return;
     }

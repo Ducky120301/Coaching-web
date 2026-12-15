@@ -2,6 +2,7 @@ using Coaching.Application.Abstractions;
 using Coaching.Application.Coaches;
 using Coaching.Application.Common;
 using Coaching.Application.Students;
+using Coaching.Domain.Common;
 using Coaching.Domain.Exercises;
 
 namespace Coaching.Application.Exercises.Commands;
@@ -28,9 +29,12 @@ public sealed class UpdateExerciseHandler(
             return resolved.Error!;
         var (muscleGroup, equipment) = resolved.Value;
 
-        exercise.Rename(command.Name); // @BR-f03-thu-vien-bai-tap-002
-        exercise.Categorise(muscleGroup.Id, equipment.Id);
-        ExerciseDetails.Apply(exercise, command); // @BR-f03-thu-vien-bai-tap-007…014
+        // BUG-10: báo mọi ô sai một lần (lỗi đầu tiên giữ mã cũ)
+        var errors = new DomainErrors();
+        errors.Run(() => exercise.Rename(command.Name)); // @BR-f03-thu-vien-bai-tap-002
+        errors.Run(() => exercise.Categorise(muscleGroup.Id, equipment.Id));
+        ExerciseDetails.Apply(exercise, command, errors); // @BR-f03-thu-vien-bai-tap-007…014
+        errors.ThrowIfAny();
 
         // @BR-f03-thu-vien-bai-tap-001: sửa thành (tên, dụng cụ) của bài KHÁC → 409; trùng chính nó (đổi hoa/thường) → lưu được
         if (await exercises.FindByKeyAsync(coach.Id, exercise.NameKey, exercise.EquipmentId, ct) is { } other && other.Id != exercise.Id)

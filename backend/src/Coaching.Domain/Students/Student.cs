@@ -275,6 +275,9 @@ public sealed class Student : AggregateRoot<Guid>
     /// <summary>@ADR-f02-ho-so-hoc-vien-003: tính lại SearchKey (gọi khi tạo, khi đổi tên, và khi backfill lúc khởi động).</summary>
     public void RefreshSearchKey() => SearchKey = SearchText.Normalize($"{FullName} {Email.Value}");
 
+    /// <summary>BUG-10 @BR-f02-ho-so-hoc-vien-003: kiểm họ tên trước (gom cùng lỗi email / form để báo một lần).</summary>
+    public static void CheckFullName(string? fullName) => NormalizeFullName(fullName);
+
     // @BR-f02-ho-so-hoc-vien-003
     private static string NormalizeFullName(string? fullName)
     {

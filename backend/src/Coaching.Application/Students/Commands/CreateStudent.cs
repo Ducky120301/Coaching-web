@@ -23,12 +23,16 @@ public sealed class CreateStudentHandler(
         if (await currentCoach.GetAsync(cancellationToken) is not { } coach)
             return StudentErrors.CoachNotFound;
 
-        var email = Email.Create(command.Email); // @BR-f02-ho-so-hoc-vien-002 → 400 email.required / email.invalid
+        // BUG-10: kiểm email, form và họ tên rồi báo mọi lỗi một lần (lỗi đầu tiên giữ mã cũ — email trước)
+        var errors = new DomainErrors();
+        var email = errors.Run(() => Email.Create(command.Email)); // @BR-f02-ho-so-hoc-vien-002 → 400 email.required / email.invalid
         // @ADR-f02-ho-so-hoc-vien-006: luật form ở Domain; @BR-f02-ho-so-hoc-vien-010: "hôm nay" theo giờ VN
-        var registration = RegistrationForm.Create(command.Registration ?? new RegistrationInput(), clock.Today);
+        var registration = errors.Run(() => RegistrationForm.Create(command.Registration ?? new RegistrationInput(), clock.Today));
+        errors.Run(() => Student.CheckFullName(command.FullName)); // @BR-f02-ho-so-hoc-vien-003
+        errors.ThrowIfAny();
 
         // @ADR-f02-ho-so-hoc-vien-001: tài khoản + hồ sơ (kèm ghi chú) cùng một transaction
-        var registered = await registrar.RegisterAsync(coach.Id, command.FullName, email, registration,
+        var registered = await registrar.RegisterAsync(coach.Id, command.FullName, email!, registration!,
             command.InternalNote, cancellationToken);
         if (!registered.IsSuccess)
             return registered.Error!; // @BR-f02-ho-so-hoc-vien-001 → 409

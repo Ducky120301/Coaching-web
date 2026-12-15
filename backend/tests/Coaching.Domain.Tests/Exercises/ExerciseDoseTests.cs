@@ -95,4 +95,15 @@ public sealed class ExerciseDoseTests
     [InlineData(601)]
     public void BR012_Rest_outside_15_to_600_is_rejected(int rest) =>
         Assert.Equal("exercise.rest_out_of_range", ErrorOf(() => ExerciseDose.Create(null, null, null, null, null, rest)));
+
+    // BUG-10 @BR-f03-thu-vien-bai-tap-009 @BR-f03-thu-vien-bai-tap-011 @BR-f03-thu-vien-bai-tap-012: báo mọi phần liều sai trong một lần
+    // (lỗi đầu tiên giữ mã cũ, Errors có đủ theo thứ tự form)
+    [Fact]
+    public void BUG10_Every_invalid_part_of_the_dose_is_reported_at_once()
+    {
+        var error = Assert.Throws<DomainException>(() => ExerciseDose.Create(11, 10, 12, 6, null, 10));
+
+        Assert.Equal("exercise.sets_out_of_range", error.Code);
+        Assert.Equal(["exercise.sets_out_of_range", "exercise.rir_invalid", "exercise.rest_out_of_range"], error.Errors.Select(e => e.Code));
+    }
 }

@@ -111,4 +111,15 @@ public sealed class ExerciseDetailApiTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.Created, ok.StatusCode);
         Assert.Equal(2000, (await ok.Content.ReadFromJsonAsync<ExerciseDetailDto>())!.CommonMistakes!.Length);
     }
+
+    // BUG-10: nhiều phần liều sai → một 400, mã của lỗi đầu tiên, `errors` liệt kê đủ để web đánh dấu mọi ô
+    [Fact]
+    public async Task BUG10_Every_invalid_field_is_reported_at_once()
+    {
+        var response = await PostAsync(c => c with { Sets = 11, RirMin = 6, RestSeconds = 10 });
+
+        await AssertProblemAsync(response, "exercise.sets_out_of_range");
+        Assert.Equal(["exercise.sets_out_of_range", "exercise.rir_invalid", "exercise.rest_out_of_range"],
+            await StudentRequests.ErrorCodesAsync(response));
+    }
 }

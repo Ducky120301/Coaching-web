@@ -189,4 +189,16 @@ public sealed class RegistrationFormTests
             RegistrationFields.All.Where(f => f.Required).Select(f => f.Code),
             RegistrationForm.CreateEmpty().MissingRequired());
     }
+
+    // BUG-10 @ADR-f02-ho-so-hoc-vien-006: lưu hồ sơ báo mọi mục sai trong một lần (lỗi đầu tiên giữ mã cũ), mỗi lỗi mang ô gây lỗi
+    [Fact]
+    public void BUG10_Every_invalid_field_is_reported_at_once()
+    {
+        var error = Assert.Throws<DomainException>(() => Create(new RegistrationInput { Age = 5, HeightCm = 50, SessionsPerWeek = "8 buổi" }));
+
+        Assert.Equal("student.age.out_of_range", error.Code);
+        Assert.Equal([("student.age.out_of_range", "age"), ("student.heightCm.out_of_range", "heightCm"),
+                ("student.sessionsPerWeek.invalid_option", "sessionsPerWeek")],
+            error.Errors.Select(e => (e.Code, e.Field)));
+    }
 }

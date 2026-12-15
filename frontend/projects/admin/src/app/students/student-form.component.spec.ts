@@ -242,6 +242,50 @@ describe('StudentFormComponent', () => {
     expect(localStorage.getItem(DRAFT_KEY)).toContain('an@mail.com');
   });
 
+  // BUG-10: API báo nhiều lỗi một lần (`errors`) → mọi ô sai được đánh dấu đỏ (aria-invalid) kèm câu của nó, không mở hồ sơ
+  it('marks every field listed in the server errors at once', async () => {
+    const { fixture, http, el, navigate } = setup('create');
+    fill(el, 'fullName', ' ');
+    fill(el, 'email', 'abc');
+    fill(el, 'heightCm', '50');
+
+    saveOnly(el);
+    http.expectOne('/api/admin/students').flush({
+      title: 'Email không hợp lệ.', code: 'email.invalid',
+      errors: [
+        { code: 'email.invalid', field: null, message: 'Email không hợp lệ.' },
+        { code: 'student.heightCm.out_of_range', field: 'heightCm', message: 'Chiều cao phải từ 100 đến 250.' },
+        { code: 'student.full_name_required', field: null, message: 'Họ tên là bắt buộc.' },
+      ],
+    }, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    fixture.detectChanges();
+
+    const err = (key: string) => el.querySelector(`#hs-${key}`)!.closest('.field')!.querySelector('.field-err')?.textContent?.trim();
+    expect([err('email'), err('heightCm'), err('fullName')]).toEqual(['Email không hợp lệ.', 'Chiều cao phải từ 100 đến 250.', 'Họ tên là bắt buộc.']);
+    for (const key of ['email', 'heightCm', 'fullName']) {
+      expect(el.querySelector(`#hs-${key}`)?.getAttribute('aria-invalid')).toBe('true');
+      expect(el.querySelector(`#hs-${key}`)?.classList.contains('err')).toBe(true);
+    }
+    expect(el.querySelector('.msg')?.textContent?.trim()).toBe('Có ô chưa đúng. Sửa các ô được đánh dấu đỏ.');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  // BUG-10: lỗi 400 đơn lẻ có mã ô (vd. email) cũng đánh dấu đúng ô
+  it('marks the field of a single server validation error', async () => {
+    const { fixture, http, el } = setup('create');
+    fill(el, 'fullName', 'Lan');
+    fill(el, 'email', 'abc');
+
+    saveOnly(el);
+    http.expectOne('/api/admin/students').flush({ title: 'Email không hợp lệ.', code: 'email.invalid' }, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    fixture.detectChanges();
+
+    expect(el.querySelector('#hs-email')?.getAttribute('aria-invalid')).toBe('true');
+    expect(el.querySelector('#hs-email')!.closest('.field')!.querySelector('.field-err')?.textContent?.trim()).toBe('Email không hợp lệ.');
+  });
+
   // @BR-f01-p1-tai-khoan-hoc-vien-002: lần gửi đầu cần đủ mục bắt buộc → hồ sơ vẫn được lưu, không gửi, báo số mục thiếu
   it('"Lưu và gửi" with missing required fields saves the profile but does not send', async () => {
     const { http, el, navigate } = setup('create');

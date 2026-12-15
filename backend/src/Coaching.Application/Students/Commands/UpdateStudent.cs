@@ -1,6 +1,7 @@
 using Coaching.Application.Abstractions;
 using Coaching.Application.Coaches;
 using Coaching.Application.Common;
+using Coaching.Domain.Common;
 using Coaching.Domain.Students;
 
 namespace Coaching.Application.Students.Commands;
@@ -28,8 +29,12 @@ public sealed class UpdateStudentHandler(
         if (await students.GetForUpdateAsync(id, coach.Id, version, cancellationToken) is not { } student)
             return StudentErrors.NotFound;
 
-        var registration = RegistrationForm.Create(command.Registration, clock.Today);
-        student.UpdateRegistration(command.FullName, registration, coach.UserId, clock.UtcNow); // @BR-f02-ho-so-hoc-vien-013
+        // BUG-10: báo mọi lỗi của form và họ tên một lần (lỗi đầu tiên giữ mã cũ — form trước)
+        var errors = new DomainErrors();
+        var registration = errors.Run(() => RegistrationForm.Create(command.Registration, clock.Today));
+        errors.Run(() => Student.CheckFullName(command.FullName));
+        errors.ThrowIfAny();
+        student.UpdateRegistration(command.FullName, registration!, coach.UserId, clock.UtcNow); // @BR-f02-ho-so-hoc-vien-013
 
         try
         {

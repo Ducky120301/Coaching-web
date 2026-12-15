@@ -165,6 +165,31 @@ describe('ExerciseFormComponent', () => {
     expect(el.querySelector('.msg')?.textContent?.trim()).toBe(FIX_FIELDS);
   });
 
+  // BUG-10: API báo nhiều lỗi một lần (`errors`) → mọi ô sai được đánh dấu kèm câu của nó
+  it('marks every field listed in the server errors at once', async () => {
+    const { el, http, render, fill, save, fillValid } = await created();
+    fillValid();
+    fill('#ex-sets', '11');
+    fill('#ex-rest', '10');
+    save();
+
+    http.expectOne({ method: 'POST', url: '/api/admin/exercises' }).flush({
+      code: 'exercise.sets_out_of_range', title: 'Sets phải từ 1 đến 10.',
+      errors: [
+        { code: 'exercise.sets_out_of_range', field: null, message: 'Sets phải từ 1 đến 10.' },
+        { code: 'exercise.rest_out_of_range', field: null, message: 'Thời gian nghỉ phải từ 15 đến 600 giây.' },
+      ],
+    }, { status: 400, statusText: 'Bad Request' });
+    await render();
+
+    expect(el.querySelector('#ex-sets')!.closest('.field')!.querySelector('.field-err')?.textContent?.trim()).toBe('Sets phải từ 1 đến 10.');
+    expect(el.querySelector('#ex-rest')!.closest('.field')!.querySelector('.field-err')?.textContent?.trim())
+      .toBe('Thời gian nghỉ phải từ 15 đến 600 giây.');
+    expect(el.querySelector('#ex-sets')?.getAttribute('aria-invalid')).toBe('true');
+    expect(el.querySelector('#ex-rest')?.getAttribute('aria-invalid')).toBe('true');
+    expect(el.querySelector('.msg')?.textContent?.trim()).toBe(FIX_FIELDS);
+  });
+
   // @BR-f03-thu-vien-bai-tap-001: trùng bài đang ẩn → gợi ý bỏ ẩn bài đó
   it('offers to unhide the hidden duplicate and opens it after unhiding', async () => {
     const { el, http, render, save, fillValid, button, navigate } = await created();

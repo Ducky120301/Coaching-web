@@ -23,4 +23,13 @@ internal static class StudentRequests
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return json.RootElement.TryGetProperty("code", out var code) ? code.GetString() : null;
     }
+
+    /// <summary>BUG-10: mã của mọi lỗi trong `errors` (có khi gom nhiều lỗi một lần); không có → chỉ mã chính.</summary>
+    public static async Task<IReadOnlyList<string?>> ErrorCodesAsync(HttpResponseMessage response)
+    {
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        if (!json.RootElement.TryGetProperty("errors", out var errors))
+            return [json.RootElement.TryGetProperty("code", out var code) ? code.GetString() : null];
+        return errors.EnumerateArray().Select(e => e.GetProperty("code").GetString()).ToList();
+    }
 }

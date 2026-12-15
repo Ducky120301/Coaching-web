@@ -83,4 +83,19 @@ public sealed class RegistrationValidationTests(ApiFactory factory)
         Assert.DoesNotContain("Equipment", raw, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("TrainingYears", raw, StringComparison.OrdinalIgnoreCase);
     }
+
+    // BUG-10: email, mục form và họ tên sai cùng lúc → một 400, mã của lỗi đầu tiên (như trước), `errors` liệt kê đủ để web đánh dấu mọi ô
+    [Fact]
+    public async Task BUG10_Every_invalid_field_is_reported_at_once()
+    {
+        var admin = await factory.AdminClientAsync();
+
+        var response = await admin.PostAsJsonAsync(StudentRequests.Url,
+            new { fullName = " ", email = "abc", registration = new { age = 5, heightCm = 50 } });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("email.invalid", await StudentRequests.ErrorCodeAsync(response));
+        Assert.Equal(["email.invalid", "student.age.out_of_range", "student.heightCm.out_of_range", "student.full_name_required"],
+            await StudentRequests.ErrorCodesAsync(response));
+    }
 }
