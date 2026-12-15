@@ -107,6 +107,20 @@ public sealed class StudentReviewsApiTests(ApiFactory factory)
         Assert.Equal("Unchecked", review.GetProperty("links")[0].GetProperty("mark").GetString());
     }
 
+    // Lỗi staging 2026-12-15 (tech-design F09, UI Admin-Review): dòng phụ "Phase {n}: {tên}, tuần …" — n = số thứ tự phase theo ngày bắt đầu,
+    // không tính phase Nháp (như trang Tiến độ, @BR-f13-tien-do-hoc-vien-002 @BR-f13-tien-do-hoc-vien-003)
+    [Fact]
+    public async Task Review_has_phase_number_counting_published_phases_by_start()
+    {
+        var r = await SubmittedAsync(factory);
+        await PhaseLifecycleRequests.PublishableDraftAsync(r.World.Coach, r.World.StudentId, r.World.Start.AddDays(-28), weeks: 4, name: "Nháp cũ");
+
+        var review = await r.World.Coach.GetJsonAsync<JsonElement>(r.Url);
+
+        Assert.Equal("Phase 2", review.GetProperty("phaseName").GetString());
+        Assert.Equal(1, review.GetProperty("phaseNumber").GetInt32());
+    }
+
     // @BR-f09-review-tuan-039: danh sách review của học viên theo tuần, mới nhất trước; tuần chưa nộp = NotSubmitted
     [Fact]
     public async Task BR039_List_has_weeks_with_status()

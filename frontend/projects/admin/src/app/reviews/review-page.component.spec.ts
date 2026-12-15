@@ -12,7 +12,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const BASE = '/api/admin/students/s1/reviews';
 
 const REVIEW: AdminReview = {
-  student: { id: 's1', fullName: 'Hoàng Minh Đức' }, phaseId: 'p2', phaseName: 'Phase 2: Accumulation 2', week: 2, weekCount: 4,
+  student: { id: 's1', fullName: 'Hoàng Minh Đức' }, phaseId: 'p2', phaseNumber: 2, phaseName: 'Accumulation 2', week: 2, weekCount: 4,
   from: '2026-11-17', to: '2026-11-23', deadline: '2026-11-23T23:59:59+07:00', late: false, status: 'Submitted', latestNumber: 1, number: 1,
   submittedAt: '2026-11-23T00:30:00Z', versions: [{ number: 1, submittedAt: '2026-11-23T00:30:00Z' }], stress: 4,
   note: 'Push 2 chủ nhật hết giờ nên còn 2 bài.', links: [{ key: 'photo', label: 'Ảnh bốn góc tuần 2 (Drive)', url: 'https://drive.google.com/x', mark: 'Ok' }],

@@ -70,7 +70,8 @@ export class ReviewPageComponent {
     const time = at.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' });
     const date = at.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
     const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
-    return `${r.phaseName}, tuần ${r.week}/${r.weekCount} (${weekRange(r.from, r.to)}). Nộp lúc ${time} ${date === today ? 'hôm nay' : dayMonth(date)}.${r.late ? ' Trễ.' : ''}`;
+    // Tech-design F09 UI Admin-Review: "Phase {n}: {tên}, tuần {k}/{tổng} ({dd/MM–dd/MM}). Nộp lúc …"
+    return `Phase ${r.phaseNumber}: ${r.phaseName}, tuần ${r.week}/${r.weekCount} (${weekRange(r.from, r.to)}). Nộp lúc ${time} ${date === today ? 'hôm nay' : dayMonth(date)}.${r.late ? ' Trễ.' : ''}`;
   });
   readonly steps = computed(() => {
     const s = this.review()?.status;

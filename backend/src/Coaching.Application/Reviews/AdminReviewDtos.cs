@@ -20,8 +20,9 @@ public sealed record AdminReviewResponseDto(string? WeekComment, IReadOnlyList<A
 
 public sealed record AdminMoreInfoDto(IReadOnlyList<string> Items, DateTimeOffset At, Guid By);
 
-/// <summary>@ADR-f09-review-tuan-008: DTO coach — có ghi chú nội bộ, dấu link, gợi ý.</summary>
-public sealed record AdminReviewDto(AdminStudentRefDto Student, Guid PhaseId, string PhaseName, int Week, int WeekCount, DateOnly From, DateOnly To,
+/// <summary>@ADR-f09-review-tuan-008: DTO coach — có ghi chú nội bộ, dấu link, gợi ý. PhaseNumber = số thứ tự phase theo ngày bắt đầu, không tính Nháp
+/// (0 nếu phase là Nháp — không xảy ra vì review chỉ có ở phase đã chạy).</summary>
+public sealed record AdminReviewDto(AdminStudentRefDto Student, Guid PhaseId, int PhaseNumber, string PhaseName, int Week, int WeekCount, DateOnly From, DateOnly To,
     DateTimeOffset Deadline, bool Late, string Status, int LatestNumber, int Number, DateTimeOffset SubmittedAt, IReadOnlyList<AdminVersionDto> Versions,
     int? Stress, string? Note, IReadOnlyList<AdminReviewLinkDto> Links, WeekReportDto? Report, IReadOnlyList<AdminExerciseDto> Exercises,
     AdminReviewResponseDto? Response, AdminMoreInfoDto? MoreInfo, IReadOnlyList<string> Suggestions);

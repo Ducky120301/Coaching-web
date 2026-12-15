@@ -9,7 +9,7 @@ using Coaching.Domain.Tracking;
 
 namespace Coaching.Application.Reviews;
 
-public sealed record AdminReviewContext(Student Student, Phase Phase, ReviewWeekData Data, WeeklyReview? Review, DateOnly Today);
+public sealed record AdminReviewContext(Student Student, Phase Phase, ReviewWeekData Data, WeeklyReview? Review, DateOnly Today, int PhaseNumber);
 
 /// <summary>NFR-f09-review-tuan-001: học viên thuộc coach hiện tại (khác → student.not_found); phase thuộc học viên đó (khác → phase.not_found).</summary>
 public sealed class AdminReviewLoader(CurrentCoach currentCoach, IStudentRepository students, IPhaseRepository phases, ReviewWeekLoader loader,
@@ -27,7 +27,17 @@ public sealed class AdminReviewLoader(CurrentCoach currentCoach, IStudentReposit
         if (await loader.LoadAsync(student.Id, phase, week, today, ct) is not { } data)
             return ReviewErrors.NotFound;
         var review = forUpdate ? await reviews.GetForUpdateAsync(student.Id, phase.Id, week, ct) : await reviews.GetAsync(student.Id, phase.Id, week, ct);
-        return new AdminReviewContext(student, phase, data, review, today);
+        return new AdminReviewContext(student, phase, data, review, today, await PhaseNumberAsync(student, phase, today, ct));
+    }
+
+    /// <summary>
+    /// Tech-design F09 (UI Admin-Review) "Phase {n}: {tên}": số thứ tự phase như trang Tiến độ — theo ngày bắt đầu trong các phase không Nháp
+    /// của học viên (@BR-f13-tien-do-hoc-vien-002 @BR-f13-tien-do-hoc-vien-003, <see cref="ProgramPhases"/>).
+    /// </summary>
+    private async Task<int> PhaseNumberAsync(Student student, Phase phase, DateOnly today, CancellationToken ct)
+    {
+        var visible = (await phases.ListByStudentAsync(student.Id, student.CoachId, ct)).Where(StudentPhases.IsVisible).ToList();
+        return ProgramPhases.Of(visible, today).Items.FirstOrDefault(i => i.Phase.Id == phase.Id)?.Number ?? 0;
     }
 
     /// <summary>Bản <paramref name="number"/> (mặc định bản mới nhất) của review đã nộp; bản không có → DomainException review.not_found.</summary>
@@ -48,7 +58,7 @@ public sealed class AdminReviewLoader(CurrentCoach currentCoach, IStudentReposit
             : [];
         // NFR-f09-review-tuan-003: số liệu từ bản chụp của bản đang xem, không đọc dữ liệu gốc
         var report = snapshots.Deserialize(shown.Snapshot) is { } snap ? WeekReportDto.From(snap) : null;
-        return new AdminReviewDto(new AdminStudentRefDto(c.Student.Id, c.Student.FullName), c.Phase.Id, c.Phase.Name,
+        return new AdminReviewDto(new AdminStudentRefDto(c.Student.Id, c.Student.FullName), c.Phase.Id, c.PhaseNumber, c.Phase.Name,
             review.WeekNumber, c.Phase.Weeks, c.Data.Week.Start, c.Data.Week.LastDay,
             review.DeadlineAt ?? c.Student.EffectiveReviewDeadline.DeadlineFor(c.Data.Week.LastDay), review.IsLate, review.Status.ToString(),
             review.LatestNumber, shown.Number, shown.SubmittedAt, review.Submissions.Select(s => new AdminVersionDto(s.Number, s.SubmittedAt)).ToList(),

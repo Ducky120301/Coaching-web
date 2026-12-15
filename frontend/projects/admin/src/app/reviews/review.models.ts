@@ -13,7 +13,8 @@ export interface WeekReport { schemaVersion: number; sessions: { completed: numb
 export interface AdminReviewWeek { phaseId: string; phaseName: string; week: number; weekCount: number; from: string; to: string; status: ReviewStatus;
   late: boolean; latestNumber: number; submittedAt: string | null; }
 export interface AdminReview {
-  student: { id: string; fullName: string }; phaseId: string; phaseName: string; week: number; weekCount: number; from: string; to: string;
+  /** phaseNumber: số thứ tự phase theo ngày bắt đầu, không tính Nháp (như trang Tiến độ) — dòng phụ "Phase {n}: {tên}". */
+  student: { id: string; fullName: string }; phaseId: string; phaseNumber: number; phaseName: string; week: number; weekCount: number; from: string; to: string;
   deadline: string; late: boolean; status: ReviewStatus; latestNumber: number; number: number; submittedAt: string;
   versions: { number: number; submittedAt: string }[]; stress: number | null; note: string | null;
   links: { key: string; label: string; url: string; mark: LinkMark }[]; report: WeekReport | null; exercises: { exerciseId: string; name: string }[];
