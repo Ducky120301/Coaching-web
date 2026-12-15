@@ -7,8 +7,10 @@ h1 { margin: 0; font-family: var(--font-head); font-weight: 800; line-height: 1;
 .phase-line strong { color: var(--ink); }
 
 // (suy ra) câu trạng thái / phase sắp tới
-.state, .upcoming { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px;
-  font-size: 15px; line-height: 1.55; color: var(--ink); }
+// khung thẻ chung của prototype HvHomNay: nền surface, viền line, bo 12px, padding 16px 18px
+.state, .upcoming, .todo, .menu, .steps, .target { background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: 16px 18px; }
+.state, .upcoming { margin: 0; font-size: 15px; line-height: 1.55; color: var(--ink); }
 
 .cols { display: grid; align-items: start; gap: 20px; grid-template-columns: minmax(0, 1fr); }
 .main-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
@@ -45,8 +47,7 @@ h1 { margin: 0; font-family: var(--font-head); font-weight: 800; line-height: 1;
 .aside { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .aside h2 { margin: 0; font-family: var(--font-head); font-weight: 700; font-size: 24px; }
 // prototype HvHomNay — thẻ việc còn thiếu
-.todo, .menu { text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-  padding: 16px 18px; display: flex; align-items: center; gap: 12px; }
+.todo, .menu { text-decoration: none; color: var(--ink); display: flex; align-items: center; gap: 12px; }
 .todo .grow, .menu .grow { flex: 1; }
 .todo-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .todo-dot.warn { background: var(--warn); }
@@ -54,21 +55,14 @@ h1 { margin: 0; font-family: var(--font-head); font-weight: 800; line-height: 1;
 .all-done { margin: 0; font-size: 14px; color: var(--muted); } // *(suy ra)*
 
 // prototype HvHomNay — thẻ bước chân
-.steps { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex;
-  flex-direction: column; gap: 10px; }
-.s-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.s-title { font-weight: 600; font-size: 15px; }
-.s-target { font-size: 13px; color: var(--muted); }
+.steps { display: flex; flex-direction: column; gap: 10px; }
+.s-head, .target { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.s-title, .t-title { font-weight: 600; font-size: 15px; }
+.s-target, .t-target, .s-rest { font-size: 13px; color: var(--muted); }
 .s-row { display: flex; align-items: baseline; gap: 6px; }
 .s-num { font-family: var(--font-head); font-weight: 800; font-size: 36px; line-height: 1; font-variant-numeric: tabular-nums; }
-.s-rest { font-size: 13px; color: var(--muted); }
 .s-bar { height: 8px; border-radius: 999px; background: var(--soft); overflow: hidden; }
 .s-fill { height: 100%; background: var(--primary); border-radius: 999px; }
-
-.target { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex;
-  justify-content: space-between; align-items: baseline; gap: 8px; }
-.t-title { font-weight: 600; font-size: 15px; }
-.t-target { font-size: 13px; color: var(--muted); }
 
 .small { display: block; font-size: 13px; color: var(--muted); }
 .strong { display: block; font-weight: 600; font-size: 15px; }
