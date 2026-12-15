@@ -17,6 +17,10 @@
               (click)="pickWeek(n)">{{ weekChipLabel(p, n, currentWeek()) }}</button>
     }
   </div>
+  @if (weekNotice(); as msg) {
+    <!-- *(suy ra)* ?tuan= ngoài phase -->
+    <p role="status" class="notice">{{ msg }}</p>
+  }
 
   @if (week(); as w) {
     <div class="cols">

@@ -63,6 +63,8 @@ export class SchedulePageComponent implements OnInit {
   protected readonly moving = signal(false);
   protected readonly status = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
+  /** ?tuan= không phải tuần xem được của phase → câu báo ngắn cạnh chip tuần (change doc 2026-12-15-lich-tuan-ngoai-phase). */
+  protected readonly weekNotice = signal<string | null>(null);
 
   protected readonly phase = computed<MyPhase | null>(() => this.week()?.phase ?? this.todayData()?.phase ?? null);
   protected readonly weekNumbers = computed(() => {
@@ -118,7 +120,14 @@ export class SchedulePageComponent implements OnInit {
           this.loaded.set(true);
           return;
         }
-        this.load(p.id, initialWeek(p, this.tuan(), today.today));
+        const requested = this.tuan()?.trim();
+        const n = initialWeek(p, requested, today.today);
+        if (requested && requested !== String(n)) {
+          // tuần ngoài phase (server từ chối plan.week_invalid) → mở tuần mặc định, báo và sửa URL về tuần đang xem
+          this.weekNotice.set(`Phase này không có tuần ${requested}. Đang xem tuần ${n}.`);
+          this.router.navigate([], { queryParams: { tuan: n }, queryParamsHandling: 'merge', replaceUrl: true }).catch(() => false);
+        }
+        this.load(p.id, n);
       },
       error: () => {
         this.loaded.set(true);
@@ -133,6 +142,7 @@ export class SchedulePageComponent implements OnInit {
     if (!p || (n === this.requested() && this.week()?.number === n)) return;
     this.status.set(null);
     this.error.set(null);
+    this.weekNotice.set(null);
     this.router.navigate([], { queryParams: { tuan: n }, queryParamsHandling: 'merge', replaceUrl: true }).catch(() => false);
     this.load(p.id, n);
   }

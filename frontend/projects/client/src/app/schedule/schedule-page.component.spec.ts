@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
 import { describe, expect, it } from 'vitest';
 import { MyDay, MyToday, MyWeek } from '../plan/my-plan.models';
@@ -156,6 +156,30 @@ describe('SchedulePageComponent', () => {
     http.expectOne('/api/client/me/phases/p1/weeks/3').flush({ ...week, number: 3 });
     await render();
     expect(el.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim()).toBe('Tuần 3 (14/12)');
+  });
+
+  // BUG-12 (docs/business-rules/changes/archived/2026-12-15-lich-tuan-ngoai-phase.md): ?tuan= ngoài phase → mở tuần mặc định, báo ngắn và
+  // sửa URL về tuần đang xem; chọn tuần khác thì bỏ câu báo
+  it('tells when ?tuan= is not a week of the phase and normalises the URL', async () => {
+    const { http, el, render, fixture } = await setup(today, '5');
+    http.expectNone('/api/client/me/phases/p1/weeks/5');
+    http.expectOne(WEEK1).flush(week);
+    await render();
+    expect(el.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim()).toBe('Tuần 1 (30/11), hiện tại');
+    expect(el.querySelector('p.notice[role="status"]')?.textContent?.trim()).toBe('Phase này không có tuần 5. Đang xem tuần 1.');
+    const router = fixture.debugElement.injector.get(Router);
+    expect(router.url).toBe('/?tuan=1');
+    (el.querySelectorAll('[role="tab"]')[1] as HTMLButtonElement).click();
+    http.expectOne('/api/client/me/phases/p1/weeks/2').flush({ ...week, number: 2 });
+    await render();
+    expect(el.querySelector('p.notice')).toBeNull();
+  });
+
+  it('shows no notice for a valid ?tuan=', async () => {
+    const { http, el, render } = await setup(today, '2');
+    http.expectOne('/api/client/me/phases/p1/weeks/2').flush({ ...week, number: 2 });
+    await render();
+    expect(el.querySelector('p.notice')).toBeNull();
   });
 
   // @BR-f11-hom-nay-lich-dinh-duong-002 @BR-f11-hom-nay-lich-dinh-duong-004 *(suy ra)*: chưa có phase / phase Đã lên lịch → không gọi API tuần
