@@ -22,6 +22,7 @@ h1 { margin: 0; font-family: var(--font-head); font-weight: 800; line-height: 1;
   background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 .strip li.today { background: var(--primary); color: var(--onPrimary); box-shadow: none; }
 .strip .dow { font-size: 11px; color: var(--muted); }
+.strip li.today .dow { color: var(--onPrimary); } // prototype để muted trên nền primary → không đọc được (staging 2026-12-15)
 .strip .num { font-family: var(--font-head); font-weight: 700; font-size: 23px; line-height: 1; font-variant-numeric: tabular-nums; }
 .strip .label { font-size: 11px; line-height: 1.2; text-align: center; }
 .strip .dot { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
