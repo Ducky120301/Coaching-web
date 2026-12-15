@@ -195,6 +195,21 @@ describe('SchedulePageComponent', () => {
     expect(el.querySelector('p.notice')).toBeNull();
   });
 
+  // ?tuan=02 là tuần 2 (so theo số, không theo chữ) → không báo
+  it('shows no notice for a valid ?tuan= written with a leading zero', async () => {
+    const { http, el, render } = await setup(today, '02');
+    http.expectOne('/api/client/me/phases/p1/weeks/2').flush({ ...week, number: 2 });
+    await render();
+    expect(el.querySelector('p.notice')).toBeNull();
+  });
+
+  it('tells when ?tuan= is not a number', async () => {
+    const { http, el, render } = await setup(today, 'abc');
+    http.expectOne(WEEK1).flush(week);
+    await render();
+    expect(el.querySelector('p.notice[role="status"]')?.textContent?.trim()).toBe('Phase này không có tuần abc. Đang xem tuần 1.');
+  });
+
   // @BR-f11-hom-nay-lich-dinh-duong-002 @BR-f11-hom-nay-lich-dinh-duong-004 *(suy ra)*: chưa có phase / phase Đã lên lịch → không gọi API tuần
   it('shows the waiting text when there is no phase with content', async () => {
     const { http, el } = await setup({ ...today, phase: null });

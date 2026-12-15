@@ -123,7 +123,8 @@ export class SchedulePageComponent implements OnInit {
         }
         const requested = this.tuan()?.trim();
         const n = initialWeek(p, requested, today.today);
-        if (requested && requested !== String(n)) {
+        // so theo số (?tuan=02 là tuần 2); chữ / số ngoài phase → NaN hoặc khác n → báo
+        if (requested && Number(requested) !== n) {
           // tuần ngoài phase (server từ chối plan.week_invalid) → mở tuần mặc định, báo và sửa URL về tuần đang xem
           this.weekNotice.set(`Phase này không có tuần ${requested}. Đang xem tuần ${n}.`);
           this.router.navigate([], { queryParams: { tuan: n }, queryParamsHandling: 'merge', replaceUrl: true }).catch(() => false);
