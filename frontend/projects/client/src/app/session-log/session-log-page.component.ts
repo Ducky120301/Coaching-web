@@ -209,7 +209,7 @@ export class SessionLogPageComponent {
       this.run(this.api.deleteSet(this.date, e.slot, n), () => this.clearDraft(e, n), (err) => this.failSet(e, n, null, this.message(err)));
       return;
     }
-    this.saveSet(e, n);
+    this.saveSet(e, n, true);
   }
 
   // @ADR-f12-nhat-ky-checkin-009: rời ô reps có giá trị → lưu set. Rời sang chính nút "Xong" của dòng thì để nút xử lý (tránh lưu hai lần
@@ -217,7 +217,7 @@ export class SessionLogPageComponent {
   blurReps(e: MyLogExercise, n: number, event: Event): void {
     const to = (event as FocusEvent).relatedTarget as HTMLElement | null | undefined;
     if (to?.dataset?.['done'] === `${e.slot}-${n}`) return;
-    if (this.cell(e, n).reps.trim() !== '') this.saveSet(e, n);
+    if (this.cell(e, n).reps.trim() !== '') this.saveSet(e, n, false);
   }
 
   private currentRir(e: MyLogExercise): string | null {
@@ -286,28 +286,32 @@ export class SessionLogPageComponent {
     if (i >= 0 && i < slots.length) this.current.set(slots[i]);
   }
 
-  private saveSet(e: MyLogExercise, n: number): void {
+  /** `explicit` = bấm "Xong" (✓): lỗi kiểm trên máy thì đưa focus về ô sai; lưu ngầm khi rời ô thì chỉ đánh dấu. */
+  private saveSet(e: MyLogExercise, n: number, explicit: boolean): void {
     const c = this.cell(e, n);
     const reps = parseNumber(c.reps);
     const kg = parseNumber(c.kg);
     // @BR-f12-nhat-ky-checkin-010: set phải có reps — bấm "Xong" khi ô reps trống thì báo (rời ô reps trống không gọi tới đây)
     if (reps == null) {
-      this.failSet(e, n, 'reps', `Chưa lưu được: ${REPS_REQUIRED}`);
+      this.failSet(e, n, 'reps', `Chưa lưu được: ${REPS_REQUIRED}`, explicit);
       return;
     }
     if (Number.isNaN(reps) || (kg != null && Number.isNaN(kg))) {
-      this.failSet(e, n, Number.isNaN(reps) ? 'reps' : 'kg', `Chưa lưu được: ${NUMBER_INVALID}`);
+      this.failSet(e, n, Number.isNaN(reps) ? 'reps' : 'kg', `Chưa lưu được: ${NUMBER_INVALID}`, explicit);
       return;
     }
     this.run(this.api.saveSet(this.date, e.slot, n, { kg, reps }), () => this.clearDraft(e, n),
       (err) => this.failSet(e, n, SET_FIELD[err.error?.code] ?? null, this.message(err)));
   }
 
-  /** Lỗi của một set: báo cạnh bảng set, đánh dấu và đưa focus về ô sai (focus cũng cuộn ô vào tầm nhìn). */
-  private failSet(e: MyLogExercise, n: number, field: SetField | null, message: string): true {
+  /**
+   * Lỗi của một set: báo cạnh bảng set và đánh dấu ô sai (aria-invalid). Chỉ đưa focus về ô sai (focus cũng cuộn ô vào tầm nhìn) khi
+   * người dùng vừa bấm "Xong" — lưu ngầm khi rời ô và lỗi máy chủ về sau không kéo focus khỏi chỗ đang gõ.
+   */
+  private failSet(e: MyLogExercise, n: number, field: SetField | null, message: string, focus = false): true {
     this.error.set(null);
     this.setError.set({ slot: e.slot, n, field, message });
-    if (field) this.host.nativeElement.querySelector<HTMLInputElement>(`#set-${e.slot}-${n}-${field}`)?.focus();
+    if (field && focus) this.host.nativeElement.querySelector<HTMLInputElement>(`#set-${e.slot}-${n}-${field}`)?.focus();
     return true;
   }
 

@@ -512,7 +512,7 @@ describe('SessionLogPageComponent', () => {
     expect(document.activeElement).toBe(reps);
   });
 
-  // BUG-06: lỗi lưu set hiện ngay dưới bảng set của bài đang ghi, đánh dấu và focus ô sai
+  // BUG-06: lỗi lưu set hiện ngay dưới bảng set của bài đang ghi, đánh dấu ô sai; lỗi máy chủ về sau không kéo focus khỏi chỗ đang gõ
   it('shows a set save error next to the sets and marks the offending input', async () => {
     const api = fakeApi();
     api.saveSet.mockReturnValue(throwError(() => new HttpErrorResponse({
@@ -524,7 +524,9 @@ describe('SessionLogPageComponent', () => {
     const reps = row.querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;
     type(kg, '600');
     type(reps, '10');
-    row.querySelector<HTMLButtonElement>('button')!.click();
+    const done = row.querySelector<HTMLButtonElement>('button')!;
+    done.focus();
+    done.click();
     await render();
     const block = el.querySelector('section[aria-label="Bài đang ghi"]')!;
     const alert = block.querySelector<HTMLElement>('.sets + p[role="alert"]');
@@ -533,10 +535,26 @@ describe('SessionLogPageComponent', () => {
     expect(kg.getAttribute('aria-invalid')).toBe('true');
     expect(kg.getAttribute('aria-describedby')).toBe(alert!.id);
     expect(reps.getAttribute('aria-invalid')).toBeNull();
-    expect(document.activeElement).toBe(kg);
+    expect(document.activeElement).toBe(done);
     // set 1 không bị đánh dấu
     const other = el.querySelectorAll('[role="table"] [role="row"]')[1];
     expect(other.querySelector('input')!.getAttribute('aria-invalid')).toBeNull();
+  });
+
+  // Rời ô reps (lưu ngầm) với số sai → đánh dấu ô và báo, không kéo focus về ô đã rời
+  it('marks a bad cell without moving focus when the save comes from leaving the reps cell', async () => {
+    const { el, api, render, type } = await setup();
+    const row = el.querySelectorAll('[role="table"] [role="row"]')[2];
+    const reps = row.querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;
+    type(reps, 'abc');
+    const note = el.querySelector<HTMLTextAreaElement>('textarea#note')!;
+    note.focus();
+    reps.dispatchEvent(new Event('blur'));
+    await render();
+    expect(api.saveSet).not.toHaveBeenCalled();
+    expect(reps.getAttribute('aria-invalid')).toBe('true');
+    expect(el.querySelector('section[aria-label="Bài đang ghi"] p[role="alert"]')?.textContent?.trim()).toMatch(/^Chưa lưu được: /);
+    expect(document.activeElement).toBe(note);
   });
 
   // @BR-f14-chinh-hanh-vi-nho-002
