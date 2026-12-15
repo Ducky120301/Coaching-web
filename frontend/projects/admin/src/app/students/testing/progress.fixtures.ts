@@ -7,10 +7,10 @@ const metric = (code: ProgressMetric['code'], average: number | null, days: numb
 export const PROGRESS: PhaseProgress = {
   phase: { id: 'p2', name: 'Phase 2', status: 'Running', startDate: '2026-11-10', endDate: '2026-12-07', endedOn: null, weeks: 4 },
   weeks: [
-    { number: 1, from: '2026-11-10', to: '2026-11-16', partial: false, daysPassed: 7, sessions: { planned: 5, completed: 5 },
+    { number: 1, from: '2026-11-10', to: '2026-11-16', partial: false, daysPassed: 7, sessions: { planned: 5, completed: 5 }, sessionsTarget: 5,
       metrics: [metric('weight', 72.7, 5, { targetText: 'Giảm 0,2–0,4 kg/tuần' }), metric('steps', 9620, 5, { target: { kind: 'Range', from: 10000, to: 12000 } }),
         metric('dietAdherence', 8.2, 5)], volume: [] },
-    { number: 2, from: '2026-11-17', to: '2026-11-23', partial: true, daysPassed: 7, sessions: { planned: 5, completed: 4 },
+    { number: 2, from: '2026-11-17', to: '2026-11-23', partial: true, daysPassed: 7, sessions: { planned: 5, completed: 4 }, sessionsTarget: 5,
       metrics: [metric('weight', 72.4, 6, { targetText: 'Giảm 0,2–0,4 kg/tuần' }), metric('steps', null, 0, { target: { kind: 'Range', from: 10000, to: 12000 } }),
         metric('dietAdherence', 7.9, 6)], volume: [] },
   ],

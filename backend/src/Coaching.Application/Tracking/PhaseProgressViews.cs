@@ -45,7 +45,8 @@ public static class PhaseProgressViews
     ];
 
     private static ProgressWeekDto Week(WeekProgress w) =>
-        new(w.Number, w.From, w.To, w.Partial, w.DaysPassed, Sessions(w.Sessions), w.Metrics.Select(Metric).ToList(), w.Volume.Select(Volume).ToList());
+        new(w.Number, w.From, w.To, w.Partial, w.DaysPassed, Sessions(w.Sessions), w.Metrics.Select(Metric).ToList(), w.Volume.Select(Volume).ToList(),
+            w.SessionsTarget);
 
     private static SessionCountDto Sessions(SessionCount c) => new(c.Planned, c.Completed);
 

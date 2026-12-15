@@ -15,9 +15,12 @@ public sealed record MetricProgress(TrackedMetric Metric, MetricTarget Target, d
 
 public sealed record ExerciseVolume(Guid ExerciseId, string Name, decimal Kg);
 
-/// <summary>Một tuần đã bắt đầu: From/To là 7 ngày của tuần; Partial = tuần chưa trọn (đang chạy hoặc phase kết thúc giữa tuần).</summary>
+/// <summary>
+/// Một tuần đã bắt đầu: From/To là 7 ngày của tuần; Partial = tuần chưa trọn (đang chạy hoặc phase kết thúc giữa tuần).
+/// SessionsTarget (BUG-07, @BR-f08-dashboard-tien-do-023) = chỉ tiêu buổi tập = số buổi dự kiến của cả tuần (không cắt tới hôm qua như Sessions.Planned).
+/// </summary>
 public sealed record WeekProgress(int Number, DateOnly From, DateOnly To, bool Partial, int DaysPassed, SessionCount Sessions,
-    IReadOnlyList<MetricProgress> Metrics, IReadOnlyList<ExerciseVolume> Volume);
+    IReadOnlyList<MetricProgress> Metrics, IReadOnlyList<ExerciseVolume> Volume, int SessionsTarget = 0);
 
 /// <summary>Cả phase: số tuần đã bắt đầu, số ngày đã qua, buổi, trung bình trên mọi ngày có giá trị thuộc các tuần theo dõi chỉ số (@BR-f14-chinh-hanh-vi-nho-020), volume mỗi tuần theo bài.</summary>
 public sealed record PhaseSummary(int StartedWeeks, int DaysPassed, SessionCount Sessions, IReadOnlyList<MetricProgress> Averages,
@@ -80,7 +83,9 @@ public static class PhaseProgressCalculator
                 weeks.Add(new WeekProgress(number, from, to, to > lastCounted, countedTo.DayNumber - from.DayNumber + 1,
                     new SessionCount(planned, ProgressMath.Completed(weekLogs)),
                     Metrics(content, checkIns, from, countedTo),
-                    Volumes(weekLogs)));
+                    Volumes(weekLogs),
+                    // BUG-07 @BR-f08-dashboard-tien-do-023: chỉ tiêu = buổi dự kiến của cả tuần (như review tuần — BR-f09-review-tuan-028)
+                    schedule.Sessions(from, Min(to, schedule.LastDay)).Count));
             }
         }
 

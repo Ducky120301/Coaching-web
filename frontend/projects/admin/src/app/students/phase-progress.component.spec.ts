@@ -35,6 +35,14 @@ describe('PhaseProgressComponent', () => {
     expect(rows[3]).toEqual(['Tuân thủ ăn', '—', '8,2 5/7 ngày', '7,9 6/7 ngày', '8,0']); // @BR-f14-chinh-hanh-vi-nho-018
   });
 
+  // BUG-07 @BR-f08-dashboard-tien-do-023: ngày đầu tuần đang chạy chưa có buổi dự kiến tới hôm qua (0) — chỉ tiêu vẫn là buổi của cả tuần, như AD06
+  it('shows the session target of the whole week, not the planned sessions so far of the running week', () => {
+    const weeks = [PROGRESS.weeks[0], { ...PROGRESS.weeks[1], daysPassed: 1, sessions: { planned: 0, completed: 0 }, sessionsTarget: 1 }];
+    const { el } = setup({ ...PROGRESS, weeks });
+
+    expect(cells(el.querySelector('tbody tr')!)[1]).toBe('1 buổi/tuần');
+  });
+
   // @BR-f14-chinh-hanh-vi-nho-017: tiêu đề theo phase vừa chọn khi số liệu chưa về / lỗi
   it('titles the progress with the selected phase while failed', async () => {
     const { fixture, el } = setup(); // progress của "Phase 2", phases [Phase 1, Phase 2]

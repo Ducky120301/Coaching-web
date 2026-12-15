@@ -127,6 +127,8 @@ export interface ProgressWeek {
   sessions: SessionCount;
   metrics: ProgressMetric[];
   volume: ExerciseVolume[];
+  /** BUG-07 @BR-f08-dashboard-tien-do-023: chỉ tiêu buổi tập = số buổi dự kiến của cả tuần (sessions.planned chỉ tính tới hôm qua). */
+  sessionsTarget: number;
 }
 
 export interface PhaseSummary {

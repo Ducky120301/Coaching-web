@@ -75,6 +75,19 @@ public sealed class PhaseProgressCalculatorTests
         Assert.Equal(0, progress.Weeks[2].Sessions.Planned);
     }
 
+    // BUG-07 @BR-f08-dashboard-tien-do-023: chỉ tiêu buổi tập của một tuần = số buổi dự kiến của cả tuần đó (như review tuần — BR-f09-review-tuan-028),
+    // không phải số buổi dự kiến tới hôm qua của tuần đang chạy (ngày đầu tuần 3 → 0)
+    [Fact]
+    public void BR023_Week_session_target_is_the_planned_sessions_of_the_whole_week()
+    {
+        var phase = Running(D(11, 10), TueToSat, D(11, 10));
+
+        var progress = PhaseProgressCalculator.Calculate(phase, [], [], [], D(11, 24));
+
+        Assert.Equal((0, 5), (progress.Weeks[2].Sessions.Planned, progress.Weeks[2].SessionsTarget));
+        Assert.Equal(new[] { 5, 5, 5 }, progress.Weeks.Select(w => w.SessionsTarget));
+    }
+
     // @BR-f08-dashboard-tien-do-019 @ADR-f08-dashboard-tien-do-003: Bản 2 từ thứ Tư 18/11 bỏ buổi thứ Sáu → tuần 2 có 4 buổi dự kiến
     [Fact]
     public void BR019_Planned_sessions_follow_the_version_of_each_day()

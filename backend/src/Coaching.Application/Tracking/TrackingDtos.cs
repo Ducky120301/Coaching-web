@@ -72,7 +72,9 @@ public sealed record ProgressWeekDto(
     int DaysPassed,
     SessionCountDto Sessions,
     IReadOnlyList<ProgressMetricDto> Metrics,
-    IReadOnlyList<ExerciseVolumeDto> Volume);
+    IReadOnlyList<ExerciseVolumeDto> Volume,
+    // BUG-07 @BR-f08-dashboard-tien-do-023: chỉ tiêu buổi tập của tuần = số buổi dự kiến của cả tuần
+    int SessionsTarget);
 
 /// <summary>Weeks = số tuần của phase; StartedWeeks = số tuần đã bắt đầu; Averages trên mọi ngày có giá trị; VolumePerWeek = tổng / số tuần đã bắt đầu.</summary>
 public sealed record PhaseSummaryDto(

@@ -45,7 +45,7 @@ import { MetricCode, PhaseProgress, ProgressMetric, ProgressWeek } from './stude
             <tbody>
               <tr>
                 <th scope="row">Buổi tập</th>
-                <td class="goal">{{ last.sessions.planned }} buổi/tuần</td>
+                <td class="goal">{{ last.sessionsTarget }} buổi/tuần</td>
                 @for (w of progress().weeks; track w.number) {
                   <td [class.now]="w.partial">{{ w.sessions.completed }}</td>
                 }
