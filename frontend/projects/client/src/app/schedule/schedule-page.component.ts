@@ -75,6 +75,7 @@ export class SchedulePageComponent implements OnInit {
   protected readonly currentWeek = computed(() => {
     const d = this.todayData();
     const p = this.phase();
+    if (p?.status === 'Ended') return null; // phase đã kết thúc không còn tuần hiện tại (change doc 2026-12-15-phase-ket-thuc-som-khoang-thuc-te)
     return d?.phase?.weekNumber ?? (p && d ? currentWeekOf(p, d.today) : null);
   });
   /** Ngày hôm nay theo server (giờ Việt Nam) — "Mở nhật ký buổi" chỉ cho ngày ≤ hôm nay (tech-design §3 UI HvLich). */

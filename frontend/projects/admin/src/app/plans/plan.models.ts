@@ -15,6 +15,8 @@ export interface PhaseListItem {
   status: PhaseStatus;
   /** @BR-f06a-phat-hanh-vong-doi-020: ngày kết thúc thực tế (giờ Việt Nam) — chỉ có khi Kết thúc. */
   endedOn?: string | null;
+  /** Số tuần đã chạy tới ngày kết thúc thực tế — chỉ có khi Kết thúc (change doc 2026-12-15-phase-ket-thuc-som-khoang-thuc-te). */
+  endedWeeks?: number | null;
 }
 
 /**

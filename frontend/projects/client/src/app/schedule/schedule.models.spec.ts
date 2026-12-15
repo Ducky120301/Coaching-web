@@ -13,6 +13,8 @@ describe('schedule.models', () => {
   it('formats the phase line like the prototype', () => {
     expect(phaseLine(PHASE)).toBe('Phase 1: PPL + Upper, 30/11–27/12. 4 buổi mỗi tuần. Mục tiêu: Recomp · giảm mỡ, tăng cơ.');
     expect(phaseLine({ ...PHASE, goal: null })).toBe('Phase 1: PPL + Upper, 30/11–27/12. 4 buổi mỗi tuần.');
+    // SA-02 (change doc 2026-12-15-phase-ket-thuc-som-khoang-thuc-te): phase Đã kết thúc → khoảng tới ngày kết thúc thực tế
+    expect(phaseLine({ ...PHASE, goal: null, status: 'Ended', endedOn: '2026-12-03' })).toBe('Phase 1: PPL + Upper, 30/11–03/12. 4 buổi mỗi tuần.');
   });
 
   // prototype: "Tuần 1 (30/11), hiện tại", "Tuần 2 (07/12)"

@@ -158,6 +158,19 @@ describe('SchedulePageComponent', () => {
     expect(el.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim()).toBe('Tuần 3 (14/12)');
   });
 
+  // SA-02 (change doc 2026-12-15-phase-ket-thuc-som-khoang-thuc-te): phase kết thúc sớm — dòng phase theo ngày kết thúc thực tế, không chip
+  // "hiện tại" dù hôm nay còn trong khoảng dự kiến
+  it('shows the actual range of an early-ended phase without a current week', async () => {
+    const ended = { ...PHASE, status: 'Ended' as const, endedOn: '2026-12-03', weekNumber: 1 };
+    const { http, el, render } = await setup({ ...today, phase: ended });
+    http.expectOne(WEEK1).flush({ ...week, phase: ended });
+    await render();
+    expect(el.querySelector('header p')?.textContent?.trim())
+      .toBe('Phase 1: PPL + Upper, 30/11–03/12. 4 buổi mỗi tuần. Mục tiêu: Recomp · giảm mỡ, tăng cơ.');
+    const chips = [...el.querySelectorAll('[role="tab"]')].map((c) => c.textContent?.trim());
+    expect(chips).toEqual(['Tuần 1 (30/11)', 'Tuần 2 (07/12)', 'Tuần 3 (14/12)', 'Tuần 4 (21/12)']);
+  });
+
   // BUG-12 (docs/business-rules/changes/archived/2026-12-15-lich-tuan-ngoai-phase.md): ?tuan= ngoài phase → mở tuần mặc định, báo ngắn và
   // sửa URL về tuần đang xem; chọn tuần khác thì bỏ câu báo
   it('tells when ?tuan= is not a week of the phase and normalises the URL', async () => {

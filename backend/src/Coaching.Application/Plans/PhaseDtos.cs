@@ -4,12 +4,15 @@ using Coaching.Domain.Plans;
 
 namespace Coaching.Application.Plans;
 
-/// <summary>Một dòng của màn Giáo án. @BR-f06a-phat-hanh-vong-doi-020: <see cref="EndedOn"/> = ngày kết thúc thực tế (null trừ khi Ended).</summary>
+/// <summary>
+/// Một dòng của màn Giáo án. @BR-f06a-phat-hanh-vong-doi-020: <see cref="EndedOn"/> = ngày kết thúc thực tế (null trừ khi Ended);
+/// <see cref="EndedWeeks"/> = số tuần đã chạy tới ngày đó (<see cref="Phase.EndedWeeks"/>).
+/// </summary>
 public sealed record PhaseListItemDto(Guid Id, string Name, DateOnly StartDate, DateOnly EndDate, int Weeks, string Status,
-    DateOnly? EndedOn = null)
+    DateOnly? EndedOn = null, int? EndedWeeks = null)
 {
     public static PhaseListItemDto From(Phase p) =>
-        new(p.Id, p.Name, p.StartDate, p.EndDate, p.Weeks, p.Status.ToString(), p.EndedOn);
+        new(p.Id, p.Name, p.StartDate, p.EndDate, p.Weeks, p.Status.ToString(), p.EndedOn, p.EndedWeeks);
 }
 
 /// <summary>

@@ -85,6 +85,24 @@ public sealed class Phase : AggregateRoot<Guid>
     // @BR-f05a-phase-buoi-tap-007
     public DateOnly EndDate => Timeline.EndDate;
 
+    /// <summary>
+    /// Số tuần phase Đã kết thúc thực sự đã chạy: tuần có mốc bắt đầu muộn nhất không sau <see cref="EndedOn"/> (kết thúc sớm → ít hơn số tuần dự kiến,
+    /// kết thúc sau ngày kết thúc dự kiến → tính cả tuần quá hạn); null khi chưa kết thúc. Change doc 2026-12-15-phase-ket-thuc-som-khoang-thuc-te.
+    /// </summary>
+    public int? EndedWeeks
+    {
+        get
+        {
+            if (Status != PhaseStatus.Ended || EndedOn is not { } ended)
+                return null;
+            var timeline = TimelineOn(ended);
+            var weeks = 1;
+            while (timeline.WeekRange(weeks + 1).Start <= ended)
+                weeks++;
+            return weeks;
+        }
+    }
+
     public IReadOnlyList<PhaseSession> Sessions => _sessions.OrderBy(s => s.Position).ToList();
 
     /// <summary>@BR-f05b-thuc-don-chi-tieu-001 @BR-f05b-thuc-don-chi-tieu-005: thực đơn duy nhất của phase, theo Position.</summary>

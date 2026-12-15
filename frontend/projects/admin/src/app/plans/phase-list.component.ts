@@ -6,7 +6,7 @@ import { problemTitle } from '../exercises/exercises.api';
 import { StudentDetail } from '../students/student.models';
 import { StudentsApi } from '../students/students.api';
 import {
-  PHASE_STATUS_LABEL, PHASE_STATUS_TONE, PhaseListItem, SESSIONS_PER_WEEK_OPTIONS, STUDENT_ENDED_NOTICE, WEEK_OPTIONS, formatDateRange, formatDayMonth, todayIso,
+  PHASE_STATUS_LABEL, PHASE_STATUS_TONE, PhaseListItem, SESSIONS_PER_WEEK_OPTIONS, STUDENT_ENDED_NOTICE, WEEK_OPTIONS, formatDateRange, todayIso,
 } from './plan.models';
 import { PhaseCloneComponent } from './phase-clone.component';
 import { PlansApi } from './plans.api';
@@ -191,10 +191,11 @@ export class PhaseListComponent implements OnInit {
     void this.loadStudent();
   }
 
-  // @BR-f06a-phat-hanh-vong-doi-020: phase Kết thúc ghi ngày kết thúc thực tế
+  // @BR-f06a-phat-hanh-vong-doi-020: phase Kết thúc ghi khoảng thực tế tới ngày kết thúc thực tế và số tuần đã chạy
+  // (change doc 2026-12-15-phase-ket-thuc-som-khoang-thuc-te); phase khác theo ngày kết thúc dự kiến và số tuần dự kiến
   protected meta(p: PhaseListItem): string {
-    const base = `${formatDateRange(p.startDate, p.endDate)} · ${p.weeks} tuần`;
-    return p.status === 'Ended' && p.endedOn ? `${base} · kết thúc ${formatDayMonth(p.endedOn)}` : base;
+    if (p.status === 'Ended' && p.endedOn) return `${formatDateRange(p.startDate, p.endedOn)} · ${p.endedWeeks ?? p.weeks} tuần`;
+    return `${formatDateRange(p.startDate, p.endDate)} · ${p.weeks} tuần`;
   }
 
   protected async load(): Promise<void> {

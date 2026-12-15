@@ -244,11 +244,18 @@ describe('PhaseListComponent', () => {
       id: 'p1', name: 'Phase 1', startDate: '2026-10-13', endDate: '2026-11-09', weeks: 4, status: 'Ended', endedOn: '2026-11-05',
     };
 
-    // @BR-f06a-phat-hanh-vong-doi-020: dòng phase Kết thúc ghi ngày kết thúc thực tế
-    it('shows the actual end date of an ended phase', async () => {
-      const { el } = await setup([ended, running]);
+    // @BR-f06a-phat-hanh-vong-doi-020 SA-02 (change doc 2026-12-15-phase-ket-thuc-som-khoang-thuc-te): dòng phase Kết thúc ghi khoảng thực tế
+    // (bắt đầu → ngày kết thúc thực tế) và số tuần đã chạy, không còn khoảng/số tuần dự kiến
+    it('shows the actual range and weeks of an ended phase', async () => {
+      const early: PhaseListItem = {
+        id: 'p5', name: 'Phase 5', startDate: '2026-12-05', endDate: '2027-01-01', weeks: 4, status: 'Ended', endedOn: '2026-12-10', endedWeeks: 1,
+      };
+      const { el } = await setup([{ ...ended, endedWeeks: 4 }, early, running]);
 
-      expect(el.querySelectorAll('li.phase .meta')[0].textContent?.trim()).toBe('13/10–09/11 · 4 tuần · kết thúc 05/11');
+      const metas = el.querySelectorAll('li.phase .meta');
+      expect(metas[0].textContent?.trim()).toBe('13/10–05/11 · 4 tuần');
+      expect(metas[1].textContent?.trim()).toBe('05/12–10/12 · 1 tuần');
+      expect(metas[2].textContent?.trim()).toBe('10/11–07/12 · 4 tuần');
     });
 
     it('links live and ended phases to the summary screen', async () => {

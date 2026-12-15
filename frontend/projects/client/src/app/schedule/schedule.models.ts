@@ -20,7 +20,9 @@ function addDays(iso: string, days: number): string {
 
 /** prototype: "Phase 1: PPL + Upper, 30/11–27/12. 4 buổi mỗi tuần. Mục tiêu: …" */
 export function phaseLine(p: MyPhase): string {
-  const base = `${p.name}, ${ddMM(p.startDate)}–${ddMM(p.endDate)}. ${p.sessionsPerWeek} buổi mỗi tuần.`;
+  // phase Đã kết thúc → tới ngày kết thúc thực tế (change doc 2026-12-15-phase-ket-thuc-som-khoang-thuc-te, như BR-f13-tien-do-hoc-vien-004)
+  const end = p.status === 'Ended' && p.endedOn ? p.endedOn : p.endDate;
+  const base = `${p.name}, ${ddMM(p.startDate)}–${ddMM(end)}. ${p.sessionsPerWeek} buổi mỗi tuần.`;
   return p.goal ? `${base} Mục tiêu: ${p.goal}.` : base;
 }
 

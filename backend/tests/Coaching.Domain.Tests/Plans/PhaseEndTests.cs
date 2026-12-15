@@ -40,6 +40,21 @@ public sealed class PhaseEndTests
         Assert.Equal((D(12, 4), D(12, 28)), (phase2.EndedOn, phase2.EndDate));
     }
 
+    // SA-02 (docs/business-rules/changes/archived/2026-12-15-phase-ket-thuc-som-khoang-thuc-te.md): số tuần đã chạy của phase Đã kết thúc = tuần
+    // chứa ngày kết thúc thực tế — kết thúc sớm trong tuần 1 → 1 tuần; kết thúc sau ngày kết thúc dự kiến → tuần quá hạn; tuần dừng không tính
+    [Fact]
+    public void SA02_Ended_weeks_count_up_to_the_actual_end()
+    {
+        Assert.Equal(1, Ended("Phase 1", D(12, 5), D(12, 10)).EndedWeeks);
+        Assert.Equal(2, Ended("Phase 1", D(12, 5), D(12, 12)).EndedWeeks);
+        Assert.Equal(5, Ended("Phase 2", D(11, 10), D(12, 9)).EndedWeeks);
+        var paused = PhaseLifecycleFixtures.Running("Phase 2", D(11, 10));
+        paused.Pause(D(11, 30));
+        paused.End(D(12, 5), "Học viên nghỉ hẳn vì chấn thương");
+        Assert.Equal(3, paused.EndedWeeks); // tuần 4 lẽ ra bắt đầu 01/12 nhưng đã dừng từ 30/11
+        Assert.Null(PhaseLifecycleFixtures.Running("Phase 3", D(12, 1)).EndedWeeks);
+    }
+
     // @BR-f06a-phat-hanh-vong-doi-019: chỉ phase Đang chạy kết thúc được — Nháp, Đã lên lịch giữ nguyên
     [Fact]
     public void BR019_Only_running_phases_can_be_ended()
