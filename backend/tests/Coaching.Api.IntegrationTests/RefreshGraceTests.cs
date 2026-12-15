@@ -74,6 +74,40 @@ public sealed class RefreshGraceTests(ApiFactory factory)
         await RefreshOk(b.RefreshToken);
     }
 
+    // @BR-f00-codebase-013: đăng xuất bằng mã vừa bị xoay (trong 30s) → lá sống của chuỗi cũng bị thu hồi, không còn phiên sống
+    [Fact]
+    public async Task Logout_with_just_rotated_token_revokes_the_live_successor()
+    {
+        var (email, password) = await factory.CreateStudentAsync();
+        var a = await factory.LoginAsync(email, password);
+        var other = await factory.LoginAsync(email, password);
+        var rotated = await RefreshOk(a.RefreshToken);
+
+        var logout = await factory.CreateClient().PostAsJsonAsync("/api/auth/logout", new RefreshRequest(a.RefreshToken));
+        Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Refresh(rotated.RefreshToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Refresh(a.RefreshToken)).StatusCode);
+        await RefreshOk(other.RefreshToken); // phiên khác không bị ảnh hưởng
+    }
+
+    // @BR-f00-codebase-013: đăng xuất và gia hạn cùng mã chạy song song → không còn phiên sống nào của chuỗi đó
+    [Fact]
+    public async Task Concurrent_logout_and_refresh_leave_no_live_token_in_the_chain()
+    {
+        var (email, password) = await factory.CreateStudentAsync();
+        var login = await factory.LoginAsync(email, password);
+
+        var refresh = Refresh(login.RefreshToken);
+        var logout = factory.CreateClient().PostAsJsonAsync("/api/auth/logout", new RefreshRequest(login.RefreshToken));
+        await Task.WhenAll(refresh, logout);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await logout).StatusCode);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal(0, await db.RefreshTokens.CountAsync(t => t.UserId == login.User.Id && t.RevokedAt == null));
+    }
+
     // @BR-f00-codebase-011
     [Fact]
     public async Task Grace_replay_does_not_revoke_other_sessions()

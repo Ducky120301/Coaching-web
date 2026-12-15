@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Coaching.Application.Abstractions;
 using Coaching.Application.Accounts;
 using Coaching.Application.Auth;
@@ -232,14 +233,37 @@ internal sealed class AuthService(
         if (string.IsNullOrWhiteSpace(refreshToken))
             return;
 
+        // @BR-f00-codebase-013: thu hồi nguyên tử (UPDATE ... WHERE RevokedAt IS NULL) — cùng điều kiện với RotateAsync nên đăng xuất và
+        // gia hạn song song không thể cùng "thắng": hoặc đăng xuất trước (gia hạn bị từ chối), hoặc gia hạn xoay trước (đăng xuất thu hồi lá mới).
         var hash = TokenHasher.Hash(refreshToken);
-        var stored = await db.RefreshTokens.SingleOrDefaultAsync(t => t.TokenHash == hash, cancellationToken);
-        if (stored is { RevokedAt: null })
+        if (await RevokeForLogoutAsync(t => t.TokenHash == hash, cancellationToken))
+            return;
+
+        // Mã đã bị xoay: còn trong 30s (@BR-f00-codebase-011, mã này vẫn gia hạn được) → thu hồi luôn lá sống của chuỗi, không để lại
+        // phiên sống sau khi đăng xuất. Lá có thể vừa bị xoay tiếp → tìm lại, tối đa MaxRotationAttempts lần.
+        for (var attempt = 0; attempt < MaxRotationAttempts; attempt++)
         {
-            stored.RevokedAt = clock.UtcNow;
-            stored.RevokedReason = RefreshTokenRevokedReason.Logout; // @BR-f00-codebase-013
-            await db.SaveChangesAsync(cancellationToken);
+            var now = clock.UtcNow;
+            var stored = await db.RefreshTokens.AsNoTracking().SingleOrDefaultAsync(t => t.TokenHash == hash, cancellationToken);
+            if (stored is not { RevokedReason: RefreshTokenRevokedReason.Rotated, RevokedAt: { } revokedAt }
+                || now - revokedAt > ReuseGracePeriod
+                || await FindLiveLeafAsync(stored, now, cancellationToken) is not { } leaf)
+                return;
+            if (await RevokeForLogoutAsync(t => t.Id == leaf.Id, cancellationToken))
+                return;
         }
+    }
+
+    private async Task<bool> RevokeForLogoutAsync(Expression<Func<RefreshToken, bool>> match, CancellationToken ct)
+    {
+        var now = clock.UtcNow;
+        var revoked = await db.RefreshTokens
+            .Where(match)
+            .Where(t => t.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(t => t.RevokedAt, now)
+                .SetProperty(t => t.RevokedReason, RefreshTokenRevokedReason.Logout), ct);
+        return revoked > 0;
     }
 
     private async Task<AuthTokens> IssueTokensAsync(AppUser user, CancellationToken cancellationToken)
