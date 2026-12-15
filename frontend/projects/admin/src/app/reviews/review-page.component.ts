@@ -15,6 +15,24 @@ const MAX_PRESELECTED = 10;
  * @ADR-f09-review-tuan-012 route /hoc-vien/:id/review/:phaseId/:tuan (?ban=n chọn bản cũ).
  * @ADR-f09-review-tuan-006: GET không đổi trạng thái — mở bản mới nhất Đã nộp → POST viewed.
  */
+/**
+ * BUG-03 @ADR-f09-review-tuan-007: khung yêu cầu bổ sung đang mở mà gợi ý đổi (vd. vừa đánh dấu "Chưa cấp quyền") → gợi ý theo thứ tự server,
+ * gợi ý đã có giữ dấu chọn của coach, gợi ý mới được chọn sẵn khi còn chỗ (tối đa 10 — @BR-f09-review-tuan-045); gợi ý không còn bị bỏ,
+ * mục coach tự thêm giữ nguyên ở cuối.
+ */
+function mergeSuggestions(items: { text: string; checked: boolean }[], previous: string[], next: string[]): { text: string; checked: boolean }[] {
+  const checked = new Map(items.map((x) => [x.text, x.checked] as const));
+  const own = items.filter((x) => !previous.includes(x.text) && !next.includes(x.text));
+  let count = items.filter((x) => x.checked && (next.includes(x.text) || own.includes(x))).length;
+  const merged = next.map((text) => {
+    if (checked.has(text)) return { text, checked: checked.get(text)! };
+    const pick = count < MAX_PRESELECTED;
+    if (pick) count++;
+    return { text, checked: pick };
+  });
+  return [...merged, ...own];
+}
+
 @Component({
   selector: 'app-review-page',
   imports: [RouterLink],
@@ -160,10 +178,12 @@ export class ReviewPageComponent {
   }
 
   private show(r: AdminReview): void {
+    const previous = this.review()?.suggestions ?? [];
     this.review.set(r);
     this.notSubmitted.set(false);
     // @BR-f09-review-tuan-045: tối đa 10 mục mỗi lần yêu cầu → chỉ chọn sẵn 10 gợi ý đầu
     if (!this.asking()) this.items.set(r.suggestions.map((text, i) => ({ text, checked: i < MAX_PRESELECTED })));
+    else this.items.set(mergeSuggestions(this.items(), previous, r.suggestions));
     if (!r.exercises.some((e) => e.exerciseId === this.exerciseId())) this.exerciseId.set(r.exercises[0]?.exerciseId ?? '');
   }
 

@@ -287,6 +287,36 @@ describe('ReviewPageComponent (AD06)', () => {
     expect(el.querySelector('.link .mark')?.textContent?.trim()).toBe('Chưa cấp quyền');
   });
 
+  // BUG-03 @BR-f09-review-tuan-052 @ADR-f09-review-tuan-007: đánh dấu "Chưa cấp quyền" khi khung yêu cầu bổ sung đang mở → gợi ý mới hiện ngay,
+  // mục đã chọn / bỏ chọn và mục tự thêm giữ nguyên
+  it('thêm ngay gợi ý mới vào khung yêu cầu bổ sung đang mở sau khi đánh dấu link', async () => {
+    const { http, el, render } = await open();
+    http.expectOne(`${BASE}/p2/2/viewed`).flush({ ...REVIEW, status: 'Viewed' });
+    await render();
+    el.querySelector<HTMLButtonElement>('button.ask-btn')!.click();
+    await render();
+    el.querySelector<HTMLInputElement>('fieldset.ask input[type=checkbox]')!.click();
+    const extra = el.querySelector<HTMLInputElement>('input[aria-label="Thêm mục khác"]')!;
+    extra.value = 'Gửi thêm video Squat';
+    extra.dispatchEvent(new Event('input'));
+    [...el.querySelectorAll<HTMLButtonElement>('fieldset.ask button')].find((b) => b.textContent?.trim() === 'Thêm')!.click();
+    await render();
+
+    [...el.querySelectorAll<HTMLButtonElement>('.marks button')].find((b) => b.textContent?.trim() === 'Chưa cấp quyền')!.click();
+    http.expectOne((r) => r.method === 'PUT' && r.url === `${BASE}/p2/2/links`).flush({
+      ...REVIEW, status: 'Viewed', links: [{ ...REVIEW.links[0], mark: 'NoAccess' }],
+      suggestions: ['Thêm check-in thứ Sáu 20/11', 'Cấp quyền xem ảnh bốn góc'],
+    });
+    await render();
+
+    const rows = [...el.querySelectorAll<HTMLLabelElement>('fieldset.ask label.item')];
+    expect(rows.map((l) => [l.textContent?.trim(), l.querySelector('input')!.checked])).toEqual([
+      ['Thêm check-in thứ Sáu 20/11', false],
+      ['Cấp quyền xem ảnh bốn góc', true],
+      ['Gửi thêm video Squat', true],
+    ]);
+  });
+
   it('tuần chưa nộp (404) → câu trống', async () => {
     const http = configure();
     const fixture = TestBed.createComponent(ReviewPageComponent);
