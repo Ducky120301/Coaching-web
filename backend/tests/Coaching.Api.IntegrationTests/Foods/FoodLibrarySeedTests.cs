@@ -1,3 +1,4 @@
+using Coaching.Infrastructure.Hosting;
 using System.Net.Http.Json;
 using Coaching.Api.IntegrationTests.Exercises;
 using Coaching.Application.Foods;
@@ -23,7 +24,9 @@ public sealed class FoodLibrarySeedTests(ApiFactory factory)
         await using var host = factory.WithWebHostBuilder(b =>
         {
             b.UseEnvironment(environment);
-            b.UseSetting("Email:Provider", "Log"); // Capture bị cấm ngoài dev/e2e (ADR-f01-p1-tai-khoan-hoc-vien-007)
+            // Capture + endpoint test bị cấm, bí mật mẫu bị từ chối ngoài dev/e2e (ADR-f01-p1-tai-khoan-hoc-vien-007)
+            if (!DevEnvironments.Contains(new Microsoft.Extensions.Hosting.Internal.HostingEnvironment { EnvironmentName = environment }))
+                ApiFactory.UseNonDevSettings(b);
             b.UseSetting(FoodLibrarySeeder.EnabledKey, seedLibrary ? "true" : "false");
         });
         _ = host.Services;

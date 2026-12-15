@@ -64,6 +64,18 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("PhaseActivation:Enabled", "false");
     }
 
+    /// <summary>
+    /// Host ở môi trường ngoài dev/e2e (Production, Staging…): bỏ Capture + endpoint test (bị cấm) và dùng khóa JWT / mật khẩu
+    /// admin không phải giá trị mẫu (StartupSecretsValidator). Tài khoản admin đã seed giữ nguyên mật khẩu cũ.
+    /// </summary>
+    public static void UseNonDevSettings(IWebHostBuilder builder)
+    {
+        builder.UseSetting("Email:Provider", "Log");
+        builder.UseSetting("TestEndpoints:Enabled", "false");
+        builder.UseSetting("Jwt:SigningKey", "non-dev-host-test-key-Zq8vR3nL6tW1yB4cF7hJ0dG2");
+        builder.UseSetting("AdminSeed:Password", "Non-dev-admin-pass-9x");
+    }
+
     public async Task<AuthTokens> LoginAsync(string email, string password, ClientApp? app = null)
     {
         var resolvedApp = app ?? (email == AdminEmail ? ClientApp.Admin : ClientApp.Client);

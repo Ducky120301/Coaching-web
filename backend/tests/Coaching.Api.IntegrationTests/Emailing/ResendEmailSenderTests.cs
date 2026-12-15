@@ -23,7 +23,8 @@ public sealed class ResendEmailSenderTests
 
         var entry = Assert.Single(logger.Entries);
         Assert.Equal(LogLevel.Warning, entry.Level);
-        Assert.Contains("hv@test.local", entry.Text);
+        Assert.Contains("h***@test.local", entry.Text); // email đã che
+        Assert.DoesNotContain("hv@test.local", entry.Text);
         Assert.Contains("Tài khoản của bạn", entry.Text);
         Assert.Contains("503", entry.Text);
         Assert.DoesNotContain("TEMP-SECRET-123", entry.Text);
