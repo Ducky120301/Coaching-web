@@ -637,6 +637,27 @@ describe('PhaseEditorComponent', () => {
       expect(s.q('[role="alert"]').textContent?.trim()).toBe('Nhập lượng cho mọi món trong thực đơn trước khi lưu.');
     });
 
+    // BUG-02 @BR-f05b-thuc-don-chi-tieu-022 @BR-f05b-thuc-don-chi-tieu-023: chốt lúc còn món chưa có lượng → lệnh chốt (gửi thực đơn
+    // lúc bấm Chốt) bị server từ chối mãi tới khi chốt lại → không cho chốt, báo nhập lượng trước
+    it('refuses to pin while an item has no quantity', async () => {
+      const s = await setup(phase({ menu: menu([lunch()]) }));
+      await openNutrition(s);
+      s.type(s.q<HTMLInputElement>('[data-testid="item-quantity"]'), '');
+      await s.render();
+
+      s.button('Chốt làm thực đơn gốc')!.click();
+      await s.render();
+
+      expect(s.q('[role="alert"]').textContent?.trim()).toBe('Nhập lượng cho mọi món trước khi chốt thực đơn gốc.');
+      s.type(s.q<HTMLInputElement>('[data-testid="item-quantity"]'), '250');
+      await s.render();
+      s.button('Lưu nháp')!.click();
+      expect(s.http.expectOne({ method: 'PUT', url: PHASE }).request.body).toMatchObject({
+        pinOriginalMenu: false,
+        meals: [{ items: [{ foodId: 'f-uc', quantity: 250 }] }],
+      });
+    });
+
     // @BR-f05b-thuc-don-chi-tieu-048: học viên đã kết thúc → tab chỉ xem
     it('disables the nutrition editors when the student has ended coaching', async () => {
       const s = await setup(phase({ menu: menu([lunch()]) }), 'Ended');

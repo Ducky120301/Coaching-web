@@ -110,6 +110,10 @@ function serverLineage(menu: MenuModel | null): { meal: (id?: string | null) => 
   return { meal: resolve(meals), item: resolve(items) };
 }
 
+const PIN_NEEDS_QUANTITY = 'Nhập lượng cho mọi món trước khi chốt thực đơn gốc.';
+
+const hasBlankQuantity = (meals: MealModel[]): boolean => meals.some((m) => m.items.some((i) => i.quantity === null));
+
 /**
  * @ADR-f05b-thuc-don-chi-tieu-006 @BR-f05b-thuc-don-chi-tieu-023: chốt trên web = chép thực đơn đang soạn thành bản gốc cục bộ
  * (id tạm) và nối bữa/món vào bản chép → hết đánh dấu khác gốc ngay; server chép lại thật khi lưu với `pinOriginalMenu: true`.
@@ -557,6 +561,12 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
   protected pinMenu(): void {
     const d = this.draft();
     if (!d) return;
+    this.clearMessages();
+    // BUG-02 @BR-f05b-thuc-don-chi-tieu-022: lệnh chốt gửi thực đơn lúc bấm Chốt → món chưa có lượng thì server từ chối mãi tới khi chốt lại
+    if (hasBlankQuantity(d.meals)) {
+      this.error.set(PIN_NEEDS_QUANTITY);
+      return;
+    }
     const { meals, original } = pinCopy(d.meals, this.original());
     this.original.set(original);
     this.pinnedMeals = meals;
@@ -590,6 +600,12 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     this.busy.set(true);
     try {
       const pinned = this.pinnedMeals;
+      // phòng thủ: bản chốt còn món chưa có lượng → không gửi lệnh chốt chắc chắn bị từ chối, báo chốt lại
+      if (d.pin && pinned && hasBlankQuantity(pinned)) {
+        this.tab.set('dd');
+        this.error.set(PIN_NEEDS_QUANTITY);
+        return;
+      }
       if (d.pin && pinned && JSON.stringify(pinned) !== JSON.stringify(d.meals)) {
         // BUG-02 @BR-f05b-thuc-don-chi-tieu-023: chốt đúng thực đơn lúc bấm Chốt, rồi lưu thực đơn đang soạn nối vào bản gốc vừa chốt
         const local = this.original();
@@ -719,7 +735,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
       return false;
     }
     // @BR-f05b-thuc-don-chi-tieu-022: món vừa đổi mà chưa nhập lượng thì chưa lưu
-    if (d.meals.some((m) => m.items.some((i) => i.quantity === null))) {
+    if (hasBlankQuantity(d.meals)) {
       this.tab.set('dd');
       this.error.set('Nhập lượng cho mọi món trong thực đơn trước khi lưu.');
       return false;
