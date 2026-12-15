@@ -16,6 +16,7 @@ const BLOCKED: Record<string, string> = {
   'training_log.not_editable': 'Nhật ký này không sửa được.',
 };
 const NUMBER_INVALID = 'Số không hợp lệ.'; // *(suy ra)*
+const REPS_REQUIRED = 'Nhập số reps của set.'; // cùng câu với lỗi set_log.reps_required của API
 const RELOAD_FAILED = 'Đã lưu, nhưng chưa tải lại được nhật ký. Tải lại trang để xem số liệu mới.'; // *(suy ra)*
 const LOAD_FAILED = 'Không tải được nhật ký. Thử lại sau.'; // *(suy ra)*
 
@@ -289,7 +290,11 @@ export class SessionLogPageComponent {
     const c = this.cell(e, n);
     const reps = parseNumber(c.reps);
     const kg = parseNumber(c.kg);
-    if (reps == null) return;
+    // @BR-f12-nhat-ky-checkin-010: set phải có reps — bấm "Xong" khi ô reps trống thì báo (rời ô reps trống không gọi tới đây)
+    if (reps == null) {
+      this.failSet(e, n, 'reps', `Chưa lưu được: ${REPS_REQUIRED}`);
+      return;
+    }
     if (Number.isNaN(reps) || (kg != null && Number.isNaN(kg))) {
       this.failSet(e, n, Number.isNaN(reps) ? 'reps' : 'kg', `Chưa lưu được: ${NUMBER_INVALID}`);
       return;

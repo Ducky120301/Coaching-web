@@ -497,6 +497,21 @@ describe('SessionLogPageComponent', () => {
     expect(el.querySelector('p[role="alert"]')?.textContent?.trim()).toBe('Chưa lưu được: Mỗi bài tối đa 10 set.');
   });
 
+  // BUG-05 @BR-f12-nhat-ky-checkin-010: set có kg nhưng thiếu reps, bấm "Xong" → báo lỗi, không im lặng
+  it('reports a missing reps when a set with kg only is marked done', async () => {
+    const { el, api, render, type } = await setup();
+    const row = el.querySelectorAll('[role="table"] [role="row"]')[1];
+    type(row.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!, '26');
+    row.querySelector<HTMLButtonElement>('button')!.click();
+    await render();
+    expect(api.saveSet).not.toHaveBeenCalled();
+    const block = el.querySelector('section[aria-label="Bài đang ghi"]')!;
+    expect(block.querySelector('p[role="alert"]')?.textContent?.trim()).toBe('Chưa lưu được: Nhập số reps của set.');
+    const reps = row.querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;
+    expect(reps.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(reps);
+  });
+
   // BUG-06: lỗi lưu set hiện ngay dưới bảng set của bài đang ghi, đánh dấu và focus ô sai
   it('shows a set save error next to the sets and marks the offending input', async () => {
     const api = fakeApi();
