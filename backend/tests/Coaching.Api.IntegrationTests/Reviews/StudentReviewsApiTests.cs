@@ -121,6 +121,22 @@ public sealed class StudentReviewsApiTests(ApiFactory factory)
         Assert.Equal(1, review.GetProperty("phaseNumber").GetInt32());
     }
 
+    // Change doc 2026-12-15-phase-ket-thuc-som-khoang-thuc-te (AD06): phase kết thúc sớm → "tuần n/{số tuần}" theo số tuần thực tế đã chạy,
+    // không theo số tuần dự kiến (phase 4 tuần bắt đầu hôm nay − 13, kết thúc hôm nay → 2 tuần)
+    [Fact]
+    public async Task Review_of_an_early_ended_phase_counts_the_weeks_actually_run()
+    {
+        var r = await SubmittedAsync(factory);
+        var phase = await PhaseRequests.GetAsync(r.World.Coach, r.World.PhaseId);
+        var ended = await r.World.Coach.PostAsJsonAsync($"{PhaseRequests.PhaseUrl(phase.Id)}/end",
+            new { version = phase.Version, nextStart = (string?)null, reason = (string?)null, conclusion = "Hoàn thành phase" });
+        Assert.True(ended.IsSuccessStatusCode, await ended.Content.ReadAsStringAsync());
+
+        var review = await r.World.Coach.GetJsonAsync<JsonElement>(r.Url);
+
+        Assert.Equal((2, 2), (review.GetProperty("week").GetInt32(), review.GetProperty("weekCount").GetInt32()));
+    }
+
     // @BR-f09-review-tuan-039: danh sách review của học viên theo tuần, mới nhất trước; tuần chưa nộp = NotSubmitted
     [Fact]
     public async Task BR039_List_has_weeks_with_status()

@@ -61,8 +61,9 @@ public sealed class AdminReviewLoader(CurrentCoach currentCoach, IStudentReposit
         // BUG-04: gợi ý cập nhật giáo án từ tuần n+1 chỉ khi phase nhận được phiên bản hiệu lực từ ngày đó (phase kết thúc / ngày đã qua → không)
         var nextWeekStart = c.Data.Week.LastDay.AddDays(1);
         DateOnly? planUpdateFrom = c.Phase.AcceptsVersionFrom(nextWeekStart, c.Today) ? nextWeekStart : null;
+        // "tuần n/{số tuần}": phase Đã kết thúc → số tuần thực tế đã chạy (change doc 2026-12-15-phase-ket-thuc-som-khoang-thuc-te)
         return new AdminReviewDto(new AdminStudentRefDto(c.Student.Id, c.Student.FullName), c.Phase.Id, c.PhaseNumber, c.Phase.Name,
-            review.WeekNumber, c.Phase.Weeks, c.Data.Week.Start, c.Data.Week.LastDay,
+            review.WeekNumber, c.Phase.EndedWeeks ?? c.Phase.Weeks, c.Data.Week.Start, c.Data.Week.LastDay,
             review.DeadlineAt ?? c.Student.EffectiveReviewDeadline.DeadlineFor(c.Data.Week.LastDay), review.IsLate, review.Status.ToString(),
             review.LatestNumber, shown.Number, shown.SubmittedAt, review.Submissions.Select(s => new AdminVersionDto(s.Number, s.SubmittedAt)).ToList(),
             shown.Stress, shown.Note, links, report,
