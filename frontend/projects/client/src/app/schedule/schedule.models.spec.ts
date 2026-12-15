@@ -102,6 +102,20 @@ describe('schedule.models', () => {
     expect(currentWeekOf(PHASE, '2027-03-01')).toBeNull();
   });
 
+  // @ADR-f14-chinh-hanh-vi-nho-004: ngày cuối tuần theo mốc tuần của server — tuần bị tạm dừng kéo dài vẫn là tuần hiện tại tới trước mốc tuần sau
+  it('ends a week right before the next week start sent by the server', () => {
+    // dừng 3 ngày ở tuần 1 (02–04/12) → tuần 2 bắt đầu 10/12; 07–09/12 vẫn thuộc tuần 1
+    const stretched = { ...PHASE, weekNumber: null, endDate: '2026-12-30', weekStarts: ['2026-11-30', '2026-12-10', '2026-12-17', '2026-12-24'] };
+    expect(currentWeekOf(stretched, '2026-12-08')).toBe(1);
+    expect(currentWeekOf(stretched, '2026-12-10')).toBe(2);
+    // tuần cuối dự kiến kéo dài tới ngày kết thúc dự kiến (đã cộng ngày dừng)
+    expect(currentWeekOf(stretched, '2026-12-30')).toBe(4);
+    expect(currentWeekOf(stretched, '2026-12-31')).toBeNull();
+    // đang tạm dừng: tuần đang dừng kéo dài tới khi tiếp tục
+    const paused = { ...PHASE, status: 'Paused' as const, weekNumber: null, pausedSince: '2026-12-25' };
+    expect(currentWeekOf(paused, '2027-01-05')).toBe(4);
+  });
+
   // @BR-f14-chinh-hanh-vi-nho-008: phase Đã kết thúc mở tuần chứa ngày kết thúc, kể cả tuần sau số tuần dự kiến
   it('opens the week of the actual end for an ended phase', () => {
     const ended = { ...PHASE, status: 'Ended' as const, weekNumber: null, endedOn: '2026-12-29', weekStarts: [...PHASE.weekStarts, '2026-12-28'] };

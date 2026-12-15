@@ -99,12 +99,26 @@ export function defaultDay(days: MyDay[]): string | null {
 export const visibleWeeks = (p: MyPhase): number => Math.max(p.weekStarts.length, p.weeks);
 
 /**
- * @ADR-f14-chinh-hanh-vi-nho-004: tuần chứa `today` theo mốc tuần của server (đã lùi theo tạm dừng) — tuần có mốc ≤ today lớn nhất, khi today chưa quá
- * 6 ngày sau mốc đó (ngày dừng có thể kéo dài tuần, server mới biết chắc — chỉ dùng để chọn mặc định và gắn nhãn "hiện tại").
+ * @ADR-f14-chinh-hanh-vi-nho-004: tuần chứa `today` theo mốc tuần của server (đã lùi theo tạm dừng) — tuần có mốc ≤ today lớn nhất, khi today chưa qua
+ * ngày cuối của tuần đó (chỉ dùng để chọn mặc định và gắn nhãn "hiện tại").
  */
 export function currentWeekOf(p: MyPhase, today: string): number | null {
   const n = lastStartedWeek(p, today);
-  return n !== null && today <= addDays(weekStartOf(p, n), 6) ? n : null;
+  if (n === null) return null;
+  const end = weekEndOf(p, n);
+  return end === null || today <= end ? n : null;
+}
+
+/**
+ * Ngày cuối thật của tuần n (tuần bị tạm dừng kéo dài): ngay trước mốc tuần n+1 của server; tuần cuối dự kiến → ngày kết thúc dự kiến (đã cộng ngày
+ * dừng); phase đang tạm dừng mà chưa có mốc tuần sau → tuần kéo dài tới khi tiếp tục (null = mở); tuần quá hạn cuối → mốc + 6.
+ */
+function weekEndOf(p: MyPhase, n: number): string | null {
+  const next = p.weekStarts[n];
+  if (next) return addDays(next, -1);
+  if (p.status === 'Paused') return null;
+  if (n === p.weeks) return p.endDate;
+  return addDays(weekStartOf(p, n), 6);
 }
 
 /** Tuần có mốc ≤ date lớn nhất (không chặn ngày cuối tuần) — null khi date trước tuần 1. */
