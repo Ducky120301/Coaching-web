@@ -215,11 +215,15 @@ dotnet test backend/Coaching.slnx --filter "Category!=web&Category!=manual"
 # Schema: thêm changeset vào database/changelog/<version>/ (xml + scripts/*.sql + rollback/*.sql), KHÔNG dùng dotnet ef migrations
 
 # Toàn hệ thống local (db + api + 2 web)
-cp deploy/.env.example deploy/.env
+cp deploy/.env.example deploy/.env   # rồi THAY mọi CHANGE_ME
+# Dev local / e2e: trong deploy/.env đặt ASPNETCORE_ENVIRONMENT=Local, EMAIL_PROVIDER=Capture, TEST_ENDPOINTS_ENABLED=true,
+# DEMO_SEED_ENABLED=true (CI e2e tự ghi .env như vậy — xem job e2e trong .github/workflows/ci.yml)
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build --wait
-# admin: http://localhost:4200   client: http://localhost:4300
-# .env.example đặt EMAIL_PROVIDER=Capture (chỉ dev/e2e): thư gửi đi (mật khẩu tạm, link đặt lại) đọc ở http://localhost:8080/api/test/emails?to=<email>
-# e2e cần Capture. Trên VPS production: EMAIL_PROVIDER=Resend (bỏ trống → Log), KHÔNG dùng Capture — API chỉ cho Capture ở Development/Local/Testing
+# admin: http://localhost:4200   client: http://localhost:4300 (compose chỉ mở cổng ở 127.0.0.1)
+# Capture + TEST_ENDPOINTS_ENABLED=true (chỉ dev/e2e): thư gửi đi (mật khẩu tạm, link đặt lại) đọc ở http://localhost:8080/api/test/emails?to=<email>
+# VPS production: mặc định compose là Production, EMAIL_PROVIDER=Resend (bỏ trống → Log), KHÔNG Capture, KHÔNG TEST_ENDPOINTS_ENABLED,
+# DEMO_SEED_ENABLED=false — API từ chối Capture/endpoint test ngoài Development/Local/Testing và từ chối khóa JWT / mật khẩu admin mẫu.
+# VPS phải đặt sau reverse proxy TLS (HTTPS); proxy nằm ngoài mạng riêng thì khai ForwardedHeaders__KnownNetworks__0=<CIDR proxy>.
 
 # Frontend
 cd frontend && npm ci

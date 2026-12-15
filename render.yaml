@@ -24,8 +24,9 @@ services:
         sync: false
       - key: AdminSeed__Password
         sync: false
+      # @BR-f00-codebase-020: staging đã có dữ liệu thật — không seed học viên demo
       - key: DemoSeed__Enabled
-        value: "true"
+        value: "false"
       - key: DemoSeed__Email
         sync: false
       - key: DemoSeed__Password

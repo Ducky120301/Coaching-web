@@ -5,6 +5,7 @@ using Coaching.Application;
 using Coaching.Application.Abstractions;
 using Coaching.Infrastructure;
 using Coaching.Infrastructure.Emailing;
+using Coaching.Infrastructure.Hosting;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 
@@ -33,8 +34,9 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
         options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
 });
 
-// @ADR-f01-p1-tai-khoan-hoc-vien-007: chốt 2 — /api/test/emails chỉ tồn tại khi Email:Provider=Capture
-var captureEmails = EmailProviders.IsCapture(builder.Configuration);
+// @ADR-f01-p1-tai-khoan-hoc-vien-007: chốt 2 — /api/test/emails chỉ tồn tại khi Email:Provider=Capture VÀ bật rõ
+// TestEndpoints:Enabled=true (cả hai chỉ hợp lệ ở môi trường dev/e2e — AddInfrastructure dừng khởi động nếu bật sai chỗ)
+var captureEmails = EmailProviders.IsCapture(builder.Configuration) && TestEndpoints.IsEnabled(builder.Configuration);
 builder.Services.AddControllers()
     .ConfigureApplicationPartManager(parts =>
     {

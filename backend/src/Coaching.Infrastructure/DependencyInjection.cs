@@ -14,6 +14,7 @@ using Coaching.Domain.Students;
 using Coaching.Infrastructure.Persistence.Repositories;
 using Coaching.Infrastructure.Audit;
 using Coaching.Infrastructure.Emailing;
+using Coaching.Infrastructure.Hosting;
 using Coaching.Infrastructure.Identity;
 using Coaching.Infrastructure.Import;
 using Coaching.Infrastructure.Persistence;
@@ -98,18 +99,20 @@ public static class DependencyInjection
         return services;
     }
 
-    // @ADR-f01-p1-tai-khoan-hoc-vien-007: Development (dotnet run), Local (docker compose dev/e2e), Testing (host test)
-    private static readonly string[] CaptureEnvironments = [Environments.Development, "Local", "Testing"];
-
     private static void AddEmail(IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
         var provider = EmailProviders.Resolve(configuration);
+        // Endpoint test (đọc hộp thư Capture) chỉ được bật ở môi trường dev/e2e — bật nhầm ở VPS thì dừng khởi động
+        if (TestEndpoints.IsEnabled(configuration) && !DevEnvironments.Contains(environment))
+            throw new InvalidOperationException(
+                $"{TestEndpoints.EnabledKey}=true chỉ dùng cho dev/e2e ({string.Join(", ", DevEnvironments.Names)}), " +
+                $"không được bật ở môi trường '{environment.EnvironmentName}'.");
         if (EmailProviders.IsCapture(configuration))
         {
             // @ADR-f01-p1-tai-khoan-hoc-vien-007: chốt 1 — hộp thư đọc được qua API, chỉ bật ở môi trường dev/e2e (allowlist)
-            if (!CaptureEnvironments.Contains(environment.EnvironmentName))
+            if (!DevEnvironments.Contains(environment))
                 throw new InvalidOperationException(
-                    $"Email:Provider=Capture chỉ dùng cho dev/e2e ({string.Join(", ", CaptureEnvironments)}), " +
+                    $"Email:Provider=Capture chỉ dùng cho dev/e2e ({string.Join(", ", DevEnvironments.Names)}), " +
                     $"không được bật ở môi trường '{environment.EnvironmentName}'.");
             services.AddSingleton<EmailOutbox>();
             services.AddScoped<IEmailSender, CapturingEmailSender>();

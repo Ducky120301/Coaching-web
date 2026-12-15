@@ -52,6 +52,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("AdminSeed:Password", AdminPassword);
         // @ADR-f01-p1-tai-khoan-hoc-vien-007: test đọc mật khẩu tạm / link đặt lại từ hộp thư trong bộ nhớ
         builder.UseSetting("Email:Provider", "Capture");
+        builder.UseSetting("TestEndpoints:Enabled", "true"); // endpoint đọc hộp thư phải bật rõ
         // @ADR-f01-p1-tai-khoan-hoc-vien-008
         builder.UseSetting("App:ClientBaseUrl", ClientBaseUrl);
         builder.UseSetting("RateLimiting:AuthPermitPerMinute", "1000");

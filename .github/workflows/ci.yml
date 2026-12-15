@@ -104,8 +104,22 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Start stack
         run: |
-          cp deploy/.env.example deploy/.env
-          sed -i 's/^AUTH_PERMIT_PER_MINUTE=.*/AUTH_PERMIT_PER_MINUTE=1000/' deploy/.env
+          # .env riêng cho e2e (stack tạm trong job, không phải bí mật): môi trường Local + Capture + endpoint test + học viên demo.
+          # Tài khoản khớp mặc định của frontend/e2e/support/env.ts. KHÔNG dùng các giá trị này ở VPS.
+          cat > deploy/.env <<'ENV'
+          ASPNETCORE_ENVIRONMENT=Local
+          MSSQL_SA_PASSWORD=E2e_Passw0rd!x9
+          JWT_SIGNING_KEY=e2e-ci-signing-key-not-a-secret-0123456789abcdef
+          ADMIN_EMAIL=admin@coaching.local
+          ADMIN_PASSWORD=Admin@12345
+          DEMO_SEED_ENABLED=true
+          DEMO_EMAIL=hocvien.demo@coaching.local
+          DEMO_PASSWORD=Demo@12345
+          AUTH_PERMIT_PER_MINUTE=1000
+          EMAIL_PROVIDER=Capture
+          TEST_ENDPOINTS_ENABLED=true
+          CLIENT_BASE_URL=http://localhost:4300
+          ENV
           docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build --wait
           healthy=false
           for _ in $(seq 1 40); do

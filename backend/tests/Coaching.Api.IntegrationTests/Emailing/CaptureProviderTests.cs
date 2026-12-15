@@ -33,6 +33,7 @@ public sealed class CaptureProviderTests(ApiFactory factory)
             {
                 b.UseEnvironment(environment);
                 b.UseSetting("Email:Provider", "Capture");
+                b.UseSetting("TestEndpoints:Enabled", "false");
             });
             host.CreateClient();
         });
@@ -58,7 +59,7 @@ public sealed class CaptureProviderTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    // @ADR-f01-p1-tai-khoan-hoc-vien-007: chốt 2 — provider khác Capture thì không có endpoint đọc thư
+    // @ADR-f01-p1-tai-khoan-hoc-vien-007: chốt 2 — provider khác Capture thì không có endpoint đọc thư (kể cả khi bật cờ)
     [Theory]
     [InlineData("Log")]
     [InlineData("Resend")]
@@ -70,6 +71,38 @@ public sealed class CaptureProviderTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Null(host.Services.GetService<EmailOutbox>());
+    }
+
+    // Capture nhưng không bật rõ TestEndpoints:Enabled → không có endpoint đọc thư (hộp thư vẫn chạy cho test trong process)
+    [Fact]
+    public async Task Test_emails_endpoint_is_absent_without_explicit_flag()
+    {
+        await using var host = factory.WithWebHostBuilder(b => b.UseSetting("TestEndpoints:Enabled", "false"));
+
+        var response = await host.CreateClient().GetAsync("/api/test/emails?to=a@test.local");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.NotNull(host.Services.GetService<EmailOutbox>());
+    }
+
+    // TestEndpoints:Enabled=true ngoài dev/e2e (vd. VPS chạy Production) → API không khởi động
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Staging")]
+    public void Test_endpoints_flag_outside_dev_environments_stops_startup(string environment)
+    {
+        var ex = Assert.ThrowsAny<Exception>(() =>
+        {
+            using var host = factory.WithWebHostBuilder(b =>
+            {
+                b.UseEnvironment(environment);
+                b.UseSetting("Email:Provider", "Log");
+                b.UseSetting("TestEndpoints:Enabled", "true");
+            });
+            host.CreateClient();
+        });
+
+        Assert.Contains("TestEndpoints:Enabled=true", ex.ToString());
     }
 
     // @ADR-f01-p1-tai-khoan-hoc-vien-007: e2e đọc thư theo người nhận, không cần đăng nhập, không trả HTML

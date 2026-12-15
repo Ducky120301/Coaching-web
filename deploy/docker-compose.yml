@@ -39,17 +39,20 @@ services:
   api:
     build: { context: ../backend }
     environment:
-      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Local}
+      # Mặc định Production (VPS). Dev/e2e đặt ASPNETCORE_ENVIRONMENT=Local trong deploy/.env.
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ConnectionStrings__Default: "Server=db,1433;Database=Coaching;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=False"
       Jwt__SigningKey: ${JWT_SIGNING_KEY}
       AdminSeed__Email: ${ADMIN_EMAIL}
       AdminSeed__Password: ${ADMIN_PASSWORD}
-      DemoSeed__Enabled: "true"
+      # @BR-f00-codebase-020: học viên demo mặc định tắt; dev/e2e đặt DEMO_SEED_ENABLED=true
+      DemoSeed__Enabled: ${DEMO_SEED_ENABLED:-false}
       DemoSeed__Email: ${DEMO_EMAIL}
       DemoSeed__Password: ${DEMO_PASSWORD}
-      # @ADR-f01-p1-tai-khoan-hoc-vien-007: mặc định Log; dev/e2e đặt EMAIL_PROVIDER=Capture (thư giữ trong bộ nhớ, đọc qua
-      # GET /api/test/emails?to=). API chỉ cho Capture ở môi trường Development/Local/Testing — KHÔNG bật Capture trên VPS.
+      # @ADR-f01-p1-tai-khoan-hoc-vien-007: mặc định Log; dev/e2e đặt EMAIL_PROVIDER=Capture + TEST_ENDPOINTS_ENABLED=true (thư giữ
+      # trong bộ nhớ, đọc qua GET /api/test/emails?to=). API chỉ cho cả hai ở Development/Local/Testing — KHÔNG bật trên VPS.
       Email__Provider: ${EMAIL_PROVIDER:-Log}
+      TestEndpoints__Enabled: ${TEST_ENDPOINTS_ENABLED:-false}
       # @ADR-f01-p1-tai-khoan-hoc-vien-008: địa chỉ đăng nhập / link đặt lại trong email trỏ về web học viên của compose
       App__ClientBaseUrl: ${CLIENT_BASE_URL:-http://localhost:4300}
       RateLimiting__AuthPermitPerMinute: ${AUTH_PERMIT_PER_MINUTE:-10}
