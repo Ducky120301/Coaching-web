@@ -224,15 +224,19 @@ export class SessionLogPageComponent {
   }
 
   /**
-   * Ghi nhận RIR/ghi chú mới ngay (lệnh sau mang giá trị mới nhất). Lưu hỏng: RIR trả về giá trị cũ; ghi chú giữ chữ đang gõ nhưng đánh dấu
-   * chưa lưu để lần ghi thành công kế tiếp hoặc lần rời ô sau gửi lại.
+   * Ghi nhận RIR/ghi chú mới ngay (lệnh sau mang giá trị mới nhất). Lưu hỏng: RIR của chính bài này trả về giá trị cũ (RIR bài khác và RIR
+   * mới hơn của bài này giữ nguyên); ghi chú giữ chữ đang gõ nhưng đánh dấu chưa lưu để lần ghi thành công kế tiếp hoặc lần rời ô sau gửi lại.
    */
   private saveExercise(e: MyLogExercise, actualRir: string | null, note: string | null, resend = true): void {
-    const rirBefore = this.pendingRir();
+    const rirBefore = this.pendingRir()[e.slot];
     if (actualRir != null) this.pendingRir.update((p) => ({ ...p, [e.slot]: actualRir }));
     this.pendingNote.update((p) => ({ ...p, [e.slot]: note }));
     this.run(this.api.saveExercise(this.date, e.slot, { actualRir, note }), undefined, () => {
-      this.pendingRir.set(rirBefore);
+      this.pendingRir.update((p) => {
+        if (actualRir == null || p[e.slot] !== actualRir) return p; // không đổi RIR, hoặc đã có RIR mới hơn
+        const { [e.slot]: _, ...rest } = p;
+        return rirBefore === undefined ? rest : { ...rest, [e.slot]: rirBefore };
+      });
       this.unsavedNote.add(e.slot);
     }, () => this.unsavedNote.delete(e.slot), resend);
   }

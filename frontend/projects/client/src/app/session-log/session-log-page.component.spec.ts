@@ -339,6 +339,83 @@ describe('SessionLogPageComponent', () => {
     expect(api.saveExercise).toHaveBeenLastCalledWith(DATE, 4, { actualRir: '2', note: 'Đau vai' });
   });
 
+  const offline = () => throwError(() => new HttpErrorResponse({ status: 0 })) as never;
+  const pick = (el: HTMLElement, slot: number) => el.querySelectorAll<HTMLButtonElement>('ol[aria-label="Bài trong buổi"] button')[slot - 1].click();
+
+  // @BR-f14-chinh-hanh-vi-nho-001 ví dụ 2: ghi chú của hai bài cùng lưu lỗi → lần ghi kế tiếp thành công gửi lại cả hai
+  it('resends the unsaved notes of two exercises after the next successful write', async () => {
+    const api = fakeApi();
+    api.saveExercise.mockReturnValueOnce(offline()).mockReturnValueOnce(offline());
+    const { el, render, type, button } = await setup(api);
+    type(el.querySelector<HTMLTextAreaElement>('textarea#note')!, 'Đau vai');
+    el.querySelector<HTMLTextAreaElement>('textarea#note')!.dispatchEvent(new Event('blur'));
+    await render();
+    pick(el, 5);
+    await render();
+    type(el.querySelector<HTMLTextAreaElement>('textarea#note')!, 'Cùi chỏ mỏi');
+    el.querySelector<HTMLTextAreaElement>('textarea#note')!.dispatchEvent(new Event('blur'));
+    await render();
+    expect(api.saveExercise).toHaveBeenCalledTimes(2);
+    button('Lưu dở')!.click();
+    await render();
+    expect(api.saveExercise).toHaveBeenCalledTimes(4);
+    expect(api.saveExercise).toHaveBeenCalledWith(DATE, 4, { actualRir: null, note: 'Đau vai' });
+    expect(api.saveExercise).toHaveBeenLastCalledWith(DATE, 5, { actualRir: null, note: 'Cùi chỏ mỏi' });
+  });
+
+  // @BR-f14-chinh-hanh-vi-nho-001 ví dụ 3: ghi chú bài A lỗi, lần ghi kế tiếp là ghi chú bài C thành công → C lưu, A được gửi lại
+  it('resends the unsaved note of another exercise after a note save succeeds', async () => {
+    const api = fakeApi();
+    api.saveExercise.mockReturnValueOnce(offline());
+    const { el, render, type } = await setup(api);
+    type(el.querySelector<HTMLTextAreaElement>('textarea#note')!, 'Đau vai');
+    el.querySelector<HTMLTextAreaElement>('textarea#note')!.dispatchEvent(new Event('blur'));
+    await render();
+    pick(el, 5);
+    await render();
+    type(el.querySelector<HTMLTextAreaElement>('textarea#note')!, 'Ổn');
+    el.querySelector<HTMLTextAreaElement>('textarea#note')!.dispatchEvent(new Event('blur'));
+    await render();
+    expect(api.saveExercise).toHaveBeenCalledTimes(3);
+    expect(api.saveExercise).toHaveBeenNthCalledWith(2, DATE, 5, { actualRir: null, note: 'Ổn' });
+    expect(api.saveExercise).toHaveBeenNthCalledWith(3, DATE, 4, { actualRir: null, note: 'Đau vai' });
+  });
+
+  // @BR-f14-chinh-hanh-vi-nho-001 ví dụ 4: lần ghi kế tiếp thành công là bỏ buổi → ghi chú vẫn được gửi lại
+  it('resends an unsaved note after skipping the session', async () => {
+    const api = fakeApi();
+    api.saveExercise.mockReturnValueOnce(offline());
+    const { el, render, type, button } = await setup(api);
+    type(el.querySelector<HTMLTextAreaElement>('textarea#note')!, 'Đau vai');
+    el.querySelector<HTMLTextAreaElement>('textarea#note')!.dispatchEvent(new Event('blur'));
+    await render();
+    button('Bỏ buổi này')!.click();
+    await render();
+    button('Bỏ buổi')!.click();
+    await render();
+    expect(api.setStatus).toHaveBeenCalledWith(DATE, 'Skipped');
+    expect(api.saveExercise).toHaveBeenCalledTimes(2);
+    expect(api.saveExercise).toHaveBeenLastCalledWith(DATE, 4, { actualRir: null, note: 'Đau vai' });
+  });
+
+  // RIR bài A lưu lỗi chỉ trả RIR của bài A về cũ — không xoá RIR bài B vừa chọn (còn đang gửi)
+  it('restores only the failed exercise RIR when a save fails', async () => {
+    const api = fakeApi();
+    const saveA = new Subject<MySessionLogSummary>();
+    const saveB = new Subject<MySessionLogSummary>();
+    api.saveExercise.mockReturnValueOnce(saveA as never).mockReturnValueOnce(saveB as never);
+    const { el, render, type, button } = await setup(api);
+    button('2')!.click(); // bài 4, đang gửi
+    pick(el, 5);
+    await render();
+    button('3')!.click(); // bài 5, đang gửi
+    saveA.error(new HttpErrorResponse({ status: 0 }));
+    await render();
+    type(el.querySelector<HTMLTextAreaElement>('textarea#note')!, 'Ổn');
+    el.querySelector<HTMLTextAreaElement>('textarea#note')!.dispatchEvent(new Event('blur'));
+    expect(api.saveExercise).toHaveBeenNthCalledWith(3, DATE, 5, { actualRir: '3', note: 'Ổn' });
+  });
+
   // review: nhật ký tải lại là nguồn đúng cho RIR/ghi chú (vd. máy khác vừa sửa) — bỏ giá trị chờ cũ
   it('takes RIR and note from the reloaded log', async () => {
     const api = fakeApi();
