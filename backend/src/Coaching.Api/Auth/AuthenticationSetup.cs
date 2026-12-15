@@ -3,6 +3,7 @@ using System.Text;
 using Coaching.Application.Common;
 using Coaching.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -47,6 +48,9 @@ internal static class AuthenticationSetup
                 });
 
         services.AddAuthorizationBuilder()
+            // Mặc định mọi endpoint cần đăng nhập; endpoint công khai (đăng nhập, gia hạn, quên/đặt lại mật khẩu, kích hoạt,
+            // /health, /api/test/emails) khai [AllowAnonymous] / AllowAnonymous() tường minh
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             // @BR-f00-codebase-001
             .AddPolicy(Policies.AdminOnly, p => p.RequireAuthenticatedUser().RequireRole(Roles.Admin))
             // @BR-f00-codebase-002

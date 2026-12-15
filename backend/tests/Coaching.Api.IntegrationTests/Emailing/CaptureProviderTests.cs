@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Headers;
+using Microsoft.AspNetCore.Mvc.Testing;
 using System.Text.Json;
 using Coaching.Application.Abstractions;
 using Coaching.Infrastructure.Emailing;
@@ -10,6 +12,18 @@ namespace Coaching.Api.IntegrationTests.Emailing;
 [Collection(ApiCollection.Name)]
 public sealed class CaptureProviderTests(ApiFactory factory)
 {
+    /// <summary>
+    /// Kiểm "không có endpoint" bằng client đã đăng nhập: route không tồn tại + ẩn danh → 401 (fallback policy bắt buộc
+    /// đăng nhập), đã đăng nhập → 404.
+    /// </summary>
+    private async Task<HttpClient> AuthenticatedClientAsync(WebApplicationFactory<Program> host)
+    {
+        var tokens = await factory.LoginAsync(ApiFactory.AdminEmail, ApiFactory.AdminPassword);
+        var client = host.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+        return client;
+    }
+
     private static string NewAddress() => $"mail-{Guid.NewGuid():N}@test.local";
 
     private async Task SendAsync(string to, string subject)
@@ -67,7 +81,7 @@ public sealed class CaptureProviderTests(ApiFactory factory)
     {
         await using var host = factory.WithWebHostBuilder(b => b.UseSetting("Email:Provider", provider));
 
-        var response = await host.CreateClient().GetAsync("/api/test/emails?to=a@test.local");
+        var response = await (await AuthenticatedClientAsync(host)).GetAsync("/api/test/emails?to=a@test.local");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Null(host.Services.GetService<EmailOutbox>());
@@ -79,7 +93,7 @@ public sealed class CaptureProviderTests(ApiFactory factory)
     {
         await using var host = factory.WithWebHostBuilder(b => b.UseSetting("TestEndpoints:Enabled", "false"));
 
-        var response = await host.CreateClient().GetAsync("/api/test/emails?to=a@test.local");
+        var response = await (await AuthenticatedClientAsync(host)).GetAsync("/api/test/emails?to=a@test.local");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.NotNull(host.Services.GetService<EmailOutbox>());
