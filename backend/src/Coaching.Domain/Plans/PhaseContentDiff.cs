@@ -43,10 +43,11 @@ public static class PhaseContentDiff
             lines.Add(OriginalMenuLine);
         if (!before.Supplements.SequenceEqual(after.Supplements))
             lines.Add("Đổi thực phẩm bổ sung");
-        Target("bước", before.Targets.Steps, after.Targets.Steps, lines);
-        Target("ngủ", before.Targets.Sleep, after.Targets.Sleep, lines);
-        Target("nước", before.Targets.Water, after.Targets.Water, lines);
-        Target("muối", before.Targets.Salt, after.Targets.Salt, lines);
+        // @BR-f05b-thuc-don-chi-tieu-036: đơn vị như ô chỉ tiêu của coach — bước không ghi đơn vị ("10.000–12.000")
+        Target("bước", null, before.Targets.Steps, after.Targets.Steps, lines);
+        Target("ngủ", "giờ", before.Targets.Sleep, after.Targets.Sleep, lines);
+        Target("nước", "lít", before.Targets.Water, after.Targets.Water, lines);
+        Target("muối", "gram", before.Targets.Salt, after.Targets.Salt, lines);
         if (before.Targets.Weight != after.Targets.Weight)
             lines.Add("Đổi chỉ tiêu cân nặng");
         foreach (var (metric, label) in CheckInLabels)
@@ -198,19 +199,24 @@ public static class PhaseContentDiff
             && p.First.Items.Select(i => (i.FoodId, i.Snapshot, i.Quantity))
                 .SequenceEqual(p.Second.Items.Select(i => (i.FoodId, i.Snapshot, i.Quantity))));
 
-    private static void Target(string label, ActivityTarget? before, ActivityTarget? after, List<string> lines)
+    private static void Target(string label, string? unit, ActivityTarget? before, ActivityTarget? after, List<string> lines)
     {
         if (before != after)
-            lines.Add($"Chỉ tiêu {label}: {TargetText(before)} → {TargetText(after)}");
+            lines.Add($"Chỉ tiêu {label}: {TargetText(before, unit)} → {TargetText(after, unit)}");
     }
 
-    private static string TargetText(ActivityTarget? target) => target switch
+    private static string TargetText(ActivityTarget? target, string? unit)
     {
-        null => "chưa đặt",
-        { Kind: TargetKind.Range, To: { } to } => $"{Number(target.From)}–{Number(to)}",
-        { Kind: TargetKind.AtLeast } => $"từ {Number(target.From)}",
-        _ => Number(target.From),
-    };
+        if (target is null)
+            return "chưa đặt";
+        var value = target switch
+        {
+            { Kind: TargetKind.Range, To: { } to } => $"{Number(target.From)}–{Number(to)}",
+            { Kind: TargetKind.AtLeast } => $"từ {Number(target.From)}",
+            _ => Number(target.From),
+        };
+        return unit is null ? value : $"{value} {unit}";
+    }
 
     private static string Food(FoodSnapshot snapshot, decimal quantity) => $"{snapshot.Name} {Number(quantity)} {Unit(snapshot.Unit)}";
 

@@ -89,6 +89,28 @@ public sealed class PhaseContentDiffTests
             PhaseContentDiff.Describe(before, after));
     }
 
+    // BUG-08 @BR-f05b-thuc-don-chi-tieu-036: dòng đổi chỉ tiêu ghi đơn vị như ô chỉ tiêu của coach — ngủ "giờ", nước "lít", muối "gram";
+    // bước không đơn vị ("10.000–12.000"); số thập phân dấu phẩy
+    [Fact]
+    public void BR036_Target_changes_carry_units()
+    {
+        var before = Base() with { Targets = ActivityTargets.Empty with { Sleep = new ActivityTarget(TargetKind.Exact, 7m, null) } };
+        var after = before with
+        {
+            Targets = new ActivityTargets(
+                new ActivityTarget(TargetKind.Range, 10000m, 12000m), new ActivityTarget(TargetKind.AtLeast, 7.5m, null),
+                new ActivityTarget(TargetKind.Exact, 3m, null), new ActivityTarget(TargetKind.Range, 2.5m, 5m), null),
+        };
+
+        Assert.Equal(
+            new[]
+            {
+                "Chỉ tiêu bước: chưa đặt → 10.000–12.000", "Chỉ tiêu ngủ: 7 giờ → từ 7,5 giờ", "Chỉ tiêu nước: chưa đặt → 3 lít",
+                "Chỉ tiêu muối: chưa đặt → 2,5–5 gram",
+            },
+            PhaseContentDiff.Describe(before, after));
+    }
+
     // @ADR-f06b-phien-ban-giao-an-006 @BR-f06b-phien-ban-giao-an-019: đổi thứ tự buổi / bữa / món đi kèm thay đổi khác vẫn có dòng riêng
     [Fact]
     public void ADR006_Lists_reordered_sessions_meals_and_items_alongside_other_changes()
