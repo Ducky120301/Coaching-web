@@ -57,6 +57,8 @@ services:
       # @ADR-f01-p1-tai-khoan-hoc-vien-008: địa chỉ đăng nhập / link đặt lại trong email trỏ về web học viên của compose
       App__ClientBaseUrl: ${CLIENT_BASE_URL:-http://localhost:4300}
       RateLimiting__AuthPermitPerMinute: ${AUTH_PERMIT_PER_MINUTE:-10}
+      # @ADR-f00-codebase-004: số proxy tin được trước API. 1 = chỉ nginx của compose; đặt proxy TLS trên VPS trước nginx → 2
+      ForwardedHeaders__ForwardLimit: ${FORWARD_LIMIT:-1}
     # @ADR-f00-codebase-004: chỉ mở ở 127.0.0.1 — gọi thẳng API từ ngoài sẽ tự đặt được X-Forwarded-For (né giới hạn theo IP).
     # API chỉ tin X-Forwarded-For từ loopback/mạng riêng (nginx trong mạng compose); proxy khác thì khai
     # ForwardedHeaders__KnownNetworks__0=<CIDR>.

@@ -62,6 +62,23 @@ services:
       - path: /config.json
         name: Cache-Control
         value: no-cache
+      # Header bảo mật (giống frontend/nginx/security-headers.inc). Web tĩnh gọi API khác origin → connect-src phải có
+      # origin API staging (API_BASE_URL); đổi URL API thì sửa connect-src ở đây.
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://coaching-api-om37.onrender.com; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
     envVars:
       - key: API_BASE_URL
         sync: false
@@ -86,6 +103,23 @@ services:
       - path: /config.json
         name: Cache-Control
         value: no-cache
+      # Header bảo mật (giống frontend/nginx/security-headers.inc). Web tĩnh gọi API khác origin → connect-src phải có
+      # origin API staging (API_BASE_URL); đổi URL API thì sửa connect-src ở đây.
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://coaching-api-om37.onrender.com; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
     envVars:
       - key: API_BASE_URL
         sync: false

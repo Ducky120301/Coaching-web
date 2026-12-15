@@ -1,4 +1,8 @@
-location = /config.json { add_header Cache-Control "no-store"; try_files $uri =404; }
+location = /config.json {
+  include /etc/nginx/conf.d/security-headers.inc;
+  add_header Cache-Control "no-store";
+  try_files $uri =404;
+}
 location /api/ {
   client_max_body_size 6m; # @BR-f02-import-excel-015: để API tự từ chối file > 5 MB bằng import.file_too_large
   proxy_pass http://api:8080;
@@ -7,4 +11,7 @@ location /api/ {
   proxy_set_header X-Forwarded-Proto $scheme;
 }
 location = /health { proxy_pass http://api:8080/health; }
-location / { try_files $uri $uri/ /index.html; }
+location / {
+  include /etc/nginx/conf.d/security-headers.inc;
+  try_files $uri $uri/ /index.html;
+}

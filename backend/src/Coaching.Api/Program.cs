@@ -76,11 +76,27 @@ if (app.Configuration.GetValue("Database:SeedOnStartup", true))
     await app.Services.InitializeDatabaseAsync();
 
 app.UseForwardedHeaders();
+// Header bảo mật cho mọi phản hồi API (kể cả lỗi — đặt lúc bắt đầu ghi phản hồi, sau khi exception handler xóa header)
+app.Use((context, next) =>
+{
+    context.Response.OnStarting(static state =>
+    {
+        var headers = ((HttpContext)state).Response.Headers;
+        headers.XContentTypeOptions = "nosniff";
+        headers.XFrameOptions = "DENY";
+        headers["Referrer-Policy"] = "no-referrer";
+        return Task.CompletedTask;
+    }, context);
+    return next(context);
+});
+// HSTS chỉ gửi kèm phản hồi HTTPS (X-Forwarded-Proto=https từ proxy TLS); không áp ở máy dev
+if (!app.Environment.IsDevelopment())
+    app.UseHsts();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 
 app.UseCors();
 app.UseRateLimiter();

@@ -223,7 +223,9 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 # Capture + TEST_ENDPOINTS_ENABLED=true (chỉ dev/e2e): thư gửi đi (mật khẩu tạm, link đặt lại) đọc ở http://localhost:8080/api/test/emails?to=<email>
 # VPS production: mặc định compose là Production, EMAIL_PROVIDER=Resend (bỏ trống → Log), KHÔNG Capture, KHÔNG TEST_ENDPOINTS_ENABLED,
 # DEMO_SEED_ENABLED=false — API từ chối Capture/endpoint test ngoài Development/Local/Testing và từ chối khóa JWT / mật khẩu admin mẫu.
-# VPS phải đặt sau reverse proxy TLS (HTTPS); proxy nằm ngoài mạng riêng thì khai ForwardedHeaders__KnownNetworks__0=<CIDR proxy>.
+# VPS phải đặt sau reverse proxy TLS (HTTPS, nên kèm HSTS) trỏ vào 127.0.0.1:4200/4300 và đặt FORWARD_LIMIT=2; proxy nằm ngoài
+# mạng riêng thì khai ForwardedHeaders__KnownNetworks__0=<CIDR proxy>. Header bảo mật web: frontend/nginx/security-headers.inc
+# (CSP connect-src 'self' — đổi cách gọi API khác origin thì sửa CSP; Render: headers trong render.yaml).
 
 # Frontend
 cd frontend && npm ci
