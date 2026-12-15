@@ -131,6 +131,28 @@ function pinCopy(meals: MealModel[], previous: MenuModel | null): { meals: MealM
   };
 }
 
+/**
+ * BUG-02: sau khi server chốt bản chép cục bộ, lineage id tạm của thực đơn đang soạn → id bữa/món gốc server cùng vị trí
+ * (server chép bữa/món theo đúng thứ tự). Id tạm không còn bản tương ứng → null.
+ */
+function relink(meals: MealModel[], local: MenuModel | null, server: MenuModel | null): MealModel[] {
+  const ids = new Map<string, string>();
+  (local?.meals ?? []).forEach((m, mi) => {
+    const sm = server?.meals[mi];
+    if (!m.id || !sm?.id) return;
+    ids.set(m.id, sm.id);
+    m.items.forEach((i, ii) => {
+      const si = sm.items[ii];
+      if (i.id && si?.id) ids.set(i.id, si.id);
+    });
+  });
+  const map = (id?: string | null) => (id && id.startsWith(LOCAL) ? ids.get(id) ?? null : id ?? null);
+  return meals.map((m) => ({
+    ...m, originalMealId: map(m.originalMealId),
+    items: m.items.map((i) => ({ ...i, originalItemId: map(i.originalItemId) })),
+  }));
+}
+
 function toDraft(p: PhaseDetail): DraftPhase {
   return {
     name: p.name, startDate: p.startDate, weeks: p.weeks, sessionsPerWeek: p.sessionsPerWeek, goal: p.goal ?? '', scheduleNote: p.scheduleNote ?? '',
@@ -205,6 +227,8 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
   protected readonly foods = signal<FoodListItem[]>([]);
   /** Thực đơn gốc đang dùng để so: của server, hoặc bản chép cục bộ sau khi bấm Chốt. */
   protected readonly original = signal<MenuModel | null>(null);
+  /** BUG-02 @BR-f05b-thuc-don-chi-tieu-023: thực đơn đang soạn đúng lúc bấm Chốt (đã nối vào bản chép) — chờ "Lưu nháp". */
+  private pinnedMeals: MealModel[] | null = null;
   /** false khi targets-editor còn ô chữ không đọc được. */
   protected readonly targetsValid = signal(true);
   /** Lỗi target.* của lần lưu gần nhất, theo extensions.field. */
@@ -514,9 +538,9 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
 
   // NFR-f05b-thuc-don-chi-tieu-004: mọi thay đổi ở tab Dinh dưỡng đi qua draft → `dirty` → guard/beforeunload hỏi xác nhận
   protected setMeals(meals: MealModel[]): void {
-    // @ADR-f05b-thuc-don-chi-tieu-006 @BR-f05b-thuc-don-chi-tieu-023: server chốt thực đơn lúc lưu (PinOriginalMenu sau ReplaceMenu),
-    // nên khi đang chờ chốt, bản gốc cục bộ chép lại từ thực đơn hiện tại sau mỗi lần sửa → chưa có dấu "khác gốc" tới khi lưu
-    const pending = this.draft()?.pin === true;
+    // BUG-02 @BR-f05b-thuc-don-chi-tieu-023: bản gốc = thực đơn lúc bấm Chốt → sửa sau đó là khác gốc ("Lưu nháp" chốt đúng bản đó
+    // rồi mới lưu thực đơn đang soạn). Riêng nội dung phiên bản (một lệnh, server chốt thực đơn lúc lưu) vẫn chép lại sau mỗi lần sửa.
+    const pending = this.draft()?.pin === true && this.mode() === 'version';
     const next = pending ? pinCopy(meals, this.original()) : null;
     if (next) this.original.set(next.original);
     this.edit((d) => {
@@ -535,6 +559,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     if (!d) return;
     const { meals, original } = pinCopy(d.meals, this.original());
     this.original.set(original);
+    this.pinnedMeals = meals;
     this.edit((x) => {
       x.meals = meals;
       x.pin = true;
@@ -564,7 +589,22 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
     if (!this.checkDraft(d)) return;
     this.busy.set(true);
     try {
-      this.apply(await firstValueFrom(this.plans.savePhase(p.id, toBody(d, p.version, this.original()))));
+      const pinned = this.pinnedMeals;
+      if (d.pin && pinned && JSON.stringify(pinned) !== JSON.stringify(d.meals)) {
+        // BUG-02 @BR-f05b-thuc-don-chi-tieu-023: chốt đúng thực đơn lúc bấm Chốt, rồi lưu thực đơn đang soạn nối vào bản gốc vừa chốt
+        const local = this.original();
+        const saved = await firstValueFrom(this.plans.savePhase(p.id, toBody({ ...d, meals: pinned }, p.version, local)));
+        const meals = relink(d.meals, local, saved.originalMenu);
+        this.phase.set(saved);
+        this.original.set(saved.originalMenu && { ...saved.originalMenu, meals: toMeals(saved.originalMenu.meals) });
+        this.pinnedMeals = null;
+        this.edit((x) => {
+          x.meals = meals;
+          x.pin = false;
+        });
+      }
+      const cur = this.draft()!;
+      this.apply(await firstValueFrom(this.plans.savePhase(p.id, toBody(cur, this.phase()!.version, this.original()))));
       this.savedAt.set(new Date());
     } catch (error) {
       this.report(error, 'Không lưu được. Vui lòng thử lại.');
@@ -752,6 +792,7 @@ export class PhaseEditorComponent implements OnInit, HasUnsavedChanges {
   /** Bản đang soạn + bản gốc từ một PhaseDetail (phase thật, hoặc nội dung bản chờ khi sửa phiên bản — phase() giữ nguyên). */
   private loadDraft(p: PhaseDetail): void {
     const d = toDraft(p);
+    this.pinnedMeals = null;
     // Bản gốc của server, giờ ăn chuẩn hoá "HH:mm" như thực đơn đang soạn để so "giống hệt" (BR-027)
     this.original.set(p.originalMenu && { ...p.originalMenu, meals: toMeals(p.originalMenu.meals) });
     this.draft.set(d);

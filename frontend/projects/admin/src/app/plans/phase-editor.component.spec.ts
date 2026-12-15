@@ -564,12 +564,13 @@ describe('PhaseEditorComponent', () => {
       const body = s.http.expectOne({ method: 'PUT', url: PHASE }).request.body;
       expect(body).toMatchObject({
         pinOriginalMenu: true,
-        meals: [{ id: null, originalMealId: 'om1', items: [{ id: null, originalItemId: 'oi1', foodId: 'f-uc', quantity: 210 }] }],
+        // BUG-02: lần chốt mang thực đơn lúc bấm Chốt (200), lượng sửa sau đó (210) được lưu ở lệnh kế tiếp
+        meals: [{ id: null, originalMealId: 'om1', items: [{ id: null, originalItemId: 'oi1', foodId: 'f-uc', quantity: 200 }] }],
       });
     });
 
-    // @ADR-f05b-thuc-don-chi-tieu-006 @BR-f05b-thuc-don-chi-tieu-023: server chốt thực đơn lúc lưu → bản gốc cục bộ theo thực đơn hiện tại
-    it('keeps a pending pin in step with later menu edits: no marks, PUT carries the edited menu', async () => {
+    // BUG-02 @BR-f05b-thuc-don-chi-tieu-023: bản gốc = thực đơn lúc bấm Chốt; sửa sau khi chốt (trước "Lưu nháp") là khác gốc
+    it('keeps the menu at pin time as the original when the menu is edited before saving', async () => {
       const s = await setup(phase({ menu: menu([lunch()]) }));
       await openNutrition(s);
 
@@ -578,13 +579,29 @@ describe('PhaseEditorComponent', () => {
       s.type(s.q<HTMLInputElement>('[data-testid="item-quantity"]'), '300');
       await s.render();
 
-      expect(s.q('[data-testid="item-row"]').classList.contains('differs')).toBe(false);
-      expect(s.button('Về thực đơn gốc')!.disabled).toBe(true);
+      expect(s.q('[data-testid="item-row"]').classList.contains('differs')).toBe(true);
+      expect(s.button('Về thực đơn gốc')!.disabled).toBe(false);
       s.button('Lưu nháp')!.click();
-      expect(s.http.expectOne({ method: 'PUT', url: PHASE }).request.body).toMatchObject({
-        pinOriginalMenu: true,
-        meals: [{ id: 'm1', originalMealId: null, items: [{ id: 'i1', originalItemId: null, foodId: 'f-uc', quantity: 300 }] }],
+      // (1) chốt đúng thực đơn lúc bấm Chốt
+      const pin = s.http.expectOne({ method: 'PUT', url: PHASE });
+      expect(pin.request.body).toMatchObject({
+        version: 'AAAAAAAAB9E=', pinOriginalMenu: true,
+        meals: [{ id: 'm1', originalMealId: null, items: [{ id: 'i1', originalItemId: null, foodId: 'f-uc', quantity: 200 }] }],
       });
+      const pinnedLunch = { ...lunch(), originalMealId: 'om1', items: [{ ...lunch().items[0], originalItemId: 'oi1' }] };
+      pin.flush(phase({ menu: menu([pinnedLunch]), originalMenu: menu([{ ...lunch(), id: 'om1', items: [{ ...lunch().items[0], id: 'oi1' }] }]), version: 'v2' }));
+      await s.render();
+      // (2) rồi lưu thực đơn đang soạn, nối vào bản gốc server vừa chốt
+      const save = s.http.expectOne({ method: 'PUT', url: PHASE });
+      expect(save.request.body).toMatchObject({
+        version: 'v2', pinOriginalMenu: false,
+        meals: [{ id: 'm1', originalMealId: 'om1', items: [{ id: 'i1', originalItemId: 'oi1', foodId: 'f-uc', quantity: 300 }] }],
+      });
+      const savedLunch = { ...lunch(300), originalMealId: 'om1', items: [{ ...lunch(300).items[0], originalItemId: 'oi1' }] };
+      save.flush(phase({ menu: menu([savedLunch]), originalMenu: menu([{ ...lunch(), id: 'om1', items: [{ ...lunch().items[0], id: 'oi1' }] }]), version: 'v3' }));
+      await s.render();
+      expect(s.component.hasUnsavedChanges()).toBe(false);
+      expect(s.q('[data-testid="item-row"]').classList.contains('differs')).toBe(true);
     });
 
     // @BR-f05b-thuc-don-chi-tieu-027: về gốc gửi lineage của bản gốc server (món không id, có originalItemId)
