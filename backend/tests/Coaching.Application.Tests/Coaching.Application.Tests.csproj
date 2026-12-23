@@ -13,5 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Coaching.Application\Coaching.Application.csproj" />
+    <!-- F15: ClaudePlanHtml (file giáo án Claude rút gọn) dùng chung với integration + acceptance -->
+    <ProjectReference Include="..\Coaching.TestSupport\Coaching.TestSupport.csproj" />
   </ItemGroup>
 </Project>

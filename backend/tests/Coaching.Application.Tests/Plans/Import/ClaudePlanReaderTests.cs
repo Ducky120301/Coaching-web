@@ -1,0 +1,129 @@
+using System.Text;
+using Coaching.Application.Plans.Import;
+using Coaching.TestSupport;
+
+namespace Coaching.Application.Tests.Plans.Import;
+
+public sealed class ClaudePlanReaderTests
+{
+    // @BR-f15-import-giao-an-claude-001
+    [Fact]
+    public void BR001_Claude_plan_page_with_two_phases_is_read()
+    {
+        var result = ClaudePlanReader.Read(ClaudePlanHtml.Standard().ToBytes());
+
+        Assert.True(result.IsSuccess, result.Error?.Code);
+        Assert.Equal(new[] { "Phase 2: Accumulation 2", "Phase 3: Intensification 1" }, result.Value.Phases!.Select(p => p.Name));
+    }
+
+    // @BR-f15-import-giao-an-claude-001
+    [Theory]
+    [InlineData("xlsx")]
+    [InlineData("html-without-plan")]
+    [InlineData("broken-plan")]
+    [InlineData("no-phase")]
+    public void BR001_Other_files_are_rejected_as_not_a_Claude_plan(string kind)
+    {
+        var noPhase = ClaudePlanHtml.Standard();
+        noPhase.Phases.Clear();
+        var bytes = kind switch
+        {
+            "xlsx" => ImportWorkbook.Standard().ToBytes(),
+            "html-without-plan" => ClaudePlanHtml.WithoutPlanBlock(),
+            "broken-plan" => ClaudePlanHtml.BrokenPlanBlock(),
+            _ => noPhase.ToBytes(),
+        };
+
+        var result = ClaudePlanReader.Read(bytes);
+
+        Assert.Equal(PlanImportErrors.FileInvalid, result.Error);
+        Assert.Equal("Không phải file giáo án Claude.", result.Error!.Message);
+    }
+
+    // @BR-f15-import-giao-an-claude-002
+    [Fact]
+    public void BR002_File_over_5_MB_is_rejected()
+    {
+        Assert.Equal(PlanImportErrors.FileTooLarge, ClaudePlanReader.Read(ClaudePlanHtml.Standard().ToBytes(6 * 1024 * 1024)).Error);
+        Assert.True(ClaudePlanReader.Read(ClaudePlanHtml.Standard().ToBytes(200 * 1024)).IsSuccess);
+    }
+
+    // @BR-f15-import-giao-an-claude-003
+    [Fact]
+    public void BR003_Phase_without_schedule_rejects_the_whole_file_naming_the_phase()
+    {
+        var html = ClaudePlanHtml.Standard();
+        html.Phases[1].Remove("schedule");
+
+        var error = ClaudePlanReader.Read(html.ToBytes()).Error!;
+
+        Assert.Equal("planimport.phase_incomplete", error.Code);
+        Assert.Equal(2, error.Extensions!["phase"]);
+        Assert.Equal("Phase 3: Intensification 1", error.Extensions["phaseName"]);
+        Assert.Equal(PhaseIncompleteReasons.Schedule, error.Extensions["reason"]);
+        Assert.Equal("Phase \"Phase 3: Intensification 1\" trong file thiếu lịch tuần.", error.Message);
+    }
+
+    // @BR-f15-import-giao-an-claude-003
+    [Fact]
+    public void BR003_Schedule_pointing_to_a_missing_session_rejects_the_whole_file()
+    {
+        var html = ClaudePlanHtml.Standard();
+        html.Phases[0]["schedule"]!["days"]![3] = "buoi_khong_co";
+
+        var error = ClaudePlanReader.Read(html.ToBytes()).Error!;
+
+        Assert.Equal("planimport.phase_incomplete", error.Code);
+        Assert.Equal(1, error.Extensions!["phase"]);
+        Assert.Equal(PhaseIncompleteReasons.UnknownSession, error.Extensions["reason"]);
+    }
+
+    // @BR-f15-import-giao-an-claude-003
+    [Theory]
+    [InlineData("name", PhaseIncompleteReasons.Name)]
+    [InlineData("weeks", PhaseIncompleteReasons.Weeks)]
+    [InlineData("n", PhaseIncompleteReasons.SessionsPerWeek)]
+    [InlineData("sessions", PhaseIncompleteReasons.Sessions)]
+    public void BR003_Phase_missing_a_required_part_is_rejected(string part, string reason)
+    {
+        var html = ClaudePlanHtml.Standard();
+        html.Phases[0].Remove(part);
+
+        var error = ClaudePlanReader.Read(html.ToBytes()).Error!;
+
+        Assert.Equal("planimport.phase_incomplete", error.Code);
+        Assert.Equal(reason, error.Extensions!["reason"]);
+    }
+
+    // @BR-f15-import-giao-an-claude-004
+    [Fact]
+    public void BR004_Parts_outside_phases_are_ignored_and_do_not_reject_the_file()
+    {
+        var html = ClaudePlanHtml.Standard();
+        html.ClientName = "Hoang Minh Duc";
+        Assert.True(html.WithExtras);
+
+        var result = ClaudePlanReader.Read(html.ToBytes());
+
+        Assert.True(result.IsSuccess, result.Error?.Code);
+        Assert.Equal("2026-11-10", result.Value.Client!.StartDate);
+        Assert.Equal(2, result.Value.Phases!.Count);
+    }
+
+    // @ADR-f15-import-giao-an-claude-003 NFR-f15-import-giao-an-claude-001: chỉ khối JSON id="plan" đầu tiên được đọc như dữ liệu
+    [Fact]
+    public void ADR003_Only_the_first_json_script_with_id_plan_is_read_and_numbers_are_read_as_text()
+    {
+        var html = "<script>var hint = 'id=\"plan\"';</script><script type=\"application/json\" id=\"other\">{\"phases\":[]}</script>"
+            + ClaudePlanHtml.Standard().ToHtml();
+
+        var result = ClaudePlanReader.Read(Encoding.UTF8.GetBytes(html));
+
+        Assert.True(result.IsSuccess, result.Error?.Code);
+        var rackPull = result.Value.Phases![0].Sessions![0].Exercises![0];
+        Assert.Equal<(string?, string?, string?, string?, string?)>(("A. Rack Pull", "Barbell", "2", "6–8", "120s"),
+            (rackPull.Name, rackPull.Option, rackPull.Sets, rackPull.Reps, rackPull.Rest));
+        var rice = result.Value.Phases[0].Nutrition!.Meals![1].Items![0];
+        Assert.Equal(new ClaudeMealItem("150 gram", "Cơm trắng"), rice);
+    }
+}
