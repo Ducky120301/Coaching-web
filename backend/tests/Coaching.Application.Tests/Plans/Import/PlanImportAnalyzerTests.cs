@@ -184,4 +184,31 @@ public sealed class PlanImportAnalyzerTests
         Assert.Equal((1, "phase.weeks_out_of_range"), (Assert.Single(both.Violations).Phase, both.Violations[0].Code));
         Assert.Empty(firstOnly.Violations);
     }
+
+    // @ADR-f15-import-giao-an-claude-004 (Task 7 fix): mã buổi coach gõ chữ thường → trả mã chuẩn của hệ thống
+    [Fact]
+    public async Task ADR004_Confirmed_session_type_is_returned_as_the_canonical_code()
+    {
+        var html = ClaudePlanHtml.Standard();
+        html.Phases[1].SessionNamed("Upper 1")["code"] = "UPPER 1";
+        _library.AddAll(html);
+
+        var done = await AnalyzeAsync(html, PlanImportDecisions.None with { Confirmations = [new PlanImportConfirmation("p1.s0.type", "upper")] });
+
+        Assert.Equal("UPPER", done.Selected[1].Command.Sessions![0].Type);
+    }
+
+    // @BR-f15-import-giao-an-claude-014 (Task 7 fix): tên chưa khớp liệt kê theo thứ tự xuất hiện trong file
+    [Fact]
+    public async Task BR014_Unmatched_names_are_listed_in_file_order()
+    {
+        var html = ClaudePlanHtml.Standard();
+        html.Phases[0].SessionNamed("Pull").AddExercise(ClaudePlan.Exercise("B. Zeta Curl", "Bodyweight"));
+        html.Phases[0].SessionNamed("Pull").AddExercise(ClaudePlan.Exercise("C. Alpha Curl", "Bodyweight"));
+        _library.AddAll(html, "Zeta Curl", "Alpha Curl");
+
+        var open = await AnalyzeAsync(html);
+
+        Assert.Equal(new[] { "B. Zeta Curl", "C. Alpha Curl" }, open.Unmatched.Select(u => u.FileName));
+    }
 }

@@ -41,6 +41,10 @@ public static class PlanImportAnalyzer
 {
     private static readonly IReadOnlyList<string> SetsOptions = PlanDose.SetsAllowed.Select(s => s.ToString(CultureInfo.InvariantCulture)).ToList();
     private static readonly IReadOnlyList<string> RestOptions = PlanDose.RestAllowed.Select(s => s.ToString(CultureInfo.InvariantCulture)).ToList();
+    // @BR-f15-import-giao-an-claude-024: Cân nặng, Bước, Ngủ, Tuân thủ (CheckInMetrics.Default theo thứ tự hiển thị)
+    private static readonly IReadOnlyList<string?> DefaultCheckIn =
+        CheckInMetrics.Order.Where(m => CheckInMetrics.Default.HasFlag(m)).Select(m => (string?)m.ToString()).ToList();
+    private static readonly IReadOnlyList<string> GroupOptions = Enum.GetNames<SupplementGroup>();
 
     public static PlanImportAnalysis Analyze(ClaudePlanFile file, PlanImportDecisions decisions, ImportLibraryIndex library)
     {
@@ -86,10 +90,15 @@ public static class PlanImportAnalyzer
             sessionViews.Add(sessionView);
         }
 
-        // @BR-f15-import-giao-an-claude-010
-        var command = new SavePhaseCommand(phase.Name?.Trim(), start, phase.Weeks, phase.N, phase.Target, phase.Schedule?.Note, sessions, null);
+        var nutrition = AnalyzeNutrition(index, phase, selected, context);
+
+        // @BR-f15-import-giao-an-claude-010 @ADR-f15-import-giao-an-claude-006 @BR-f15-import-giao-an-claude-024: thông tin theo file; thực
+        // đơn của file chốt làm thực đơn gốc; chỉ số check-in là bộ mặc định
+        var command = new SavePhaseCommand(phase.Name?.Trim(), start, phase.Weeks, phase.N, phase.Target, phase.Schedule?.Note, sessions, null,
+            Meals: nutrition.Meals, PinOriginalMenu: true, Supplements: nutrition.Supplements, Targets: nutrition.Targets,
+            CheckInMetrics: DefaultCheckIn);
         var view = new PlanImportPhaseDto(index, phase.Name, phase.Weeks, phase.N, phase.Target, phase.Schedule?.Note, start,
-            EndOf(start, phase.Weeks), selected, sessionViews, [], [], new PlanImportTargetsDto(null, null, null));
+            EndOf(start, phase.Weeks), selected, sessionViews, nutrition.MealViews, nutrition.SupplementViews, nutrition.TargetViews);
 
         // @BR-f15-import-giao-an-claude-031 @ADR-f15-import-giao-an-claude-007: chỉ phase được chọn
         if (selected)
@@ -120,6 +129,8 @@ public static class PlanImportAnalyzer
         // @BR-f15-import-giao-an-claude-020 @BR-f15-import-giao-an-claude-021: tên buổi giữ theo file
         var type = context.Resolve($"{id}.type", phaseIndex, where, ImportIssueKinds.Type, session.Code, ImportSuggestions.SessionType(session.Code),
             v => v is null || SessionTypes.AllCodes.Contains(v, StringComparer.OrdinalIgnoreCase), SessionTypes.AllCodes, null, selected);
+        // Task 7 fix: mã coach xác nhận (có thể gõ chữ thường) → mã chuẩn của hệ thống
+        type = SessionTypes.AllCodes.FirstOrDefault(c => string.Equals(c, type, StringComparison.OrdinalIgnoreCase)) ?? type;
 
         var rows = new List<SessionExerciseDraft>();
         var rowViews = new List<PlanImportExerciseDto>();
@@ -173,6 +184,88 @@ public static class PlanImportAnalyzer
     private static DateOnly? EndOf(DateOnly? start, int? weeks) =>
         start is { } from && weeks is { } count && count > 0 ? PhaseTimeline.Of(from, count).EndDate : null;
 
+    private sealed record Nutrition(
+        IReadOnlyList<MealCommand?> Meals,
+        IReadOnlyList<SupplementCommand?> Supplements,
+        TargetsCommand Targets,
+        IReadOnlyList<PlanImportMealDto> MealViews,
+        IReadOnlyList<PlanImportSupplementDto> SupplementViews,
+        PlanImportTargetsDto TargetViews);
+
+    private static Nutrition AnalyzeNutrition(int phaseIndex, ClaudePhase phase, bool selected, Context context)
+    {
+        var meals = new List<MealCommand?>();
+        var mealViews = new List<PlanImportMealDto>();
+        var fileMeals = phase.Nutrition?.Meals ?? [];
+        for (var m = 0; m < fileMeals.Count; m++)
+        {
+            var meal = fileMeals[m];
+            var items = new List<MealItemCommand?>();
+            var itemViews = new List<PlanImportMealItemDto>();
+            var fileItems = meal.Items ?? [];
+            for (var n = 0; n < fileItems.Count; n++)
+            {
+                var item = fileItems[n];
+                var itemId = $"p{phaseIndex}.m{m}.i{n}";
+                // @BR-f15-import-giao-an-claude-013 @BR-f15-import-giao-an-claude-014
+                var resolved = context.Food(item.Name, selected);
+                if (resolved.IsDropped)
+                    continue;
+
+                decimal? amount = null;
+                if (resolved.Item is { } food)
+                {
+                    // @BR-f15-import-giao-an-claude-018 @BR-f15-import-giao-an-claude-019: lượng theo đơn vị của thực phẩm thư viện
+                    var quantity = context.Resolve($"{itemId}.qty", phaseIndex, $"{phase.Name} · {meal.Name} · {item.Name}",
+                        ImportIssueKinds.Quantity, item.Quantity, ImportSuggestions.Quantity(item.Quantity, food.Unit),
+                        v => ImportSuggestions.TryQuantity(v, food.Unit) is not null, null, food.Unit.ToString(), selected);
+                    amount = ImportSuggestions.TryQuantity(quantity, food.Unit);
+                    items.Add(new MealItemCommand(null, null, food.Id, amount));
+                }
+                itemViews.Add(new PlanImportMealItemDto(itemId, item.Name, item.Quantity, resolved.Item?.Id, resolved.Item?.Name,
+                    resolved.Item?.Unit.ToString(), amount));
+            }
+
+            // @BR-f15-import-giao-an-claude-028: giờ trống → bữa không có giờ
+            var startTime = ImportSuggestions.MealTime(meal.Time is { Count: > 0 } startTimes ? startTimes[0] : null);
+            var endTime = ImportSuggestions.MealTime(meal.Time is { Count: > 1 } endTimes ? endTimes[1] : null);
+            meals.Add(new MealCommand(null, null, meal.Name, startTime, endTime, items));
+            mealViews.Add(new PlanImportMealDto(meal.Name, startTime, endTime, itemViews));
+        }
+
+        var supplements = new List<SupplementCommand?>();
+        var supplementViews = new List<PlanImportSupplementDto>();
+        var position = 0;
+        foreach (var group in phase.Nutrition?.SuppGroups ?? [])
+        {
+            var known = ImportSuggestions.SupplementGroupOf(group.Title)?.ToString();
+            foreach (var supplement in group.Items ?? [])
+            {
+                var supplementId = $"p{phaseIndex}.sup.{position++}";
+                // @BR-f15-import-giao-an-claude-025 @BR-f15-import-giao-an-claude-026: tên, liều theo file; nhóm theo tiêu đề, lạ → coach chọn
+                var code = context.Resolve($"{supplementId}.group", phaseIndex, $"{phase.Name} · {supplement.Name} ({group.Title})",
+                    ImportIssueKinds.Group, group.Title, known is null ? ImportReading.Suggest(null) : ImportReading.Ok(known),
+                    v => v is not null && GroupOptions.Contains(v), GroupOptions, null, selected);
+                supplements.Add(new SupplementCommand(supplement.Name, supplement.Dose, code, null));
+                supplementViews.Add(new PlanImportSupplementDto(supplementId, supplement.Name, supplement.Dose, code));
+            }
+        }
+
+        // @BR-f15-import-giao-an-claude-022 @BR-f15-import-giao-an-claude-023: ngủ và cân nặng không có trong file → để trống
+        var steps = Target(phaseIndex, phase.Name, "steps", "bước chân", phase.Targets?.Steps, TargetType.Steps, selected, context);
+        var water = Target(phaseIndex, phase.Name, "water", "nước", phase.Targets?.Water, TargetType.Water, selected, context);
+        var salt = Target(phaseIndex, phase.Name, "salt", "muối", phase.Targets?.Salt, TargetType.Salt, selected, context);
+        var targets = new TargetsCommand(ImportSuggestions.ToTargetCommand(steps), null, ImportSuggestions.ToTargetCommand(water),
+            ImportSuggestions.ToTargetCommand(salt), null);
+
+        return new Nutrition(meals, supplements, targets, mealViews, supplementViews, new PlanImportTargetsDto(steps, water, salt));
+    }
+
+    private static string? Target(int phaseIndex, string? phaseName, string field, string label, string? text, TargetType type, bool selected,
+        Context context) =>
+        context.Resolve($"p{phaseIndex}.target.{field}", phaseIndex, $"{phaseName} · Chỉ tiêu {label}", ImportIssueKinds.Target, text,
+            ImportSuggestions.Target(text, type), v => ImportSuggestions.IsValidTarget(type, v), null, null, selected);
+
     /// <summary>Trạng thái một lần phân tích: quyết định đã gửi, tên chưa khớp (gộp theo khoá), vấn đề, vi phạm, mục thư viện đổi.</summary>
     private sealed class Context
     {
@@ -180,8 +273,11 @@ public static class PlanImportAnalyzer
         private readonly Dictionary<string, Guid?> _exerciseChoices;
         private readonly Dictionary<string, Guid?> _foodChoices;
         private readonly Dictionary<string, string?> _confirmations;
-        private readonly Dictionary<string, PlanImportUnmatchedDto> _unmatched = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, PlanImportLibraryItemDto> _changed = new(StringComparer.Ordinal);
+        // Task 7 fix: thứ tự xuất hiện cố định (danh sách + chỉ mục), không dựa vào thứ tự Dictionary.Values
+        private readonly List<PlanImportUnmatchedDto> _unmatched = [];
+        private readonly Dictionary<string, int> _unmatchedAt = new(StringComparer.Ordinal);
+        private readonly List<PlanImportLibraryItemDto> _changed = [];
+        private readonly HashSet<string> _changedSeen = new(StringComparer.Ordinal);
 
         public Context(PlanImportDecisions decisions, ImportLibraryIndex library)
         {
@@ -195,9 +291,9 @@ public static class PlanImportAnalyzer
 
         public List<PlanImportViolationDto> Violations { get; } = [];
 
-        public IReadOnlyList<PlanImportUnmatchedDto> Unmatched => _unmatched.Values.ToList();
+        public IReadOnlyList<PlanImportUnmatchedDto> Unmatched => _unmatched.ToList();
 
-        public IReadOnlyList<PlanImportLibraryItemDto> LibraryChanged => _changed.Values.ToList();
+        public IReadOnlyList<PlanImportLibraryItemDto> LibraryChanged => _changed.ToList();
 
         // @BR-f15-import-giao-an-claude-014 @BR-f15-import-giao-an-claude-030: mục coach chọn phải còn đang hiện; bài khớp lúc xem trước rồi
         // bị ẩn → "không còn trong thư viện"
@@ -211,7 +307,7 @@ public static class PlanImportAnalyzer
                 if (_library.VisibleExercise(id) is { } picked)
                     return new Resolution<LibraryExercise>(picked, false);
                 if (counted)
-                    _changed.TryAdd($"exercise|{id}", new PlanImportLibraryItemDto("exercise",
+                    AddChanged($"exercise|{id}", new PlanImportLibraryItemDto("exercise",
                         _library.ExerciseName(id) ?? ImportLibraryIndex.StripOrder(fileName)));
                 return Resolution<LibraryExercise>.Open;
             }
@@ -223,7 +319,7 @@ public static class PlanImportAnalyzer
             {
                 Count(key, "exercise", fileName, equipment, match.Reason ?? UnmatchedReasons.Missing);
                 if (match.HiddenItem is { } hidden)
-                    _changed.TryAdd($"exercise|{hidden.Id}", new PlanImportLibraryItemDto("exercise", hidden.Name));
+                    AddChanged($"exercise|{hidden.Id}", new PlanImportLibraryItemDto("exercise", hidden.Name));
             }
             return Resolution<LibraryExercise>.Open;
         }
@@ -239,7 +335,7 @@ public static class PlanImportAnalyzer
                 if (_library.VisibleFood(id) is { } picked)
                     return new Resolution<LibraryFood>(picked, false);
                 if (counted)
-                    _changed.TryAdd($"food|{id}", new PlanImportLibraryItemDto("food", _library.FoodName(id) ?? fileName?.Trim() ?? ""));
+                    AddChanged($"food|{id}", new PlanImportLibraryItemDto("food", _library.FoodName(id) ?? fileName?.Trim() ?? ""));
                 return Resolution<LibraryFood>.Open;
             }
 
@@ -250,7 +346,7 @@ public static class PlanImportAnalyzer
             {
                 Count(key, "food", fileName, null, match.Reason ?? UnmatchedReasons.Missing);
                 if (match.HiddenItem is { } hidden)
-                    _changed.TryAdd($"food|{hidden.Id}", new PlanImportLibraryItemDto("food", hidden.Name));
+                    AddChanged($"food|{hidden.Id}", new PlanImportLibraryItemDto("food", hidden.Name));
             }
             return Resolution<LibraryFood>.Open;
         }
@@ -270,10 +366,22 @@ public static class PlanImportAnalyzer
             return confirmed ? value : reading.Value;
         }
 
-        private void Count(string key, string kind, string? fileName, string? equipment, string reason) =>
-            _unmatched[key] = _unmatched.TryGetValue(key, out var seen)
-                ? seen with { Usages = seen.Usages + 1 }
-                : new PlanImportUnmatchedDto(key, kind, fileName?.Trim() ?? "", equipment, reason, 1);
+        private void AddChanged(string key, PlanImportLibraryItemDto item)
+        {
+            if (_changedSeen.Add(key))
+                _changed.Add(item);
+        }
+
+        private void Count(string key, string kind, string? fileName, string? equipment, string reason)
+        {
+            if (_unmatchedAt.TryGetValue(key, out var at))
+                _unmatched[at] = _unmatched[at] with { Usages = _unmatched[at].Usages + 1 };
+            else
+            {
+                _unmatchedAt[key] = _unmatched.Count;
+                _unmatched.Add(new PlanImportUnmatchedDto(key, kind, fileName?.Trim() ?? "", equipment, reason, 1));
+            }
+        }
 
         private static Dictionary<string, TValue> Last<T, TValue>(IReadOnlyList<T?>? items, Func<T, string?> key, Func<T, TValue> value)
             where T : class
