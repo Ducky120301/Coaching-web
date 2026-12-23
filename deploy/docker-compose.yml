@@ -53,6 +53,13 @@ services:
       # @ADR-f01-p1-tai-khoan-hoc-vien-007: mặc định Log; dev/e2e đặt EMAIL_PROVIDER=Capture + TEST_ENDPOINTS_ENABLED=true (thư giữ
       # trong bộ nhớ, đọc qua GET /api/test/emails?to=). API chỉ cho cả hai ở Development/Local/Testing — KHÔNG bật trên VPS.
       Email__Provider: ${EMAIL_PROVIDER:-Log}
+      Email__From: ${EMAIL_FROM:-Duobexiuuu Coaching <no-reply@example.com>}
+      Email__ResendApiKey: ${RESEND_API_KEY:-}
+      # EMAIL_PROVIDER=Smtp: gửi qua SMTP miễn phí, vd. Gmail (smtp.gmail.com:587 + App Password; EMAIL_FROM = chính địa chỉ Gmail đó)
+      Email__SmtpHost: ${SMTP_HOST:-}
+      Email__SmtpPort: ${SMTP_PORT:-587}
+      Email__SmtpUsername: ${SMTP_USERNAME:-}
+      Email__SmtpPassword: ${SMTP_PASSWORD:-}
       TestEndpoints__Enabled: ${TEST_ENDPOINTS_ENABLED:-false}
       # @ADR-f01-p1-tai-khoan-hoc-vien-008: địa chỉ đăng nhập / link đặt lại trong email trỏ về web học viên của compose
       App__ClientBaseUrl: ${CLIENT_BASE_URL:-http://localhost:4300}

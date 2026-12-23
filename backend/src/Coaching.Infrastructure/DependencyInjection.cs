@@ -124,6 +124,10 @@ public static class DependencyInjection
             services.AddHttpClient<IEmailSender, ResendEmailSender>(client =>
                 client.BaseAddress = new Uri("https://api.resend.com/"));
         }
+        else if (string.Equals(provider, EmailProviders.Smtp, StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddScoped<IEmailSender, SmtpEmailSender>();
+        }
         else
         {
             services.AddScoped<IEmailSender, LoggingEmailSender>();

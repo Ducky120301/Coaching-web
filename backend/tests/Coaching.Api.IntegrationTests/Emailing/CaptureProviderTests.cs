@@ -77,6 +77,7 @@ public sealed class CaptureProviderTests(ApiFactory factory)
     [Theory]
     [InlineData("Log")]
     [InlineData("Resend")]
+    [InlineData("Smtp")]
     public async Task Test_emails_endpoint_is_absent_for_other_providers(string provider)
     {
         await using var host = factory.WithWebHostBuilder(b => b.UseSetting("Email:Provider", provider));
@@ -85,6 +86,17 @@ public sealed class CaptureProviderTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Null(host.Services.GetService<EmailOutbox>());
+    }
+
+    // Yêu cầu PO 2026-12-23: Email:Provider=Smtp gửi thật qua SMTP (vd. Gmail + App Password)
+    [Fact]
+    public void Smtp_provider_sends_through_the_smtp_sender()
+    {
+        using var host = factory.WithWebHostBuilder(b => b.UseSetting("Email:Provider", "Smtp"));
+        host.CreateClient();
+        using var scope = host.Services.CreateScope();
+
+        Assert.IsType<SmtpEmailSender>(scope.ServiceProvider.GetRequiredService<IEmailSender>());
     }
 
     // Capture nhưng không bật rõ TestEndpoints:Enabled → không có endpoint đọc thư (hộp thư vẫn chạy cho test trong process)
