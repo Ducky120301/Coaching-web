@@ -631,7 +631,7 @@ export interface PlanImportDecisions {
   confirmations: { id: string; value: string | null }[];
 }
 
-export type ImportIssueKind = 'sets' | 'reps' | 'rir' | 'rest' | 'quantity' | 'type' | 'target' | 'group' | 'note';
+export type ImportIssueKind = 'sets' | 'reps' | 'rir' | 'rest' | 'quantity' | 'type' | 'target' | 'group' | 'note' | 'time';
 export type ImportUnmatchedReason = 'missing' | 'hidden' | 'ambiguous' | 'equipment';
 
 export interface ImportExerciseRow {
@@ -760,4 +760,5 @@ export const IMPORT_ISSUE_LABEL: Record<ImportIssueKind, string> = {
   target: 'Chỉ tiêu',
   group: 'Nhóm bổ sung',
   note: 'Ghi chú bài',
+  time: 'Giờ ăn',
 };

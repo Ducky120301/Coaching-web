@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PhaseImportComponent } from './phase-import.component';
+import { PLAN_IMPORT_INVALID_VALUE, PLAN_IMPORT_VALUE_DELAY_MS, PhaseImportComponent } from './phase-import.component';
 import { IMPORT_ISSUE_LABEL, ImportIssue, ImportPhase, PlanImportPreview } from './plan.models';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -127,6 +127,9 @@ describe('PhaseImportComponent', () => {
 
     expect(el.querySelector('select[aria-label="Mục thư viện cho Ức gà đã nấu chín"]')).not.toBeNull();
     (el.querySelector('.issue input[type="checkbox"]') as HTMLInputElement).click();
+    const confirmedReq = http.expectOne({ method: 'POST', url: PREVIEW });
+    expect(decisionsOf(confirmedReq).confirmations).toEqual([{ id: 'p0.s1.e0.reps', value: '5-6' }]);
+    confirmedReq.flush({ ...clean, issues: [{ ...repsIssue, confirmed: true }] });
     await render();
     expect(button('Tạo 2 phase nháp')?.disabled).toBe(false);
 
@@ -189,6 +192,7 @@ describe('PhaseImportComponent', () => {
     http.expectOne({ method: 'POST', url: PREVIEW }).flush({ ...clean, issues: [repsIssue] });
     await render();
     (el.querySelector('.issue input[type="checkbox"]') as HTMLInputElement).click();
+    http.expectOne({ method: 'POST', url: PREVIEW }).flush({ ...clean, issues: [{ ...repsIssue, confirmed: true }] });
     await render();
 
     button('Tạo 2 phase nháp')!.click();
@@ -329,5 +333,58 @@ describe('PhaseImportComponent', () => {
 
     expect([...el.querySelectorAll('.phases input[type="checkbox"]')].map((b) => (b as HTMLInputElement).checked)).toEqual([false, false]);
     expect(el.querySelector('.remaining')?.textContent?.trim()).toBe('Chọn ít nhất một phase.');
+  });
+  // @BR-f15-import-giao-an-claude-019 @BR-f15-import-giao-an-claude-029: xác nhận → hỏi lại server; giá trị server không nhận ("0") vẫn tính là
+  // chưa xác nhận, báo "Giá trị không hợp lệ"; sửa giá trị → hỏi lại server (trễ một nhịp) rồi mới cho tạo
+  it('relies on the server verdict for confirmed values and flags an invalid one', async () => {
+    const { el, http, render, pickFile, button, decisionsOf } = await setup();
+    const qty: ImportIssue = {
+      id: 'p0.m1.i0.qty', phase: 0, where: 'Phase 2: Accumulation 2 · Meal 1 · Cơm trắng', kind: 'quantity', fileValue: '1 bát',
+      suggestion: null, options: null, unit: 'Gram', confirmed: false,
+    };
+    pickFile().flush({ ...clean, issues: [qty] });
+    await render();
+
+    const amount = el.querySelector('.issue input[type="number"]') as HTMLInputElement;
+    amount.value = '0';
+    amount.dispatchEvent(new Event('input'));
+    (el.querySelector('.issue input[type="checkbox"]') as HTMLInputElement).click();
+    const checked = http.expectOne({ method: 'POST', url: PREVIEW });
+    expect(decisionsOf(checked).confirmations).toEqual([{ id: qty.id, value: '0' }]);
+    checked.flush({ ...clean, issues: [qty] });
+    await render();
+
+    expect(button('Tạo 2 phase nháp')?.disabled).toBe(true);
+    expect(el.querySelector('.remaining')?.textContent?.trim()).toBe('Còn 1 giá trị chưa xác nhận.');
+    expect(el.querySelector('.issue .invalid')?.textContent?.trim()).toBe(PLAN_IMPORT_INVALID_VALUE);
+
+    amount.value = '85';
+    amount.dispatchEvent(new Event('input'));
+    await render();
+    expect(button('Tạo 2 phase nháp')?.disabled).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, PLAN_IMPORT_VALUE_DELAY_MS + 20));
+    const fixed = http.expectOne({ method: 'POST', url: PREVIEW });
+    expect(decisionsOf(fixed).confirmations).toEqual([{ id: qty.id, value: '85' }]);
+    fixed.flush({ ...clean, issues: [{ ...qty, confirmed: true }] });
+    await render();
+
+    expect(button('Tạo 2 phase nháp')?.disabled).toBe(false);
+    expect(el.querySelector('.issue .invalid')).toBeNull();
+  });
+
+  // @BR-f15-import-giao-an-claude-028: giờ bữa không đọc được → ô nhập giờ "HH:mm" (để trống = bữa không giờ)
+  it('asks for an unreadable meal time as HH:mm', async () => {
+    const { el, render, pickFile } = await setup();
+    const time: ImportIssue = {
+      id: 'p0.m1.start', phase: 0, where: 'Phase 2: Accumulation 2 · Meal 1', kind: 'time', fileValue: 'sáng',
+      suggestion: null, options: null, unit: null, confirmed: false,
+    };
+    pickFile().flush({ ...clean, issues: [time] });
+    await render();
+
+    expect(IMPORT_ISSUE_LABEL.time).toBe('Giờ ăn');
+    expect(el.querySelector('.issue .where')?.textContent?.trim()).toBe('Phase 2: Accumulation 2 · Meal 1 — Giờ ăn: sáng');
+    const input = el.querySelector('.issue input[type="text"]') as HTMLInputElement;
+    expect(input.placeholder).toBe('HH:mm');
   });
 });

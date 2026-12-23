@@ -117,7 +117,7 @@
                               (input)="setValue(i, $any($event.target).value)"></textarea>
                   }
                   @default {
-                    <input class="ctl" type="text" placeholder="Để trống" [value]="valueOf(i) ?? ''"
+                    <input class="ctl" type="text" [placeholder]="placeholderOf(i)" [value]="valueOf(i) ?? ''"
                            [attr.aria-label]="issueLabel[i.kind] + ' — ' + i.where" (input)="setValue(i, $any($event.target).value)" />
                   }
                 }
@@ -125,6 +125,9 @@
                   <input type="checkbox" [attr.aria-label]="'Đã xác nhận — ' + issueLabel[i.kind] + ' — ' + i.where" [checked]="isConfirmed(i)" (change)="confirm(i, $any($event.target).checked)" />
                   <span>Đã xác nhận</span>
                 </label>
+                @if (isRejected(i)) {
+                  <span class="invalid" role="alert">{{ invalidValue }}</span>
+                }
               </div>
             </li>
           }

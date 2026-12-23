@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ExerciseListItem } from '../exercises/exercise.models';
@@ -23,6 +23,10 @@ export const PLAN_IMPORT_CREATE_FAILED = 'Không tạo được phase. Vui lòng
 /** 409 phase.student_ended (xem trước hoặc tạo). */
 export const PLAN_IMPORT_STUDENT_ENDED = 'Học viên đã kết thúc coaching, không import được.';
 export const PLAN_IMPORT_PICK_PHASE = 'Chọn ít nhất một phase.';
+/** Coach đã tích "Đã xác nhận" nhưng server không nhận giá trị (vd. lượng "0", giờ "sáng") — @BR-f15-import-giao-an-claude-029. */
+export const PLAN_IMPORT_INVALID_VALUE = 'Giá trị không hợp lệ';
+/** Trễ trước khi hỏi lại server sau khi sửa giá trị đã xác nhận (gõ liên tục chỉ gửi một lần). */
+export const PLAN_IMPORT_VALUE_DELAY_MS = 300;
 
 /** Giá trị "Bỏ" của ô chọn mục thư viện (@BR-f15-import-giao-an-claude-014). */
 const DROP = 'drop';
@@ -59,8 +63,12 @@ export class PhaseImportComponent implements OnInit {
   private readonly exercisesApi = inject(ExercisesApi);
   private readonly foodsApi = inject(FoodsApi);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  /** Hẹn hỏi lại server sau khi sửa giá trị đã xác nhận. */
+  private valueTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly hint = PLAN_IMPORT_HINT;
+  protected readonly invalidValue = PLAN_IMPORT_INVALID_VALUE;
   protected readonly reasonLabel = IMPORT_REASON_LABEL;
   protected readonly issueLabel = IMPORT_ISSUE_LABEL;
   protected readonly student = signal<StudentDetail | null>(null);
@@ -84,12 +92,16 @@ export class PhaseImportComponent implements OnInit {
   /** id vấn đề → giá trị coach sửa (vắng = dùng gợi ý). */
   protected readonly values = signal<Record<string, string | null>>({});
   protected readonly confirmed = signal<ReadonlySet<string>>(new Set<string>());
+  /** Đã sửa giá trị đã xác nhận mà server chưa kiểm lại → chưa cho tạo. */
+  protected readonly valueDirty = signal(false);
 
   protected readonly unmatchedLeft = computed(() => (this.preview()?.unmatched ?? []).filter((u) => !(u.key in this.choices())).length);
-  protected readonly issuesLeft = computed(() => (this.preview()?.issues ?? []).filter((i) => !this.confirmed().has(i.id)).length);
+  // @BR-f15-import-giao-an-claude-029: chỉ tính là đã xác nhận khi coach tích VÀ server nhận giá trị (issue.confirmed của bản xem trước mới nhất)
+  protected readonly issuesLeft = computed(() => (this.preview()?.issues ?? []).filter((i) => !this.isAccepted(i)).length);
   protected readonly violationCount = computed(() => this.preview()?.violations.length ?? 0);
   // @BR-f15-import-giao-an-claude-029: chỉ tạo được khi không còn tên chưa khớp, giá trị chưa xác nhận, vi phạm
-  protected readonly canCreate = computed(() => !this.busy() && !!this.preview() && !this.stale() && this.selected().length > 0 && !!this.startDate()
+  protected readonly canCreate = computed(() => !this.busy() && !!this.preview() && !this.stale() && !this.valueDirty() && this.selected().length > 0
+    && !!this.startDate()
     && this.unmatchedLeft() === 0 && this.issuesLeft() === 0 && this.violationCount() === 0);
   protected readonly remainingText = computed(() => {
     if (this.preview() && this.selected().length === 0) return PLAN_IMPORT_PICK_PHASE;
@@ -110,6 +122,7 @@ export class PhaseImportComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => this.clearValueTimer());
     void this.loadStudent();
     void this.loadLibrary();
   }
@@ -119,6 +132,8 @@ export class PhaseImportComponent implements OnInit {
     const file = input.files?.[0] ?? null;
     input.value = ''; // chọn lại đúng file đó vẫn bắn change
     this.seq++; // xem trước đang bay của file cũ mất hiệu lực
+    this.clearValueTimer();
+    this.valueDirty.set(false);
     this.busy.set(false);
     this.stale.set(false);
     this.file.set(file);
@@ -167,21 +182,46 @@ export class PhaseImportComponent implements OnInit {
     return issue.id in current ? current[issue.id] : issue.suggestion;
   }
 
+  /** Sửa giá trị đã xác nhận → server kiểm lại (trễ PLAN_IMPORT_VALUE_DELAY_MS, gõ liên tục chỉ gửi một lần). */
   protected setValue(issue: ImportIssue, raw: string): void {
     const value = raw.trim();
     this.values.set({ ...this.values(), [issue.id]: value === '' ? null : value });
+    if (!this.confirmed().has(issue.id)) return;
+    this.valueDirty.set(true);
+    this.clearValueTimer();
+    this.valueTimer = setTimeout(() => {
+      this.valueTimer = null;
+      void this.refresh(false);
+    }, PLAN_IMPORT_VALUE_DELAY_MS);
   }
 
   protected isConfirmed(issue: ImportIssue): boolean {
     return this.confirmed().has(issue.id);
   }
 
-  // @BR-f15-import-giao-an-claude-017 @BR-f15-import-giao-an-claude-019 @BR-f15-import-giao-an-claude-021: coach xác nhận từng giá trị
+  /** Coach đã tích và server nhận giá trị. */
+  protected isAccepted(issue: ImportIssue): boolean {
+    return this.confirmed().has(issue.id) && issue.confirmed;
+  }
+
+  /** Đã tích nhưng server không nhận giá trị (đang chờ kiểm lại thì chưa báo). */
+  protected isRejected(issue: ImportIssue): boolean {
+    return this.confirmed().has(issue.id) && !issue.confirmed && !this.valueDirty() && !this.busy();
+  }
+
+  // @BR-f15-import-giao-an-claude-017 @BR-f15-import-giao-an-claude-019 @BR-f15-import-giao-an-claude-021: coach xác nhận từng giá trị; server
+  // kiểm giá trị đã xác nhận (issue.confirmed) nên hỏi lại ngay
   protected confirm(issue: ImportIssue, checked: boolean): void {
     const next = new Set(this.confirmed());
     if (checked) next.add(issue.id);
     else next.delete(issue.id);
     this.confirmed.set(next);
+    this.clearValueTimer();
+    void this.refresh(false);
+  }
+
+  protected placeholderOf(issue: ImportIssue): string {
+    return issue.kind === 'time' ? 'HH:mm' : 'Để trống';
   }
 
   protected controlOf(issue: ImportIssue): 'select' | 'number' | 'textarea' | 'text' {
@@ -254,12 +294,14 @@ export class PhaseImportComponent implements OnInit {
       return;
     }
     const mine = ++this.seq;
+    this.clearValueTimer();
     this.busy.set(true);
     this.createError.set(null);
     try {
       const preview = await firstValueFrom(this.api.previewImport(this.id(), file, first ? null : this.decisions()));
       if (mine !== this.seq) return;
       this.stale.set(false);
+      this.valueDirty.set(false);
       this.preview.set(preview);
       this.selected.set(preview.phases.filter((p) => p.selected).map((p) => p.index));
       if (first) this.startDate.set(preview.suggestedStartDate ?? '');
@@ -312,6 +354,11 @@ export class PhaseImportComponent implements OnInit {
       default:
         return { title, lines: [] };
     }
+  }
+
+  private clearValueTimer(): void {
+    if (this.valueTimer !== null) clearTimeout(this.valueTimer);
+    this.valueTimer = null;
   }
 
   private async loadStudent(): Promise<void> {
