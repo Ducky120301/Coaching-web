@@ -4,7 +4,7 @@ import { AuthService } from '@coaching/shared';
 import { Observable } from 'rxjs';
 import { ExtendPhaseBody, PausePhaseBody, PhaseConclusion, PhaseSummaryView, ResumePhaseBody, ResumePreview, ReviseConclusionBody, ShiftPreview } from './phase-summary.models';
 import {
-  CancelVersionBody, ClonePhaseBody, CreatePhaseBody, EndPhaseBody, EndPhaseResult, PhaseDetail, PhaseExerciseDefaults, PhaseListItem, PhaseSearchItem, PhaseVersionBody, PhaseVersionItem, PhaseVersionDetail, PublishBody, PublishCheck, SavePhaseBody, UnschedulePhaseBody,
+  CancelVersionBody, ClonePhaseBody, CreatePhaseBody, EndPhaseBody, EndPhaseResult, PhaseDetail, PhaseExerciseDefaults, PhaseListItem, PhaseSearchItem, PhaseVersionBody, PhaseVersionItem, PhaseVersionDetail, PlanImportCreated, PlanImportDecisions, PlanImportPreview, PublishBody, PublishCheck, SavePhaseBody, UnschedulePhaseBody,
 } from './plan.models';
 
 /** F05a — PhasesController (AdminOnly, NFR-f05a-phase-buoi-tap-002). */
@@ -46,6 +46,16 @@ export class PlansApi {
   /** @ADR-f05c-nhan-ban-phase-009: 201 = phase Nháp mới của học viên đích. */
   clonePhase(studentId: string, body: ClonePhaseBody): Observable<PhaseDetail> {
     return this.http.post<PhaseDetail>(this.url(`/students/${studentId}/phases/clone`), body);
+  }
+
+  /** @ADR-f15-import-giao-an-claude-001: xem trước — mỗi lần gửi lại file (+ quyết định nếu có); server không lưu bản tạm. */
+  previewImport(studentId: string, file: File, decisions: PlanImportDecisions | null): Observable<PlanImportPreview> {
+    return this.http.post<PlanImportPreview>(this.url(`/students/${studentId}/phase-imports/preview`), importBody(file, decisions));
+  }
+
+  /** @ADR-f15-import-giao-an-claude-002: 201 = các phase nháp vừa tạo (tất cả hoặc không). */
+  createImport(studentId: string, file: File, decisions: PlanImportDecisions): Observable<PlanImportCreated> {
+    return this.http.post<PlanImportCreated>(this.url(`/students/${studentId}/phase-imports`), importBody(file, decisions));
   }
 
   /** @ADR-f06a-phat-hanh-vong-doi-011: lỗi chặn + cảnh báo + mục đạt + xem trước (chỉ đọc). */
@@ -131,4 +141,12 @@ export class PlansApi {
   exerciseDefaults(exerciseId: string): Observable<PhaseExerciseDefaults> {
     return this.http.get<PhaseExerciseDefaults>(this.url(`/phase-exercise-defaults/${exerciseId}`));
   }
+}
+
+/** Multipart: "file" + "decisions" (JSON, chỉ khi có). */
+function importBody(file: File, decisions: PlanImportDecisions | null): FormData {
+  const body = new FormData();
+  body.append('file', file, file.name);
+  if (decisions) body.append('decisions', JSON.stringify(decisions));
+  return body;
 }

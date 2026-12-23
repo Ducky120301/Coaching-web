@@ -618,3 +618,146 @@ export function versionLineRest(v: PhaseVersionItem): string {
   }
   return `${from} ${v.changes.join('; ')}. Lý do: ${v.reason}. ${v.createdBy} sửa ${day} ${v.createdAt.slice(11, 16)}.`;
 }
+
+/**
+ * F15 — import giáo án Claude (@ADR-f15-import-giao-an-claude-001 @ADR-f15-import-giao-an-claude-004): quyết định gửi kèm file ở mỗi lần
+ * xem trước / tạo. `phases` null = mọi phase (@BR-f15-import-giao-an-claude-006); id null ở ánh xạ = bỏ mọi dòng tên đó; value null = để trống.
+ */
+export interface PlanImportDecisions {
+  phases: number[] | null;
+  startDate: string | null;
+  exercises: { key: string; exerciseId: string | null }[];
+  foods: { key: string; foodId: string | null }[];
+  confirmations: { id: string; value: string | null }[];
+}
+
+export type ImportIssueKind = 'sets' | 'reps' | 'rir' | 'rest' | 'quantity' | 'type' | 'target' | 'group' | 'note';
+export type ImportUnmatchedReason = 'missing' | 'hidden' | 'ambiguous' | 'equipment';
+
+export interface ImportExerciseRow {
+  id: string;
+  fileName: string | null;
+  equipment: string | null;
+  exerciseId: string | null;
+  libraryName: string | null;
+  sets: number | null;
+  reps: string | null;
+  rir: string | null;
+  restSeconds: number | null;
+  note: string | null;
+}
+
+export interface ImportSessionRow {
+  id: string;
+  name: string | null;
+  weekday: number | null;
+  type: string | null;
+  muscleGroups: string | null;
+  exercises: ImportExerciseRow[];
+}
+
+export interface ImportMealItemRow {
+  id: string;
+  fileName: string | null;
+  fileQuantity: string | null;
+  foodId: string | null;
+  libraryName: string | null;
+  unit: FoodUnitCode | null;
+  quantity: number | null;
+}
+
+export interface ImportMealRow {
+  name: string | null;
+  startTime: string | null;
+  endTime: string | null;
+  items: ImportMealItemRow[];
+}
+
+export interface ImportSupplementRow {
+  id: string;
+  name: string | null;
+  dose: string | null;
+  group: SupplementGroupCode | null;
+}
+
+/** Một phase trong file; phase chưa chọn có startDate/endDate null. */
+export interface ImportPhase {
+  index: number;
+  name: string | null;
+  weeks: number | null;
+  sessionsPerWeek: number | null;
+  goal: string | null;
+  scheduleNote: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  selected: boolean;
+  sessions: ImportSessionRow[];
+  meals: ImportMealRow[];
+  supplements: ImportSupplementRow[];
+  targets: { steps: string | null; water: string | null; salt: string | null };
+}
+
+/** Tên trong file chưa khớp thư viện (gộp theo khoá). */
+export interface ImportUnmatched {
+  key: string;
+  kind: 'exercise' | 'food';
+  fileName: string;
+  equipment: string | null;
+  reason: ImportUnmatchedReason;
+  usages: number;
+}
+
+/** Giá trị cần coach xác nhận; `options` null = ô nhập; `unit` = đơn vị thư viện của lượng. */
+export interface ImportIssue {
+  id: string;
+  phase: number;
+  where: string;
+  kind: ImportIssueKind;
+  fileValue: string | null;
+  suggestion: string | null;
+  options: string[] | null;
+  unit: FoodUnitCode | null;
+  confirmed: boolean;
+}
+
+export interface ImportViolation {
+  phase: number;
+  field: string;
+  code: string;
+  message: string;
+}
+
+/** POST /api/admin/students/{id}/phase-imports/preview. */
+export interface PlanImportPreview {
+  fileStartDate: string | null;
+  suggestedStartDate: string | null;
+  phases: ImportPhase[];
+  unmatched: ImportUnmatched[];
+  issues: ImportIssue[];
+  violations: ImportViolation[];
+}
+
+/** POST /api/admin/students/{id}/phase-imports → 201. */
+export interface PlanImportCreated {
+  phaseIds: string[];
+}
+
+/** Lý do tên chưa khớp (*suy ra* — prototype không có màn import). */
+export const IMPORT_REASON_LABEL: Record<ImportUnmatchedReason, string> = {
+  missing: 'Không có trong thư viện',
+  hidden: 'Đang ẩn trong thư viện',
+  ambiguous: 'Trùng nhiều mục',
+  equipment: 'Thư viện chỉ có dụng cụ khác',
+};
+
+export const IMPORT_ISSUE_LABEL: Record<ImportIssueKind, string> = {
+  sets: 'Sets',
+  reps: 'Reps',
+  rir: 'RIR',
+  rest: 'Nghỉ',
+  quantity: 'Lượng',
+  type: 'Kiểu buổi',
+  target: 'Chỉ tiêu',
+  group: 'Nhóm bổ sung',
+  note: 'Ghi chú bài',
+};

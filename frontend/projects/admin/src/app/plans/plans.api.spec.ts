@@ -126,4 +126,26 @@ describe('PlansApi', () => {
     api.cancelVersion('p1', 'v2', { version: 'v1' }).subscribe();
     expect(http.expectOne({ method: 'POST', url: '/api/admin/phases/p1/versions/v2/cancel' }).request.body).toEqual({ version: 'v1' });
   });
+
+  // @ADR-f15-import-giao-an-claude-001: xem trước và tạo đều gửi lại file (+ quyết định) dạng multipart
+  it('posts the Claude plan file and the decisions as multipart for preview and create', () => {
+    const { api, http } = setup();
+    const file = new File(['<html></html>'], 'giao-an.html', { type: 'text/html' });
+    const decisions = { phases: [0], startDate: '2026-11-10', exercises: [], foods: [{ key: 'com trang', foodId: 'f1' }], confirmations: [] };
+
+    api.previewImport('s1', file, null).subscribe();
+    const first = http.expectOne({ method: 'POST', url: '/api/admin/students/s1/phase-imports/preview' });
+    expect((first.request.body as FormData).get('file')).toBeInstanceOf(File);
+    expect(((first.request.body as FormData).get('file') as File).name).toBe('giao-an.html');
+    expect((first.request.body as FormData).has('decisions')).toBe(false);
+
+    api.previewImport('s1', file, decisions).subscribe();
+    const second = http.expectOne({ method: 'POST', url: '/api/admin/students/s1/phase-imports/preview' });
+    expect(JSON.parse((second.request.body as FormData).get('decisions') as string)).toEqual(decisions);
+
+    api.createImport('s1', file, decisions).subscribe();
+    const created = http.expectOne({ method: 'POST', url: '/api/admin/students/s1/phase-imports' });
+    expect(JSON.parse((created.request.body as FormData).get('decisions') as string)).toEqual(decisions);
+    http.verify();
+  });
 });
