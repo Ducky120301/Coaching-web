@@ -5166,7 +5166,7 @@ EOF
 - Consumes: Task 8/9 endpoint; Task 1 `ClaudePlanHtml`, `ClaudePlan`; DTO `PlanImportPreviewDto`, `PlanImportIssueDto`, `PlanImportDecisions`, `PlanImportCreatedDto`, `PhaseDetailDto`; support sẵn có `AcceptanceContext`, `StudentApi` (`Ids`, `AdminToken`, `EnsureAsync`), `ExerciseApi` (`CreateOkAsync`, `HideAsync`, `IdOf`), `FoodApi` (`CreateOkAsync`, `HideAsync`, `IdOf`, `Number`, `Units`), `PhaseApi` (`CreateOkAsync`, `Command`, `ListAsync`, `Student`), `PhaseStateSeeder.RunningAsync`, `StepText.ParseDate`, `PlanText.Weekday/WeekdayPattern`; step sẵn có cho Background (`coach "…" đã đăng nhập`, `học viên "…" đang coaching | đang tạm dừng coaching | đã kết thúc coaching`).
 - Produces: support `PlanImportApi` — `File`, `RawFile`, `Phases`, `StartDate`, `WithoutStartDate`, `NotInLibrary`, `ExerciseChoices`, `FoodChoices`, `Confirmations`, `Earlier`, `Student`, `PhasesBefore`, `ExercisesBefore`, `FoodsBefore`, `FirstPhaseOnly()`, `AddExerciseAsync(name, equipment, hidden, change)`, `AddFoodAsync(name, unitLabel, hidden, change)`, `EnsureLibraryAsync()`, `PreviewAsync(student)`, `ImportAsync(student)`, `OkPreview()`, `Problem(HttpStatusCode, string code)`, `GetPhaseAsync(Guid)`, `CreatedPhasesAsync()`, `OnlyCreatedAsync()`, `PhaseCountAsync(student)`, `ExerciseCountAsync()`, `FoodCountAsync()`.
 
-- [ ] **Step 1: Bỏ đánh dấu chưa làm của Rule 001–011 (scenario @api)**
+- [x] **Step 1: Bỏ đánh dấu chưa làm của Rule 001–011 (scenario @api)**
 
 ```bash
 python -I - 1 2 3 4 5 6 7 8 9 10 11 <<'EOF'
@@ -5191,12 +5191,12 @@ grep -c "^    @ignore @chua-lam-f15$" features/giao-an/soan/import-giao-an-claud
 
 Expected: `33`.
 
-- [ ] **Step 2: Chạy acceptance, xác nhận đỏ (thiếu step)**
+- [x] **Step 2: Chạy acceptance, xác nhận đỏ (thiếu step)**
 
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "FullyQualifiedName~Giao_An.Soan.ImportGiao&Category!=web&Category!=manual"`
 Expected: FAIL — Reqnroll báo `No matching step definition found for one or more steps` (vd. `coach có file giáo án Claude với hai phase "Phase 2: Accumulation 2" và "Phase 3: Intensification 1"`).
 
-- [ ] **Step 3: Tạo `backend/tests/Coaching.Acceptance/Support/PlanImportApi.cs`**
+- [x] **Step 3: Tạo `backend/tests/Coaching.Acceptance/Support/PlanImportApi.cs`**
 
 ```csharp
 using System.Net;
@@ -5432,7 +5432,7 @@ public sealed class PlanImportApi(AcceptanceContext ctx, StudentApi students, Ex
 }
 ```
 
-- [ ] **Step 4: Tạo `backend/tests/Coaching.Acceptance/Steps/PlanImportFileSteps.cs`**
+- [x] **Step 4: Tạo `backend/tests/Coaching.Acceptance/Steps/PlanImportFileSteps.cs`**
 
 ```csharp
 using System.Globalization;
@@ -5824,7 +5824,7 @@ public sealed class PlanImportFileSteps(PlanImportApi import, PhaseApi phases, S
 }
 ```
 
-- [ ] **Step 5: Chạy acceptance, xác nhận xanh**
+- [x] **Step 5: Chạy acceptance, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "FullyQualifiedName~Giao_An.Soan.ImportGiao&Category!=web&Category!=manual"`
 Expected: PASS (scenario Rule 001–011 không @web chạy xanh; scenario còn `@ignore` bị bỏ qua).
@@ -5832,7 +5832,7 @@ Expected: PASS (scenario Rule 001–011 không @web chạy xanh; scenario còn `
 Run (kiểm không trùng binding với step cũ): `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"`
 Expected: PASS (không có lỗi `Ambiguous step definitions`).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add features/giao-an/soan/import-giao-an-claude.feature backend/tests/Coaching.Acceptance/Support/PlanImportApi.cs \
