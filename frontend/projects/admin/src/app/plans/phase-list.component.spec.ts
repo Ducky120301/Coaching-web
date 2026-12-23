@@ -276,4 +276,29 @@ describe('PhaseListComponent', () => {
       expect(el.querySelector('li.phase a.end')?.getAttribute('href')).toBe('/hoc-vien/s1/giao-an/p4/tong-ket');
     });
   });
+
+  // @ADR-f15-import-giao-an-claude-009: nút thứ ba "Import file Claude" mở trang import
+  it('links "Import file Claude" to the import page', async () => {
+    const { el } = await setup();
+
+    const link = [...el.querySelectorAll('a')].find((a) => a.textContent?.trim() === 'Import file Claude');
+    expect(link?.getAttribute('href')).toBe('/hoc-vien/s1/giao-an/import');
+  });
+
+  // @BR-f15-import-giao-an-claude-005: học viên đã kết thúc coaching → không có nút import (như hai nút kia)
+  it('hides "Import file Claude" when the student has ended coaching', async () => {
+    const { el } = await setup([draft], 'Ended');
+
+    expect([...el.querySelectorAll('a')].some((a) => a.textContent?.trim() === 'Import file Claude')).toBe(false);
+  });
+
+  // @BR-f15-import-giao-an-claude-007: câu báo do trang import chuyển sang, F5 không hiện lại
+  it('shows the notice handed over by the import page once', async () => {
+    history.replaceState({ notice: 'Đã tạo 2 phase nháp' }, '');
+
+    const { el } = await setup();
+
+    expect(el.querySelector('.msg.ok')?.textContent?.trim()).toBe('Đã tạo 2 phase nháp');
+    expect((history.state as { notice?: unknown } | null)?.notice).toBeUndefined();
+  });
 });

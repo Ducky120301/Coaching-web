@@ -1,0 +1,166 @@
+<nav aria-label="Đường dẫn" class="crumbs">
+  <a [routerLink]="['/hoc-vien', id()]">{{ student()?.fullName ?? 'Học viên' }}</a><span aria-hidden="true">/</span>
+  <a [routerLink]="['/hoc-vien', id(), 'giao-an']">Giáo án</a><span aria-hidden="true">/</span>
+  <span class="here">Import file Claude</span>
+</nav>
+
+<header class="head">
+  <h1>Import giáo án Claude</h1>
+  <p class="lead">{{ hint }}</p>
+</header>
+
+<section class="card" aria-labelledby="h-file">
+  <h2 id="h-file">File giáo án</h2>
+  <div class="row">
+    <input id="import-plan-file" class="sr-only" type="file" accept=".html,.htm,text/html" (change)="pick($event)" />
+    <label class="choose" for="import-plan-file">Chọn file .html</label>
+    <span class="file">{{ file()?.name ?? 'Chưa chọn file' }}</span>
+    @if (busy()) {
+      <span class="file" role="status">Đang đọc file…</span>
+    }
+  </div>
+  @if (fileError(); as e) {
+    <p class="msg file-error" role="alert">{{ e }}</p>
+  }
+</section>
+
+@if (preview(); as pv) {
+  <section class="card" aria-labelledby="h-phases">
+    <h2 id="h-phases">Phase trong file</h2>
+    <ul class="phases">
+      @for (p of pv.phases; track p.index) {
+        <li>
+          <label class="check">
+            <input type="checkbox" [checked]="p.selected" (change)="togglePhase(p.index, $any($event.target).checked)" />
+            <span>{{ p.name }}</span>
+          </label>
+          <span class="meta num">{{ phaseMeta(p) }}</span>
+        </li>
+      }
+    </ul>
+    <div class="field">
+      <label for="import-start">Ngày bắt đầu phase đầu</label>
+      <input id="import-start" class="ctl" type="date" [value]="startDate()" (change)="changeStart($any($event.target).value)" />
+    </div>
+  </section>
+
+  @if (names().length > 0) {
+    <section class="card" aria-labelledby="h-unmatched">
+      <h2 id="h-unmatched">Chưa khớp thư viện</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col" class="first">Tên trong file</th>
+              <th scope="col">Dụng cụ</th>
+              <th scope="col">Lý do</th>
+              <th scope="col">Số chỗ dùng</th>
+              <th scope="col" class="last">Mục thư viện</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (u of names(); track u.key) {
+              <tr>
+                <td class="first">{{ u.fileName }}</td>
+                <td>{{ u.equipment ?? '—' }}</td>
+                <td>{{ reasonLabel[u.reason] }}</td>
+                <td class="num">{{ u.usages }}</td>
+                <td class="last">
+                  <select class="ctl" [attr.aria-label]="'Mục thư viện cho ' + u.fileName" (change)="choose(u, $any($event.target).value)">
+                    <option value="" [selected]="choiceValue(u) === ''">— Chọn —</option>
+                    <option value="drop" [selected]="choiceValue(u) === 'drop'">Bỏ</option>
+                    @if (u.kind === 'exercise') {
+                      @for (e of exerciseOptions(); track e.id) {
+                        <option [value]="e.id" [selected]="choiceValue(u) === e.id">{{ e.name }} · {{ e.equipment }}</option>
+                      }
+                    } @else {
+                      @for (f of foodOptions(); track f.id) {
+                        <option [value]="f.id" [selected]="choiceValue(u) === f.id">{{ f.name }}</option>
+                      }
+                    }
+                  </select>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  @if (issueGroups().length > 0) {
+    <section class="card" aria-labelledby="h-issues">
+      <h2 id="h-issues">Cần xác nhận</h2>
+      @for (group of issueGroups(); track group.phase) {
+        <h3>{{ group.name }}</h3>
+        <ul class="issues">
+          @for (i of group.issues; track i.id) {
+            <li class="issue">
+              <div class="where">{{ i.where }} — {{ issueLabel[i.kind] }}: <span class="file-value">{{ i.fileValue || '(trống)' }}</span></div>
+              <div class="row">
+                @switch (controlOf(i)) {
+                  @case ('select') {
+                    <select class="ctl" [attr.aria-label]="issueLabel[i.kind] + ' — ' + i.where" (change)="setValue(i, $any($event.target).value)">
+                      <option value="" [selected]="valueOf(i) === null">{{ emptyLabel(i) }}</option>
+                      @for (o of i.options ?? []; track o) {
+                        <option [value]="o" [selected]="valueOf(i) === o">{{ optionLabel(i, o) }}</option>
+                      }
+                    </select>
+                  }
+                  @case ('number') {
+                    <input class="ctl qty num" type="number" min="0" [step]="i.unit === 'Gram' ? 1 : 0.5" [value]="valueOf(i) ?? ''"
+                           [attr.aria-label]="issueLabel[i.kind] + ' — ' + i.where" (input)="setValue(i, $any($event.target).value)" />
+                    <span class="unit">{{ unitText(i) }}</span>
+                  }
+                  @case ('textarea') {
+                    <textarea class="ctl area" maxlength="500" [value]="valueOf(i) ?? ''" [attr.aria-label]="issueLabel[i.kind] + ' — ' + i.where"
+                              (input)="setValue(i, $any($event.target).value)"></textarea>
+                  }
+                  @default {
+                    <input class="ctl" type="text" placeholder="Để trống" [value]="valueOf(i) ?? ''"
+                           [attr.aria-label]="issueLabel[i.kind] + ' — ' + i.where" (input)="setValue(i, $any($event.target).value)" />
+                  }
+                }
+                <label class="check">
+                  <input type="checkbox" [checked]="isConfirmed(i)" (change)="confirm(i, $any($event.target).checked)" />
+                  <span>Đã xác nhận</span>
+                </label>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+
+  @if (pv.violations.length > 0) {
+    <section class="card alert" aria-labelledby="h-violations">
+      <h2 id="h-violations">Vi phạm</h2>
+      <ul class="violations">
+        @for (v of pv.violations; track $index) {
+          <li>{{ phaseName(v.phase) }}: {{ v.message }}</li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (createError(); as ce) {
+    <div class="msg create-error" role="alert">
+      <p>{{ ce.title }}</p>
+      @if (ce.lines.length > 0) {
+        <ul>
+          @for (line of ce.lines; track $index) {
+            <li>{{ line }}</li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
+  <div class="actionbar">
+    <button type="button" class="primary" [disabled]="!canCreate()" (click)="create()">Tạo {{ selected().length }} phase nháp</button>
+    @if (remainingText(); as r) {
+      <span class="remaining">{{ r }}</span>
+    }
+  </div>
+}

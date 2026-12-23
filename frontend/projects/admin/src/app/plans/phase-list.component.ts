@@ -32,6 +32,8 @@ import { PlansApi } from './plans.api';
         <div class="head-actions">
           <button type="button" class="primary" (click)="openCreate()">Tạo phase mới</button>
           <button type="button" class="secondary" (click)="openClone()">Nhân bản phase cũ</button>
+          <!-- @ADR-f15-import-giao-an-claude-009: nút thứ ba, ẩn khi học viên Ended như hai nút kia -->
+          <a class="secondary link" [routerLink]="['/hoc-vien', id(), 'giao-an', 'import']">Import file Claude</a>
         </div>
       }
     </header>
@@ -129,6 +131,7 @@ import { PlansApi } from './plans.api';
     .secondary { height: 44px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--field); background: var(--surface); color: var(--ink);
       font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
     .secondary.end { height: 40px; box-sizing: border-box; display: inline-flex; align-items: center; text-decoration: none; } /* nút phụ trong dòng — 40px như control trong bảng */
+    .secondary.link { box-sizing: border-box; display: inline-flex; align-items: center; text-decoration: none; } /* link dạng nút phụ 44px */
     .primary:disabled, .danger:disabled { opacity: .6; cursor: default; }
     .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
     h2 { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 28px; }
@@ -187,6 +190,12 @@ export class PhaseListComponent implements OnInit {
   protected readonly endedNotice = STUDENT_ENDED_NOTICE;
 
   ngOnInit(): void {
+    // @BR-f15-import-giao-an-claude-007: câu báo do trang import chuyển sang ("Đã tạo N phase nháp")
+    const notice = (history.state as { notice?: unknown } | null)?.notice;
+    if (typeof notice === 'string') {
+      this.notice.set({ ok: true, text: notice });
+      history.replaceState({ ...history.state, notice: undefined }, ''); // F5/Back không hiện lại câu báo cũ
+    }
     void this.load();
     void this.loadStudent();
   }

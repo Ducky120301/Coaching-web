@@ -1,0 +1,55 @@
+/* Màn import (*suy ra* — prototype không có): khung như AdSoanGiaoAn main, thẻ như "Import từ Excel" F02, chỉ dùng token. */
+:host { display: flex; flex-direction: column; gap: 22px; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 44px) 48px; }
+.crumbs { font-size: 14px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; }
+.crumbs a { color: var(--muted); }
+.crumbs .here { color: var(--ink); }
+.head { display: flex; flex-direction: column; gap: 6px; }
+h1 { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 43px; line-height: 1.05; }
+.lead { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink2); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.card.alert { border-color: var(--alert); }
+h2 { margin: 0; font-family: var(--font-head); font-weight: 700; font-size: 22px; }
+h3 { margin: 4px 0 0; font-size: 15px; font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.choose { box-sizing: border-box; height: 44px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--field); background: var(--surface);
+  color: var(--ink); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; cursor: pointer; }
+.sr-only:focus-visible + .choose { outline: 2px solid var(--primary); outline-offset: 2px; }
+.file { min-width: 0; font-size: 14px; color: var(--ink2); overflow-wrap: anywhere; }
+.phases, .issues, .violations { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.phases li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+.meta { font-size: 13px; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+.field { display: flex; flex-direction: column; gap: 6px; max-width: 260px; }
+.field label { font-size: 14px; font-weight: 600; }
+.ctl { height: 44px; border-radius: 10px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); padding: 0 10px;
+  font: inherit; font-size: 14px; box-sizing: border-box; }
+.ctl::placeholder { color: var(--faint); }
+.ctl.qty { width: 120px; }
+textarea.ctl.area { height: auto; min-height: 88px; width: 100%; padding: 11px 12px; line-height: 1.5; resize: vertical; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--tableBg); }
+table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 14px; }
+thead tr { text-align: left; color: var(--muted); font-size: 13px; }
+th { padding: 14px 12px; font-weight: 500; border-bottom: 1px solid var(--line); }
+td { padding: 7px 12px; border-bottom: 1px solid var(--rowLine); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--rowHover); }
+th.first, td.first { padding-left: 18px; }
+th.last, td.last { padding-right: 18px; }
+td select.ctl { height: 40px; width: 100%; min-width: 220px; }
+.issue { border-top: 1px solid var(--rowLine); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.where { font-size: 14px; line-height: 1.5; color: var(--ink2); }
+.file-value { font-weight: 600; color: var(--ink); }
+.unit { font-size: 14px; color: var(--muted); }
+.violations li { font-size: 14px; font-weight: 600; color: var(--alert); }
+.msg { margin: 0; border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 600; background: var(--warnBg); color: var(--warn); }
+.msg p { margin: 0; }
+.msg ul { margin: 6px 0 0; padding-left: 18px; font-weight: 500; }
+.actionbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.primary { height: 44px; padding: 0 22px; border-radius: 999px; border: 0; background: var(--primary); color: var(--onPrimary); font: inherit;
+  font-weight: 600; font-size: 14px; cursor: pointer; }
+.primary:disabled { opacity: .6; cursor: default; }
+.remaining { font-size: 14px; color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 879.98px) { h1 { font-size: 38px; } }

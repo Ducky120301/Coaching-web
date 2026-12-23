@@ -42,6 +42,12 @@ export const routes: Routes = [
         loadComponent: () => import('./plans/phase-list.component').then((m) => m.PhaseListComponent),
         title: 'Giáo án — Khu vực coach',
       },
+      // F15: @ADR-f15-import-giao-an-claude-009 — trang import riêng, đặt TRƯỚC `:phaseId` để "import" không bị hiểu là id phase
+      {
+        path: 'hoc-vien/:id/giao-an/import',
+        loadComponent: () => import('./plans/phase-import.component').then((m) => m.PhaseImportComponent),
+        title: 'Import giáo án Claude — Khu vực coach',
+      },
       {
         path: 'hoc-vien/:id/giao-an/:phaseId',
         loadComponent: () => import('./plans/phase-editor.component').then((m) => m.PhaseEditorComponent),
