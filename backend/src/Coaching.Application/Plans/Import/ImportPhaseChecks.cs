@@ -72,7 +72,7 @@ public static class ImportPhaseChecks
                      .Where(g => g.Count() > 1).Select(g => g.Key))
         {
             var label = sessionNames.TryGetValue(key, out var sessionLabel) && sessionLabel is not null ? sessionLabel : key;
-            Add("schedule", "session.duplicate", $"Buổi \"{label}\" được xếp vào nhiều thứ; mỗi buổi chỉ xếp vào một thứ.");
+            Add("schedule", "session.weekday_duplicate", $"Buổi \"{label}\" được xếp vào nhiều thứ; mỗi buổi chỉ xếp vào một thứ.");
         }
 
         var supplements = command.Supplements ?? [];

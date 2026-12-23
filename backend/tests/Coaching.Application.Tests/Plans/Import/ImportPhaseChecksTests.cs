@@ -59,7 +59,7 @@ public sealed class ImportPhaseChecksTests
 
         var violation = Assert.Single(ImportPhaseChecks.Check(0, Valid(), days, Names));
 
-        Assert.Equal(("schedule", "session.duplicate", "Buổi \"Pull\" được xếp vào nhiều thứ; mỗi buổi chỉ xếp vào một thứ."),
+        Assert.Equal(("schedule", "session.weekday_duplicate", "Buổi \"Pull\" được xếp vào nhiều thứ; mỗi buổi chỉ xếp vào một thứ."),
             (violation.Field, violation.Code, violation.Message));
     }
 
