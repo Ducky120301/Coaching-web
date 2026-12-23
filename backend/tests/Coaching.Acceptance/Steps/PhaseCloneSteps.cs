@@ -7,7 +7,7 @@ namespace Coaching.Acceptance.Steps;
 
 /// <summary>Nhân bản phase — thông tin phase, học viên đích, ngày bắt đầu, chồng ngày (F05c Task 1).</summary>
 [Binding]
-public sealed class PhaseCloneSteps(AcceptanceContext ctx, StudentApi students, PhaseApi phases, PhaseCloneApi clones)
+public sealed class PhaseCloneSteps(AcceptanceContext ctx, StudentApi students, PhaseApi phases, PhaseCloneApi clones, PlanImportApi import)
 {
     private const string Q = @"""([^""]*)""";
     private const string Date = @"(\d\d/\d\d/\d{4})";
@@ -199,10 +199,16 @@ public sealed class PhaseCloneSteps(AcceptanceContext ctx, StudentApi students, 
         _ => phases.AssertErrorAsync(HttpStatusCode.Conflict, "phase.overlaps"),
     };
 
-    // @BR-f05c-nhan-ban-phase-006 @BR-f05c-nhan-ban-phase-010
+    // @BR-f05c-nhan-ban-phase-006 @BR-f05c-nhan-ban-phase-010 (và F15 BR-005)
     [Then("^học viên " + Q + " không có thêm phase nào$")]
     public async Task NoNewPhase(string fullName)
     {
+        // Dùng chung câu với F15 (import giáo án): scenario import không có bản nhân bản.
+        if (import.CurrentStudent == fullName)
+        {
+            Assert.Equal(import.PhasesBefore, await import.PhaseCountAsync(fullName));
+            return;
+        }
         Assert.False(clones.Clones.ContainsKey(fullName));
         Assert.Equal(clones.CountsBefore[fullName], (await phases.ListAsync(fullName)).Count);
     }

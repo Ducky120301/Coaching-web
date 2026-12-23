@@ -14,13 +14,11 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-001
   Rule: File import chỉ được nhận khi là trang HTML giáo án Claude có khối dữ liệu giáo án đọc được với ít nhất một phase; file khác bị từ chối toàn bộ
 
-    @ignore @chua-lam-f15
     Scenario: File giáo án Claude hợp lệ được nhận để xem trước
       Given coach có file giáo án Claude với hai phase "Phase 2: Accumulation 2" và "Phase 3: Intensification 1"
       When coach nạp file đó cho học viên "Phạm Hoàng Quân"
       Then bản xem trước có hai phase "Phase 2: Accumulation 2" và "Phase 3: Intensification 1"
 
-    @ignore @chua-lam-f15
     Scenario Outline: File không phải giáo án Claude bị từ chối toàn bộ
       Given coach có <loai_file>
       When coach nạp file đó cho học viên "Phạm Hoàng Quân"
@@ -37,7 +35,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-002
   Rule: File import lớn hơn 5 MB bị từ chối toàn bộ
 
-    @ignore @chua-lam-f15
     Scenario: File 6 MB bị từ chối
       Given coach có file giáo án Claude dung lượng 6 MB
       When coach nạp file đó cho học viên "Phạm Hoàng Quân"
@@ -46,14 +43,12 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-003
   Rule: Mỗi phase trong file phải có tên, số tuần, số buổi mỗi tuần, lịch tuần 7 ngày và danh sách buổi, và lịch tuần chỉ trỏ tới buổi có trong phase đó; file sai bị từ chối toàn bộ
 
-    @ignore @chua-lam-f15
     Scenario: Phase thiếu lịch tuần làm cả file bị từ chối
       Given coach có file giáo án Claude với hai phase, phase thứ hai không có lịch tuần
       When coach nạp file đó cho học viên "Phạm Hoàng Quân"
       Then file bị từ chối toàn bộ
       And lý do nêu phase thứ hai thiếu lịch tuần
 
-    @ignore @chua-lam-f15
     Scenario: Lịch tuần trỏ tới buổi không có trong phase làm cả file bị từ chối
       Given coach có file giáo án Claude có phase "Phase 2: Accumulation 2" với lịch thứ Năm trỏ tới một buổi không có trong phase
       When coach nạp file đó cho học viên "Phạm Hoàng Quân"
@@ -63,13 +58,11 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-004
   Rule: Phần dữ liệu không thuộc phase trong file (thuật ngữ, gói, cấp độ, tổng quan, thông tin coach, tổng macro dự kiến, tên học viên) không được nhập và không làm file bị từ chối
 
-    @ignore @chua-lam-f15
     Scenario: Thuật ngữ và gói tập trong file không cản import
       Given coach có file giáo án Claude hợp lệ một phase kèm danh sách thuật ngữ và gói tập
       When coach import phase đó cho học viên "Phạm Hoàng Quân"
       Then học viên có thêm một phase nháp
 
-    @ignore @chua-lam-f15
     Scenario: Tên học viên trong file không quyết định phase thuộc về ai
       Given coach có file giáo án Claude hợp lệ ghi tên học viên "Hoang Minh Duc"
       When coach import file đó cho học viên "Phạm Hoàng Quân"
@@ -80,20 +73,17 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-005
   Rule: Import chỉ tạo được phase cho học viên đang coaching hoặc tạm dừng coaching của chính coach
 
-    @ignore @chua-lam-f15
     Scenario: Học viên đang coaching được import
       Given coach có file giáo án Claude hợp lệ một phase
       When coach import file đó cho học viên "Phạm Hoàng Quân"
       Then học viên "Phạm Hoàng Quân" có thêm một phase nháp
 
-    @ignore @chua-lam-f15
     Scenario: Học viên tạm dừng coaching được import
       Given học viên "Vũ Thảo Phương" đang tạm dừng coaching
       And coach có file giáo án Claude hợp lệ một phase
       When coach import file đó cho học viên "Vũ Thảo Phương"
       Then học viên "Vũ Thảo Phương" có thêm một phase nháp
 
-    @ignore @chua-lam-f15
     Scenario: Học viên đã kết thúc coaching không được import
       Given học viên "Đỗ Gia Huy" đã kết thúc coaching
       And coach có file giáo án Claude hợp lệ một phase
@@ -111,13 +101,11 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
       When coach nạp file đó cho học viên "Phạm Hoàng Quân"
       Then cả hai phase đều đang được chọn để import
 
-    @ignore @chua-lam-f15
     Scenario: Chỉ phase được chọn được tạo
       Given coach có file giáo án Claude với hai phase "Phase 2: Accumulation 2" và "Phase 3: Intensification 1"
       When coach import file đó cho học viên "Phạm Hoàng Quân" chỉ với phase "Phase 3: Intensification 1"
       Then học viên có thêm đúng một phase nháp "Phase 3: Intensification 1"
 
-    @ignore @chua-lam-f15
     Scenario: Không chọn phase nào thì không tạo được
       Given coach có file giáo án Claude với hai phase
       When coach import file đó cho học viên "Phạm Hoàng Quân" mà không chọn phase nào
@@ -127,21 +115,18 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-007
   Rule: Mỗi phase được chọn thành một phase Nháp mới của học viên; import không phát hành phase và không sửa hay ghi đè phase đã có
 
-    @ignore @chua-lam-f15
     Scenario: Hai phase được chọn thành hai phase nháp
       Given coach có file giáo án Claude với hai phase "Phase 2: Accumulation 2" và "Phase 3: Intensification 1"
       When coach import cả hai phase cho học viên "Phạm Hoàng Quân"
       Then học viên có thêm hai phase ở trạng thái Nháp "Phase 2: Accumulation 2" và "Phase 3: Intensification 1"
       And không phase nào của học viên được phát hành
 
-    @ignore @chua-lam-f15
     Scenario: Import lại cùng file thêm phase nháp mới, phase cũ giữ nguyên
       Given học viên "Phạm Hoàng Quân" đã có hai phase nháp import từ một file giáo án Claude
       When coach import lại file đó cho học viên "Phạm Hoàng Quân"
       Then học viên có bốn phase nháp
       And hai phase nháp cũ không đổi
 
-    @ignore @chua-lam-f15
     Scenario: Phase nháp import được trùng ngày với phase đang chạy
       Given học viên "Phạm Hoàng Quân" có phase đang chạy từ 30/11/2026 đến 27/12/2026
       And coach có file giáo án Claude hợp lệ một phase 4 tuần
@@ -158,13 +143,11 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
       When coach nạp file đó cho học viên "Phạm Hoàng Quân"
       Then ngày bắt đầu được gợi ý là 10/11/2026
 
-    @ignore @chua-lam-f15
     Scenario: Phase đầu bắt đầu vào ngày coach chọn
       Given coach có file giáo án Claude ghi ngày bắt đầu 10/11/2026
       When coach import file đó cho học viên "Phạm Hoàng Quân" với ngày bắt đầu 04/01/2027
       Then phase đầu tiên bắt đầu 04/01/2027
 
-    @ignore @chua-lam-f15
     Scenario: Thiếu ngày bắt đầu thì không tạo được
       Given coach có file giáo án Claude hợp lệ
       When coach import file đó cho học viên "Phạm Hoàng Quân" mà không có ngày bắt đầu
@@ -173,7 +156,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-009
   Rule: Mỗi phase được chọn sau phase đầu bắt đầu ngay ngày sau ngày kết thúc của phase được chọn liền trước nó
 
-    @ignore @chua-lam-f15
     Scenario: Phase sau nối tiếp phase trước
       Given coach có file giáo án Claude với "Phase 2: Accumulation 2" 4 tuần và "Phase 3: Intensification 1" 4 tuần
       When coach import cả hai phase cho học viên "Phạm Hoàng Quân" với ngày bắt đầu 10/11/2026
@@ -183,7 +165,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-010
   Rule: Tên phase, số tuần, số buổi mỗi tuần, mục tiêu và ghi chú lịch tuần của phase import lấy theo file
 
-    @ignore @chua-lam-f15
     Scenario: Thông tin phase lấy theo file
       Given coach có file giáo án Claude có phase "Phase 2: Accumulation 2" 4 tuần, 5 buổi mỗi tuần, mục tiêu "Recomposition" và ghi chú lịch "Tập 5 buổi/tuần, nghỉ 2 ngày."
       When coach import phase đó cho học viên "Phạm Hoàng Quân"
@@ -192,13 +173,11 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-011
   Rule: Buổi được xếp vào thứ theo lịch tuần của file; buổi không có trong lịch tuần vẫn được nhập nhưng chưa xếp thứ
 
-    @ignore @chua-lam-f15
     Scenario: Buổi xếp đúng thứ theo lịch tuần
       Given coach có file giáo án Claude có phase với lịch thứ Hai "Pull", thứ Ba "Push", thứ Tư "Posterior", thứ Sáu "Pull 2", thứ Bảy "Push 2", thứ Năm và Chủ nhật nghỉ
       When coach import phase đó cho học viên "Phạm Hoàng Quân"
       Then phase nháp có buổi "Pull" thứ Hai, "Push" thứ Ba, "Posterior" thứ Tư, "Pull 2" thứ Sáu, "Push 2" thứ Bảy
 
-    @ignore @chua-lam-f15
     Scenario: Buổi không có trong lịch tuần được nhập nhưng chưa xếp thứ
       Given coach có file giáo án Claude có phase với buổi "Arms" không xuất hiện trong lịch tuần
       When coach import phase đó cho học viên "Phạm Hoàng Quân"
