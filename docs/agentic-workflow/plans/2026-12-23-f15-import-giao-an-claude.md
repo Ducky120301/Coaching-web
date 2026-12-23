@@ -1480,7 +1480,7 @@ EOF
 
 **Owns:** `@BR-f15-import-giao-an-claude-012`, `@BR-f15-import-giao-an-claude-013` | `@ADR-f15-import-giao-an-claude-005`
 
-- [ ] **Step 1: Thêm hàm liệt kê vào hai interface repository**
+- [x] **Step 1: Thêm hàm liệt kê vào hai interface repository**
 
 Trong `backend/src/Coaching.Domain/Exercises/IExerciseRepository.cs`, thêm ngay sau khai báo `ListByIdsAsync(...)`:
 
@@ -1504,7 +1504,7 @@ Trong `backend/src/Coaching.Domain/Foods/IFoodRepository.cs`, thêm ngay sau kha
     Task<IReadOnlyList<Food>> ListAllAsync(Guid coachId, CancellationToken ct = default);
 ```
 
-- [ ] **Step 2: Implementation Infrastructure**
+- [x] **Step 2: Implementation Infrastructure**
 
 Trong `backend/src/Coaching.Infrastructure/Persistence/Repositories/ExerciseRepository.cs`, thêm ngay sau method `ListByIdsAsync`:
 
@@ -1524,7 +1524,7 @@ Trong `backend/src/Coaching.Infrastructure/Persistence/Repositories/FoodReposito
         await db.Foods.AsNoTracking().Where(f => f.CoachId == coachId).ToListAsync(ct);
 ```
 
-- [ ] **Step 3: Cập nhật fake trong `backend/tests/Coaching.Application.Tests/Plans/PlanFakes.cs`**
+- [x] **Step 3: Cập nhật fake trong `backend/tests/Coaching.Application.Tests/Plans/PlanFakes.cs`**
 
 Trong `FakeExerciseRepository`, thêm ngay sau method `ListByIdsAsync`:
 
@@ -1544,7 +1544,7 @@ Trong `FakeFoodRepository`, thêm ngay sau method `ListByIdsAsync`:
         Task.FromResult<IReadOnlyList<Food>>(Foods.Where(f => f.CoachId == coachId).ToList());
 ```
 
-- [ ] **Step 4: Tạo helper `backend/tests/Coaching.Application.Tests/Plans/Import/ImportTestLibrary.cs`**
+- [x] **Step 4: Tạo helper `backend/tests/Coaching.Application.Tests/Plans/Import/ImportTestLibrary.cs`**
 
 ```csharp
 using Coaching.Application.Plans.Import;
@@ -1627,7 +1627,7 @@ internal sealed class ImportTestLibrary
 }
 ```
 
-- [ ] **Step 5: Viết test đỏ `backend/tests/Coaching.Application.Tests/Plans/Import/ImportLibraryIndexTests.cs`**
+- [x] **Step 5: Viết test đỏ `backend/tests/Coaching.Application.Tests/Plans/Import/ImportLibraryIndexTests.cs`**
 
 ```csharp
 using Coaching.Application.Plans.Import;
@@ -1729,12 +1729,12 @@ public sealed class ImportLibraryIndexTests
 }
 ```
 
-- [ ] **Step 6: Chạy test, xác nhận đỏ**
+- [x] **Step 6: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Plans.Import.ImportLibraryIndex"`
 Expected: FAIL — `CS0246: The type or namespace name 'ImportLibraryIndex' could not be found`.
 
-- [ ] **Step 7: Tạo `backend/src/Coaching.Application/Plans/Import/ImportLibraryIndex.cs`**
+- [x] **Step 7: Tạo `backend/src/Coaching.Application/Plans/Import/ImportLibraryIndex.cs`**
 
 ```csharp
 using System.Text.RegularExpressions;
@@ -1855,7 +1855,7 @@ public sealed class ImportLibraryIndex
 }
 ```
 
-- [ ] **Step 8: Chạy test, xác nhận xanh (và không vỡ test plan cũ)**
+- [x] **Step 8: Chạy test, xác nhận xanh (và không vỡ test plan cũ)**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Plans"`
 Expected: PASS (mọi test `Plans.*`, kể cả `ImportLibraryIndexTests` 9 test).
@@ -1863,7 +1863,7 @@ Expected: PASS (mọi test `Plans.*`, kể cả `ImportLibraryIndexTests` 9 test
 Run: `dotnet build backend/src/Coaching.Infrastructure/Coaching.Infrastructure.csproj`
 Expected: `Build succeeded. 0 Warning(s) 0 Error(s)`.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add backend/src/Coaching.Domain/Exercises/IExerciseRepository.cs backend/src/Coaching.Domain/Foods/IFoodRepository.cs \
