@@ -47,7 +47,7 @@ public static partial class ImportSuggestions
         if (code is not null && PlanDose.RepsAllowed.Contains(code))
             return ImportReading.Ok(code);
         return ImportReading.Suggest(Midpoint(code) is { } target
-            ? NearestCode(PlanDose.RepsAllowed.Where(r => r != "AMRAP"), target)
+            ? NearestCode(PlanDose.RepsAllowed.Where(r => Midpoint(r) is not null), target)
             : fallback);
     }
 
