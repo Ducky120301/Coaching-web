@@ -15,6 +15,27 @@ public static class PlanImportErrors
     public static readonly Error DecisionsInvalid =
         new("planimport.decisions_invalid", "Không đọc được lựa chọn import. Tải lại trang rồi thử lại.");
 
+    // @BR-f15-import-giao-an-claude-006
+    public static readonly Error NoPhaseSelected = new("planimport.no_phase_selected", "Chọn ít nhất một phase để import.");
+
+    // @BR-f15-import-giao-an-claude-008
+    public static readonly Error StartRequired = new("planimport.start_required", "Chọn ngày bắt đầu phase đầu.");
+
+    /// <summary>@BR-f15-import-giao-an-claude-029: extensions unmatched (khoá tên chưa khớp), pending (id vấn đề chưa xác nhận).</summary>
+    public static Error Unresolved(IReadOnlyList<string> unmatched, IReadOnlyList<string> pending) =>
+        new("planimport.unresolved", "Còn tên chưa khớp thư viện hoặc giá trị chưa xác nhận. Xử lý hết rồi tạo lại.", ErrorKind.Validation,
+            new Dictionary<string, object?> { ["unmatched"] = unmatched, ["pending"] = pending });
+
+    /// <summary>@BR-f15-import-giao-an-claude-030: extension items — mọi bài / thực phẩm không còn đang hiện.</summary>
+    public static Error LibraryChanged(IReadOnlyList<PlanImportLibraryItemDto> items) =>
+        new("planimport.library_changed", "Có bài tập hoặc thực phẩm không còn trong thư viện.", ErrorKind.Validation,
+            new Dictionary<string, object?> { ["items"] = items });
+
+    /// <summary>@BR-f15-import-giao-an-claude-031: extension violations — mọi vi phạm ràng buộc nội dung.</summary>
+    public static Error InvalidContent(IReadOnlyList<PlanImportViolationDto> violations) =>
+        new("planimport.invalid_content", "Phase trong file vi phạm ràng buộc soạn phase.", ErrorKind.Validation,
+            new Dictionary<string, object?> { ["violations"] = violations });
+
     /// <summary>@BR-f15-import-giao-an-claude-003: extensions phase (thứ tự 1..n trong file), phaseName, reason.</summary>
     public static Error PhaseIncomplete(int phase, string? phaseName, string reason)
     {

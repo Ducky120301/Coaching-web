@@ -72,6 +72,7 @@ public static class DependencyInjection
         services.AddScoped<CreatePhaseHandler>(); // @ADR-f05a-phase-buoi-tap-001 @BR-f05a-phase-buoi-tap-001
         services.AddScoped<ClonePhaseHandler>(); // @ADR-f05c-nhan-ban-phase-003
         services.AddScoped<PreviewPlanImportHandler>(); // @ADR-f15-import-giao-an-claude-001
+        services.AddScoped<CreatePlanImportHandler>(); // @ADR-f15-import-giao-an-claude-002
         services.AddScoped<GetPhaseHandler>();
         services.AddScoped<ListPhasesHandler>();
         services.AddScoped<PhaseActivation>(); // @ADR-f06a-phat-hanh-vong-doi-004 @ADR-f06a-phat-hanh-vong-doi-005

@@ -32,6 +32,30 @@ public sealed class PhaseImportsController : AdminControllerBase
         return (await handler.HandleAsync(studentId, form.File!, form.Decisions, cancellationToken)).ToActionResult(this);
     }
 
+    // @ADR-f15-import-giao-an-claude-001 @ADR-f15-import-giao-an-claude-002: đọc lại file + quyết định, phân tích lại rồi tạo các phase Nháp
+    // trong một transaction; 201 { phaseIds }
+    [HttpPost("~/api/admin/students/{studentId:guid}/phase-imports")]
+    [Consumes("multipart/form-data")]
+    [DisableFormValueModelBinding]
+    [RequestSizeLimit(LimitBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = LimitBytes, MemoryBufferThreshold = (int)LimitBytes)]
+    [ProducesResponseType<PlanImportCreatedDto>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> Create(Guid studentId, [FromServices] CreatePlanImportHandler handler,
+        [FromServices] ILogger<PhaseImportsController> logger, CancellationToken cancellationToken)
+    {
+        var form = await ReadAsync(cancellationToken);
+        if (form.Error is { } error)
+            return error.ToProblem(this);
+
+        var result = await handler.HandleAsync(studentId, form.File!, form.Decisions, cancellationToken);
+        if (!result.IsSuccess)
+            return result.Error!.ToProblem(this);
+
+        // Monitoring: chỉ số phase, không log nội dung file
+        logger.LogInformation("Import giáo án Claude: tạo {Count} phase nháp", result.Value.PhaseIds.Count);
+        return StatusCode(StatusCodes.Status201Created, result.Value);
+    }
+
     /// <summary>Đọc multipart: phần "file" (bắt buộc, ≤ 5 MB) và phần "decisions" (JSON, tuỳ chọn).</summary>
     private async Task<(byte[]? File, PlanImportDecisions? Decisions, Error? Error)> ReadAsync(CancellationToken cancellationToken)
     {
