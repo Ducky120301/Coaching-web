@@ -65,19 +65,33 @@ public static class PlanImportAnalyzer
         var context = new Context(decisions, library);
         var analyzed = new List<AnalyzedPhase>(phases.Count);
         var next = start;
+        var overflowed = false;
         for (var i = 0; i < phases.Count; i++)
         {
             var isSelected = selected.Contains(i);
-            analyzed.Add(AnalyzePhase(i, phases[i], isSelected, isSelected ? next : null, context));
-            // @BR-f15-import-giao-an-claude-009: phase được chọn kế tiếp bắt đầu ngay sau ngày kết thúc của phase được chọn liền trước
-            if (isSelected && next is { } phaseStart && phases[i].Weeks is { } weeks && weeks > 0)
-                next = phaseStart.AddDays(7 * weeks);
+            var phaseStart = isSelected ? next : null;
+            var end = EndOf(phaseStart, phases[i].Weeks);
+            analyzed.Add(AnalyzePhase(i, phases[i], isSelected, phaseStart, end, context));
+            if (!isSelected)
+                continue;
+
+            // @BR-f15-import-giao-an-claude-031: có ngày bắt đầu (coach / file) mà không tính được ngày của phase vì vượt lịch → vi phạm, không lỗi 500.
+            // Số tuần ngoài 1–52 đã được ImportPhaseChecks báo (phase.weeks_out_of_range).
+            var beyondCalendar = phaseStart is null ? overflowed : WeeksInRange(phases[i].Weeks) && end is null;
+            if (beyondCalendar)
+                context.Violations.Add(new PlanImportViolationDto(i, "startDate", "phase.dates_out_of_range",
+                    "Ngày bắt đầu hoặc kết thúc của phase vượt quá giới hạn lịch."));
+
+            // @BR-f15-import-giao-an-claude-009: phase được chọn kế tiếp bắt đầu ngay sau ngày kết thúc của phase được chọn liền trước; không
+            // tính được ngày kết thúc (số tuần ngoài 1–52, vượt lịch) → phase sau không có ngày
+            next = end is { } last && last < DateOnly.MaxValue ? last.AddDays(1) : null;
+            overflowed = beyondCalendar || end == DateOnly.MaxValue;
         }
 
         return new PlanImportAnalysis(fileStart, start, analyzed, context.Unmatched, context.Issues, context.Violations, context.LibraryChanged);
     }
 
-    private static AnalyzedPhase AnalyzePhase(int index, ClaudePhase phase, bool selected, DateOnly? start, Context context)
+    private static AnalyzedPhase AnalyzePhase(int index, ClaudePhase phase, bool selected, DateOnly? start, DateOnly? end, Context context)
     {
         var days = phase.Schedule?.Days ?? [];
         var fileSessions = phase.Sessions ?? [];
@@ -98,7 +112,7 @@ public static class PlanImportAnalyzer
             Meals: nutrition.Meals, PinOriginalMenu: true, Supplements: nutrition.Supplements, Targets: nutrition.Targets,
             CheckInMetrics: DefaultCheckIn);
         var view = new PlanImportPhaseDto(index, phase.Name, phase.Weeks, phase.N, phase.Target, phase.Schedule?.Note, start,
-            EndOf(start, phase.Weeks), selected, sessionViews, nutrition.MealViews, nutrition.SupplementViews, nutrition.TargetViews);
+            end, selected, sessionViews, nutrition.MealViews, nutrition.SupplementViews, nutrition.TargetViews);
 
         // @BR-f15-import-giao-an-claude-031 @ADR-f15-import-giao-an-claude-007: chỉ phase được chọn
         if (selected)
@@ -181,8 +195,13 @@ public static class PlanImportAnalyzer
     private static int? ToInt(string? value) =>
         int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : null;
 
+    /// <summary>Ngày kết thúc; chỉ tính khi số tuần trong 1–52 và không vượt <see cref="DateOnly.MaxValue"/> (không thì null — không ném lỗi).</summary>
     private static DateOnly? EndOf(DateOnly? start, int? weeks) =>
-        start is { } from && weeks is { } count && count > 0 ? PhaseTimeline.Of(from, count).EndDate : null;
+        start is { } from && WeeksInRange(weeks) && from.DayNumber + 7L * weeks!.Value - 1 <= DateOnly.MaxValue.DayNumber
+            ? PhaseTimeline.Of(from, weeks.Value).EndDate
+            : null;
+
+    private static bool WeeksInRange(int? weeks) => weeks is >= Phase.MinWeeks and <= Phase.MaxWeeks;
 
     private sealed record Nutrition(
         IReadOnlyList<MealCommand?> Meals,
@@ -226,9 +245,11 @@ public static class PlanImportAnalyzer
                     resolved.Item?.Unit.ToString(), amount));
             }
 
-            // @BR-f15-import-giao-an-claude-028: giờ trống → bữa không có giờ
-            var startTime = ImportSuggestions.MealTime(meal.Time is { Count: > 0 } startTimes ? startTimes[0] : null);
-            var endTime = ImportSuggestions.MealTime(meal.Time is { Count: > 1 } endTimes ? endTimes[1] : null);
+            // @BR-f15-import-giao-an-claude-028: giờ trống → bữa không có giờ; giờ không đọc được → vấn đề "time" chờ coach
+            var startTime = MealTime(phaseIndex, m, "start", phase.Name, meal, meal.Time is { Count: > 0 } startTimes ? startTimes[0] : null,
+                selected, context);
+            var endTime = MealTime(phaseIndex, m, "end", phase.Name, meal, meal.Time is { Count: > 1 } endTimes ? endTimes[1] : null,
+                selected, context);
             meals.Add(new MealCommand(null, null, meal.Name, startTime, endTime, items));
             mealViews.Add(new PlanImportMealDto(meal.Name, startTime, endTime, itemViews));
         }
@@ -260,6 +281,12 @@ public static class PlanImportAnalyzer
 
         return new Nutrition(meals, supplements, targets, mealViews, supplementViews, new PlanImportTargetsDto(steps, water, salt));
     }
+
+    // @BR-f15-import-giao-an-claude-028: giờ coach xác nhận ("7:15") chuẩn hoá về "HH:mm"
+    private static string? MealTime(int phaseIndex, int mealIndex, string field, string? phaseName, ClaudeMeal meal, string? text, bool selected,
+        Context context) =>
+        ImportSuggestions.MealTime(context.Resolve($"p{phaseIndex}.m{mealIndex}.{field}", phaseIndex, $"{phaseName} · {meal.Name}",
+            ImportIssueKinds.Time, text, ImportSuggestions.MealTime(text), ImportSuggestions.IsValidMealTime, null, null, selected)).Value;
 
     private static string? Target(int phaseIndex, string? phaseName, string field, string label, string? text, TargetType type, bool selected,
         Context context) =>

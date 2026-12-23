@@ -58,4 +58,5 @@ public static class PhaseIncompleteReasons
     public const string ScheduleDays = "có lịch tuần không đủ 7 ngày";
     public const string Sessions = "thiếu danh sách buổi";
     public const string UnknownSession = "có lịch tuần trỏ tới buổi không tồn tại";
+    public const string EmptyEntry = "có mục trống trong danh sách bài, bữa, món hoặc thực phẩm bổ sung";
 }

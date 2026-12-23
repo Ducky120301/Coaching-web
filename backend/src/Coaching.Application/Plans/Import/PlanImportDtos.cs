@@ -94,4 +94,5 @@ public static class ImportIssueKinds
     public const string Target = "target";
     public const string Group = "group";
     public const string Note = "note";
+    public const string Time = "time";
 }

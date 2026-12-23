@@ -23,16 +23,22 @@ public static partial class ImportSuggestions
     private static readonly Regex TargetValue = new(@"^\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?$", RegexOptions.CultureInvariant, MatchTimeout);
 
     // @BR-f15-import-giao-an-claude-018 @BR-f15-import-giao-an-claude-019
-    public static ImportReading Quantity(string? text, FoodUnit unit)
+    public static ImportReading Quantity(string? text, FoodUnit unit) => Guarded(() => QuantityOf(text, unit), ImportReading.Suggest(null));
+
+    private static ImportReading QuantityOf(string? text, FoodUnit unit)
     {
         var match = QuantityText.Match(text?.Trim() ?? "");
         // khác đơn vị thư viện (hoặc không ghi đơn vị) → không gợi ý số, coach nhập lượng
         if (!match.Success || UnitOf(match.Groups[3].Value, unit) != unit)
             return ImportReading.Suggest(null);
 
-        var low = Parse(match.Groups[1].Value);
+        // số quá lớn (vượt khả năng lưu của lượng) → không gợi ý số
+        if (Parse(match.Groups[1].Value) is not { } low || low > FoodQuantity.StorageMax)
+            return ImportReading.Suggest(null);
         if (match.Groups[2].Success)
-            return ImportReading.Suggest(Format(RoundFor(unit, (low + Parse(match.Groups[2].Value)) / 2)));
+            return Parse(match.Groups[2].Value) is { } high && high <= FoodQuantity.StorageMax
+                ? ImportReading.Suggest(Format(RoundFor(unit, (low + high) / 2)))
+                : ImportReading.Suggest(null);
         return TryQuantity(Format(low), unit) is not null
             ? ImportReading.Ok(Format(low))
             : ImportReading.Suggest(Format(RoundFor(unit, low)));
@@ -56,7 +62,9 @@ public static partial class ImportSuggestions
 
     // @BR-f15-import-giao-an-claude-022 @BR-f15-import-giao-an-claude-023: rõ một khoảng / một số hợp lệ → nhận; không → gợi ý khoảng/số đầu
     // tiên đọc được, không có → gợi ý để trống
-    public static ImportReading Target(string? text, TargetType type)
+    public static ImportReading Target(string? text, TargetType type) => Guarded(() => TargetOf(text, type), ImportReading.Suggest(null));
+
+    private static ImportReading TargetOf(string? text, TargetType type)
     {
         if (string.IsNullOrWhiteSpace(text))
             return ImportReading.Ok(null);
@@ -64,12 +72,11 @@ public static partial class ImportSuggestions
         if (clear.Success)
         {
             var value = TargetText(clear);
-            return IsValidTarget(type, value) ? ImportReading.Ok(value) : ImportReading.Suggest(null);
+            return value is not null && IsValidTarget(type, value) ? ImportReading.Ok(value) : ImportReading.Suggest(null);
         }
         var first = TargetFirst.Match(text);
-        if (!first.Success)
+        if (!first.Success || TargetText(first) is not { } suggestion)
             return ImportReading.Suggest(null);
-        var suggestion = TargetText(first);
         return ImportReading.Suggest(IsValidTarget(type, suggestion) ? suggestion : null);
     }
 
@@ -78,9 +85,8 @@ public static partial class ImportSuggestions
     {
         if (string.IsNullOrWhiteSpace(value))
             return true;
-        if (!TargetValue.IsMatch(value.Trim()))
+        if (!Guarded(() => TargetValue.IsMatch(value.Trim()), false) || ToTargetCommand(value) is not { } command)
             return false;
-        var command = ToTargetCommand(value)!;
         try
         {
             ActivityTarget.Create(type, command.Kind, command.From, command.To);
@@ -97,10 +103,13 @@ public static partial class ImportSuggestions
     {
         if (string.IsNullOrWhiteSpace(value))
             return null;
+        // số quá lớn / không đọc được → không có chỉ tiêu dùng được (IsValidTarget = false)
         var parts = value.Trim().Split('-');
-        return parts.Length == 2
-            ? new TargetCommand("Range", Parse(parts[0]), Parse(parts[1]))
-            : new TargetCommand("Exact", Parse(parts[0]), null);
+        if (Parse(parts[0]) is not { } from)
+            return null;
+        if (parts.Length != 2)
+            return new TargetCommand("Exact", from, null);
+        return Parse(parts[1]) is { } to ? new TargetCommand("Range", from, to) : null;
     }
 
     // @BR-f15-import-giao-an-claude-025 @BR-f15-import-giao-an-claude-026: Pre-workout / Post-workout / "Vitamin…" / "Vi chất…"; lạ → null
@@ -118,11 +127,26 @@ public static partial class ImportSuggestions
         return null;
     }
 
-    // @BR-f15-import-giao-an-claude-028: "7:00" / "07:00" → "07:00"; trống → null (bữa không có giờ)
-    public static string? MealTime(string? text) =>
-        TimeOnly.TryParse(text?.Trim(), CultureInfo.InvariantCulture, out var time)
-            ? time.ToString("HH:mm", CultureInfo.InvariantCulture)
-            : null;
+    // @BR-f15-import-giao-an-claude-028: "7:00" / "07:00" → "07:00"; trống → không giờ; ghi mà không đọc được ("sáng", "07:00-08:00") → coach
+    // nhập giờ hoặc xác nhận để trống (không gợi ý)
+    public static ImportReading MealTime(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return ImportReading.Ok(null);
+        return TimeOnly.TryParse(text.Trim(), CultureInfo.InvariantCulture, out var time)
+            ? ImportReading.Ok(time.ToString("HH:mm", CultureInfo.InvariantCulture))
+            : ImportReading.Suggest(null);
+    }
+
+    /// <summary>@BR-f15-import-giao-an-claude-028: giờ coach xác nhận — "HH:mm" (hoặc "H:mm") hoặc để trống.</summary>
+    public static bool IsValidMealTime(string? value) =>
+        string.IsNullOrWhiteSpace(value) || TryClock(value, out _);
+
+    /// <summary>"HH:mm" / "H:mm" → giờ.</summary>
+    internal static bool TryClock(string? value, out TimeOnly time) =>
+        TimeOnly.TryParseExact(value?.Trim(), ClockFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out time);
+
+    private static readonly string[] ClockFormats = ["HH:mm", "H:mm"];
 
     // @ADR-f15-import-giao-an-claude-008: đồng nghĩa đơn vị — gram/g, quả/piece, muỗng/spoon/scoop theo đơn vị thư viện, thìa/teaspoon
     private static FoodUnit? UnitOf(string word, FoodUnit libraryUnit) => LibraryNameKey.For(word) switch
@@ -139,12 +163,18 @@ public static partial class ImportSuggestions
         ? Math.Max(1m, Math.Round(value, MidpointRounding.AwayFromZero))
         : Math.Max(FoodQuantity.MinCount, Math.Round(value * 2, MidpointRounding.AwayFromZero) / 2);
 
-    private static string TargetText(Match match) => match.Groups[2].Success
-        ? $"{Format(TargetNumberOf(match.Groups[1].Value))}-{Format(TargetNumberOf(match.Groups[2].Value))}"
-        : Format(TargetNumberOf(match.Groups[1].Value));
+    /// <summary>"từ" | "từ-đến"; số quá lớn → null (không đọc được).</summary>
+    private static string? TargetText(Match match)
+    {
+        if (TargetNumberOf(match.Groups[1].Value) is not { } from)
+            return null;
+        if (!match.Groups[2].Success)
+            return Format(from);
+        return TargetNumberOf(match.Groups[2].Value) is { } to ? $"{Format(from)}-{Format(to)}" : null;
+    }
 
-    private static decimal TargetNumberOf(string text) => ThousandGroups.IsMatch(text)
-        ? decimal.Parse(text.Replace(",", "", StringComparison.Ordinal).Replace(".", "", StringComparison.Ordinal), NumberStyles.None,
-            CultureInfo.InvariantCulture)
+    private static decimal? TargetNumberOf(string text) => ThousandGroups.IsMatch(text)
+        ? decimal.TryParse(text.Replace(",", "", StringComparison.Ordinal).Replace(".", "", StringComparison.Ordinal), NumberStyles.None,
+            CultureInfo.InvariantCulture, out var grouped) ? grouped : null
         : Parse(text);
 }

@@ -6,7 +6,7 @@ namespace Coaching.Application.Plans.Import;
 /// <summary>
 /// @ADR-f15-import-giao-an-claude-007 @BR-f15-import-giao-an-claude-031: kiểm gom (không dừng ở lỗi đầu) ràng buộc nội dung phase trước khi
 /// ghi — tên phase ≤ 100, tuần 1–52, buổi/tuần 1–7, mục tiêu ≤ 200, ghi chú lịch ≤ 2000, tên buổi ≤ 100, nhóm cơ ≤ 200, ghi chú bài ≤ 500,
-/// tên/liều bổ sung ≤ 100, mỗi thứ ≤ 1 buổi — dùng chính hằng số của domain. Domain vẫn là lưới an toàn (DomainException → 400).
+/// tên/liều bổ sung ≤ 100, tên bữa ≤ 100, giờ bữa không ngược, mỗi thứ ≤ 1 buổi — dùng chính hằng số của domain. Domain vẫn là lưới an toàn (DomainException → 400).
 /// </summary>
 public static class ImportPhaseChecks
 {
@@ -92,16 +92,22 @@ public static class ImportPhaseChecks
                 Add($"supplements[{k}].dose", "supplement.dose_too_long", $"Liều dùng tối đa {PhaseSupplement.DoseMaxLength} ký tự.");
         }
 
-        // @BR-f15-import-giao-an-claude-031: tên bữa bắt buộc; có giờ kết thúc thì phải có giờ bắt đầu
+        // @BR-f15-import-giao-an-claude-031 @BR-f05b-thuc-don-chi-tieu-002 @BR-f05b-thuc-don-chi-tieu-003 @BR-f05b-thuc-don-chi-tieu-004: tên bữa
+        // bắt buộc, ≤ Meal.NameMaxLength; có giờ kết thúc thì phải có giờ bắt đầu; bắt đầu không sau kết thúc
         var meals = command.Meals ?? [];
         for (var m = 0; m < meals.Count; m++)
         {
             if (meals[m] is not { } meal)
                 continue;
-            if (string.IsNullOrWhiteSpace(meal.Name))
+            var mealName = meal.Name?.Trim();
+            if (string.IsNullOrEmpty(mealName))
                 Add($"meals[{m}].name", "meal.name_required", "Nhập tên bữa ăn.");
+            else if (mealName.Length > Meal.NameMaxLength)
+                Add($"meals[{m}].name", "meal.name_too_long", $"Tên bữa tối đa {Meal.NameMaxLength} ký tự.");
             if (string.IsNullOrWhiteSpace(meal.StartTime) && !string.IsNullOrWhiteSpace(meal.EndTime))
                 Add($"meals[{m}].startTime", "meal.time_incomplete", "Bữa có giờ kết thúc thì phải có giờ bắt đầu.");
+            else if (ImportSuggestions.TryClock(meal.StartTime, out var from) && ImportSuggestions.TryClock(meal.EndTime, out var to) && from > to)
+                Add($"meals[{m}].startTime", "meal.time_reversed", "Giờ bắt đầu của bữa đang sau giờ kết thúc.");
         }
 
         return found;

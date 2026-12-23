@@ -73,16 +73,35 @@ public static class ClaudePlanReader
         return file;
     }
 
-    /// <summary>Nội dung giữa thẻ mở script đầu tiên có id="plan" + type="application/json" và "&lt;/script" kế tiếp.</summary>
+    /// <summary>
+    /// Nội dung giữa thẻ mở script đầu tiên có id="plan" + type="application/json" và "&lt;/script" kế tiếp. Thẻ mở tìm bằng IndexOf (tuyến tính,
+    /// không regex trên cả file — NFR-f15-import-giao-an-claude-001); regex chỉ chạy trên từng thẻ, quá giờ → coi như không đọc được.
+    /// </summary>
     private static string? PlanJson(string text)
     {
-        foreach (Match tag in OpeningTag.Matches(text))
+        const string open = "<script";
+        try
         {
-            if (!PlanId.IsMatch(tag.Value) || !JsonType.IsMatch(tag.Value))
-                continue;
-            var start = tag.Index + tag.Length;
-            var end = text.IndexOf("</script", start, StringComparison.OrdinalIgnoreCase);
-            return end < 0 ? null : text[start..end];
+            for (var at = text.IndexOf(open, StringComparison.OrdinalIgnoreCase); at >= 0;
+                 at = text.IndexOf(open, at + open.Length, StringComparison.OrdinalIgnoreCase))
+            {
+                var after = at + open.Length;
+                if (after < text.Length && (char.IsLetterOrDigit(text[after]) || text[after] == '_'))
+                    continue; // "<scripts", "<script_x": không phải thẻ script
+                var close = text.IndexOf('>', after);
+                if (close < 0)
+                    return null; // không còn ">" nào phía sau → không thẻ nào kế tiếp đóng được
+                var tag = text[at..(close + 1)];
+                if (!PlanId.IsMatch(tag) || !JsonType.IsMatch(tag))
+                    continue;
+                var start = close + 1;
+                var end = text.IndexOf("</script", start, StringComparison.OrdinalIgnoreCase);
+                return end < 0 ? null : text[start..end];
+            }
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return null;
         }
         return null;
     }
@@ -102,8 +121,16 @@ public static class ClaudePlanReader
             return PhaseIncompleteReasons.ScheduleDays;
         if (phase.Sessions is not { Count: > 0 } sessions || sessions.Any(s => s is null))
             return PhaseIncompleteReasons.Sessions;
+        // mục null trong danh sách (System.Text.Json không gọi converter cho null) → từ chối thay vì lỗi 500 khi phân tích
+        if (HasEmptyEntry(phase))
+            return PhaseIncompleteReasons.EmptyEntry;
 
         var keys = sessions.Select(s => s.Key).OfType<string>().Where(k => k.Length > 0).ToHashSet(StringComparer.Ordinal);
         return days.Any(d => !string.IsNullOrEmpty(d) && !keys.Contains(d)) ? PhaseIncompleteReasons.UnknownSession : null;
     }
+
+    private static bool HasEmptyEntry(ClaudePhase phase) =>
+        phase.Sessions!.Any(s => s.Exercises?.Any(e => e is null) == true)
+        || phase.Nutrition?.Meals?.Any(m => m is null || m.Items?.Any(i => i is null) == true) == true
+        || phase.Nutrition?.SuppGroups?.Any(g => g is null || g.Items?.Any(i => i is null) == true) == true;
 }

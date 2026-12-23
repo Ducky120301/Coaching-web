@@ -32,7 +32,10 @@ public static partial class ImportSuggestions
     private static TimeSpan MatchTimeout => TimeSpan.FromSeconds(1);
 
     // @BR-f15-import-giao-an-claude-016 @BR-f15-import-giao-an-claude-017
-    public static ImportReading Sets(string? text, int fallback)
+    public static ImportReading Sets(string? text, int fallback) =>
+        Guarded(() => SetsOf(text, fallback), ImportReading.Suggest(Invariant(fallback)));
+
+    private static ImportReading SetsOf(string? text, int fallback)
     {
         var value = text?.Trim();
         if (int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var sets) && PlanDose.SetsAllowed.Contains(sets))
@@ -41,7 +44,9 @@ public static partial class ImportSuggestions
     }
 
     // @BR-f15-import-giao-an-claude-016 @BR-f15-import-giao-an-claude-017
-    public static ImportReading Reps(string? text, string fallback)
+    public static ImportReading Reps(string? text, string fallback) => Guarded(() => RepsOf(text, fallback), ImportReading.Suggest(fallback));
+
+    private static ImportReading RepsOf(string? text, string fallback)
     {
         var code = DoseCode(text);
         if (code is not null && PlanDose.RepsAllowed.Contains(code))
@@ -52,7 +57,9 @@ public static partial class ImportSuggestions
     }
 
     // @BR-f15-import-giao-an-claude-016 @BR-f15-import-giao-an-claude-017: trống → RIR mặc định của bài thư viện (fallback)
-    public static ImportReading Rir(string? text, string fallback)
+    public static ImportReading Rir(string? text, string fallback) => Guarded(() => RirOf(text, fallback), ImportReading.Suggest(fallback));
+
+    private static ImportReading RirOf(string? text, string fallback)
     {
         var code = DoseCode(text);
         if (code is not null && PlanDose.RirAllowed.Contains(code))
@@ -61,20 +68,26 @@ public static partial class ImportSuggestions
     }
 
     // @BR-f15-import-giao-an-claude-016 @BR-f15-import-giao-an-claude-017: "120s" / "120" / "2 phút" → giây
-    public static ImportReading Rest(string? text, int fallback)
+    // số quá lớn (tràn int) → như không đọc được số: gợi ý nghỉ mặc định của bài
+    public static ImportReading Rest(string? text, int fallback) =>
+        Guarded(() => RestOf(text, fallback), ImportReading.Suggest(Invariant(fallback)));
+
+    private static ImportReading RestOf(string? text, int fallback)
     {
         var match = RestText.Match(text?.Trim() ?? "");
-        if (!match.Success)
+        if (!match.Success || !int.TryParse(match.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var amount))
             return ImportReading.Suggest(Invariant(fallback));
         var unit = match.Groups[2].Value.ToLowerInvariant();
-        var seconds = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) * (unit is "m" or "min" or "phút" ? 60 : 1);
-        return PlanDose.RestAllowed.Contains(seconds)
-            ? ImportReading.Ok(Invariant(seconds))
+        var seconds = (long)amount * (unit is "m" or "min" or "phút" ? 60 : 1);
+        return seconds <= int.MaxValue && PlanDose.RestAllowed.Contains((int)seconds)
+            ? ImportReading.Ok(Invariant((int)seconds))
             : ImportReading.Suggest(Invariant(Nearest(PlanDose.RestAllowed, seconds)));
     }
 
     // @BR-f15-import-giao-an-claude-020 @BR-f15-import-giao-an-claude-021: trùng kiểu → nhận; không → bỏ hậu tố số, không ra kiểu → không kiểu
-    public static ImportReading SessionType(string? code)
+    public static ImportReading SessionType(string? code) => Guarded(() => SessionTypeOf(code), ImportReading.Suggest(null));
+
+    private static ImportReading SessionTypeOf(string? code)
     {
         if (string.IsNullOrWhiteSpace(code))
             return ImportReading.Ok(null);
@@ -114,16 +127,29 @@ public static partial class ImportSuggestions
     private static string? KnownType(string code) =>
         SessionTypes.AllCodes.FirstOrDefault(c => string.Equals(c, code, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>"a-b" → (a+b)/2; số đầu tiên đọc được; không có số → null.</summary>
+    /// <summary>"a-b" → (a+b)/2; số đầu tiên đọc được; không có số / số quá lớn → null.</summary>
     private static decimal? Midpoint(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
             return null;
         var range = Range.Match(text);
         if (range.Success)
-            return (Parse(range.Groups[1].Value) + Parse(range.Groups[2].Value)) / 2;
+            return Parse(range.Groups[1].Value) is { } low && Parse(range.Groups[2].Value) is { } high ? low / 2 + high / 2 : null;
         var first = Number.Match(text);
         return first.Success ? Parse(first.Value) : null;
+    }
+
+    /// <summary>NFR-f15-import-giao-an-claude-001: regex quá giờ (giá trị dài bất thường) → coi như giá trị không đọc được.</summary>
+    private static T Guarded<T>(Func<T> read, T unreadable)
+    {
+        try
+        {
+            return read();
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return unreadable;
+        }
     }
 
     // @ADR-f15-import-giao-an-claude-008: gần nhất; hoà → mức nhỏ hơn
@@ -137,8 +163,9 @@ public static partial class ImportSuggestions
         .First()
         .Code;
 
-    private static decimal Parse(string number) =>
-        decimal.Parse(number.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+    /// <summary>Số trong file ("2.5" / "2,5"); quá lớn với decimal → null (không đọc được số).</summary>
+    private static decimal? Parse(string number) =>
+        decimal.TryParse(number.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value) ? value : null;
 
     private static string Format(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
