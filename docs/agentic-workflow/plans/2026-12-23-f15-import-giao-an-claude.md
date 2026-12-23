@@ -6560,7 +6560,7 @@ EOF
 - Consumes: Task 11 UI (link "Import file Claude", heading "Import giáo án Claude", label "Chọn file .html", checkbox tên phase, label "Ngày bắt đầu phase đầu"); step e2e sẵn có `coach {string} đã đăng nhập` (student-profile.steps.ts) và `học viên {string} đang coaching` (phase-clone.steps.ts — ghi `world.cloneStudents`).
 - Produces: `claudePlanHtml(phases: { name: string; weeks: number }[], startDate?: string): ClaudePlanFile`; world `claudePlan`, `claudePlanPhases`; step `coach có file giáo án Claude với hai phase {string} và {string}`, `coach có file giáo án Claude ghi ngày bắt đầu dd/MM/yyyy`, `coach nạp file đó cho học viên {string}`, `cả hai phase đều đang được chọn để import`, `ngày bắt đầu được gợi ý là dd/MM/yyyy`.
 
-- [ ] **Step 1: Bỏ đánh dấu chưa làm của 2 scenario @web**
+- [x] **Step 1: Bỏ đánh dấu chưa làm của 2 scenario @web**
 
 ```bash
 python -I - <<'EOF'
@@ -6575,12 +6575,12 @@ grep -c "chua-lam-f15" features/giao-an/soan/import-giao-an-claude.feature
 
 Expected: `0`.
 
-- [ ] **Step 2: Chạy dry-run, xác nhận đỏ**
+- [x] **Step 2: Chạy dry-run, xác nhận đỏ**
 
 Run: `cd frontend && npm run e2e -- --dry-run`
 Expected: FAIL — 2 scenario F15 có step `undefined` (`coach có file giáo án Claude với hai phase …`, `coach nạp file đó cho học viên …`, `cả hai phase đều đang được chọn để import`, `coach có file giáo án Claude ghi ngày bắt đầu 10/11/2026`, `ngày bắt đầu được gợi ý là 10/11/2026`).
 
-- [ ] **Step 3: Tạo `frontend/e2e/support/claude-plan.ts`**
+- [x] **Step 3: Tạo `frontend/e2e/support/claude-plan.ts`**
 
 ```ts
 /**
@@ -6620,7 +6620,7 @@ export function claudePlanHtml(phases: { name: string; weeks: number }[], startD
 }
 ```
 
-- [ ] **Step 4: Thêm trạng thái vào `frontend/e2e/support/world.ts`**
+- [x] **Step 4: Thêm trạng thái vào `frontend/e2e/support/world.ts`**
 
 (a) Ngay dưới dòng `import type { ImportedLearner, ImportFile, ImportResultBody, SkippedLine } from '../steps/import.steps';`, thêm:
 
@@ -6636,7 +6636,7 @@ import type { ClaudePlanFile } from './claude-plan';
   claudePlanPhases: string[] = [];
 ```
 
-- [ ] **Step 5: Tạo `frontend/e2e/steps/phase-import.steps.ts`**
+- [x] **Step 5: Tạo `frontend/e2e/steps/phase-import.steps.ts`**
 
 ```ts
 import { Given, Then, When } from '@cucumber/cucumber';
@@ -6695,7 +6695,7 @@ Then(/^ngày bắt đầu được gợi ý là (\d\d)\/(\d\d)\/(\d{4})$/, async
 });
 ```
 
-- [ ] **Step 6: Chạy dry-run, xác nhận xanh**
+- [x] **Step 6: Chạy dry-run, xác nhận xanh**
 
 Run: `cd frontend && npm run e2e -- --dry-run`
 Expected: PASS — không có step `undefined` hay `ambiguous`; 2 scenario F15 nằm trong danh sách (trạng thái `skipped` do dry-run). E2E thật chạy trên CI (compose).
@@ -6703,12 +6703,12 @@ Expected: PASS — không có step `undefined` hay `ambiguous`; 2 scenario F15 n
 Run: `cd frontend && npx ng test admin --watch=false && npx ng build admin`
 Expected: PASS + build thành công.
 
-- [ ] **Step 7: Kiểm truy vết**
+- [x] **Step 7: Kiểm truy vết**
 
 Run: `bash "D:/project/kv-engineering/kv-engineering/hooks/trace-coverage" 2026-12-23-f15-import-giao-an-claude`
 Expected: mọi `@BR-f15-import-giao-an-claude-001…031` và `@ADR-f15-import-giao-an-claude-001…009` có trong code + test; exit 0.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add features/giao-an/soan/import-giao-an-claude.feature frontend/e2e/support/claude-plan.ts frontend/e2e/support/world.ts \
