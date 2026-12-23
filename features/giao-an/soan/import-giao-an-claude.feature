@@ -95,7 +95,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   Rule: Mỗi lần import coach chọn ít nhất một phase trong file; mặc định mọi phase của file đều được chọn
 
     @web
-    @ignore @chua-lam-f15
     Scenario: Mọi phase của file được chọn sẵn
       Given coach có file giáo án Claude với hai phase "Phase 2: Accumulation 2" và "Phase 3: Intensification 1"
       When coach nạp file đó cho học viên "Phạm Hoàng Quân"
@@ -137,7 +136,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   Rule: Phase đầu tiên được chọn bắt đầu vào ngày coach chọn; ngày gợi ý là ngày bắt đầu ghi trong file
 
     @web
-    @ignore @chua-lam-f15
     Scenario: Ngày bắt đầu trong file được gợi ý
       Given coach có file giáo án Claude ghi ngày bắt đầu 10/11/2026
       When coach nạp file đó cho học viên "Phạm Hoàng Quân"

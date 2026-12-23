@@ -5,6 +5,7 @@ import { Browser, BrowserContext, Page, chromium } from 'playwright';
 import { ADMIN_URL, CLIENT_URL } from './env';
 import { resetScenarioClock } from './feature-dates';
 import type { ImportedLearner, ImportFile, ImportResultBody, SkippedLine } from '../steps/import.steps';
+import type { ClaudePlanFile } from './claude-plan';
 
 setDefaultTimeout(60_000);
 let browser: Browser;
@@ -47,6 +48,9 @@ export class E2EWorld extends World {
   summaryPlan: { studentId: string; phaseId: string; phaseName: string } | null = null;
   /** F11: phase Đang chạy (từ hôm nay) của học viên đăng nhập web học viên trong scenario lịch tập. */
   studentPlan: { phaseId: string; phaseName: string; sessionName: string } | null = null;
+  /** F15: file giáo án Claude dựng trong scenario + tên các phase trong file. */
+  claudePlan: ClaudePlanFile | null = null;
+  claudePlanPhases: string[] = [];
 
   async openPage(url: string): Promise<Page> {
     const page = await this.context.newPage();
