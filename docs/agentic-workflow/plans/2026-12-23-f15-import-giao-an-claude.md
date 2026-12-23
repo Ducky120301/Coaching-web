@@ -4304,7 +4304,7 @@ Màn hình (tech-design §3 "Thiết kế giao diện (UI)"): **Import giáo án
 
 **Owns:** `@ADR-f15-import-giao-an-claude-009`
 
-- [ ] **Step 1: Viết test đỏ `frontend/projects/admin/src/app/plans/phase-import.component.spec.ts`**
+- [x] **Step 1: Viết test đỏ `frontend/projects/admin/src/app/plans/phase-import.component.spec.ts`**
 
 ```ts
 import { provideHttpClient } from '@angular/common/http';
@@ -4485,7 +4485,7 @@ describe('PhaseImportComponent', () => {
 });
 ```
 
-- [ ] **Step 2: Thêm test đỏ cho danh sách phase — trong `frontend/projects/admin/src/app/plans/phase-list.component.spec.ts`**
+- [x] **Step 2: Thêm test đỏ cho danh sách phase — trong `frontend/projects/admin/src/app/plans/phase-list.component.spec.ts`**
 
 Thêm các test sau vào trong `describe('PhaseListComponent', …)`, ngay trước dấu `});` cuối cùng của file:
 
@@ -4516,12 +4516,12 @@ Thêm các test sau vào trong `describe('PhaseListComponent', …)`, ngay trư�
   });
 ```
 
-- [ ] **Step 3: Chạy test, xác nhận đỏ**
+- [x] **Step 3: Chạy test, xác nhận đỏ**
 
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-import.component.spec.ts" --include="**/plans/phase-list.component.spec.ts"`
 Expected: FAIL — `Cannot find module './phase-import.component'` và 3 test mới của phase-list fail (không thấy link / câu báo).
 
-- [ ] **Step 4: Tạo `frontend/projects/admin/src/app/plans/phase-import.component.ts`**
+- [x] **Step 4: Tạo `frontend/projects/admin/src/app/plans/phase-import.component.ts`**
 
 ```ts
 import { HttpErrorResponse } from '@angular/common/http';
@@ -4825,7 +4825,7 @@ function createErrorOf(error: unknown): CreateError {
 }
 ```
 
-- [ ] **Step 5: Tạo `frontend/projects/admin/src/app/plans/phase-import.component.html`**
+- [x] **Step 5: Tạo `frontend/projects/admin/src/app/plans/phase-import.component.html`**
 
 ```html
 <nav aria-label="Đường dẫn" class="crumbs">
@@ -4996,7 +4996,7 @@ function createErrorOf(error: unknown): CreateError {
 }
 ```
 
-- [ ] **Step 6: Tạo `frontend/projects/admin/src/app/plans/phase-import.component.scss`**
+- [x] **Step 6: Tạo `frontend/projects/admin/src/app/plans/phase-import.component.scss`**
 
 ```scss
 /* Màn import (*suy ra* — prototype không có): khung như AdSoanGiaoAn main, thẻ như "Import từ Excel" F02, chỉ dùng token. */
@@ -5056,7 +5056,7 @@ td select.ctl { height: 40px; width: 100%; min-width: 220px; }
 @media (max-width: 879.98px) { h1 { font-size: 38px; } }
 ```
 
-- [ ] **Step 7: Thêm route trong `frontend/projects/admin/src/app/app.routes.ts`**
+- [x] **Step 7: Thêm route trong `frontend/projects/admin/src/app/app.routes.ts`**
 
 Thay đoạn:
 
@@ -5078,7 +5078,7 @@ bằng:
         path: 'hoc-vien/:id/giao-an/:phaseId',
 ```
 
-- [ ] **Step 8: Nút + câu báo ở `frontend/projects/admin/src/app/plans/phase-list.component.ts`**
+- [x] **Step 8: Nút + câu báo ở `frontend/projects/admin/src/app/plans/phase-list.component.ts`**
 
 (a) Trong template, thay:
 
@@ -5126,7 +5126,7 @@ bằng:
   }
 ```
 
-- [ ] **Step 9: Chạy test, xác nhận xanh**
+- [x] **Step 9: Chạy test, xác nhận xanh**
 
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/phase-import.component.spec.ts" --include="**/plans/phase-list.component.spec.ts"`
 Expected: PASS (5 test phase-import + mọi test phase-list).
@@ -5134,11 +5134,11 @@ Expected: PASS (5 test phase-import + mọi test phase-list).
 Run: `cd frontend && npx ng build admin`
 Expected: build thành công, không lỗi template/TS.
 
-- [ ] **Step 10: So trực quan (*suy ra*) ở 390px và ≥ 1280px**
+- [x] **Step 10: So trực quan (*suy ra*) ở 390px và ≥ 1280px**
 
 Chạy `cd frontend && npm run start:admin` (proxy `/api` → API local đang chạy), mở `/hoc-vien/<id>/giao-an` → bấm "Import file Claude" → chọn file mẫu `artifact.html`. Kiểm ở 390px và 1280px: không cuộn ngang trang (bảng "Chưa khớp thư viện" cuộn trong khung), h1 38px dưới 880px, mọi màu từ token, tab bar/rail như các màn admin khác.
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add frontend/projects/admin/src/app/plans/phase-import.component.ts frontend/projects/admin/src/app/plans/phase-import.component.html \
