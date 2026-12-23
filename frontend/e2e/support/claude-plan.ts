@@ -28,7 +28,7 @@ export function claudePlanHtml(phases: { name: string; weeks: number }[], startD
       nutrition: { title: 'Thực đơn', meals: [], expectedTotal: [0, 0, 0, 0], suppGroups: [] },
     })),
   };
-  const json = JSON.stringify(plan).replace(/</g, '\u003c');
+  const json = JSON.stringify(plan).replace(/</g, '\\u003c'); // escape < để JSON không đóng thẻ script sớm
   const html = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Giáo án · Nguyễn Văn Mẫu</title></head><body>'
     + `<div id="root"></div><script type="application/json" id="plan">${json}</script></body></html>`;
   return { name: 'giao-an-claude.html', mimeType: 'text/html', buffer: Buffer.from(html, 'utf8') };
