@@ -2735,7 +2735,7 @@ EOF
 
 **Owns:** `@BR-f15-import-giao-an-claude-024` | `@ADR-f15-import-giao-an-claude-006`
 
-- [ ] **Step 1: Viết test đỏ `backend/tests/Coaching.Application.Tests/Plans/Import/PlanImportAnalyzerNutritionTests.cs`**
+- [x] **Step 1: Viết test đỏ `backend/tests/Coaching.Application.Tests/Plans/Import/PlanImportAnalyzerNutritionTests.cs`**
 
 ```csharp
 using Coaching.Application.Plans.Commands;
@@ -2858,12 +2858,12 @@ public sealed class PlanImportAnalyzerNutritionTests
 }
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Plans.Import.PlanImportAnalyzerNutrition"`
 Expected: FAIL — `Assert.True() Failure` ở `command.PinOriginalMenu` (null) và `Meals` null (`NullReferenceException`/assert fail) ở các test khác.
 
-- [ ] **Step 3: Dựng thực đơn, bổ sung, chỉ tiêu, check-in trong `PlanImportAnalyzer.cs`**
+- [x] **Step 3: Dựng thực đơn, bổ sung, chỉ tiêu, check-in trong `PlanImportAnalyzer.cs`**
 
 (a) Trong `AnalyzePhase`, thay đúng khối:
 
@@ -2984,12 +2984,12 @@ bằng:
 
 ```
 
-- [ ] **Step 4: Chạy test, xác nhận xanh**
+- [x] **Step 4: Chạy test, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Plans.Import"`
 Expected: PASS (mọi test `Plans.Import`, kể cả 6 test `PlanImportAnalyzerNutritionTests` và 9 test `PlanImportAnalyzerTests`).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Plans/Import/PlanImportAnalyzer.cs \
