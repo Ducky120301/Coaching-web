@@ -6246,7 +6246,7 @@ EOF
 - Consumes: Task 12 `PlanImportApi`, `PhaseApi.Student`; `ClaudePlan.SetTargets/ClearSupplementGroups/AddSupplementGroup/SupplementGroup/Exercise/Meal/SessionNamed/ExerciseNamed/ClearMeals/AddMeal`; `TargetDto`; `ExerciseApi.HideAsync`, `FoodApi.HideAsync/Number`; `LibraryNameKey.For`.
 - Produces: binding cho mọi câu step của Rule 022–031 (`@api`).
 
-- [ ] **Step 1: Bỏ đánh dấu chưa làm của Rule 022–031**
+- [x] **Step 1: Bỏ đánh dấu chưa làm của Rule 022–031**
 
 ```bash
 python -I - 22 23 24 25 26 27 28 29 30 31 <<'EOF'
@@ -6271,12 +6271,12 @@ grep -c "^    @ignore @chua-lam-f15$" features/giao-an/soan/import-giao-an-claud
 
 Expected: `2` (chỉ còn hai scenario `@web`).
 
-- [ ] **Step 2: Chạy acceptance, xác nhận đỏ**
+- [x] **Step 2: Chạy acceptance, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "FullyQualifiedName~Giao_An.Soan.ImportGiao&Category!=web&Category!=manual"`
 Expected: FAIL — `No matching step definition found` (vd. `file giáo án Claude có phase với chỉ tiêu bước chân "10,000–12,000", nước "3 lít", muối "5 gram"`).
 
-- [ ] **Step 3: Tạo `backend/tests/Coaching.Acceptance/Steps/PlanImportOutcomeSteps.cs`**
+- [x] **Step 3: Tạo `backend/tests/Coaching.Acceptance/Steps/PlanImportOutcomeSteps.cs`**
 
 ```csharp
 using System.Globalization;
@@ -6525,7 +6525,7 @@ public sealed class PlanImportOutcomeSteps(PlanImportApi import, PhaseApi phases
 }
 ```
 
-- [ ] **Step 4: Chạy acceptance, xác nhận xanh**
+- [x] **Step 4: Chạy acceptance, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "FullyQualifiedName~Giao_An.Soan.ImportGiao&Category!=web&Category!=manual"`
 Expected: PASS (mọi scenario `@api` của F15).
@@ -6533,7 +6533,7 @@ Expected: PASS (mọi scenario `@api` của F15).
 Run: `dotnet test backend/tests/Coaching.Acceptance/Coaching.Acceptance.csproj --filter "Category!=web&Category!=manual"`
 Expected: PASS (cả suite, không `Ambiguous step definitions`).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add features/giao-an/soan/import-giao-an-claude.feature backend/tests/Coaching.Acceptance/Steps/PlanImportOutcomeSteps.cs
