@@ -209,4 +209,16 @@ public sealed class ClaudePlanReaderTests
         Assert.Equal(PlanImportErrors.FileInvalid, result.Error);
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(2), $"took {watch.Elapsed}");
     }
+    // NFR-f15-import-giao-an-claude-001: ~700k "<script " rồi MỘT ">" ở cuối — mỗi thẻ không được quét lại tới cuối file (bậc hai)
+    [Fact]
+    public void NFR001_Many_script_openings_before_a_single_closing_bracket_are_rejected_quickly()
+    {
+        var text = string.Concat(Enumerable.Repeat("<script ", (int)(ClaudePlanReader.MaxBytes / 8) - 1)) + ">";
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        var result = ClaudePlanReader.Read(Encoding.UTF8.GetBytes(text));
+
+        Assert.Equal(PlanImportErrors.FileInvalid, result.Error);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(1), $"took {watch.Elapsed}");
+    }
 }

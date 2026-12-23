@@ -15,6 +15,9 @@ public static class ClaudePlanReader
     public const long MaxBytes = 5 * 1024 * 1024; // @BR-f15-import-giao-an-claude-002
 
     private static readonly TimeSpan MatchTimeout = TimeSpan.FromSeconds(2);
+
+    /// <summary>Thẻ mở dài hơn mức này bị bỏ qua (thẻ thật &lt;script type="application/json" id="plan"&gt; chỉ vài chục ký tự).</summary>
+    private const int MaxTagLength = 4 * 1024;
     private static readonly Regex OpeningTag = new(@"<script\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, MatchTimeout);
     private static readonly Regex PlanId = new(@"(?<![\w-])id\s*=\s*[""']plan[""']", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, MatchTimeout);
     private static readonly Regex JsonType = new(@"(?<![\w-])type\s*=\s*[""']application/json[""']", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
@@ -82,21 +85,27 @@ public static class ClaudePlanReader
         const string open = "<script";
         try
         {
-            for (var at = text.IndexOf(open, StringComparison.OrdinalIgnoreCase); at >= 0;
-                 at = text.IndexOf(open, at + open.Length, StringComparison.OrdinalIgnoreCase))
+            var from = 0;
+            while (from < text.Length && text.IndexOf(open, from, StringComparison.OrdinalIgnoreCase) is var at and >= 0)
             {
                 var after = at + open.Length;
                 if (after < text.Length && (char.IsLetterOrDigit(text[after]) || text[after] == '_'))
-                    continue; // "<scripts", "<script_x": không phải thẻ script
+                {
+                    from = after; // "<scripts", "<script_x": không phải thẻ script
+                    continue;
+                }
                 var close = text.IndexOf('>', after);
                 if (close < 0)
                     return null; // không còn ">" nào phía sau → không thẻ nào kế tiếp đóng được
+                // "<script" nằm trước ">" của thẻ này là chữ trong thuộc tính, không phải thẻ mới → tìm tiếp sau ">" (mỗi ký tự quét một lần)
+                from = close + 1;
+                if (close - at > MaxTagLength)
+                    continue; // thẻ dài bất thường: không cắt chuỗi, không chạy regex
                 var tag = text[at..(close + 1)];
                 if (!PlanId.IsMatch(tag) || !JsonType.IsMatch(tag))
                     continue;
-                var start = close + 1;
-                var end = text.IndexOf("</script", start, StringComparison.OrdinalIgnoreCase);
-                return end < 0 ? null : text[start..end];
+                var end = text.IndexOf("</script", close + 1, StringComparison.OrdinalIgnoreCase);
+                return end < 0 ? null : text[(close + 1)..end];
             }
         }
         catch (RegexMatchTimeoutException)

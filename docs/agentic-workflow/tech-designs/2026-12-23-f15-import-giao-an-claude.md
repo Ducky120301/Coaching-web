@@ -132,6 +132,8 @@ POST /api/admin/students/{studentId}/phase-imports              (AdminOnly)
       | planimport.unresolved { unmatched: [key], pending: [issueId] }
       | planimport.library_changed { items: [{ kind: exercise|food, name }] }
       | planimport.invalid_content { violations: [{ phase, field, code }] }
+        // code = mã ràng buộc soạn phase (phase.*, session.*, meal.*, supplement.*, plan.note_too_long) hoặc
+        // phase.dates_out_of_range (field startDate: ngày bắt đầu/kết thúc vượt giới hạn lịch, vd. bắt đầu 9999-12-20)
   404 student.not_found ; 409 phase.student_ended
 
 decisions = {
