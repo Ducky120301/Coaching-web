@@ -95,4 +95,25 @@ public sealed class ImportPhaseChecksTests
 
         Assert.Equal(("meals[0].startTime", "meal.time_incomplete"), (violation.Field, violation.Code));
     }
+    // @BR-f15-import-giao-an-claude-031: giờ bắt đầu sau giờ kết thúc (22:00–01:00) → vi phạm ở xem trước, không để Domain chặn lúc tạo
+    [Fact]
+    public void BR031_Meal_starting_after_it_ends_is_a_violation()
+    {
+        var command = Valid() with { Meals = [new MealCommand(null, null, "Bữa khuya", "22:00", "01:00", [])] };
+
+        var violation = Assert.Single(ImportPhaseChecks.Check(0, command, Days, Names));
+
+        Assert.Equal(("meals[0].startTime", "meal.time_reversed"), (violation.Field, violation.Code));
+    }
+
+    // @BR-f15-import-giao-an-claude-031: tên bữa dài quá Meal.NameMaxLength
+    [Fact]
+    public void BR031_Meal_name_over_the_limit_is_a_violation()
+    {
+        var command = Valid() with { Meals = [new MealCommand(null, null, new string('b', Meal.NameMaxLength + 1), null, null, [])] };
+
+        var violation = Assert.Single(ImportPhaseChecks.Check(0, command, Days, Names));
+
+        Assert.Equal(("meals[0].name", "meal.name_too_long"), (violation.Field, violation.Code));
+    }
 }

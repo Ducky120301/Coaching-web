@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Coaching.Api.IntegrationTests.Exercises;
 using Coaching.Api.IntegrationTests.Foods;
+using Coaching.Api.IntegrationTests.Students;
 using Coaching.Application.Plans.Import;
 using Coaching.TestSupport;
 
@@ -33,17 +34,49 @@ public sealed class PhaseImportCreateApiTests(ApiFactory factory)
         Assert.NotNull(first.OriginalMenu);
     }
 
-    // @ADR-f15-import-giao-an-claude-002: lỗi khi ghi phase thứ hai (giờ bữa ngược — Domain chặn) → transaction huỷ, không phase nào được tạo
+    // @BR-f15-import-giao-an-claude-031 @ADR-f15-import-giao-an-claude-002: giờ bữa ngược ở phase thứ hai được kiểm trước khi ghi → 400
+    // invalid_content nêu đúng phase, không phase nào được tạo (trước đây chỉ Domain chặn lúc ghi)
     [Fact]
-    public async Task ADR002_Failure_while_writing_the_second_phase_creates_no_phase()
+    public async Task BR031_Reversed_meal_time_in_the_second_phase_blocks_every_phase()
     {
         var html = ClaudePlanHtml.Standard();
-        html.Phases[1].ClearMeals().AddMeal(ClaudePlan.Meal("Meal 1", "09:00", "08:00", ("150 gram", "Cơm trắng")));
+        html.Phases[1].ClearMeals().AddMeal(ClaudePlan.Meal("Meal 1", "22:00", "01:00", ("150 gram", "Cơm trắng")));
         var coach = await PhaseImportRequests.CoachWithLibraryAsync(factory, html);
 
         var response = await PhaseImportRequests.CreateAsync(coach.Client, coach.StudentId, html.ToBytes(), FromNov10);
 
-        await PhaseRequests.AssertProblemAsync(response, HttpStatusCode.BadRequest, "meal.time_reversed");
+        await PhaseRequests.AssertProblemAsync(response, HttpStatusCode.BadRequest, "planimport.invalid_content");
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var violation = Assert.Single(problem.RootElement.GetProperty("violations").EnumerateArray());
+        Assert.Equal((1, "meal.time_reversed"), (violation.GetProperty("phase").GetInt32(), violation.GetProperty("code").GetString()));
+        Assert.Empty(await PhaseRequests.ListAsync(coach.Client, coach.StudentId));
+    }
+
+    // NFR-f15-import-giao-an-claude-002: tạo cho học viên của coach khác → 404, không tạo gì
+    [Fact]
+    public async Task Create_for_a_student_of_another_coach_is_not_found()
+    {
+        var admin = await factory.AdminClientAsync();
+        var student = await StudentRequests.CreateAsync(admin, "Học viên của coach khác");
+        var (_, other) = await ExerciseRequests.NewCoachAsync(factory);
+
+        var response = await PhaseImportRequests.CreateAsync(other, student.Id, ClaudePlanHtml.Standard().ToBytes(), FromNov10);
+
+        await PhaseRequests.AssertProblemAsync(response, HttpStatusCode.NotFound, "student.not_found");
+        Assert.Empty(await PhaseRequests.ListAsync(admin, student.Id));
+    }
+
+    // @BR-f15-import-giao-an-claude-005: tạo cho học viên đã kết thúc coaching → 409, không tạo gì
+    [Fact]
+    public async Task BR005_Create_for_an_ended_student_is_rejected()
+    {
+        var html = ClaudePlanHtml.Standard();
+        var coach = await PhaseImportRequests.CoachWithLibraryAsync(factory, html);
+        await PhaseRequests.ChangeCoachingStatusAsync(coach.Client, coach.StudentId, "Ended");
+
+        var response = await PhaseImportRequests.CreateAsync(coach.Client, coach.StudentId, html.ToBytes(), FromNov10);
+
+        await PhaseRequests.AssertProblemAsync(response, HttpStatusCode.Conflict, "phase.student_ended");
         Assert.Empty(await PhaseRequests.ListAsync(coach.Client, coach.StudentId));
     }
 

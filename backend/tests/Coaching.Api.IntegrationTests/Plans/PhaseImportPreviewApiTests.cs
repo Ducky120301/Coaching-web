@@ -98,4 +98,44 @@ public sealed class PhaseImportPreviewApiTests(ApiFactory factory)
 
         await PhaseRequests.AssertProblemAsync(response, HttpStatusCode.BadRequest, "planimport.decisions_invalid");
     }
+    // @BR-f15-import-giao-an-claude-031: 1.000.000 tuần → 200 kèm vi phạm số tuần, không lỗi 500
+    [Fact]
+    public async Task BR031_Phase_with_a_million_weeks_previews_with_a_violation()
+    {
+        var html = ClaudePlanHtml.Standard();
+        html.Phases[0]["weeks"] = 1_000_000;
+        var coach = await PhaseImportRequests.CoachWithLibraryAsync(factory, html);
+
+        var response = await PhaseImportRequests.PreviewAsync(coach.Client, coach.StudentId, html.ToBytes());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var preview = (await response.Content.ReadFromJsonAsync<PlanImportPreviewDto>())!;
+        Assert.Contains(preview.Violations, v => v is { Phase: 0, Code: "phase.weeks_out_of_range" });
+        Assert.Null(preview.Phases[0].EndDate);
+    }
+
+    // @BR-f15-import-giao-an-claude-003: phần tử null trong danh sách bài → 400 phase_incomplete, không lỗi 500
+    [Fact]
+    public async Task BR003_Null_exercise_in_the_file_is_rejected_as_phase_incomplete()
+    {
+        var html = ClaudePlanHtml.Standard();
+        html.Phases[0]["sessions"]![0]!["exercises"]!.AsArray().Add(null);
+        var coach = await PhaseImportRequests.CoachWithLibraryAsync(factory, ClaudePlanHtml.Standard());
+
+        var response = await PhaseImportRequests.PreviewAsync(coach.Client, coach.StudentId, html.ToBytes());
+
+        await PhaseRequests.AssertProblemAsync(response, HttpStatusCode.BadRequest, "planimport.phase_incomplete");
+    }
+
+    // @ADR-f15-import-giao-an-claude-004: decisions {"phases":[null]} → 400 decisions_invalid, không lỗi 500
+    [Fact]
+    public async Task ADR004_Null_phase_index_in_decisions_is_rejected()
+    {
+        var coach = await PhaseImportRequests.CoachWithLibraryAsync(factory, ClaudePlanHtml.Standard());
+
+        var response = await PhaseImportRequests.PostRawAsync(coach.Client, PhaseImportRequests.PreviewUrl(coach.StudentId),
+            ClaudePlanHtml.Standard().ToBytes(), "{\"phases\":[null]}");
+
+        await PhaseRequests.AssertProblemAsync(response, HttpStatusCode.BadRequest, "planimport.decisions_invalid");
+    }
 }

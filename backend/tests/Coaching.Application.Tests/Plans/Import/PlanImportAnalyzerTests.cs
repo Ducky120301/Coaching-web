@@ -211,4 +211,33 @@ public sealed class PlanImportAnalyzerTests
 
         Assert.Equal(new[] { "B. Zeta Curl", "C. Alpha Curl" }, open.Unmatched.Select(u => u.FileName));
     }
+    // @BR-f15-import-giao-an-claude-031 @BR-f15-import-giao-an-claude-009: số tuần ngoài 1–52 → không tính ngày (không lỗi 500), vẫn báo vi phạm
+    [Fact]
+    public async Task BR031_Phase_with_a_million_weeks_has_no_dates_and_reports_the_weeks_violation()
+    {
+        var html = ClaudePlanHtml.Standard();
+        html.Phases[0]["weeks"] = 1_000_000;
+        _library.AddAll(html);
+
+        var analysis = await AnalyzeAsync(html, PlanImportDecisions.None with { StartDate = new DateOnly(2027, 1, 4) });
+
+        Assert.Equal<DateOnly?>(new DateOnly(2027, 1, 4), analysis.Phases[0].View.StartDate);
+        Assert.Null(analysis.Phases[0].View.EndDate);
+        Assert.Null(analysis.Phases[1].View.StartDate);
+        Assert.Contains(analysis.Violations, v => v is { Phase: 0, Code: "phase.weeks_out_of_range" });
+    }
+
+    // @BR-f15-import-giao-an-claude-031 @BR-f15-import-giao-an-claude-009: ngày vượt lịch (năm 9999) → vi phạm, không lỗi 500
+    [Fact]
+    public async Task BR031_Start_date_near_the_end_of_the_calendar_reports_a_date_violation()
+    {
+        var html = ClaudePlanHtml.Standard();
+        _library.AddAll(html);
+
+        var analysis = await AnalyzeAsync(html, PlanImportDecisions.None with { StartDate = new DateOnly(9999, 12, 20) });
+
+        Assert.Null(analysis.Phases[0].View.EndDate);
+        Assert.Null(analysis.Phases[1].View.StartDate);
+        Assert.Contains(analysis.Violations, v => v is { Phase: 0, Code: "phase.dates_out_of_range" });
+    }
 }

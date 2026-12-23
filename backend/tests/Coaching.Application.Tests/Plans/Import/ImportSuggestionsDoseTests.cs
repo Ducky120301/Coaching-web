@@ -96,4 +96,14 @@ public sealed class ImportSuggestionsDoseTests
 
         Assert.Equal(ImportReading.Suggest(note[..500]), ImportSuggestions.ExerciseNote(note));
     }
+    // @BR-f15-import-giao-an-claude-017: số quá lớn → coi như không đọc được số (không lỗi 500), gợi ý mặc định của bài
+    [Fact]
+    public void BR017_Huge_numbers_are_unreadable_and_fall_back_to_the_library_default()
+    {
+        var huge = new string('9', 40);
+        Assert.Equal(ImportReading.Suggest("90"), ImportSuggestions.Rest("99999999999s", 90));
+        Assert.Equal(ImportReading.Suggest("3"), ImportSuggestions.Sets(huge, 3));
+        Assert.Equal(ImportReading.Suggest("8-12"), ImportSuggestions.Reps(huge + "-" + huge, "8-12"));
+        Assert.Equal(ImportReading.Suggest("2"), ImportSuggestions.Rir(huge, "2"));
+    }
 }

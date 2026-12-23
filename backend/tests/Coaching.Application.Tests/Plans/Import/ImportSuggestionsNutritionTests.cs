@@ -102,6 +102,41 @@ public sealed class ImportSuggestionsNutritionTests
     [InlineData("07:00", "07:00")]
     [InlineData("7:00", "07:00")]
     [InlineData("", null)]
+    [InlineData(" ", null)]
     [InlineData(null, null)]
-    public void BR028_Meal_time_is_read_or_left_empty(string? text, string? time) => Assert.Equal(time, ImportSuggestions.MealTime(text));
+    public void BR028_Meal_time_is_read_or_left_empty(string? text, string? time) =>
+        Assert.Equal(ImportReading.Ok(time), ImportSuggestions.MealTime(text));
+
+    // @BR-f15-import-giao-an-claude-028: giờ ghi mà không đọc được → coach nhập giờ (HH:mm) hoặc xác nhận để trống, không bỏ lặng lẽ
+    [Theory]
+    [InlineData("sáng")]
+    [InlineData("07:00-08:00")]
+    [InlineData("25:00")]
+    public void BR028_Unreadable_meal_time_needs_the_coach(string text) =>
+        Assert.Equal(ImportReading.Suggest(null), ImportSuggestions.MealTime(text));
+
+    // @BR-f15-import-giao-an-claude-028: coach xác nhận giờ "HH:mm" (hoặc "H:mm") hoặc để trống
+    [Theory]
+    [InlineData("07:30", true)]
+    [InlineData("7:30", true)]
+    [InlineData(null, true)]
+    [InlineData("", true)]
+    [InlineData("sáng", false)]
+    [InlineData("07:00-08:00", false)]
+    [InlineData("7h", false)]
+    public void BR028_Confirmed_meal_time_must_be_HH_mm_or_empty(string? value, bool valid) =>
+        Assert.Equal(valid, ImportSuggestions.IsValidMealTime(value));
+    // @BR-f15-import-giao-an-claude-019 @BR-f15-import-giao-an-claude-023: số quá lớn → không gợi ý số (không lỗi 500)
+    [Fact]
+    public void BR019_BR023_Huge_numbers_suggest_nothing_and_are_not_valid_targets()
+    {
+        var huge = new string('9', 40);
+        Assert.Equal(ImportReading.Suggest(null), ImportSuggestions.Quantity(huge + " gram", FoodUnit.Gram));
+        Assert.Equal(ImportReading.Suggest(null), ImportSuggestions.Quantity("70000000000000000000000000000 quả", FoodUnit.Piece));
+        Assert.Equal(ImportReading.Suggest(null), ImportSuggestions.Target(huge + " bước", TargetType.Steps));
+        Assert.Equal(ImportReading.Suggest(null), ImportSuggestions.Target("ít nhất " + huge, TargetType.Steps));
+        Assert.False(ImportSuggestions.IsValidTarget(TargetType.Steps, huge));
+        Assert.False(ImportSuggestions.IsValidTarget(TargetType.Steps, "1-" + huge));
+        Assert.Null(ImportSuggestions.ToTargetCommand(huge));
+    }
 }

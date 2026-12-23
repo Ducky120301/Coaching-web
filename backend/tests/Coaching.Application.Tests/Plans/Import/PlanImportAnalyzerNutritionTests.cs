@@ -115,4 +115,26 @@ public sealed class PlanImportAnalyzerNutritionTests
         Assert.Equal<(string, string?)>(("p1.target.steps", "12000-15000"), (issue.Id, issue.Suggestion));
         Assert.Equal(new PlanImportTargetsDto("10000-12000", "3", "5"), analysis.Phases[0].View.Targets);
     }
+    // @BR-f15-import-giao-an-claude-028: giờ bữa không đọc được → vấn đề "time" (không gợi ý), chờ coach; xác nhận HH:mm → dùng giờ đó
+    [Fact]
+    public async Task BR028_Unreadable_meal_time_is_an_issue_until_the_coach_confirms_a_time()
+    {
+        var html = ClaudePlanHtml.Standard();
+        html.Phases[0]["nutrition"]!["meals"]![1]!["time"]![0] = "sáng";
+        _library.AddAll(html);
+
+        var open = await AnalyzeAsync(html);
+        var issue = Assert.Single(open.Issues);
+        var invalid = await AnalyzeAsync(html, PlanImportDecisions.None with { Confirmations = [new PlanImportConfirmation("p0.m1.start", "sáng")] });
+        var confirmed = await AnalyzeAsync(html, PlanImportDecisions.None with { Confirmations = [new PlanImportConfirmation("p0.m1.start", "7:15")] });
+
+        Assert.Equal(("p0.m1.start", ImportIssueKinds.Time, "sáng", (string?)null, false), (issue.Id, issue.Kind, issue.FileValue, issue.Suggestion, issue.Confirmed));
+        Assert.Equal("Phase 2: Accumulation 2 · Meal 1", issue.Where);
+        Assert.Null(open.Selected[0].Command.Meals![1]!.StartTime);
+        Assert.False(Assert.Single(invalid.Issues).Confirmed);
+        Assert.True(Assert.Single(confirmed.Issues).Confirmed);
+        Assert.Equal<(string?, string?)>(("07:15", "08:00"), (confirmed.Selected[0].Command.Meals![1]!.StartTime, confirmed.Selected[0].Command.Meals![1]!.EndTime));
+        Assert.Equal("07:15", confirmed.Phases[0].View.Meals[1].StartTime);
+        Assert.Empty(confirmed.Violations);
+    }
 }

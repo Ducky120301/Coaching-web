@@ -169,4 +169,44 @@ public sealed class ClaudePlanReaderTests
         var rice = result.Value.Phases[0].Nutrition!.Meals![1].Items![0];
         Assert.Equal(new ClaudeMealItem("150 gram", "Cơm trắng"), rice);
     }
+    // @BR-f15-import-giao-an-claude-003: phần tử null trong danh sách bài / bữa / món / nhóm bổ sung / thực phẩm bổ sung → phase thiếu phần
+    // (không để lỗi 500)
+    [Theory]
+    [InlineData("exercise")]
+    [InlineData("meal")]
+    [InlineData("meal-item")]
+    [InlineData("supp-group")]
+    [InlineData("supp-item")]
+    public void BR003_Null_element_in_a_list_rejects_the_file_as_phase_incomplete(string where)
+    {
+        var html = ClaudePlanHtml.Standard();
+        var phase = html.Phases[1];
+        switch (where)
+        {
+            case "exercise": phase["sessions"]![0]!["exercises"]!.AsArray().Add(null); break;
+            case "meal": phase["nutrition"]!["meals"]!.AsArray().Add(null); break;
+            case "meal-item": phase["nutrition"]!["meals"]![0]!["items"]!.AsArray().Add(null); break;
+            case "supp-group": phase["nutrition"]!["suppGroups"]!.AsArray().Add(null); break;
+            default: phase["nutrition"]!["suppGroups"]![0]!["items"]!.AsArray().Add(null); break;
+        }
+
+        var error = ClaudePlanReader.Read(html.ToBytes()).Error!;
+
+        Assert.Equal("planimport.phase_incomplete", error.Code);
+        Assert.Equal(2, error.Extensions!["phase"]);
+        Assert.Equal(PhaseIncompleteReasons.EmptyEntry, error.Extensions["reason"]);
+    }
+
+    // NFR-f15-import-giao-an-claude-001 @BR-f15-import-giao-an-claude-001: 5 MB "<script" không có ">" không được làm regex chạy quá giờ (500)
+    [Fact]
+    public void NFR001_Pathological_script_tags_are_rejected_quickly_as_not_a_Claude_plan()
+    {
+        var text = string.Concat(Enumerable.Repeat("<script ", (int)(ClaudePlanReader.MaxBytes / 8) - 1));
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        var result = ClaudePlanReader.Read(Encoding.UTF8.GetBytes(text));
+
+        Assert.Equal(PlanImportErrors.FileInvalid, result.Error);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(2), $"took {watch.Elapsed}");
+    }
 }
