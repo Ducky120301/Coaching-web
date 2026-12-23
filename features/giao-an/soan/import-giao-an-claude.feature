@@ -367,13 +367,11 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-022
   Rule: Chỉ tiêu bước chân, nước, muối của phase trong file đọc được rõ thành một khoảng hoặc một số được nhập (khoảng thành chỉ tiêu trong khoảng, một số thành chỉ tiêu đúng mức); chỉ tiêu ngủ và cân nặng không có trong file được để trống
 
-    @ignore @chua-lam-f15
     Scenario: Chỉ tiêu dạng chữ rõ ràng được nhập
       Given file giáo án Claude có phase với chỉ tiêu bước chân "10,000–12,000", nước "3 lít", muối "5 gram"
       When coach import phase đó cho học viên "Phạm Hoàng Quân"
       Then phase nháp có chỉ tiêu bước chân 10.000–12.000 bước, nước 3 lít, muối 5 gram
 
-    @ignore @chua-lam-f15
     Scenario: Chỉ tiêu không có trong file được để trống
       Given file giáo án Claude có phase không có chỉ tiêu ngủ
       When coach import phase đó cho học viên "Phạm Hoàng Quân"
@@ -382,7 +380,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-023
   Rule: Chỉ tiêu bước chân, nước, muối trong file không đọc được rõ thành một khoảng hoặc một số có giá trị gợi ý (hoặc gợi ý để trống), và coach phải xác nhận hoặc sửa trước khi tạo
 
-    @ignore @chua-lam-f15
     Scenario Outline: Chỉ tiêu không rõ ràng được gợi ý
       Given file giáo án Claude có phase với chỉ tiêu <chi_tieu> "<gia_tri_file>"
       When coach nạp file đó cho học viên "Phạm Hoàng Quân"
@@ -396,7 +393,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-024
   Rule: Chỉ số check-in của phase import là bộ mặc định của hệ thống
 
-    @ignore @chua-lam-f15
     Scenario: Phase import dùng chỉ số check-in mặc định
       Given coach có file giáo án Claude hợp lệ một phase
       When coach import phase đó cho học viên "Phạm Hoàng Quân"
@@ -405,7 +401,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-025
   Rule: Thực phẩm bổ sung trong file được nhập theo tên và liều ghi trong file, nhóm xác định theo tiêu đề nhóm của file (Pre-workout là Trước tập, Post-workout là Sau tập, bắt đầu bằng "Vitamin" là Vitamin, bắt đầu bằng "Vi chất" là Vi chất)
 
-    @ignore @chua-lam-f15
     Scenario Outline: Thực phẩm bổ sung được nhập vào nhóm theo tiêu đề
       Given file giáo án Claude có thực phẩm bổ sung "<ten>" liều "<lieu>" trong nhóm "<tieu_de_nhom>"
       When coach import file đó cho học viên "Phạm Hoàng Quân"
@@ -421,7 +416,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-026
   Rule: Thực phẩm bổ sung có tiêu đề nhóm trong file không xác định được nhóm thì coach phải chọn một trong bốn nhóm trước khi tạo
 
-    @ignore @chua-lam-f15
     Scenario: Nhóm bổ sung lạ do coach chọn
       Given file giáo án Claude có thực phẩm bổ sung "BCAA" trong nhóm "Intra-workout"
       When coach import file đó cho học viên "Phạm Hoàng Quân", chọn nhóm Trước tập cho "BCAA"
@@ -430,13 +424,11 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-027
   Rule: Ghi chú của bài trong phase import gộp từ ghế, kiểu cầm và ghi chú của bài trong file theo thứ tự đó, tối đa 500 ký tự; ghi chú gộp dài hơn có gợi ý cắt còn 500 ký tự và coach phải xác nhận hoặc sửa
 
-    @ignore @chua-lam-f15
     Scenario: Ghế, kiểu cầm và ghi chú được gộp thành ghi chú bài
       Given file giáo án Claude có bài "Incline Dumbbell Press" với ghế "30°", kiểu cầm "Neutral", ghi chú "Chậm pha hạ"
       When coach import file đó cho học viên "Phạm Hoàng Quân"
       Then bài "Incline Dumbbell Press" trong phase nháp có ghi chú "Bench 30° · Grip Neutral · Chậm pha hạ"
 
-    @ignore @chua-lam-f15
     Scenario: Ghi chú gộp quá 500 ký tự được gợi ý cắt
       Given file giáo án Claude có bài "Rack Pull" với ghi chú gộp dài 620 ký tự
       When coach nạp file đó cho học viên "Phạm Hoàng Quân"
@@ -445,7 +437,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-028
   Rule: Bữa ăn của phase import lấy tên, giờ bắt đầu, giờ kết thúc và thứ tự món theo file; giờ để trống trong file thì bữa không có giờ
 
-    @ignore @chua-lam-f15
     Scenario: Bữa ăn lấy tên và giờ theo file
       Given file giáo án Claude có thực đơn "Wake Up Meal" không ghi giờ và "Meal 1" 07:00–08:00
       When coach import file đó cho học viên "Phạm Hoàng Quân"
@@ -456,7 +447,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-029
   Rule: Import không tạo phase nào khi còn tên chưa khớp chưa xử lý, giá trị chưa xác nhận hoặc nhóm bổ sung chưa chọn ở bất kỳ phase được chọn nào
 
-    @ignore @chua-lam-f15
     Scenario Outline: Còn mục chưa xử lý ở một phase thì không phase nào được tạo
       Given coach có file giáo án Claude với "Phase 2: Accumulation 2" đã xử lý xong
       And "Phase 3: Intensification 1" còn <muc_chua_xu_ly>
@@ -474,7 +464,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-030
   Rule: Lúc tạo, import kiểm tra lại thư viện; bài tập hoặc thực phẩm đã chọn mà không còn đang hiện trong thư viện thì không tạo phase nào và báo đủ mọi mục như vậy
 
-    @ignore @chua-lam-f15
     Scenario: Mục thư viện bị ẩn sau khi xem trước làm import không tạo gì
       Given coach đã nạp file giáo án Claude có bài "Rack Pull" và món "Cơm trắng" khớp thư viện
       And sau đó bài "Rack Pull" và thực phẩm "Cơm trắng" bị ẩn trong thư viện
@@ -485,7 +474,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-031
   Rule: Phase import phải thỏa mọi ràng buộc nội dung của phase soạn tay (độ dài tên phase, tên buổi, ghi chú; số tuần 1–52; số buổi mỗi tuần 1–7; mỗi thứ tối đa một buổi); phase vi phạm thì không tạo phase nào và báo đủ mọi vi phạm
 
-    @ignore @chua-lam-f15
     Scenario: Phase vi phạm nhiều ràng buộc được báo đủ, không tạo gì
       Given coach có file giáo án Claude có phase tên dài 120 ký tự và 60 tuần
       When coach import phase đó cho học viên "Phạm Hoàng Quân"

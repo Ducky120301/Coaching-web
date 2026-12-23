@@ -27,8 +27,8 @@ public sealed class PlanImportLibrarySteps(PlanImportApi import, ExerciseApi exe
         import.FirstPhaseOnly().ClearMeals().AddMeal(ClaudePlan.Meal(meal, "", "", (quantity, food)));
 
     // @BR-f15-import-giao-an-claude-012
-    [Given(@"^thư viện của coach có bài ""([^""]*)"" (chỉ với dụng cụ|dụng cụ) (\S+)( đang ẩn| đang hiện|)$")]
-    public Task LibraryExercise(string name, string wording, string equipment, string state) =>
+    [Given(@"^thư viện của coach có bài ""([^""]*)"" (?:chỉ với dụng cụ|dụng cụ) (\S+)( đang ẩn| đang hiện|)$")]
+    public Task LibraryExercise(string name, string equipment, string state) =>
         import.AddExerciseAsync(name, equipment, hidden: state == " đang ẩn");
 
     // @BR-f15-import-giao-an-claude-012
@@ -165,8 +165,13 @@ public sealed class PlanImportLibrarySteps(PlanImportApi import, ExerciseApi exe
     public Task LibraryMacroDiffers(string name)
     {
         import.File = ClaudePlanHtml.Standard();
-        import.FirstPhaseOnly();
-        return import.AddFoodAsync(name, "gram", change: c => c with { Kcal = 130m, Carb = 28.2m, Fat = 0.3m, Protein = 2.7m });
+        var fileItem = import.FirstPhaseOnly()["nutrition"]!["meals"]!.AsArray().SelectMany(m => m!["items"]!.AsArray())
+            .First(i => i![1]!.GetValue<string>() == name)!.AsArray();
+        var fileMacro = new MacroDto((decimal)fileItem[5]!.GetValue<double>(), (decimal)fileItem[2]!.GetValue<double>(),
+            (decimal)fileItem[3]!.GetValue<double>(), (decimal)fileItem[4]!.GetValue<double>());
+        var libraryMacro = new MacroDto(130m, 28.2m, 0.3m, 2.7m);
+        Assert.NotEqual(libraryMacro, fileMacro);
+        return import.AddFoodAsync(name, "gram", change: c => c with { Kcal = libraryMacro.Kcal, Carb = libraryMacro.Carb, Fat = libraryMacro.Fat, Protein = libraryMacro.Protein });
     }
 
     // @BR-f15-import-giao-an-claude-015
@@ -186,6 +191,8 @@ public sealed class PlanImportLibrarySteps(PlanImportApi import, ExerciseApi exe
     public async Task HasDose(string name, string field, string expected)
     {
         var row = (await import.OnlyCreatedAsync()).Sessions.SelectMany(s => s.Exercises).Single(e => e.Name == name);
+        if (import.Confirmations.Count == 0)
+            Assert.DoesNotContain(import.OkPreview().Issues, i => i.Kind == DoseFields[field] && i.Where.EndsWith(name, StringComparison.Ordinal));
         var actual = field switch
         {
             "reps" => row.Reps,
@@ -243,6 +250,8 @@ public sealed class PlanImportLibrarySteps(PlanImportApi import, ExerciseApi exe
     public async Task HasQuantity(string food, string amount, string unit)
     {
         var item = (await import.OnlyCreatedAsync()).Menu.Meals.SelectMany(m => m.Items).Single(i => i.Name == food);
+        if (import.Confirmations.Count == 0)
+            Assert.DoesNotContain(import.OkPreview().Issues, i => i.Kind == "quantity" && i.Where.EndsWith(food, StringComparison.Ordinal));
         Assert.Equal((FoodApi.Number(amount), FoodApi.Units[unit]), (item.Quantity, item.Unit));
     }
 
