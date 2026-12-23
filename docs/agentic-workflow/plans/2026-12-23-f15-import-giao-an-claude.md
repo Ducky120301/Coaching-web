@@ -1899,7 +1899,7 @@ EOF
 
 **Owns:** `@BR-f15-import-giao-an-claude-031` | `@ADR-f15-import-giao-an-claude-007`
 
-- [ ] **Step 1: Viết test đỏ `backend/tests/Coaching.Application.Tests/Plans/Import/ImportPhaseChecksTests.cs`**
+- [x] **Step 1: Viết test đỏ `backend/tests/Coaching.Application.Tests/Plans/Import/ImportPhaseChecksTests.cs`**
 
 ```csharp
 using Coaching.Application.Plans.Commands;
@@ -1969,12 +1969,12 @@ public sealed class ImportPhaseChecksTests
 }
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Plans.Import.ImportPhaseChecks"`
 Expected: FAIL — `CS0103: The name 'ImportPhaseChecks' does not exist in the current context`.
 
-- [ ] **Step 3: Tạo `backend/src/Coaching.Application/Plans/Import/PlanImportDtos.cs`**
+- [x] **Step 3: Tạo `backend/src/Coaching.Application/Plans/Import/PlanImportDtos.cs`**
 
 ```csharp
 namespace Coaching.Application.Plans.Import;
@@ -1983,7 +1983,7 @@ namespace Coaching.Application.Plans.Import;
 public sealed record PlanImportViolationDto(int Phase, string Field, string Code, string Message);
 ```
 
-- [ ] **Step 4: Tạo `backend/src/Coaching.Application/Plans/Import/ImportPhaseChecks.cs`**
+- [x] **Step 4: Tạo `backend/src/Coaching.Application/Plans/Import/ImportPhaseChecks.cs`**
 
 ```csharp
 using Coaching.Application.Plans.Commands;
@@ -2087,12 +2087,12 @@ public static class ImportPhaseChecks
 }
 ```
 
-- [ ] **Step 5: Chạy test, xác nhận xanh**
+- [x] **Step 5: Chạy test, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Plans.Import.ImportPhaseChecks"`
 Expected: PASS (4 test).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Plans/Import/PlanImportDtos.cs backend/src/Coaching.Application/Plans/Import/ImportPhaseChecks.cs \
