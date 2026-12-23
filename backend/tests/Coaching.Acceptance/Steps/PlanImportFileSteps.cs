@@ -230,7 +230,7 @@ public sealed class PlanImportFileSteps(PlanImportApi import, PhaseApi phases, S
     [Then(@"^học viên không có thêm phase nào$")]
     public async Task NoNewPhase() => Assert.Equal(import.PhasesBefore, await import.PhaseCountAsync(import.Student));
 
-    // BR-005 "học viên \"X\" không có thêm phase nào" dùng chung với PhaseCloneSteps.NoNewPhase (nhánh import).
+    // BR-005 "học viên \"X\" không có thêm phase nào" nằm ở PhaseCloneSteps.NoNewPhase (nhánh import).
 
     // @BR-f15-import-giao-an-claude-002
     [Then(@"^file bị từ chối vì vượt 5 MB$")]

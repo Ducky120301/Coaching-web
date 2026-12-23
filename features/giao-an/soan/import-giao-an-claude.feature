@@ -188,14 +188,12 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-012
   Rule: Bài tập trong file khớp với một bài đang hiện trong thư viện của coach khi trùng tên (sau khi bỏ tiền tố thứ tự, không phân biệt hoa thường và dấu) và trùng dụng cụ; thứ tự bài trong buổi theo file
 
-    @ignore @chua-lam-f15
     Scenario: Bài có tiền tố thứ tự khớp bài thư viện cùng tên và dụng cụ
       Given thư viện của coach có bài "Rack Pull" dụng cụ Barbell đang hiện
       And file giáo án Claude có buổi "Pull" với bài "A. Rack Pull" dụng cụ Barbell
       When coach nạp file đó cho học viên "Phạm Hoàng Quân"
       Then bài "A. Rack Pull" khớp bài thư viện "Rack Pull" dụng cụ Barbell, đứng đầu buổi "Pull"
 
-    @ignore @chua-lam-f15
     Scenario Outline: Bài không có bản đang hiện cùng tên và dụng cụ thì chưa khớp
       Given thư viện của coach có <tinh_trang_thu_vien>
       And file giáo án Claude có bài "<bai_trong_file>" dụng cụ Barbell
@@ -211,14 +209,12 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-013
   Rule: Thực phẩm trong thực đơn của file khớp với một thực phẩm đang hiện trong thư viện của coach khi trùng tên (không phân biệt hoa thường và dấu)
 
-    @ignore @chua-lam-f15
     Scenario: Thực phẩm trùng tên khớp thư viện
       Given thư viện của coach có thực phẩm "Cơm trắng" đang hiện
       And file giáo án Claude có món "Cơm trắng" trong "Meal 1"
       When coach nạp file đó cho học viên "Phạm Hoàng Quân"
       Then món "Cơm trắng" khớp thực phẩm thư viện "Cơm trắng"
 
-    @ignore @chua-lam-f15
     Scenario Outline: Thực phẩm không có bản đang hiện cùng tên thì chưa khớp
       Given thư viện của coach có <tinh_trang_thu_vien>
       And file giáo án Claude có món "<mon_trong_file>"
@@ -233,7 +229,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-014
   Rule: Với mỗi tên bài tập hoặc thực phẩm chưa khớp, coach chọn một mục đang hiện trong thư viện cho tên đó (áp cho mọi chỗ dùng tên đó trong lần import) hoặc bỏ mọi dòng dùng tên đó; import không tự tạo mục mới trong thư viện
 
-    @ignore @chua-lam-f15
     Scenario: Mục thư viện coach chọn áp cho mọi chỗ dùng tên chưa khớp
       Given thư viện của coach có thực phẩm "Ức gà (cân sống)" đang hiện
       And file giáo án Claude có món "Ức gà đã nấu chín" trong "Meal 1" và "Meal 3"
@@ -241,7 +236,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
       Then "Meal 1" và "Meal 3" của phase nháp đều có món "Ức gà (cân sống)"
       And thư viện thực phẩm của coach không có thêm mục nào
 
-    @ignore @chua-lam-f15
     Scenario: Tên chưa khớp coach bỏ thì không có trong phase
       Given thư viện của coach không có bài "Nordic Curl"
       And file giáo án Claude có buổi "Posterior" với bài "Nordic Curl"
@@ -252,13 +246,11 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-015
   Rule: Video, nhóm cơ, dụng cụ của bài tập và nhóm, đơn vị, macro của thực phẩm trong phase import lấy theo mục thư viện tại lúc tạo, không theo file
 
-    @ignore @chua-lam-f15
     Scenario: Video bài tập lấy theo thư viện
       Given bài "Rack Pull" dụng cụ Barbell trong thư viện có video khác video ghi trong file giáo án Claude
       When coach import file đó cho học viên "Phạm Hoàng Quân"
       Then bài "Rack Pull" trong phase nháp có video của thư viện
 
-    @ignore @chua-lam-f15
     Scenario: Macro thực phẩm lấy theo thư viện
       Given thực phẩm "Cơm trắng" trong thư viện có macro khác macro ghi trong file giáo án Claude
       When coach import file đó cho học viên "Phạm Hoàng Quân"
@@ -269,7 +261,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-016
   Rule: Sets, reps, RIR, thời gian nghỉ của bài trong file thuộc đúng các mức hệ thống nhận được nhập nguyên
 
-    @ignore @chua-lam-f15
     Scenario Outline: Liều tập hợp lệ được nhập nguyên
       Given file giáo án Claude có bài "Rack Pull" với <truong> "<gia_tri_file>"
       When coach import file đó cho học viên "Phạm Hoàng Quân"
@@ -284,7 +275,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-017
   Rule: Sets, reps, RIR, thời gian nghỉ của bài trong file không thuộc các mức hệ thống nhận (kể cả để trống) có giá trị gợi ý hợp lệ gần nhất, và coach phải xác nhận hoặc sửa từng giá trị trước khi tạo
 
-    @ignore @chua-lam-f15
     Scenario Outline: Liều tập hệ thống không nhận được gợi ý mức hợp lệ gần nhất
       Given file giáo án Claude có bài "Incline Chest Press" với <truong> "<gia_tri_file>"
       When coach nạp file đó cho học viên "Phạm Hoàng Quân"
@@ -295,14 +285,12 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
         | reps   | 4–6          | 5-6     |
         | nghỉ   | 100s         | 90 giây |
 
-    @ignore @chua-lam-f15
     Scenario: RIR để trống được gợi ý RIR mặc định của bài trong thư viện
       Given thư viện có bài "Chest Dip" với RIR mặc định 1-2
       And file giáo án Claude có bài "Chest Dip" với RIR để trống
       When coach nạp file đó cho học viên "Phạm Hoàng Quân"
       Then RIR của bài "Chest Dip" cần coach xác nhận, gợi ý 1-2
 
-    @ignore @chua-lam-f15
     Scenario: Giá trị coach sửa thay gợi ý được dùng
       Given file giáo án Claude có bài "Chest Dip" với RIR để trống, gợi ý 1-2
       When coach import file đó cho học viên "Phạm Hoàng Quân", sửa RIR của "Chest Dip" thành 0-1
@@ -311,7 +299,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-018
   Rule: Lượng thực phẩm trong file ghi đúng đơn vị của thực phẩm thư viện và đúng quy tắc lượng của đơn vị đó được nhập nguyên
 
-    @ignore @chua-lam-f15
     Scenario Outline: Lượng hợp lệ được nhập nguyên
       Given thư viện có thực phẩm "<thuc_pham>" tính theo <don_vi>
       And file giáo án Claude có món "<thuc_pham>" với lượng "<luong_file>"
@@ -327,7 +314,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-019
   Rule: Lượng thực phẩm trong file ghi dạng khoảng, sai quy tắc lượng của đơn vị, hoặc khác đơn vị của thực phẩm thư viện có giá trị gợi ý, và coach phải xác nhận hoặc sửa từng lượng trước khi tạo
 
-    @ignore @chua-lam-f15
     Scenario Outline: Lượng hệ thống không nhận được gợi ý giá trị hợp lệ
       Given thư viện có thực phẩm "<thuc_pham>" tính theo <don_vi>
       And file giáo án Claude có món "<thuc_pham>" với lượng "<luong_file>"
@@ -340,13 +326,11 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
         | Muối hồng                  | gram   | 1.5 gram   | 2 gram   |
         | Organic Lemon juice + 50ml | thìa   | 2-3 thìa   | 2,5 thìa |
 
-    @ignore @chua-lam-f15
     Scenario: Lượng coach sửa thay gợi ý được dùng
       Given file giáo án Claude có món "Muối hồng" lượng "1.5 gram", gợi ý 2 gram
       When coach import file đó cho học viên "Phạm Hoàng Quân", sửa lượng "Muối hồng" thành 1 gram
       Then món "Muối hồng" trong phase nháp có lượng 1 gram
 
-    @ignore @chua-lam-f15
     Scenario: Lượng ghi khác đơn vị thư viện do coach nhập lại
       Given thư viện có thực phẩm "Bơ đậu phộng" tính theo gram
       And file giáo án Claude có món "Bơ đậu phộng" lượng "1 spoon"
@@ -356,7 +340,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-020
   Rule: Mã buổi trong file trùng một trong các kiểu buổi hệ thống có được nhận làm kiểu buổi; tên buổi giữ theo file
 
-    @ignore @chua-lam-f15
     Scenario: Mã buổi trùng kiểu buổi được nhận
       Given file giáo án Claude có buổi "Pull" mã "PULL"
       When coach import file đó cho học viên "Phạm Hoàng Quân"
@@ -365,7 +348,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
   @BR-f15-import-giao-an-claude-021
   Rule: Mã buổi trong file không trùng kiểu buổi nào có kiểu gợi ý (bỏ hậu tố số để ra kiểu gốc; không suy ra được thì không có kiểu), và coach phải xác nhận hoặc sửa kiểu buổi trước khi tạo
 
-    @ignore @chua-lam-f15
     Scenario Outline: Mã buổi lạ được gợi ý kiểu buổi
       Given file giáo án Claude có buổi mã "<ma_buoi>"
       When coach nạp file đó cho học viên "Phạm Hoàng Quân"
@@ -377,7 +359,6 @@ Feature: Import giáo án từ file Claude thành phase nháp cho học viên
         | UPPER 1      | UPPER          |
         | LOWER + ARMS | không có kiểu  |
 
-    @ignore @chua-lam-f15
     Scenario: Kiểu buổi coach chọn thay gợi ý được dùng
       Given file giáo án Claude có buổi "Lower + Arms" mã "LOWER + ARMS", gợi ý không có kiểu
       When coach import file đó cho học viên "Phạm Hoàng Quân", chọn kiểu LOWER cho buổi đó
