@@ -3496,7 +3496,7 @@ EOF
 
 **Owns:** `@BR-f15-import-giao-an-claude-007`, `@BR-f15-import-giao-an-claude-015`, `@BR-f15-import-giao-an-claude-029`, `@BR-f15-import-giao-an-claude-030` | `@ADR-f15-import-giao-an-claude-001`, `@ADR-f15-import-giao-an-claude-002`
 
-- [ ] **Step 1: Viết test đỏ `backend/tests/Coaching.Application.Tests/Plans/Import/CreatePlanImportHandlerTests.cs`**
+- [x] **Step 1: Viết test đỏ `backend/tests/Coaching.Application.Tests/Plans/Import/CreatePlanImportHandlerTests.cs`**
 
 ```csharp
 using Coaching.Application.Coaches;
@@ -3706,12 +3706,12 @@ public sealed class CreatePlanImportHandlerTests
 }
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Plans.Import.CreatePlanImportHandler"`
 Expected: FAIL — `CS0246: The type or namespace name 'CreatePlanImportHandler' could not be found`.
 
-- [ ] **Step 3: Thêm mã lỗi tạo vào `PlanImportErrors`**
+- [x] **Step 3: Thêm mã lỗi tạo vào `PlanImportErrors`**
 
 Trong `backend/src/Coaching.Application/Plans/Import/PlanImportErrors.cs`, thêm ngay sau field `DecisionsInvalid`:
 
@@ -3739,7 +3739,7 @@ Trong `backend/src/Coaching.Application/Plans/Import/PlanImportErrors.cs`, thêm
             new Dictionary<string, object?> { ["violations"] = violations });
 ```
 
-- [ ] **Step 4: Tạo `backend/src/Coaching.Application/Plans/Import/CreatePlanImport.cs`**
+- [x] **Step 4: Tạo `backend/src/Coaching.Application/Plans/Import/CreatePlanImport.cs`**
 
 ```csharp
 using Coaching.Application.Abstractions;
@@ -3863,7 +3863,7 @@ public sealed class CreatePlanImportHandler(
 }
 ```
 
-- [ ] **Step 5: Đăng ký DI**
+- [x] **Step 5: Đăng ký DI**
 
 Trong `backend/src/Coaching.Application/DependencyInjection.cs`, thay dòng:
 
@@ -3878,12 +3878,12 @@ bằng:
         services.AddScoped<CreatePlanImportHandler>(); // @ADR-f15-import-giao-an-claude-002
 ```
 
-- [ ] **Step 6: Chạy test Application, xác nhận xanh**
+- [x] **Step 6: Chạy test Application, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Plans.Import"`
 Expected: PASS (mọi test `Plans.Import`, `CreatePlanImportHandlerTests` 10 test).
 
-- [ ] **Step 7: Viết test integration đỏ `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseImportCreateApiTests.cs`**
+- [x] **Step 7: Viết test integration đỏ `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseImportCreateApiTests.cs`**
 
 ```csharp
 using System.Net;
@@ -3972,12 +3972,12 @@ public sealed class PhaseImportCreateApiTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 8: Chạy test integration, xác nhận đỏ**
+- [x] **Step 8: Chạy test integration, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseImportCreate"`
 Expected: FAIL — create trả `404 NotFound` (chưa có action) thay vì 201/400.
 
-- [ ] **Step 9: Thêm action `Create` vào `PhaseImportsController`**
+- [x] **Step 9: Thêm action `Create` vào `PhaseImportsController`**
 
 Trong `backend/src/Coaching.Api/Controllers/Admin/PhaseImportsController.cs`, thêm ngay TRƯỚC dòng `    /// <summary>Đọc multipart: phần "file" (bắt buộc, ≤ 5 MB) và phần "decisions" (JSON, tuỳ chọn).</summary>`:
 
@@ -4008,12 +4008,12 @@ Trong `backend/src/Coaching.Api/Controllers/Admin/PhaseImportsController.cs`, th
 
 ```
 
-- [ ] **Step 10: Chạy test integration, xác nhận xanh**
+- [x] **Step 10: Chạy test integration, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseImport"`
 Expected: PASS (7 test preview + 4 test create).
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Plans/Import/CreatePlanImport.cs backend/src/Coaching.Application/Plans/Import/PlanImportErrors.cs \
