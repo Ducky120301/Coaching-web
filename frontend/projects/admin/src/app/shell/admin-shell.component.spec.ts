@@ -317,4 +317,15 @@ describe('AdminShellComponent', () => {
     await settle();
     http.expectNone((r) => r.url === '/api/admin/dashboard');
   });
+
+  // Yêu cầu PO 2026-12-23: trang dài thì chỉ nội dung cuộn — rail đứng yên (nút Đăng xuất luôn thấy), rail quá cao thì tự cuộn riêng
+  it('keeps the rail fixed in the viewport while the page scrolls', () => {
+    const { el } = setup();
+    const rail = getComputedStyle(el.querySelector('aside.rail')!);
+    expect(rail.position).toBe('sticky');
+    expect(rail.top).toBe('0px');
+    expect(rail.height).toBe(`${window.innerHeight}px`); // 100vh
+    expect(rail.overflowY).toBe('auto');
+    expect(rail.alignSelf).toBe('flex-start');
+  });
 });

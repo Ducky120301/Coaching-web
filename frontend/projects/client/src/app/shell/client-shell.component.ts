@@ -68,7 +68,9 @@ interface NavItem {
     @media (min-width: 880px) {
       .root { flex-direction: row; }
       .rail { flex: 0 0 240px; box-sizing: border-box; background: var(--chrome); border-right: 1px solid var(--line);
-        padding: 28px 16px; display: flex; flex-direction: column; gap: 28px; }
+        padding: 28px 16px; display: flex; flex-direction: column; gap: 28px;
+        /* Yêu cầu PO 2026-12-23: rail đứng yên khi trang cuộn (nút Đăng xuất luôn thấy); rail cao hơn màn hình thì cuộn riêng */
+        position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; }
       .tabbar { display: none; }
       main { padding: 40px 48px 56px; }
     }

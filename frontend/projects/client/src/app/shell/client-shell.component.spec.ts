@@ -148,4 +148,25 @@ describe('ClientShellComponent', () => {
     expect(current('.rail nav')).toEqual(['Tiến độ']);
     expect(current('.tabbar')).toEqual(['Tiến độ']);
   });
+
+  // Yêu cầu PO 2026-12-23: trang dài thì chỉ nội dung cuộn — rail đứng yên (nút Đăng xuất luôn thấy), rail quá cao thì tự cuộn riêng
+  it('keeps the rail fixed in the viewport while the page scrolls', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: APP_CONFIG, useValue: { apiBaseUrl: '' } },
+        { provide: CLIENT_APP, useValue: 'client' },
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    const fixture = TestBed.createComponent(ClientShellComponent);
+    await fixture.whenStable();
+    const rail = getComputedStyle((fixture.nativeElement as HTMLElement).querySelector('.rail')!);
+    expect(rail.position).toBe('sticky');
+    expect(rail.top).toBe('0px');
+    expect(rail.height).toBe(`${window.innerHeight}px`); // 100vh
+    expect(rail.overflowY).toBe('auto');
+    expect(rail.alignSelf).toBe('flex-start');
+  });
 });
