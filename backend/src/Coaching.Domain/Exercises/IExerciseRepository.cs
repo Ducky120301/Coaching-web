@@ -18,6 +18,12 @@ public interface IExerciseRepository
     Task<IReadOnlyList<Exercise>> ListByIdsAsync(Guid coachId, IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
 
     /// <summary>
+    /// @ADR-f15-import-giao-an-claude-005: mọi bài của coach (kể cả bài ẩn — để biết lý do "đang ẩn"), không theo dõi — một truy vấn cho cả
+    /// lần import (NFR-f15-import-giao-an-claude-003).
+    /// </summary>
+    Task<IReadOnlyList<Exercise>> ListAllAsync(Guid coachId, CancellationToken ct = default);
+
+    /// <summary>
     /// @BR-f03-thu-vien-bai-tap-016 @BR-f03-thu-vien-bai-tap-018 @BR-f03-thu-vien-bai-tap-019: bài của coach thoả MỌI điều kiện
     /// của <paramref name="filter"/>, sắp theo tên.
     /// </summary>

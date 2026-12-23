@@ -26,6 +26,10 @@ internal sealed class FoodRepository(AppDbContext db) : IFoodRepository
             ? []
             : await db.Foods.AsNoTracking().Where(f => f.CoachId == coachId && ids.Contains(f.Id)).ToListAsync(ct);
 
+    // @ADR-f15-import-giao-an-claude-005 NFR-f15-import-giao-an-claude-003: một truy vấn cho cả lần import
+    public async Task<IReadOnlyList<Food>> ListAllAsync(Guid coachId, CancellationToken ct = default) =>
+        await db.Foods.AsNoTracking().Where(f => f.CoachId == coachId).ToListAsync(ct);
+
     // @BR-f04-thu-vien-thuc-pham-008 @BR-f04-thu-vien-thuc-pham-010 @BR-f04-thu-vien-thuc-pham-011 @ADR-f04-thu-vien-thuc-pham-002:
     // 1 truy vấn theo index (CoachId, IsHidden) + LIKE '%q%' trên SearchKey (EF escape ký tự đặc biệt của LIKE) — NFR-f04-thu-vien-thuc-pham-001
     public async Task<IReadOnlyList<Food>> ListAsync(Guid coachId, FoodFilter filter, CancellationToken ct = default)

@@ -227,6 +227,10 @@ internal sealed class FakeExerciseRepository : IExerciseRepository
     public Task<IReadOnlyList<Exercise>> ListByIdsAsync(Guid coachId, IReadOnlyCollection<Guid> ids, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Exercise>>(Exercises.Where(e => e.CoachId == coachId && ids.Contains(e.Id)).ToList());
 
+    // F15: như ExerciseRepository.ListAllAsync — mọi bài của coach, kể cả bài ẩn
+    public Task<IReadOnlyList<Exercise>> ListAllAsync(Guid coachId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Exercise>>(Exercises.Where(e => e.CoachId == coachId).ToList());
+
     public Task<Exercise?> GetAsync(Guid id, Guid coachId, CancellationToken ct = default) => throw new NotImplementedException();
 
     public Task<Exercise?> GetForUpdateAsync(Guid id, Guid coachId, byte[] expectedVersion, CancellationToken ct = default) =>
@@ -266,6 +270,10 @@ internal sealed class FakeFoodRepository : IFoodRepository
 
     public Task<IReadOnlyList<Food>> ListByIdsAsync(Guid coachId, IReadOnlyCollection<Guid> ids, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Food>>(Foods.Where(f => ids.Contains(f.Id)).ToList());
+
+    // F15: như FoodRepository.ListAllAsync — mọi thực phẩm của coach, kể cả đang ẩn
+    public Task<IReadOnlyList<Food>> ListAllAsync(Guid coachId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Food>>(Foods.Where(f => f.CoachId == coachId).ToList());
 
     public Task<Food?> GetAsync(Guid id, Guid coachId, CancellationToken ct = default) => throw new NotImplementedException();
 

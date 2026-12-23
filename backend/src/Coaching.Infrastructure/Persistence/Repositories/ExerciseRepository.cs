@@ -28,6 +28,10 @@ internal sealed class ExerciseRepository(AppDbContext db) : IExerciseRepository
             ? []
             : await db.Exercises.AsNoTracking().Where(e => e.CoachId == coachId && ids.Contains(e.Id)).ToListAsync(ct);
 
+    // @ADR-f15-import-giao-an-claude-005 NFR-f15-import-giao-an-claude-003: một truy vấn theo index (CoachId, …) cho cả lần import
+    public async Task<IReadOnlyList<Exercise>> ListAllAsync(Guid coachId, CancellationToken ct = default) =>
+        await db.Exercises.AsNoTracking().Where(e => e.CoachId == coachId).ToListAsync(ct);
+
     // @BR-f03-thu-vien-bai-tap-016 @BR-f03-thu-vien-bai-tap-018 @BR-f03-thu-vien-bai-tap-019 @ADR-f03-thu-vien-bai-tap-002:
     // 1 truy vấn theo index (CoachId, IsHidden) + LIKE '%q%' trên SearchKey (EF escape ký tự đặc biệt của LIKE) — NFR-f03-thu-vien-bai-tap-001
     public async Task<IReadOnlyList<ExerciseListRow>> ListAsync(Guid coachId, ExerciseFilter filter, CancellationToken ct = default)

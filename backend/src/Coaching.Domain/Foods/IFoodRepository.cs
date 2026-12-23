@@ -18,6 +18,12 @@ public interface IFoodRepository
     Task<IReadOnlyList<Food>> ListByIdsAsync(Guid coachId, IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
 
     /// <summary>
+    /// @ADR-f15-import-giao-an-claude-005: mọi thực phẩm của coach (kể cả đang ẩn), không theo dõi — một truy vấn cho cả lần import
+    /// (NFR-f15-import-giao-an-claude-003).
+    /// </summary>
+    Task<IReadOnlyList<Food>> ListAllAsync(Guid coachId, CancellationToken ct = default);
+
+    /// <summary>
     /// @BR-f04-thu-vien-thuc-pham-008 @BR-f04-thu-vien-thuc-pham-010 @BR-f04-thu-vien-thuc-pham-011: thực phẩm của coach thoả MỌI
     /// điều kiện của <paramref name="filter"/>, sắp theo tên, không theo dõi.
     /// </summary>
