@@ -16,8 +16,8 @@ public static class ClaudePlanReader
 
     private static readonly TimeSpan MatchTimeout = TimeSpan.FromSeconds(2);
     private static readonly Regex OpeningTag = new(@"<script\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, MatchTimeout);
-    private static readonly Regex PlanId = new(@"\bid\s*=\s*[""']plan[""']", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, MatchTimeout);
-    private static readonly Regex JsonType = new(@"\btype\s*=\s*[""']application/json[""']", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+    private static readonly Regex PlanId = new(@"(?<![\w-])id\s*=\s*[""']plan[""']", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, MatchTimeout);
+    private static readonly Regex JsonType = new(@"(?<![\w-])type\s*=\s*[""']application/json[""']", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
         MatchTimeout);
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 

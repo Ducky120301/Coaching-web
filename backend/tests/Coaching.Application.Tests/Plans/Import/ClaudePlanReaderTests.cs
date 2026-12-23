@@ -110,6 +110,49 @@ public sealed class ClaudePlanReaderTests
         Assert.Equal(2, result.Value.Phases!.Count);
     }
 
+    // @BR-f15-import-giao-an-claude-003
+    [Theory]
+    [InlineData(6)]
+    [InlineData(8)]
+    public void BR003_Schedule_without_exactly_7_days_rejects_the_whole_file(int dayCount)
+    {
+        var html = ClaudePlanHtml.Standard();
+        html.Phases[0]["schedule"]!["days"] = new System.Text.Json.Nodes.JsonArray(
+            Enumerable.Repeat<System.Text.Json.Nodes.JsonNode?>(null, dayCount).ToArray());
+
+        var error = ClaudePlanReader.Read(html.ToBytes()).Error!;
+
+        Assert.Equal("planimport.phase_incomplete", error.Code);
+        Assert.Equal(1, error.Extensions!["phase"]);
+        Assert.Equal(PhaseIncompleteReasons.ScheduleDays, error.Extensions["reason"]);
+    }
+
+    // @BR-f15-import-giao-an-claude-003
+    [Fact]
+    public void BR003_Phase_with_empty_sessions_list_is_rejected()
+    {
+        var html = ClaudePlanHtml.Standard();
+        html.Phases[0]["sessions"] = new System.Text.Json.Nodes.JsonArray();
+        for (var i = 0; i < 7; i++)
+            html.Phases[0]["schedule"]!["days"]![i] = null;
+
+        var error = ClaudePlanReader.Read(html.ToBytes()).Error!;
+
+        Assert.Equal("planimport.phase_incomplete", error.Code);
+        Assert.Equal(PhaseIncompleteReasons.Sessions, error.Extensions!["reason"]);
+    }
+
+    // @ADR-f15-import-giao-an-claude-003: data-id="plan" / data-type="application/json" không phải thuộc tính id/type thật
+    [Fact]
+    public void ADR003_Script_with_data_id_plan_decoy_is_skipped()
+    {
+        var decoy = "<script data-type=\"application/json\" data-id=\"plan\" type=\"application/json\">{\"phases\":[]}</script>";
+        var result = ClaudePlanReader.Read(Encoding.UTF8.GetBytes(decoy + ClaudePlanHtml.Standard().ToHtml()));
+
+        Assert.True(result.IsSuccess, result.Error?.Code);
+        Assert.Equal(2, result.Value.Phases!.Count);
+    }
+
     // @ADR-f15-import-giao-an-claude-003 NFR-f15-import-giao-an-claude-001: chỉ khối JSON id="plan" đầu tiên được đọc như dữ liệu
     [Fact]
     public void ADR003_Only_the_first_json_script_with_id_plan_is_read_and_numbers_are_read_as_text()
