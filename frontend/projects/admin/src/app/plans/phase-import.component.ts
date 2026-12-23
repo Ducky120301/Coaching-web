@@ -138,7 +138,7 @@ export class PhaseImportComponent implements OnInit {
   protected togglePhase(index: number, checked: boolean): void {
     const rest = this.selected().filter((i) => i !== index);
     this.selected.set(checked ? [...rest, index].sort((a, b) => a - b) : rest);
-    if (rest.length > 0 || checked) void this.refresh(false); // không gửi xem trước với phases: []
+    void this.refresh(false);
   }
 
   // @BR-f15-import-giao-an-claude-008 @BR-f15-import-giao-an-claude-009: ngày các phase sau do server tính lại
@@ -231,6 +231,7 @@ export class PhaseImportComponent implements OnInit {
   protected async create(): Promise<void> {
     const file = this.file();
     if (!file || !this.canCreate()) return;
+    const mine = this.seq;
     this.busy.set(true);
     this.createError.set(null);
     try {
@@ -239,14 +240,19 @@ export class PhaseImportComponent implements OnInit {
     } catch (error) {
       this.createError.set(this.createErrorOf(error));
     } finally {
-      this.busy.set(false);
+      if (mine === this.seq) this.busy.set(false);
     }
   }
 
   private async refresh(first: boolean): Promise<void> {
     const file = this.file();
     if (!file) return;
-    if (!first && this.selected().length === 0) return;
+    if (!first && this.selected().length === 0) {
+      // không gửi xem trước với phases: []; xem trước đang bay (của lựa chọn cũ) mất hiệu lực
+      this.seq++;
+      this.busy.set(false);
+      return;
+    }
     const mine = ++this.seq;
     this.busy.set(true);
     this.createError.set(null);

@@ -312,4 +312,22 @@ describe('PhaseImportComponent', () => {
     await render();
     expect(el.querySelector('.file-error')?.textContent?.trim()).toBe('Học viên đã kết thúc coaching, không import được.');
   });
+
+  // @BR-f15-import-giao-an-claude-006: xem trước [1] còn bay khi bỏ nốt phase cuối → không được tích lại phase vừa bỏ
+  it('ignores an in-flight preview after the last phase is unticked', async () => {
+    const { el, http, render, pickFile } = await setup();
+    pickFile().flush(clean);
+    await render();
+    const boxes = [...el.querySelectorAll('.phases input[type="checkbox"]')] as HTMLInputElement[];
+    boxes[0].click();
+    const pending = http.expectOne({ method: 'POST', url: PREVIEW });
+    boxes[1].click();
+    await render();
+
+    pending.flush({ ...clean, phases: [phase(0, 'Phase 2: Accumulation 2', null, null, false), phase(1, 'Phase 3: Intensification 1', '2026-11-10', '2026-12-07')] });
+    await render();
+
+    expect([...el.querySelectorAll('.phases input[type="checkbox"]')].map((b) => (b as HTMLInputElement).checked)).toEqual([false, false]);
+    expect(el.querySelector('.remaining')?.textContent?.trim()).toBe('Chọn ít nhất một phase.');
+  });
 });
