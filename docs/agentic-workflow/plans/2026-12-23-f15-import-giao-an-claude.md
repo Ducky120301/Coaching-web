@@ -121,7 +121,7 @@ features/giao-an/soan/import-giao-an-claude.feature   M (chỉ thêm/xoá dòng 
 
 **Owns:** `@BR-f15-import-giao-an-claude-001`, `@BR-f15-import-giao-an-claude-002`, `@BR-f15-import-giao-an-claude-003`, `@BR-f15-import-giao-an-claude-004` | `@ADR-f15-import-giao-an-claude-003`
 
-- [ ] **Step 1: Đánh dấu living doc chưa làm (giữ suite acceptance xanh)**
+- [x] **Step 1: Đánh dấu living doc chưa làm (giữ suite acceptance xanh)**
 
 Living doc đã có nhưng chưa có step → Reqnroll báo lỗi. Chạy (từ thư mục repo):
 
@@ -144,7 +144,7 @@ grep -c "^    @ignore @chua-lam-f15$" features/giao-an/soan/import-giao-an-claud
 
 Expected: `54`.
 
-- [ ] **Step 2: Thêm tham chiếu TestSupport cho Application.Tests**
+- [x] **Step 2: Thêm tham chiếu TestSupport cho Application.Tests**
 
 Trong `backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj`, thay khối:
 
@@ -164,7 +164,7 @@ bằng:
   </ItemGroup>
 ```
 
-- [ ] **Step 3: Tạo builder file mẫu `backend/tests/Coaching.TestSupport/ClaudePlanHtml.cs`**
+- [x] **Step 3: Tạo builder file mẫu `backend/tests/Coaching.TestSupport/ClaudePlanHtml.cs`**
 
 ```csharp
 using System.Text;
@@ -423,7 +423,7 @@ public static class ClaudePlan
 }
 ```
 
-- [ ] **Step 4: Viết test đỏ `backend/tests/Coaching.Application.Tests/Plans/Import/ClaudePlanReaderTests.cs`**
+- [x] **Step 4: Viết test đỏ `backend/tests/Coaching.Application.Tests/Plans/Import/ClaudePlanReaderTests.cs`**
 
 ```csharp
 using System.Text;
@@ -557,12 +557,12 @@ public sealed class ClaudePlanReaderTests
 }
 ```
 
-- [ ] **Step 5: Chạy test, xác nhận đỏ**
+- [x] **Step 5: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Plans.Import"`
 Expected: FAIL — build error `CS0246: The type or namespace name 'ClaudePlanReader' could not be found` (và `PlanImportErrors`, `PhaseIncompleteReasons`, `ClaudeMealItem`).
 
-- [ ] **Step 6: Tạo `backend/src/Coaching.Application/Plans/Import/PlanImportErrors.cs`**
+- [x] **Step 6: Tạo `backend/src/Coaching.Application/Plans/Import/PlanImportErrors.cs`**
 
 ```csharp
 using Coaching.Application.Common;
@@ -603,7 +603,7 @@ public static class PhaseIncompleteReasons
 }
 ```
 
-- [ ] **Step 7: Tạo `backend/src/Coaching.Application/Plans/Import/ClaudePlanFile.cs`**
+- [x] **Step 7: Tạo `backend/src/Coaching.Application/Plans/Import/ClaudePlanFile.cs`**
 
 ```csharp
 using System.Text.Json;
@@ -720,7 +720,7 @@ public sealed class ClaudeMealItemConverter : JsonConverter<ClaudeMealItem>
 }
 ```
 
-- [ ] **Step 8: Tạo `backend/src/Coaching.Application/Plans/Import/ClaudePlanReader.cs`**
+- [x] **Step 8: Tạo `backend/src/Coaching.Application/Plans/Import/ClaudePlanReader.cs`**
 
 ```csharp
 using System.Text;
@@ -834,12 +834,12 @@ public static class ClaudePlanReader
 }
 ```
 
-- [ ] **Step 9: Chạy test, xác nhận xanh**
+- [x] **Step 9: Chạy test, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Plans.Import"`
 Expected: PASS (13 test).
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add features/giao-an/soan/import-giao-an-claude.feature backend/tests/Coaching.TestSupport/ClaudePlanHtml.cs \
