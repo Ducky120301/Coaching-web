@@ -5,7 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PhaseImportComponent } from './phase-import.component';
-import { ImportIssue, ImportPhase, PlanImportPreview } from './plan.models';
+import { IMPORT_ISSUE_LABEL, ImportIssue, ImportPhase, PlanImportPreview } from './plan.models';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const PREVIEW = '/api/admin/students/s1/phase-imports/preview';
@@ -62,7 +62,7 @@ describe('PhaseImportComponent', () => {
     /** Chọn file → trả request xem trước đầu tiên (chưa flush). */
     const pickFile = (): TestRequest => {
       const input = el.querySelector('#import-plan-file') as HTMLInputElement;
-      Object.defineProperty(input, 'files', { value: [new File(['<html></html>'], 'giao-an.html', { type: 'text/html' })] });
+      Object.defineProperty(input, 'files', { configurable: true, value: [new File(['<html></html>'], 'giao-an.html', { type: 'text/html' })] });
       input.dispatchEvent(new Event('change'));
       return http.expectOne({ method: 'POST', url: PREVIEW });
     };
@@ -159,7 +159,7 @@ describe('PhaseImportComponent', () => {
     expect(alert.getAttribute('role')).toBe('alert');
     expect(alert.querySelector('p')?.textContent?.trim()).toBe('Có bài tập hoặc thực phẩm không còn trong thư viện.');
     expect([...alert.querySelectorAll('li')].map((li) => li.textContent?.trim())).toEqual([
-      '"Rack Pull" không còn trong thư viện.', '"Cơm trắng" không còn trong thư viện.',
+      'Bài tập "Rack Pull" không còn trong thư viện.', 'Thực phẩm "Cơm trắng" không còn trong thư viện.',
     ]);
   });
 
@@ -172,5 +172,144 @@ describe('PhaseImportComponent', () => {
 
     expect(el.querySelector('.file-error')?.textContent?.trim()).toBe('Không phải file giáo án Claude.');
     expect(el.querySelector('.phases')).toBeNull();
+  });
+
+  // @BR-f15-import-giao-an-claude-029: 400 unresolved → liệt kê đủ từng tên chưa khớp và từng giá trị chưa xác nhận
+  it('lists every unmatched name and pending value when creating is rejected as unresolved', async () => {
+    const { el, http, render, pickFile, button } = await setup();
+    pickFile().flush({
+      ...clean,
+      unmatched: [{ key: 'k1', kind: 'food', fileName: 'Ức gà đã nấu chín', equipment: null, reason: 'missing', usages: 2 }],
+      issues: [repsIssue],
+    });
+    await render();
+    const pick = el.querySelector('select[aria-label="Mục thư viện cho Ức gà đã nấu chín"]') as HTMLSelectElement;
+    pick.value = 'drop';
+    pick.dispatchEvent(new Event('change'));
+    http.expectOne({ method: 'POST', url: PREVIEW }).flush({ ...clean, issues: [repsIssue] });
+    await render();
+    (el.querySelector('.issue input[type="checkbox"]') as HTMLInputElement).click();
+    await render();
+
+    button('Tạo 2 phase nháp')!.click();
+    http.expectOne({ method: 'POST', url: CREATE }).flush({
+      code: 'planimport.unresolved', title: 'Còn tên chưa khớp thư viện hoặc giá trị chưa xác nhận.', unmatched: ['k1', 'k2'], pending: ['p0.s1.e0.reps', 'zz'],
+    }, { status: 400, statusText: 'Bad Request' });
+    await render();
+
+    expect([...el.querySelectorAll('.create-error li')].map((li) => li.textContent?.trim())).toEqual([
+      'Chưa khớp thư viện: Ức gà đã nấu chín', 'Chưa khớp thư viện: k2',
+      `Chưa xác nhận: ${repsIssue.where} — ${IMPORT_ISSUE_LABEL.reps}`, 'Chưa xác nhận: zz',
+    ]);
+  });
+
+  it('names the kind of library item and the phase of each violation', async () => {
+    const { el, http, render, pickFile, button } = await setup();
+    pickFile().flush(clean);
+    await render();
+    button('Tạo 2 phase nháp')!.click();
+    http.expectOne({ method: 'POST', url: CREATE }).flush({
+      code: 'planimport.library_changed', title: 't', items: [{ kind: 'exercise', name: 'Rack Pull' }, { kind: 'food', name: 'Cơm trắng' }],
+    }, { status: 400, statusText: 'Bad Request' });
+    await render();
+    expect([...el.querySelectorAll('.create-error li')].map((li) => li.textContent?.trim())).toEqual([
+      'Bài tập "Rack Pull" không còn trong thư viện.', 'Thực phẩm "Cơm trắng" không còn trong thư viện.',
+    ]);
+
+    button('Tạo 2 phase nháp')!.click();
+    http.expectOne({ method: 'POST', url: CREATE }).flush({
+      code: 'planimport.invalid_content', title: 't', violations: [{ phase: 1, field: 'x', code: 'c', message: 'Thiếu buổi tập.' }],
+    }, { status: 400, statusText: 'Bad Request' });
+    await render();
+    expect([...el.querySelectorAll('.create-error li')].map((li) => li.textContent?.trim())).toEqual(['Phase 3: Intensification 1: Thiếu buổi tập.']);
+  });
+
+  // Phản hồi xem trước cũ đến muộn không được ghi đè bản mới hơn
+  it('ignores a preview response that is not the latest request', async () => {
+    const { el, http, render, pickFile } = await setup();
+    pickFile().flush(clean);
+    await render();
+    const date = el.querySelector('#import-start') as HTMLInputElement;
+    date.value = '2027-01-04';
+    date.dispatchEvent(new Event('change'));
+    const older = http.expectOne({ method: 'POST', url: PREVIEW });
+    date.value = '2027-02-01';
+    date.dispatchEvent(new Event('change'));
+    const newer = http.expectOne({ method: 'POST', url: PREVIEW });
+
+    newer.flush({ ...clean, phases: [phase(0, 'Mới', '2027-02-01', '2027-02-28'), phase(1, 'Mới 2', '2027-03-01', '2027-03-28')] });
+    await render();
+    older.flush({ ...clean, phases: [phase(0, 'Cũ', '2027-01-04', '2027-01-31'), phase(1, 'Cũ 2', '2027-02-01', '2027-02-28')] });
+    await render();
+
+    expect([...el.querySelectorAll('.phases .check span')].map((x) => x.textContent?.trim())).toEqual(['Mới', 'Mới 2']);
+  });
+
+  it('drops the in-flight preview of the old file when another file is chosen', async () => {
+    const { el, render, pickFile } = await setup();
+    const old = pickFile();
+    pickFile(); // chọn file khác khi file cũ chưa trả về
+    old.flush({ ...clean, phases: [phase(0, 'File cũ', null, null)] });
+    await render();
+    expect(el.querySelector('.phases')).toBeNull();
+  });
+
+  // @BR-f15-import-giao-an-claude-006: bỏ chọn hết phase → không gửi xem trước phases: [], nêu lý do
+  it('does not ask the server with no phase selected and says why', async () => {
+    const { el, http, render, pickFile, button } = await setup();
+    pickFile().flush(clean);
+    await render();
+    const boxes = [...el.querySelectorAll('.phases input[type="checkbox"]')] as HTMLInputElement[];
+    boxes[0].click();
+    http.expectOne({ method: 'POST', url: PREVIEW }).flush({ ...clean, phases: [phase(0, 'Phase 2: Accumulation 2', null, null, false), phase(1, 'Phase 3: Intensification 1', '2026-11-10', '2026-12-07')] });
+    await render();
+    boxes[1].click();
+    await render();
+
+    http.expectNone({ method: 'POST', url: PREVIEW });
+    expect(el.querySelector('.remaining')?.textContent?.trim()).toBe('Chọn ít nhất một phase.');
+    expect(button('Tạo 0 phase nháp')?.disabled).toBe(true);
+  });
+
+  it('blocks creating after a failed refresh until a preview succeeds', async () => {
+    const { el, http, render, pickFile, button } = await setup();
+    pickFile().flush(clean);
+    await render();
+    const date = el.querySelector('#import-start') as HTMLInputElement;
+    date.value = '2027-01-04';
+    date.dispatchEvent(new Event('change'));
+    http.expectOne({ method: 'POST', url: PREVIEW }).flush({ code: 'x', title: 'Lỗi tạm' }, { status: 500, statusText: 'Server Error' });
+    await render();
+    expect(button('Tạo 2 phase nháp')?.disabled).toBe(true);
+
+    date.value = '2027-01-05';
+    date.dispatchEvent(new Event('change'));
+    http.expectOne({ method: 'POST', url: PREVIEW }).flush(clean);
+    await render();
+    expect(button('Tạo 2 phase nháp')?.disabled).toBe(false);
+  });
+
+  it('resets the file input so the same file can be chosen again', async () => {
+    const { el, pickFile } = await setup();
+    const input = el.querySelector('#import-plan-file') as HTMLInputElement;
+    const setValue = vi.fn();
+    Object.defineProperty(input, 'value', { set: setValue, get: () => '' });
+    pickFile();
+    expect(setValue).toHaveBeenCalledWith('');
+  });
+
+  it('gives each confirm checkbox a name that ties it to its issue', async () => {
+    const { el, render, pickFile } = await setup();
+    pickFile().flush({ ...clean, issues: [repsIssue] });
+    await render();
+    expect(el.querySelector('.issue input[type="checkbox"]')?.getAttribute('aria-label')).toBe(`Đã xác nhận — ${IMPORT_ISSUE_LABEL.reps} — ${repsIssue.where}`);
+    expect(el.querySelector('.remaining')?.id).toBe('import-remaining');
+  });
+
+  it('explains that an ended student cannot import', async () => {
+    const { el, render, pickFile } = await setup();
+    pickFile().flush({ code: 'phase.student_ended', title: 'Học viên đã kết thúc coaching.' }, { status: 409, statusText: 'Conflict' });
+    await render();
+    expect(el.querySelector('.file-error')?.textContent?.trim()).toBe('Học viên đã kết thúc coaching, không import được.');
   });
 });

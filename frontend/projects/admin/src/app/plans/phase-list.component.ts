@@ -191,7 +191,7 @@ export class PhaseListComponent implements OnInit {
 
   ngOnInit(): void {
     // @BR-f15-import-giao-an-claude-007: câu báo do trang import chuyển sang ("Đã tạo N phase nháp")
-    const notice = (history.state as { notice?: unknown } | null)?.notice;
+    const notice = ((this.router.getCurrentNavigation()?.extras.state ?? history.state) as { notice?: unknown } | null)?.notice;
     if (typeof notice === 'string') {
       this.notice.set({ ok: true, text: notice });
       history.replaceState({ ...history.state, notice: undefined }, ''); // F5/Back không hiện lại câu báo cũ

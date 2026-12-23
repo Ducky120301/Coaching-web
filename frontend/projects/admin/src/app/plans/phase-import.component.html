@@ -31,7 +31,7 @@
       @for (p of pv.phases; track p.index) {
         <li>
           <label class="check">
-            <input type="checkbox" [checked]="p.selected" (change)="togglePhase(p.index, $any($event.target).checked)" />
+            <input type="checkbox" [checked]="selected().includes(p.index)" (change)="togglePhase(p.index, $any($event.target).checked)" />
             <span>{{ p.name }}</span>
           </label>
           <span class="meta num">{{ phaseMeta(p) }}</span>
@@ -122,7 +122,7 @@
                   }
                 }
                 <label class="check">
-                  <input type="checkbox" [checked]="isConfirmed(i)" (change)="confirm(i, $any($event.target).checked)" />
+                  <input type="checkbox" [attr.aria-label]="'Đã xác nhận — ' + issueLabel[i.kind] + ' — ' + i.where" [checked]="isConfirmed(i)" (change)="confirm(i, $any($event.target).checked)" />
                   <span>Đã xác nhận</span>
                 </label>
               </div>
@@ -134,7 +134,7 @@
   }
 
   @if (pv.violations.length > 0) {
-    <section class="card alert" aria-labelledby="h-violations">
+    <section class="card alert" role="alert" aria-labelledby="h-violations">
       <h2 id="h-violations">Vi phạm</h2>
       <ul class="violations">
         @for (v of pv.violations; track $index) {
@@ -158,9 +158,9 @@
   }
 
   <div class="actionbar">
-    <button type="button" class="primary" [disabled]="!canCreate()" (click)="create()">Tạo {{ selected().length }} phase nháp</button>
+    <button type="button" class="primary" [disabled]="!canCreate()" [attr.aria-describedby]="remainingText() ? 'import-remaining' : null" (click)="create()">Tạo {{ selected().length }} phase nháp</button>
     @if (remainingText(); as r) {
-      <span class="remaining">{{ r }}</span>
+      <span id="import-remaining" class="remaining">{{ r }}</span>
     }
   </div>
 }

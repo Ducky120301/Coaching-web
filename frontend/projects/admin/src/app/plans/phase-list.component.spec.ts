@@ -301,4 +301,15 @@ describe('PhaseListComponent', () => {
     expect(el.querySelector('.msg.ok')?.textContent?.trim()).toBe('Đã tạo 2 phase nháp');
     expect((history.state as { notice?: unknown } | null)?.notice).toBeUndefined();
   });
+
+  // @BR-f15-import-giao-an-claude-007: câu báo đi theo state của lần điều hướng hiện tại
+  it('reads the notice from the current navigation state', async () => {
+    history.replaceState(null, '');
+    const spy = vi.spyOn(Router.prototype, 'getCurrentNavigation').mockReturnValue({ extras: { state: { notice: 'Đã tạo 3 phase nháp' } } } as never);
+
+    const { el } = await setup();
+
+    expect(spy).toHaveBeenCalled();
+    expect(el.querySelector('.msg.ok')?.textContent?.trim()).toBe('Đã tạo 3 phase nháp');
+  });
 });

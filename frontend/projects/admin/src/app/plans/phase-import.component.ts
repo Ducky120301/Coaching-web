@@ -20,6 +20,9 @@ export const PLAN_IMPORT_HINT =
 export const PLAN_IMPORT_TOO_LARGE = 'File vượt giới hạn 5 MB.';
 export const PLAN_IMPORT_FAILED = 'Không đọc được file. Vui lòng thử lại.';
 export const PLAN_IMPORT_CREATE_FAILED = 'Không tạo được phase. Vui lòng thử lại.';
+/** 409 phase.student_ended (xem trước hoặc tạo). */
+export const PLAN_IMPORT_STUDENT_ENDED = 'Học viên đã kết thúc coaching, không import được.';
+export const PLAN_IMPORT_PICK_PHASE = 'Chọn ít nhất một phase.';
 
 /** Giá trị "Bỏ" của ô chọn mục thư viện (@BR-f15-import-giao-an-claude-014). */
 const DROP = 'drop';
@@ -66,6 +69,10 @@ export class PhaseImportComponent implements OnInit {
   protected readonly file = signal<File | null>(null);
   protected readonly preview = signal<PlanImportPreview | null>(null);
   protected readonly busy = signal(false);
+  /** Lần xem trước mới nhất lỗi → bản xem trước đang hiện đã cũ, không cho tạo cho tới khi xem trước thành công. */
+  protected readonly stale = signal(false);
+  /** Số thứ tự yêu cầu xem trước; kết quả của yêu cầu không phải mới nhất bị bỏ (đổi file cũng làm mất hiệu lực). */
+  private seq = 0;
   protected readonly fileError = signal<string | null>(null);
   protected readonly createError = signal<CreateError | null>(null);
   protected readonly selected = signal<number[]>([]);
@@ -82,9 +89,10 @@ export class PhaseImportComponent implements OnInit {
   protected readonly issuesLeft = computed(() => (this.preview()?.issues ?? []).filter((i) => !this.confirmed().has(i.id)).length);
   protected readonly violationCount = computed(() => this.preview()?.violations.length ?? 0);
   // @BR-f15-import-giao-an-claude-029: chỉ tạo được khi không còn tên chưa khớp, giá trị chưa xác nhận, vi phạm
-  protected readonly canCreate = computed(() => !this.busy() && !!this.preview() && this.selected().length > 0 && !!this.startDate()
+  protected readonly canCreate = computed(() => !this.busy() && !!this.preview() && !this.stale() && this.selected().length > 0 && !!this.startDate()
     && this.unmatchedLeft() === 0 && this.issuesLeft() === 0 && this.violationCount() === 0);
   protected readonly remainingText = computed(() => {
+    if (this.preview() && this.selected().length === 0) return PLAN_IMPORT_PICK_PHASE;
     const parts = [
       this.unmatchedLeft() ? `${this.unmatchedLeft()} tên chưa khớp` : '',
       this.issuesLeft() ? `${this.issuesLeft()} giá trị chưa xác nhận` : '',
@@ -96,7 +104,7 @@ export class PhaseImportComponent implements OnInit {
     const pv = this.preview();
     if (!pv) return [];
     return pv.phases
-      .filter((p) => p.selected)
+      .filter((p) => this.selected().includes(p.index))
       .map((p) => ({ phase: p.index, name: p.name ?? `Phase ${p.index + 1}`, issues: pv.issues.filter((i) => i.phase === p.index) }))
       .filter((g) => g.issues.length > 0);
   });
@@ -107,7 +115,12 @@ export class PhaseImportComponent implements OnInit {
   }
 
   protected async pick(event: Event): Promise<void> {
-    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    input.value = ''; // chọn lại đúng file đó vẫn bắn change
+    this.seq++; // xem trước đang bay của file cũ mất hiệu lực
+    this.busy.set(false);
+    this.stale.set(false);
     this.file.set(file);
     this.preview.set(null);
     this.fileError.set(null);
@@ -125,7 +138,7 @@ export class PhaseImportComponent implements OnInit {
   protected togglePhase(index: number, checked: boolean): void {
     const rest = this.selected().filter((i) => i !== index);
     this.selected.set(checked ? [...rest, index].sort((a, b) => a - b) : rest);
-    void this.refresh(false);
+    if (rest.length > 0 || checked) void this.refresh(false); // không gửi xem trước với phases: []
   }
 
   // @BR-f15-import-giao-an-claude-008 @BR-f15-import-giao-an-claude-009: ngày các phase sau do server tính lại
@@ -224,7 +237,7 @@ export class PhaseImportComponent implements OnInit {
       const created = await firstValueFrom(this.api.createImport(this.id(), file, this.decisions()));
       await this.router.navigate(['/hoc-vien', this.id(), 'giao-an'], { state: { notice: `Đã tạo ${created.phaseIds.length} phase nháp` } });
     } catch (error) {
-      this.createError.set(createErrorOf(error));
+      this.createError.set(this.createErrorOf(error));
     } finally {
       this.busy.set(false);
     }
@@ -233,10 +246,14 @@ export class PhaseImportComponent implements OnInit {
   private async refresh(first: boolean): Promise<void> {
     const file = this.file();
     if (!file) return;
+    if (!first && this.selected().length === 0) return;
+    const mine = ++this.seq;
     this.busy.set(true);
     this.createError.set(null);
     try {
       const preview = await firstValueFrom(this.api.previewImport(this.id(), file, first ? null : this.decisions()));
+      if (mine !== this.seq) return;
+      this.stale.set(false);
       this.preview.set(preview);
       this.selected.set(preview.phases.filter((p) => p.selected).map((p) => p.index));
       if (first) this.startDate.set(preview.suggestedStartDate ?? '');
@@ -245,10 +262,49 @@ export class PhaseImportComponent implements OnInit {
       this.names.set([...known.values()]);
       this.fileError.set(null);
     } catch (error) {
+      if (mine !== this.seq) return;
       if (first) this.preview.set(null);
+      else this.stale.set(true);
       this.fileError.set(fileErrorOf(error));
     } finally {
-      this.busy.set(false);
+      if (mine === this.seq) this.busy.set(false);
+    }
+  }
+
+  /** Lỗi lúc tạo — liệt kê đủ (@BR-f15-import-giao-an-claude-029/030/031). */
+  private createErrorOf(error: unknown): CreateError {
+    if (!(error instanceof HttpErrorResponse)) return { title: PLAN_IMPORT_CREATE_FAILED, lines: [] };
+    const body = error.error ?? {};
+    if (error.status === 409 && body.code === 'phase.student_ended') return { title: PLAN_IMPORT_STUDENT_ENDED, lines: [] };
+    const title = typeof body.title === 'string' ? body.title : PLAN_IMPORT_CREATE_FAILED;
+    switch (body.code) {
+      case 'planimport.library_changed':
+        return {
+          title,
+          lines: (body.items ?? []).map((item: { kind: string; name: string }) =>
+            `${item.kind === 'food' ? 'Thực phẩm' : 'Bài tập'} "${item.name}" không còn trong thư viện.`),
+        };
+      case 'planimport.invalid_content':
+        return {
+          title,
+          lines: (body.violations ?? []).map((v: { phase: number; message: string }) => `${this.phaseName(v.phase)}: ${v.message}`),
+        };
+      case 'planimport.unresolved': {
+        const names = this.names();
+        const issues = this.preview()?.issues ?? [];
+        return {
+          title,
+          lines: [
+            ...(body.unmatched ?? []).map((key: string) => `Chưa khớp thư viện: ${names.find((n) => n.key === key)?.fileName ?? key}`),
+            ...(body.pending ?? []).map((id: string) => {
+              const issue = issues.find((i) => i.id === id);
+              return `Chưa xác nhận: ${issue ? `${issue.where} — ${this.issueLabel[issue.kind]}` : id}`;
+            }),
+          ],
+        };
+      }
+      default:
+        return { title, lines: [] };
     }
   }
 
@@ -276,24 +332,8 @@ export class PhaseImportComponent implements OnInit {
 function fileErrorOf(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 413) return PLAN_IMPORT_TOO_LARGE;
+    if (error.status === 409 && error.error?.code === 'phase.student_ended') return PLAN_IMPORT_STUDENT_ENDED;
     if (typeof error.error?.title === 'string') return error.error.title;
   }
   return PLAN_IMPORT_FAILED;
-}
-
-/** Lỗi lúc tạo — liệt kê đủ (@BR-f15-import-giao-an-claude-029/030/031). */
-function createErrorOf(error: unknown): CreateError {
-  if (!(error instanceof HttpErrorResponse)) return { title: PLAN_IMPORT_CREATE_FAILED, lines: [] };
-  const body = error.error ?? {};
-  const title = typeof body.title === 'string' ? body.title : PLAN_IMPORT_CREATE_FAILED;
-  switch (body.code) {
-    case 'planimport.library_changed':
-      return { title, lines: (body.items ?? []).map((item: { name: string }) => `"${item.name}" không còn trong thư viện.`) };
-    case 'planimport.invalid_content':
-      return { title, lines: (body.violations ?? []).map((v: { message: string }) => v.message) };
-    case 'planimport.unresolved':
-      return { title, lines: [`Còn ${(body.unmatched ?? []).length} tên chưa khớp, ${(body.pending ?? []).length} giá trị chưa xác nhận.`] };
-    default:
-      return { title, lines: [] };
-  }
 }
