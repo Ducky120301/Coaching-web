@@ -872,7 +872,7 @@ EOF
 
 **Owns:** `@BR-f15-import-giao-an-claude-016`, `@BR-f15-import-giao-an-claude-017`, `@BR-f15-import-giao-an-claude-020`, `@BR-f15-import-giao-an-claude-021`, `@BR-f15-import-giao-an-claude-027` | `@ADR-f15-import-giao-an-claude-008`
 
-- [ ] **Step 1: Viết test đỏ `backend/tests/Coaching.Application.Tests/Plans/Import/ImportSuggestionsDoseTests.cs`**
+- [x] **Step 1: Viết test đỏ `backend/tests/Coaching.Application.Tests/Plans/Import/ImportSuggestionsDoseTests.cs`**
 
 ```csharp
 using Coaching.Application.Plans.Import;
@@ -976,12 +976,12 @@ public sealed class ImportSuggestionsDoseTests
 }
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Plans.Import.ImportSuggestionsDose"`
 Expected: FAIL — `CS0246: The type or namespace name 'ImportReading' could not be found`.
 
-- [ ] **Step 3: Tạo `backend/src/Coaching.Application/Plans/Import/ImportSuggestions.cs`**
+- [x] **Step 3: Tạo `backend/src/Coaching.Application/Plans/Import/ImportSuggestions.cs`**
 
 ```csharp
 using System.Globalization;
@@ -1132,12 +1132,12 @@ public static partial class ImportSuggestions
 }
 ```
 
-- [ ] **Step 4: Chạy test, xác nhận xanh**
+- [x] **Step 4: Chạy test, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Plans.Import.ImportSuggestionsDose"`
 Expected: PASS (31 test).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Plans/Import/ImportSuggestions.cs \
