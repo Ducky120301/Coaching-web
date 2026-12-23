@@ -4041,7 +4041,7 @@ EOF
 - Consumes: Task 8/9 endpoint `POST /api/admin/students/{id}/phase-imports/preview` (200 `PlanImportPreviewDto`), `POST /api/admin/students/{id}/phase-imports` (201 `{ phaseIds }`); `FoodUnitCode`, `SupplementGroupCode` (đã có trong `plan.models.ts`).
 - Produces (TS): `PlanImportDecisions`, `ImportIssueKind`, `ImportUnmatchedReason`, `ImportExerciseRow`, `ImportSessionRow`, `ImportMealItemRow`, `ImportMealRow`, `ImportSupplementRow`, `ImportPhase`, `ImportUnmatched`, `ImportIssue`, `ImportViolation`, `PlanImportPreview`, `PlanImportCreated`, `IMPORT_REASON_LABEL`, `IMPORT_ISSUE_LABEL`; `PlansApi.previewImport(studentId: string, file: File, decisions: PlanImportDecisions | null): Observable<PlanImportPreview>`, `PlansApi.createImport(studentId: string, file: File, decisions: PlanImportDecisions): Observable<PlanImportCreated>`.
 
-- [ ] **Step 1: Viết test đỏ — thêm vào `frontend/projects/admin/src/app/plans/plans.api.spec.ts`**
+- [x] **Step 1: Viết test đỏ — thêm vào `frontend/projects/admin/src/app/plans/plans.api.spec.ts`**
 
 Thêm test sau vào trong `describe('PlansApi', …)`, ngay trước dấu `});` cuối cùng của file:
 
@@ -4069,12 +4069,12 @@ Thêm test sau vào trong `describe('PlansApi', …)`, ngay trước dấu `});`
   });
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/plans.api.spec.ts"`
 Expected: FAIL — `api.previewImport is not a function` (TS: `Property 'previewImport' does not exist on type 'PlansApi'`).
 
-- [ ] **Step 3: Thêm model vào cuối `frontend/projects/admin/src/app/plans/plan.models.ts`**
+- [x] **Step 3: Thêm model vào cuối `frontend/projects/admin/src/app/plans/plan.models.ts`**
 
 ```ts
 
@@ -4222,7 +4222,7 @@ export const IMPORT_ISSUE_LABEL: Record<ImportIssueKind, string> = {
 };
 ```
 
-- [ ] **Step 4: Thêm hai hàm vào `frontend/projects/admin/src/app/plans/plans.api.ts`**
+- [x] **Step 4: Thêm hai hàm vào `frontend/projects/admin/src/app/plans/plans.api.ts`**
 
 (a) Trong khối import từ `'./plan.models'`, thay dòng:
 
@@ -4264,12 +4264,12 @@ function importBody(file: File, decisions: PlanImportDecisions | null): FormData
 }
 ```
 
-- [ ] **Step 5: Chạy test, xác nhận xanh**
+- [x] **Step 5: Chạy test, xác nhận xanh**
 
 Run: `cd frontend && npx ng test admin --watch=false --include="**/plans/plans.api.spec.ts"`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add frontend/projects/admin/src/app/plans/plan.models.ts frontend/projects/admin/src/app/plans/plans.api.ts \
