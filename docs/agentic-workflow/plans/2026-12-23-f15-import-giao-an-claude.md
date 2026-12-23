@@ -2125,7 +2125,7 @@ EOF
 
 **Owns:** `@BR-f15-import-giao-an-claude-006`, `@BR-f15-import-giao-an-claude-008`, `@BR-f15-import-giao-an-claude-009`, `@BR-f15-import-giao-an-claude-010`, `@BR-f15-import-giao-an-claude-011`, `@BR-f15-import-giao-an-claude-014` | `@ADR-f15-import-giao-an-claude-004`
 
-- [ ] **Step 1: Viết test đỏ `backend/tests/Coaching.Application.Tests/Plans/Import/PlanImportAnalyzerTests.cs`**
+- [x] **Step 1: Viết test đỏ `backend/tests/Coaching.Application.Tests/Plans/Import/PlanImportAnalyzerTests.cs`**
 
 ```csharp
 using Coaching.Application.Plans.Import;
@@ -2301,12 +2301,12 @@ public sealed class PlanImportAnalyzerTests
 }
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Plans.Import.PlanImportAnalyzer"`
 Expected: FAIL — `CS0246: The type or namespace name 'PlanImportAnalysis' could not be found` (và `PlanImportDecisions`).
 
-- [ ] **Step 3: Thay toàn bộ `backend/src/Coaching.Application/Plans/Import/PlanImportDtos.cs`**
+- [x] **Step 3: Thay toàn bộ `backend/src/Coaching.Application/Plans/Import/PlanImportDtos.cs`**
 
 ```csharp
 namespace Coaching.Application.Plans.Import;
@@ -2408,7 +2408,7 @@ public static class ImportIssueKinds
 }
 ```
 
-- [ ] **Step 4: Tạo `backend/src/Coaching.Application/Plans/Import/PlanImportAnalyzer.cs`**
+- [x] **Step 4: Tạo `backend/src/Coaching.Application/Plans/Import/PlanImportAnalyzer.cs`**
 
 ```csharp
 using System.Globalization;
@@ -2702,12 +2702,12 @@ public static class PlanImportAnalyzer
 }
 ```
 
-- [ ] **Step 5: Chạy test, xác nhận xanh**
+- [x] **Step 5: Chạy test, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Plans.Import"`
 Expected: PASS (mọi test `Plans.Import`, `PlanImportAnalyzerTests` 9 test).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Plans/Import/PlanImportDtos.cs backend/src/Coaching.Application/Plans/Import/PlanImportAnalyzer.cs \
