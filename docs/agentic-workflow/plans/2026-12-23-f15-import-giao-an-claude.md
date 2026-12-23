@@ -1165,7 +1165,7 @@ EOF
 
 **Owns:** `@BR-f15-import-giao-an-claude-018`, `@BR-f15-import-giao-an-claude-019`, `@BR-f15-import-giao-an-claude-022`, `@BR-f15-import-giao-an-claude-023`, `@BR-f15-import-giao-an-claude-025`, `@BR-f15-import-giao-an-claude-026`, `@BR-f15-import-giao-an-claude-028`
 
-- [ ] **Step 1: Viết test đỏ `backend/tests/Coaching.Application.Tests/Plans/Import/ImportSuggestionsNutritionTests.cs`**
+- [x] **Step 1: Viết test đỏ `backend/tests/Coaching.Application.Tests/Plans/Import/ImportSuggestionsNutritionTests.cs`**
 
 ```csharp
 using Coaching.Application.Plans.Commands;
@@ -1277,12 +1277,12 @@ public sealed class ImportSuggestionsNutritionTests
 }
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Plans.Import.ImportSuggestionsNutrition"`
 Expected: FAIL — `CS0117: 'ImportSuggestions' does not contain a definition for 'Quantity'`.
 
-- [ ] **Step 3: Tạo `backend/src/Coaching.Application/Plans/Import/ImportSuggestions.Nutrition.cs`**
+- [x] **Step 3: Tạo `backend/src/Coaching.Application/Plans/Import/ImportSuggestions.Nutrition.cs`**
 
 ```csharp
 using System.Globalization;
@@ -1437,12 +1437,12 @@ public static partial class ImportSuggestions
 }
 ```
 
-- [ ] **Step 4: Chạy test, xác nhận xanh**
+- [x] **Step 4: Chạy test, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Plans.Import.ImportSuggestions"`
 Expected: PASS (cả ImportSuggestionsDoseTests và ImportSuggestionsNutritionTests).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Plans/Import/ImportSuggestions.Nutrition.cs \
