@@ -103,7 +103,9 @@ interface CoachProfile { id: string; displayName: string; email: string; }
     /* Yêu cầu PO 2026-12-23: rail đứng yên khi trang cuộn (nút Đăng xuất luôn thấy); rail cao hơn màn hình thì cuộn riêng.
        Chỉ khi rail nằm cạnh nội dung (≥ 880px) — hẹp hơn thì rail xuống dòng phía trên nội dung, giữ cuộn bình thường. */
     @media (min-width: 880px) {
-      .rail { position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; }
+      .rail { position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: hidden; }
+      /* Menu dài hơn màn hình thì chỉ menu cuộn — khối người dùng (Đăng xuất) luôn ghim ở đáy rail */
+      nav { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
     }
     /* Khung thôi: padding + gap do từng trang đặt theo đúng page trong prototype (router-outlet là phần tử con, không được là flex item có gap). */
     main { flex: 999 1 560px; min-width: 0; box-sizing: border-box; }

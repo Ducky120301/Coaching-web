@@ -325,7 +325,12 @@ describe('AdminShellComponent', () => {
     expect(rail.position).toBe('sticky');
     expect(rail.top).toBe('0px');
     expect(rail.height).toBe(`${window.innerHeight}px`); // 100vh
-    expect(rail.overflowY).toBe('auto');
+    expect(rail.overflowY).toBe('hidden');
+    // menu dài hơn màn hình thì chỉ menu cuộn — khối người dùng (Đăng xuất) luôn ghim ở đáy rail
+    const nav = getComputedStyle(el.querySelector('aside.rail nav')!);
+    expect(nav.overflowY).toBe('auto');
+    expect(nav.minHeight).toBe('0px');
+    expect(nav.flexShrink).toBe('1'); // co lại khi thiếu chỗ, không giãn (giữ vị trí nút Check-in như prototype)
     expect(rail.alignSelf).toBe('flex-start');
   });
 });
