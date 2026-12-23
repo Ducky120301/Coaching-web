@@ -3026,7 +3026,7 @@ EOF
 
 **Owns:** `@BR-f15-import-giao-an-claude-005`
 
-- [ ] **Step 1: Viết test đỏ `backend/tests/Coaching.Application.Tests/Plans/Import/PreviewPlanImportHandlerTests.cs`**
+- [x] **Step 1: Viết test đỏ `backend/tests/Coaching.Application.Tests/Plans/Import/PreviewPlanImportHandlerTests.cs`**
 
 ```csharp
 using Coaching.Application.Coaches;
@@ -3111,12 +3111,12 @@ public sealed class PreviewPlanImportHandlerTests
 }
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận đỏ**
+- [x] **Step 2: Chạy test, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Plans.Import.PreviewPlanImportHandler"`
 Expected: FAIL — `CS0246: The type or namespace name 'PreviewPlanImportHandler' could not be found`.
 
-- [ ] **Step 3: Tạo `backend/src/Coaching.Application/Plans/Import/PreviewPlanImport.cs`**
+- [x] **Step 3: Tạo `backend/src/Coaching.Application/Plans/Import/PreviewPlanImport.cs`**
 
 ```csharp
 using Coaching.Application.Coaches;
@@ -3163,7 +3163,7 @@ public sealed class PreviewPlanImportHandler(
 }
 ```
 
-- [ ] **Step 4: Thêm `DecisionsInvalid` vào `PlanImportErrors`**
+- [x] **Step 4: Thêm `DecisionsInvalid` vào `PlanImportErrors`**
 
 Trong `backend/src/Coaching.Application/Plans/Import/PlanImportErrors.cs`, thêm ngay sau field `FileTooLarge`:
 
@@ -3174,7 +3174,7 @@ Trong `backend/src/Coaching.Application/Plans/Import/PlanImportErrors.cs`, thêm
         new("planimport.decisions_invalid", "Không đọc được lựa chọn import. Tải lại trang rồi thử lại.");
 ```
 
-- [ ] **Step 5: Đăng ký DI trong `backend/src/Coaching.Application/DependencyInjection.cs`**
+- [x] **Step 5: Đăng ký DI trong `backend/src/Coaching.Application/DependencyInjection.cs`**
 
 Thay dòng `using Coaching.Application.Plans.Commands;` bằng:
 
@@ -3190,12 +3190,12 @@ Thay dòng `        services.AddScoped<ClonePhaseHandler>(); // @ADR-f05c-nhan-b
         services.AddScoped<PreviewPlanImportHandler>(); // @ADR-f15-import-giao-an-claude-001
 ```
 
-- [ ] **Step 6: Chạy test Application, xác nhận xanh**
+- [x] **Step 6: Chạy test Application, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Application.Tests/Coaching.Application.Tests.csproj --filter "FullyQualifiedName~Plans.Import.PreviewPlanImportHandler"`
 Expected: PASS (5 test).
 
-- [ ] **Step 7: Viết helper integration `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseImportRequests.cs`**
+- [x] **Step 7: Viết helper integration `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseImportRequests.cs`**
 
 ```csharp
 using System.Net.Http.Headers;
@@ -3251,7 +3251,7 @@ internal static class PhaseImportRequests
 }
 ```
 
-- [ ] **Step 8: Viết test integration đỏ `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseImportPreviewApiTests.cs`**
+- [x] **Step 8: Viết test integration đỏ `backend/tests/Coaching.Api.IntegrationTests/Plans/PhaseImportPreviewApiTests.cs`**
 
 ```csharp
 using System.Net;
@@ -3357,12 +3357,12 @@ public sealed class PhaseImportPreviewApiTests(ApiFactory factory)
 }
 ```
 
-- [ ] **Step 9: Chạy test integration, xác nhận đỏ**
+- [x] **Step 9: Chạy test integration, xác nhận đỏ**
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseImportPreview"`
 Expected: FAIL — các test nhận `404 NotFound` (chưa có route) thay vì 200/400/409.
 
-- [ ] **Step 10: Tạo `backend/src/Coaching.Api/Controllers/Admin/PhaseImportsController.cs`**
+- [x] **Step 10: Tạo `backend/src/Coaching.Api/Controllers/Admin/PhaseImportsController.cs`**
 
 ```csharp
 using System.Text.Json;
@@ -3448,7 +3448,7 @@ public sealed class PhaseImportsController : AdminControllerBase
 }
 ```
 
-- [ ] **Step 11: Chạy test integration, xác nhận xanh**
+- [x] **Step 11: Chạy test integration, xác nhận xanh**
 
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~PhaseImportPreview"`
 Expected: PASS (7 test).
@@ -3456,7 +3456,7 @@ Expected: PASS (7 test).
 Run: `dotnet test backend/tests/Coaching.Api.IntegrationTests/Coaching.Api.IntegrationTests.csproj --filter "FullyQualifiedName~Architecture"`
 Expected: PASS (endpoint mới không cho anonymous).
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add backend/src/Coaching.Application/Plans/Import/PreviewPlanImport.cs backend/src/Coaching.Application/Plans/Import/PlanImportErrors.cs \
