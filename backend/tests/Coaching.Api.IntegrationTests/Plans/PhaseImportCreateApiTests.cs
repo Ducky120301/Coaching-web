@@ -82,8 +82,8 @@ public sealed class PhaseImportCreateApiTests(ApiFactory factory)
         Assert.Empty(await PhaseRequests.ListAsync(coach.Client, coach.StudentId));
     }
 
-    // @BR-f15-import-giao-an-claude-030 (bổ sung sau plan review): chỉ mục đã khớp / đã chọn mới vào library_changed — tên chỉ trùng bản ẩn mà
-    // coach đã quyết định bỏ thì không bị báo, phase vẫn được tạo
+    // @BR-f15-import-giao-an-claude-030 (bổ sung sau plan review): server không lưu trạng thái xem trước nên tên chỉ trùng bản ẩn mà chưa có
+    // quyết định cũng được báo trong library_changed — tạo bị chặn trong cả hai trường hợp; coach bỏ chúng (quyết định null) thì tạo tiếp được
     [Fact]
     public async Task BR030_Hidden_name_the_coach_dropped_is_not_reported_as_library_changed()
     {
@@ -101,5 +101,13 @@ public sealed class PhaseImportCreateApiTests(ApiFactory factory)
         var response = await PhaseImportRequests.CreateAsync(coach.Client, coach.StudentId, html.ToBytes(), decisions);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = (await response.Content.ReadFromJsonAsync<PlanImportCreatedDto>())!;
+        foreach (var id in created.PhaseIds)
+        {
+            var content = JsonSerializer.Serialize(await PhaseRequests.GetAsync(coach.Client, id),
+                new JsonSerializerOptions(JsonSerializerOptions.Web) { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+            Assert.DoesNotContain("Rack Pull", content);
+            Assert.DoesNotContain("Cơm trắng", content);
+        }
     }
 }
