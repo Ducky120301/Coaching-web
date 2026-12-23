@@ -11,6 +11,10 @@ public static class PlanImportErrors
     // @BR-f15-import-giao-an-claude-002
     public static readonly Error FileTooLarge = new("planimport.file_too_large", "File vượt giới hạn 5 MB.");
 
+    // @ADR-f15-import-giao-an-claude-004: phần "decisions" của multipart không phải JSON quyết định đọc được
+    public static readonly Error DecisionsInvalid =
+        new("planimport.decisions_invalid", "Không đọc được lựa chọn import. Tải lại trang rồi thử lại.");
+
     /// <summary>@BR-f15-import-giao-an-claude-003: extensions phase (thứ tự 1..n trong file), phaseName, reason.</summary>
     public static Error PhaseIncomplete(int phase, string? phaseName, string reason)
     {

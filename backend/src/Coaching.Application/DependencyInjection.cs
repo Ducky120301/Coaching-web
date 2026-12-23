@@ -12,6 +12,7 @@ using Coaching.Application.Client.Queries;
 using Coaching.Application.Coaches;
 using Coaching.Application.Plans;
 using Coaching.Application.Plans.Commands;
+using Coaching.Application.Plans.Import;
 using Coaching.Application.Plans.Queries;
 using Coaching.Application.Reviews;
 using Coaching.Application.Reviews.Commands;
@@ -70,6 +71,7 @@ public static class DependencyInjection
         services.AddScoped<ListFoodsHandler>(); // @BR-f04-thu-vien-thuc-pham-008 @BR-f04-thu-vien-thuc-pham-010 @BR-f04-thu-vien-thuc-pham-011
         services.AddScoped<CreatePhaseHandler>(); // @ADR-f05a-phase-buoi-tap-001 @BR-f05a-phase-buoi-tap-001
         services.AddScoped<ClonePhaseHandler>(); // @ADR-f05c-nhan-ban-phase-003
+        services.AddScoped<PreviewPlanImportHandler>(); // @ADR-f15-import-giao-an-claude-001
         services.AddScoped<GetPhaseHandler>();
         services.AddScoped<ListPhasesHandler>();
         services.AddScoped<PhaseActivation>(); // @ADR-f06a-phat-hanh-vong-doi-004 @ADR-f06a-phat-hanh-vong-doi-005
