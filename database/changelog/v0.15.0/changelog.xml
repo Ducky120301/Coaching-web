@@ -6,6 +6,7 @@
     xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
   <include file="0001-program-style-rename.xml" relativeToChangelogFile="true"/>
   <include file="0002-registration-free-text.xml" relativeToChangelogFile="true"/>
+  <include file="0003-program-style-up-to-coach.xml" relativeToChangelogFile="true"/>
 
   <changeSet id="v0.15.0-tag" author="duc.hm4@kiotviet.com">
     <tagDatabase tag="v0.15.0"/>
