@@ -22,9 +22,9 @@ Lộ trình: **P0** codebase → **P1** Admin hồ sơ & thư viện → **P2** 
 | Auth | ASP.NET Core Identity + JWT (access token ngắn hạn + refresh token), role `Admin` / `Student` |
 | Frontend | Angular (1 workspace, 2 app + 1 lib dùng chung) |
 | Email | `IEmailSender` → `Email:Provider` = `Smtp` (SMTP miễn phí, vd. Gmail + App Password — dùng khi chưa có tên miền) hoặc `Resend` (free tier, cần tên miền đã xác thực); `Log` mặc định |
-| CI/CD | GitHub Actions (theo mẫu Healthy app): test → đẩy image API lên GHCR → Liquibase update DB staging → gọi deploy hook Render (API = image, 2 app Angular = static site). DB staging: database hosted dùng lại từ Healthy app. Mọi push chạy backend + frontend + kiểm changelog DB; merge vào `main` mới migrate DB staging và deploy |
+| CI/CD | GitHub Actions: mọi push/PR chạy backend + frontend + kiểm changelog DB + e2e. Không deploy tự động — PO bỏ Render (2026-12-26); production chạy trên VPS, deploy tay: build image trên máy dev → `docker save | ssh … docker load` → chép `database/changelog` → `docker compose up -d` (Liquibase chạy trước API) |
 | Acceptance | Reqnroll (.NET) cho @api/@integration; CucumberJS + Playwright cho @web; so ảnh pixelmatch với prototype |
-| Hosting production | Chưa chốt (PO báo sau) — code phải chạy được bằng Docker trên VPS Linux bất kỳ |
+| Hosting production | VPS Linux (Docker compose: db + liquibase + api + web + caddy) — code phải chạy được bằng Docker trên VPS Linux bất kỳ |
 
 ## Cấu trúc repo
 
@@ -49,8 +49,7 @@ Lộ trình: **P0** codebase → **P1** Admin hồ sơ & thư viện → **P2** 
 /deploy
   docker-compose.yml          # sqlserver, api, nginx (serve admin + client) — dùng cho dev local và production VPS
   nginx/
-  render.yaml                 # blueprint môi trường test trên Render
-/.github/workflows/           # CI build + test, CD deploy Render
+/.github/workflows/           # CI build + test (không deploy)
 /docs
   PRD-coaching-web.md         # PRD tổng
   prd/F00…F12-*.md            # PRD theo tính năng, business rules BR-xx
@@ -225,7 +224,7 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 # DEMO_SEED_ENABLED=false — API từ chối Capture/endpoint test ngoài Development/Local/Testing và từ chối khóa JWT / mật khẩu admin mẫu.
 # VPS phải đặt sau reverse proxy TLS (HTTPS, nên kèm HSTS) trỏ vào 127.0.0.1:4200/4300 và đặt FORWARD_LIMIT=2; proxy nằm ngoài
 # mạng riêng thì khai ForwardedHeaders__KnownNetworks__0=<CIDR proxy>. Header bảo mật web: frontend/nginx/security-headers.inc
-# (CSP connect-src 'self' — đổi cách gọi API khác origin thì sửa CSP; Render: headers trong render.yaml).
+# (CSP connect-src 'self' — đổi cách gọi API khác origin thì sửa CSP).
 
 # Frontend
 cd frontend && npm ci
