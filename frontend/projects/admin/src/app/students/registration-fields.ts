@@ -94,7 +94,7 @@ export const FORM_SECTIONS: readonly SectionDef[] = [
       { key: 'sessionsPerWeek', label: 'Số buổi tập mỗi tuần', type: 'select', required: true,
         options: ['2 buổi', '3 buổi', '4 buổi', '5 buổi', '6 buổi', '7 buổi'] },
       { key: 'programStyle', label: 'Phong cách giáo án muốn theo', type: 'select', required: true,
-        options: ['Push / Pull / Legs', 'Upper / Lower', 'Full body', 'Mỗi buổi một nhóm cơ', 'Để coach chọn', 'Khác'] },
+        options: ['Push / Pull / Legs', 'Upper / Lower', 'Full body', 'Mỗi buổi một nhóm cơ', 'Để tùy coach chọn', 'Khác'] },
       // @BR-f02-import-excel-006: 1 link http/https thay 4 link ảnh
       { key: 'bodyPhotoUrl', label: 'Link ảnh toàn thân', type: 'url', required: true, wide: true, placeholder: 'Link Google Drive' },
     ],

@@ -23,7 +23,7 @@ public static class RegistrationOptions
     public static readonly IReadOnlyList<string> SessionsPerWeek = ["2 buổi", "3 buổi", "4 buổi", "5 buổi", "6 buổi", "7 buổi"];
 
     public static readonly IReadOnlyList<string> ProgramStyles =
-        ["Push / Pull / Legs", "Upper / Lower", "Full body", "Mỗi buổi một nhóm cơ", "Để coach chọn", "Khác"];
+        ["Push / Pull / Legs", "Upper / Lower", "Full body", "Mỗi buổi một nhóm cơ", "Để tùy coach chọn", "Khác"];
 
     // @ADR-f02-import-excel-006: mã mục có danh sách → danh sách (khai báo SAU các danh sách — khởi tạo static theo thứ tự)
     private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> OptionsByField =
@@ -52,12 +52,13 @@ public static class RegistrationOptions
                 ["PPL"] = "Push / Pull / Legs",
                 ["UPPER LOWER"] = "Upper / Lower",
                 ["FULLBODY"] = "Full body",
-                ["Tùy coach chọn"] = "Để coach chọn",
-                ["Tuỳ coach chọn"] = "Để coach chọn",
-                ["Tùy coach"] = "Để coach chọn",
-                ["Tuỳ coach"] = "Để coach chọn",
-                ["Coach chọn"] = "Để coach chọn",
-                ["Tuy coach chon"] = "Để coach chọn",
+                ["Để coach chọn"] = "Để tùy coach chọn",
+                ["Tùy coach chọn"] = "Để tùy coach chọn",
+                ["Tuỳ coach chọn"] = "Để tùy coach chọn",
+                ["Tùy coach"] = "Để tùy coach chọn",
+                ["Tuỳ coach"] = "Để tùy coach chọn",
+                ["Coach chọn"] = "Để tùy coach chọn",
+                ["Tuy coach chon"] = "Để tùy coach chọn",
             },
             ["sleepDuration"] = new Dictionary<string, string>
             {

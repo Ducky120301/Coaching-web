@@ -112,7 +112,7 @@ Liquibase `database/changelog/v0.4.0/` (`0001-registration-google-form.xml`, `sc
 | Phong cách giáo án muốn theo | PUSH PULL LEG, PUSH PULL LEGS, PPL | Push / Pull / Legs |
 | Phong cách giáo án muốn theo | UPPER LOWER | Upper / Lower |
 | Phong cách giáo án muốn theo | FULLBODY | Full body |
-| Phong cách giáo án muốn theo | Tùy coach chọn, Tuỳ coach chọn, Tùy coach, Tuỳ coach, Coach chọn, Tuy coach chon (PO bổ sung 2026-12-26) | Để coach chọn |
+| Phong cách giáo án muốn theo | Để coach chọn, Tùy coach chọn, Tuỳ coach chọn, Tùy coach, Tuỳ coach, Coach chọn, Tuy coach chon (PO bổ sung 2026-12-26) | Để tùy coach chọn |
 | Thời gian ngủ mỗi ngày | < 5 tiếng | Dưới 5 tiếng |
 | Thời gian ngủ mỗi ngày | > 8 tiếng | Trên 8 tiếng |
 
