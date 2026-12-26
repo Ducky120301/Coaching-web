@@ -33,14 +33,14 @@ public sealed class UpdateStudentTests(ApiFactory factory)
         {
             fullName = "Lan",
             email = "doi-email@test.local",
-            registration = new RegistrationInput { WeightKg = 70m },
+            registration = new RegistrationInput { WeightKg = "70" },
             version = student.Version,
         });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var updated = (await response.Content.ReadFromJsonAsync<StudentDetailDto>())!;
         Assert.Equal(student.Email, updated.Email);
-        Assert.Equal(70m, updated.Registration.WeightKg);
+        Assert.Equal("70", updated.Registration.WeightKg);
     }
 
     // @ADR-f02-ho-so-hoc-vien-004: thiếu version → 400; mỗi lần lưu ra version mới

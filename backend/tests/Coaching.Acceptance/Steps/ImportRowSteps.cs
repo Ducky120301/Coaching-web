@@ -247,11 +247,10 @@ public sealed class ImportRowSteps(ImportApi import, StudentApi api, AcceptanceC
         import.Workbook.Set(row, ImportWorkbook.PriceHeader, price);
     }
 
-    // @BR-f02-import-excel-032
-    [Then(@"^hồ sơ vừa tạo có giá ([\d.]+) đồng$")]
+    // @BR-f02-import-excel-032 (PO đổi 2026-12-26): giá ghi nguyên văn như chữ tự do
+    [Then(@"^hồ sơ vừa tạo có giá ""([^""]*)""$")]
     public async Task CreatedProfilePrice(string price) =>
-        Assert.Equal(long.Parse(price.Replace(".", string.Empty, StringComparison.Ordinal), CultureInfo.InvariantCulture),
-            (await import.ProfileOfRowAsync(ThatRow)).Registration.Price);
+        Assert.Equal(price, (await import.ProfileOfRowAsync(ThatRow)).Registration.Price);
 
     // @BR-f02-import-excel-033: dòng lỗi (tuổi ngoài 10–100) rải giữa các dòng hợp lệ
     [Given(@"^một file Excel có (\d+) dòng học viên, trong đó (\d+) dòng hợp lệ$")]

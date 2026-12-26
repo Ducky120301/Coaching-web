@@ -19,7 +19,7 @@ const sent: AccountInfo = {
 function detail(overrides: Partial<StudentDetail> = {}): StudentDetail {
   return {
     id: 's1', coachId: 'c1', fullName: 'Lan', email: 'lan@gmail.com', accountStatus: 'PendingActivation', coachingStatus: 'Active',
-    createdAt: '2026-11-25T02:00:00+00:00', registration: { weightKg: 72.5, sessionsPerWeek: '4 buổi' }, missingRequired: [],
+    createdAt: '2026-11-25T02:00:00+00:00', registration: { weightKg: '72,5', sessionsPerWeek: '4 buổi' }, missingRequired: [],
     updatedAt: null, updatedBy: null, version: 'AAAAAAAAB9E=', internalNote: null, internalNoteUpdatedAt: null, statusHistory: [],
     account: notSent, reviewDeadline: null,
     ...overrides,
@@ -152,33 +152,35 @@ describe('StudentFormComponent', () => {
     expect((el.querySelector('#hs-fullName') as HTMLInputElement).value).toBe('');
   });
 
-  // @BR-f02-ho-so-hoc-vien-008
-  it('sends decimal-comma numbers as JSON numbers', () => {
+  // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26): giá, cân nặng, số đo là chữ tự do — gửi nguyên văn (trim), không đọc số
+  it('sends price, weight and girths as free text', () => {
     const { http, el } = setup('create');
     fill(el, 'fullName', 'Lan');
     fill(el, 'email', 'lan@gmail.com');
-    fill(el, 'weightKg', '72,5');
-    fill(el, 'price', '3.500.000');
+    fill(el, 'weightKg', ' khoảng 72kg ');
+    fill(el, 'price', '3tr5');
+    fill(el, 'chestCm', '98 cm');
 
     saveOnly(el);
 
     const body = http.expectOne('/api/admin/students').request.body;
-    expect(body.registration['weightKg']).toBe(72.5);
-    expect(body.registration['price']).toBe(3500000);
+    expect(body.registration['weightKg']).toBe('khoảng 72kg');
+    expect(body.registration['price']).toBe('3tr5');
+    expect(body.registration['chestCm']).toBe('98 cm');
   });
 
-  // @BR-f02-ho-so-hoc-vien-008 (seed "abc")
-  it('does not send a non-numeric weight and marks the field', () => {
+  // @BR-f02-ho-so-hoc-vien-008: tuổi vẫn là số
+  it('does not send a non-numeric age and marks the field', () => {
     const { fixture, http, el } = setup('create');
     fill(el, 'fullName', 'Lan');
     fill(el, 'email', 'lan@gmail.com');
-    fill(el, 'weightKg', 'abc');
+    fill(el, 'age', 'abc');
 
     saveOnly(el);
     fixture.detectChanges();
 
     http.expectNone('/api/admin/students');
-    expect(el.querySelector('#hs-weightKg')?.getAttribute('aria-invalid')).toBe('true');
+    expect(el.querySelector('#hs-age')?.getAttribute('aria-invalid')).toBe('true');
     expect(el.textContent).toContain('Nhập số hợp lệ');
   });
 
@@ -374,7 +376,7 @@ describe('StudentFormComponent', () => {
     const put = http.expectOne('/api/admin/students/s1');
     expect(put.request.method).toBe('PUT');
     expect(put.request.body.version).toBe('AAAAAAAAB9E=');
-    expect(put.request.body.registration['weightKg']).toBe(70);
+    expect(put.request.body.registration['weightKg']).toBe('70');
     expect(put.request.body.email).toBeUndefined();
     put.flush({ title: 'Hồ sơ vừa được sửa ở nơi khác. Tải lại để xem bản mới nhất.', code: 'student.version_conflict' },
       { status: 409, statusText: 'Conflict' });

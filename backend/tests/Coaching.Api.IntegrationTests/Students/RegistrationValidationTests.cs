@@ -12,16 +12,19 @@ namespace Coaching.Api.IntegrationTests.Students;
 [Collection(ApiCollection.Name)]
 public sealed class RegistrationValidationTests(ApiFactory factory)
 {
-    // @BR-f02-ho-so-hoc-vien-008 (seed loại khỏi living doc): cân nặng "abc"
+    // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26): giá, cân nặng, số đo là chữ tự do — lưu nguyên văn đã trim
     [Fact]
-    public async Task Non_numeric_weight_is_rejected()
+    public async Task Free_text_price_weight_and_girth_are_stored_as_is()
     {
         var admin = await factory.AdminClientAsync();
-        var body = $$$"""{"fullName":"Lan","email":"{{{StudentRequests.NewEmail()}}}","registration":{"weightKg":"abc"}}""";
+        var body = $$$"""{"fullName":"Lan","email":"{{{StudentRequests.NewEmail()}}}","registration":{"price":"3tr5","weightKg":" khoảng 72kg ","chestCm":"98 cm"}}""";
 
         var response = await admin.PostAsync(StudentRequests.Url, new StringContent(body, Encoding.UTF8, "application/json"));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var detail = (await response.Content.ReadFromJsonAsync<StudentDetailDto>())!;
+        Assert.Equal(("3tr5", "khoảng 72kg", "98 cm"),
+            (detail.Registration.Price, detail.Registration.WeightKg, detail.Registration.ChestCm));
     }
 
     // @BR-f02-ho-so-hoc-vien-009 (seed loại khỏi living doc): giá trị ngoài danh sách

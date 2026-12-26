@@ -126,12 +126,11 @@ Form hồ sơ hiện tại lệch với Google Form: có hai mục Google Form k
   - ✅ Chữ "25/11/2026" → ngày chuyển khoản 25/11/2026
   - ❌ "11/25/2026" → ô không hợp lệ
   - ❌ "hôm qua" → ô không hợp lệ
-- `BR-f02-import-excel-032` — Giá trong file được nhận khi là ô số nguyên hoặc chữ gồm số với dấu chấm phân cách nghìn, có thể kèm đuôi "đ" hoặc "VNĐ".
-  - ✅ Ô số 10000000 → giá 10.000.000 đồng
-  - ✅ "10.000.000đ" → giá 10.000.000 đồng
-  - ❌ "10tr" → ô không hợp lệ
-  - ❌ "10000000,5" → ô không hợp lệ
-  - ❌ "-100" → ô không hợp lệ
+- `BR-f02-import-excel-032` — Giá trong file được ghi nguyên văn như chữ tự do (ô số ghi chữ số của ô); cân nặng và các vòng đo cũng vậy — không ô nào trong các cột này bị báo "phải là số". _(PO đổi 2026-12-26: giá, cân nặng, số đo là chữ tự do — trước giá chỉ nhận ô số nguyên hoặc chữ số có dấu chấm nghìn kèm "đ"/"VNĐ")_
+  - ✅ Ô số 10000000 → giá "10000000"
+  - ✅ "10.000.000đ" → giá "10.000.000đ"
+  - ✅ "10tr" → giá "10tr"
+  - ✅ Cân nặng "khoảng 72" → cân nặng "khoảng 72"
 - `BR-f02-import-excel-033` — Mỗi dòng được xử lý độc lập; hồ sơ đã tạo được giữ lại dù dòng sau bị bỏ qua hoặc quá trình dừng giữa chừng.
   - ✅ 10 dòng, 8 hợp lệ → 8 hồ sơ được tạo
   - ✅ Quá trình dừng ở dòng 30/100 → 29 hồ sơ đầu đã tạo vẫn còn
@@ -162,7 +161,7 @@ Form hồ sơ hiện tại lệch với Google Form: có hai mục Google Form k
 | OQ-03 | Chấp nhận giá trị lệch danh sách đến mức nào? | Business | ✅ | PO | Chuẩn hoá về giá trị design + bảng cách viết đã biết (PO 2026-11-26) |
 | OQ-04 | Dữ liệu Lịch rảnh/Dụng cụ cũ? | Business | ✅ | PO | Xoá (PO 2026-11-26) |
 | OQ-05 | Mục gộp có bắt buộc không? | Business | ✅ | PO | Số năm tập, Cân nặng và chiều cao trước khi tập, Link ảnh bắt buộc; Mỡ + cách đo không (PO 2026-11-26) |
-| OQ-06 | Ngày/Giá dạng chữ? | Business | ✅ | PO | Nhận dd/MM/yyyy và số có dấu chấm nghìn + đ/VNĐ (PO 2026-11-26) |
+| OQ-06 | Ngày/Giá dạng chữ? | Business | ✅ | PO | Nhận dd/MM/yyyy và số có dấu chấm nghìn + đ/VNĐ (PO 2026-11-26); giá thành chữ tự do (PO đổi 2026-12-26) |
 | OQ-07 | Giới hạn file và cách nhận cột? | Business | ✅ | PO | 5 MB, 500 dòng, theo tiêu đề, sheet đầu (PO 2026-11-26) |
 | OQ-08 | Dữ liệu cũ của mục bị gộp? | Business | ✅ | PO | Gộp sang mục mới; link ảnh thừa vào ghi chú nội bộ (PO 2026-11-26) |
 

@@ -9,22 +9,22 @@ public sealed record RegistrationInput
 {
     // 1. Tài khoản và gói
     public string? Pack { get; init; }
-    public long? Price { get; init; }
+    public string? Price { get; init; }
     public DateOnly? TransferDate { get; init; }
     public string? Address { get; init; }
     public int? Age { get; init; }
     public decimal? HeightCm { get; init; }
 
-    // 2. Số đo cơ thể hiện tại
-    public decimal? WeightKg { get; init; }
-    public decimal? ChestCm { get; init; }
-    public decimal? BellyCm { get; init; }
-    public decimal? WaistCm { get; init; }
-    public decimal? HipCm { get; init; }
-    public decimal? RightArmCm { get; init; }
-    public decimal? LeftArmCm { get; init; }
-    public decimal? RightThighCm { get; init; }
-    public decimal? LeftThighCm { get; init; }
+    // 2. Số đo cơ thể hiện tại — @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26): giá, cân nặng, số đo là chữ tự do
+    public string? WeightKg { get; init; }
+    public string? ChestCm { get; init; }
+    public string? BellyCm { get; init; }
+    public string? WaistCm { get; init; }
+    public string? HipCm { get; init; }
+    public string? RightArmCm { get; init; }
+    public string? LeftArmCm { get; init; }
+    public string? RightThighCm { get; init; }
+    public string? LeftThighCm { get; init; }
     public string? BodyFatAndMethod { get; init; } // @BR-f02-import-excel-004
 
     // 3. Tập luyện hiện tại

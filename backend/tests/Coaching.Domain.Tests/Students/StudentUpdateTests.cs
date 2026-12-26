@@ -11,7 +11,7 @@ public sealed class StudentUpdateTests
     private static readonly Guid CoachUserId = Guid.NewGuid();
 
     private static Student NewStudent() => Student.Create(Guid.NewGuid(), Guid.NewGuid(), "Lan",
-        Email.Create("lan@gmail.com"), CreatedAt, RegistrationForm.Create(new RegistrationInput { WeightKg = 72m }, Today));
+        Email.Create("lan@gmail.com"), CreatedAt, RegistrationForm.Create(new RegistrationInput { WeightKg = "72" }, Today));
 
     // @BR-f02-ho-so-hoc-vien-012: sửa được mọi mục kể cả số đo ban đầu; email không nằm trong lệnh sửa
     [Fact]
@@ -19,11 +19,11 @@ public sealed class StudentUpdateTests
     {
         var student = NewStudent();
 
-        student.UpdateRegistration("Nguyễn Lan", RegistrationForm.Create(new RegistrationInput { WeightKg = 70m }, Today),
+        student.UpdateRegistration("Nguyễn Lan", RegistrationForm.Create(new RegistrationInput { WeightKg = "70" }, Today),
             CoachUserId, EditedAt);
 
         Assert.Equal("Nguyễn Lan", student.FullName);
-        Assert.Equal(70m, student.Registration.WeightKg);
+        Assert.Equal("70", student.Registration.WeightKg);
         Assert.Equal("lan@gmail.com", student.Email.Value);
     }
 
@@ -52,7 +52,7 @@ public sealed class StudentUpdateTests
 
         Assert.Equal("student.full_name_required", ex.Code);
         Assert.Equal("Lan", student.FullName);
-        Assert.Equal(72m, student.Registration.WeightKg);
+        Assert.Equal("72", student.Registration.WeightKg);
         Assert.Null(student.UpdatedAt);
     }
 }

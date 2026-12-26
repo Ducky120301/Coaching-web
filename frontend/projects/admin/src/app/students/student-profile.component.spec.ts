@@ -29,7 +29,7 @@ function detail(overrides: Partial<StudentDetail> = {}): StudentDetail {
   return {
     id: 's1', coachId: 'c1', fullName: 'Lan', email: 'lan@gmail.com', accountStatus: 'PendingActivation', coachingStatus: 'Active',
     createdAt: '2026-11-20T02:00:00+00:00',
-    registration: { trainingGoal: 'Giảm mỡ, giữ cơ', sessionsPerWeek: '4 buổi', mealAndTrainingTimes: null, weightKg: 72.5 },
+    registration: { trainingGoal: 'Giảm mỡ, giữ cơ', sessionsPerWeek: '4 buổi', mealAndTrainingTimes: null, weightKg: '72,5' },
     missingRequired: ['pack', 'bodyPhotoUrl'], updatedAt: null, updatedBy: null, version: 'AAAAAAAAB9E=',
     internalNote: null, internalNoteUpdatedAt: null, statusHistory: [], account: notSent, reviewDeadline: null,
     ...overrides,
@@ -102,6 +102,21 @@ describe('StudentProfileComponent', () => {
     const reg = [...el.querySelectorAll('.reg')].map((r) => r.textContent).join(' ');
     expect(reg).toContain('60kg, 1m70');
     expect(reg).toContain('Cân nặng và chiều cao trước khi tập tạ');
+  });
+
+  // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26): giá, cân nặng, số đo là chữ tự do — hiện nguyên văn, không thêm đơn vị
+  it('shows free-text price, weight and girths verbatim without a unit', async () => {
+    const { el } = await setup(detail({
+      registration: { price: '3tr5', weightKg: 'khoảng 72kg', chestCm: '98 cm', heightCm: 172.5 },
+    }));
+
+    const reg = [...el.querySelectorAll('.reg')].map((r) => r.textContent).join(' ');
+    expect(reg).toContain('3tr5');
+    expect(reg).toContain('khoảng 72kg');
+    expect(reg).not.toContain('khoảng 72kg kg');
+    expect(reg).toContain('98 cm');
+    expect(reg).not.toContain('98 cm cm');
+    expect(reg).toContain('172,5 cm');
   });
 
   // PO chốt 2026-12-05: thông tin học viên và chương trình/phase nằm ở cột giữa, đủ form đăng ký không phải bấm mở

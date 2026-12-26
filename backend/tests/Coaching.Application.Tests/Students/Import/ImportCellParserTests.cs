@@ -21,8 +21,6 @@ public sealed class ImportCellParserTests
         Assert.Null(integer);
         Assert.True(ImportCellParser.TryDecimal(Blank, out var number, out _));
         Assert.Null(number);
-        Assert.True(ImportCellParser.TryPrice(Blank, out var price, out _));
-        Assert.Null(price);
         Assert.True(ImportCellParser.TryDate(Blank, out var date, out _));
         Assert.Null(date);
     }
@@ -62,50 +60,6 @@ public sealed class ImportCellParserTests
     public void Number_cell_is_not_a_date()
     {
         Assert.False(ImportCellParser.TryDate(Number(46345.91), out _, out var error));
-        Assert.False(string.IsNullOrEmpty(error));
-    }
-
-    // @BR-f02-import-excel-032: số với dấu chấm phân cách nghìn, có thể kèm "đ" / "VNĐ"
-    [Theory]
-    [InlineData("10.000.000đ")]
-    [InlineData("10.000.000 VNĐ")]
-    [InlineData("10.000.000")]
-    [InlineData("10000000")]
-    [InlineData("10000000 đ")]
-    public void Price_text_is_accepted(string text)
-    {
-        Assert.True(ImportCellParser.TryPrice(Text(text), out var value, out var error));
-        Assert.Equal(10_000_000L, value);
-        Assert.Null(error);
-    }
-
-    // @BR-f02-import-excel-032: ô số nguyên
-    [Fact]
-    public void Whole_number_price_cell_is_accepted()
-    {
-        Assert.True(ImportCellParser.TryPrice(Number(10_000_000), out var value, out _));
-        Assert.Equal(10_000_000L, value);
-    }
-
-    // @BR-f02-import-excel-032
-    [Theory]
-    [InlineData("10tr")]
-    [InlineData("10000000,5")]
-    [InlineData("-100")]
-    [InlineData("10.00.000")]
-    [InlineData("1.0000")]
-    public void Other_price_text_is_invalid(string text)
-    {
-        Assert.False(ImportCellParser.TryPrice(Text(text), out var value, out var error));
-        Assert.Null(value);
-        Assert.False(string.IsNullOrEmpty(error));
-    }
-
-    // @BR-f02-import-excel-032
-    [Fact]
-    public void Fractional_price_cell_is_invalid()
-    {
-        Assert.False(ImportCellParser.TryPrice(Number(10_000_000.5), out _, out var error));
         Assert.False(string.IsNullOrEmpty(error));
     }
 

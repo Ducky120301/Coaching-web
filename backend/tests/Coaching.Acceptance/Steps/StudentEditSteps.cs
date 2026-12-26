@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using Coaching.Acceptance.Support;
 using Reqnroll;
@@ -15,15 +16,15 @@ public sealed class StudentEditSteps(AcceptanceContext ctx, StudentApi api)
     public async Task HasWeight(string fullName, int kg)
     {
         await api.EnsureAsync(fullName);
-        await api.UpdateOkAsync(fullName, r => r with { WeightKg = kg });
+        await api.UpdateOkAsync(fullName, r => r with { WeightKg = kg.ToString(CultureInfo.InvariantCulture) });
     }
 
     [When(@"^coach sửa cân nặng của ""([^""]*)"" thành (\d+) kg$")]
-    public Task EditWeight(string fullName, int kg) => api.UpdateOkAsync(fullName, r => r with { WeightKg = kg });
+    public Task EditWeight(string fullName, int kg) => api.UpdateOkAsync(fullName, r => r with { WeightKg = kg.ToString(CultureInfo.InvariantCulture) });
 
     [Then(@"^hồ sơ của ""([^""]*)"" ghi nhận cân nặng (\d+) kg$")]
     public async Task WeightIs(string fullName, int kg) =>
-        Assert.Equal(kg, (await api.GetAsync(fullName)).Registration.WeightKg);
+        Assert.Equal(kg.ToString(CultureInfo.InvariantCulture), (await api.GetAsync(fullName)).Registration.WeightKg);
 
     // @BR-f02-ho-so-hoc-vien-013 (dùng lại ở BR-014)
     [Given(@"^hồ sơ của ""([^""]*)"" đã có$")]

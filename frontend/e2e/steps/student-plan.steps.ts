@@ -17,7 +17,7 @@ const WEEKDAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ N
 
 /** Hồ sơ đủ trường bắt buộc — thiếu thì API gửi thông tin đăng nhập trả 400 (BR-f01-p1-tai-khoan-hoc-vien-002). */
 export const FULL_REGISTRATION = {
-  pack: 'Pack 2', price: 3500000, transferDate: '2026-01-15', address: 'Hà Nội', age: 28, heightCm: 170, weightKg: 72.5,
+  pack: 'Pack 2', price: '3.500.000đ', transferDate: '2026-01-15', address: 'Hà Nội', age: 28, heightCm: 170, weightKg: '72,5',
   trainingYears: '1–2 năm', weeklyTrainingTime: '5 buổi, mỗi buổi 75 phút', weightHeightBeforeLifting: '65 kg, 168 cm',
   trainingGoal: 'Giảm mỡ, giữ cơ', medicalHistory: 'Không', foodBudgetReadiness: 'Sẵn sàng', activityLevel: 'Vừa',
   stressLevel: 'Vừa', sleepDuration: '7–8 tiếng', currentDiet: 'Ăn 3 bữa chính', mealAndTrainingTimes: 'Ăn 7h, 12h, 19h. Tập 17h30–19h.',

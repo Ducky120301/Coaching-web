@@ -23,7 +23,8 @@ public static class RegistrationLabels
         ["Link ảnh toàn thân"] = "bodyPhotoUrl", // @BR-f02-import-excel-006
     };
 
-    private static readonly HashSet<string> NumericCodes = ["price", "age", "heightCm", "weightKg"];
+    // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26): giá, cân nặng là chữ tự do — không còn là mục số
+    private static readonly HashSet<string> NumericCodes = ["age", "heightCm"];
 
     /// <summary>Đặt mục <paramref name="code"/> = <paramref name="text"/> (null = để trống). Số nhận dấu phẩy thập phân.</summary>
     public static RegistrationInput With(RegistrationInput input, string code, string? text)

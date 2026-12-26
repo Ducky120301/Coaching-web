@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- v0.15.0 = đổi lựa chọn "Để coach chọn" → "Để tùy coach chọn" (Phong cách giáo án). Thêm changeset mới TRƯỚC changeset tag. -->
+<!-- v0.15.0 = đổi lựa chọn "Để coach chọn" → "Để tùy coach chọn" (Phong cách giáo án); giá, cân nặng, số đo thành chữ tự do. Thêm changeset mới TRƯỚC changeset tag. -->
 <databaseChangeLog
     xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
   <include file="0001-program-style-rename.xml" relativeToChangelogFile="true"/>
+  <include file="0002-registration-free-text.xml" relativeToChangelogFile="true"/>
 
   <changeSet id="v0.15.0-tag" author="duc.hm4@kiotviet.com">
     <tagDatabase tag="v0.15.0"/>

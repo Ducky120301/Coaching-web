@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+  <!-- @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26): giá, cân nặng, số đo là chữ tự do → số JSON đã lưu chuyển thành chuỗi JSON -->
+  <changeSet id="v0.15.0-0002-registration-free-text" author="duc.hm4@kiotviet.com">
+    <comment>Students.Registration: Price, WeightKg và 8 số đo từ số JSON → chuỗi JSON (chữ tự do)</comment>
+    <sqlFile path="scripts/0002-registration-free-text.sql" relativeToChangelogFile="true" splitStatements="true" endDelimiter="\nGO" stripComments="false" encoding="UTF-8"/>
+    <rollback>
+      <sqlFile path="rollback/0002-registration-free-text.rollback.sql" relativeToChangelogFile="true" splitStatements="true" endDelimiter="\nGO" encoding="UTF-8"/>
+    </rollback>
+  </changeSet>
+</databaseChangeLog>

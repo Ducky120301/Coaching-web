@@ -177,13 +177,14 @@ public sealed class RegistrationGoogleFormTests
         Assert.Equal(RegistrationSamples.Complete(), form.ToInput());
     }
 
-    // @ADR-f02-import-excel-003: giá dưới 0 có lý do riêng
+    // @ADR-f02-import-excel-003 (PO đổi 2026-12-26: giá là chữ tự do): giá quá dài báo lý do độ dài
     [Fact]
-    public void Validate_reports_negative_price()
+    public void Validate_reports_too_long_price()
     {
-        var (_, errors) = RegistrationForm.Validate(new RegistrationInput { Price = -1 }, Today);
+        var (_, errors) = RegistrationForm.Validate(
+            new RegistrationInput { Price = new string('1', RegistrationForm.LineMaxLength + 1) }, Today);
 
-        Assert.Equal(new[] { new RegistrationFieldError("price", "phải từ 0 đồng") }, errors);
+        Assert.Equal(new[] { new RegistrationFieldError("price", $"tối đa {RegistrationForm.LineMaxLength} ký tự") }, errors);
     }
 
     // @ADR-f02-import-excel-003 @ADR-f02-ho-so-hoc-vien-006: Create vẫn ném lỗi đầu tiên, mã + câu chữ như trước

@@ -14,7 +14,7 @@ public sealed class ModelBindingProblemTests(ApiFactory factory)
         var admin = await factory.AdminClientAsync();
 
         var response = await admin.PostAsJsonAsync(StudentRequests.Url,
-            new { fullName = "Lan", email = StudentRequests.NewEmail(), registration = new { weightKg = "abc" } });
+            new { fullName = "Lan", email = StudentRequests.NewEmail(), registration = new { age = "abc" } });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());

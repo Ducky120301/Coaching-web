@@ -264,28 +264,24 @@ Feature: Import hồ sơ học viên từ file Excel câu trả lời Google For
         | hôm qua     |
 
   @BR-f02-import-excel-032
-  Rule: Giá trong file được nhận khi là ô số nguyên hoặc chữ gồm số với dấu chấm phân cách nghìn, có thể kèm đuôi "đ" hoặc "VNĐ"
+  Rule: Giá trong file được ghi nguyên văn như chữ tự do; cân nặng và vòng đo cũng vậy (PO đổi 2026-12-26)
 
-    Scenario Outline: Giá đúng dạng được nhận
+    Scenario Outline: Giá được ghi nguyên văn
       Given một file Excel có 1 dòng học viên với giá là <gia_trong_file>
       When coach import file đó
-      Then hồ sơ vừa tạo có giá 10.000.000 đồng
+      Then hồ sơ vừa tạo có giá "<gia_ghi_nhan>"
 
       Examples:
-        | gia_trong_file      |
-        | ô số 10000000       |
-        | chữ "10.000.000đ"   |
+        | gia_trong_file      | gia_ghi_nhan |
+        | ô số 10000000       | 10000000     |
+        | chữ "10.000.000đ"   | 10.000.000đ  |
+        | chữ "10tr"          | 10tr         |
 
-    Scenario Outline: Giá sai dạng là ô không hợp lệ
-      Given một file Excel có 1 dòng học viên với "Giá gói bạn mua" là "<gia_tri>"
+    Scenario: Cân nặng dạng chữ không bị báo lỗi
+      Given một file Excel có 1 dòng học viên với "Cân nặng (Weight)" là "khoảng 72"
       When coach import file đó
-      Then kết quả import báo dòng đó, cột "Giá gói bạn mua" không hợp lệ
-
-      Examples:
-        | gia_tri      |
-        | 10tr         |
-        | 10000000,5   |
-        | -100         |
+      Then 1 hồ sơ học viên mới được tạo
+      And kết quả import không có lỗi nào
 
   @BR-f02-import-excel-033
   Rule: Mỗi dòng được xử lý độc lập; hồ sơ đã tạo được giữ lại dù dòng sau bị bỏ qua hoặc quá trình dừng giữa chừng

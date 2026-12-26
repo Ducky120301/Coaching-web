@@ -1,18 +1,16 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 
 namespace Coaching.Application.Students.Import;
 
 /// <summary>
-/// Đọc ô số / ngày / giá của file import. Ô trống → true, value null (mục để trống). Sai dạng → false + lý do tiếng Việt
-/// (@BR-f02-import-excel-023: ô sai làm bỏ cả dòng). Khoảng giá trị (tuổi, số đo, giá ≥ 0, ngày ≤ hôm nay) do
+/// Đọc ô số / ngày của file import (giá, cân nặng, số đo là chữ tự do từ 2026-12-26). Ô trống → true, value null (mục để trống). Sai dạng → false + lý do tiếng Việt
+/// (@BR-f02-import-excel-023: ô sai làm bỏ cả dòng). Khoảng giá trị (tuổi, chiều cao, ngày ≤ hôm nay) do
 /// RegistrationForm.Validate kiểm.
 /// </summary>
-public static partial class ImportCellParser
+public static class ImportCellParser
 {
     private const string NotInteger = "phải là số nguyên";
     private const string NotNumber = "phải là số";
-    private const string NotPrice = "phải là số nguyên, có thể có dấu chấm phân cách nghìn và đuôi \"đ\" hoặc \"VNĐ\"";
     private const string NotDate = "phải là ngày dạng ngày/tháng/năm (dd/MM/yyyy)";
 
     /// <summary>Ngoài khoảng này double không còn chính xác tới hàng đơn vị.</summary>
@@ -64,32 +62,6 @@ public static partial class ImportCellParser
         return true;
     }
 
-    /// <summary>@BR-f02-import-excel-032: ô số nguyên, hoặc chữ gồm số với dấu chấm phân cách nghìn, có thể kèm "đ" / "VNĐ".</summary>
-    public static bool TryPrice(WorkbookCell c, out long? value, out string? error)
-    {
-        ArgumentNullException.ThrowIfNull(c);
-        value = null;
-        error = null;
-        if (c.Number is { } number)
-        {
-            if (number != Math.Floor(number) || Math.Abs(number) > MaxWholeNumber)
-                return Fail(NotPrice, out error);
-            value = (long)number;
-            return true;
-        }
-        if (c.Date is not null)
-            return Fail(NotPrice, out error);
-        if (c.Text is null)
-            return true;
-        var match = PriceText().Match(c.Text);
-        if (!match.Success
-            || !long.TryParse(match.Groups["digits"].Value.Replace(".", string.Empty, StringComparison.Ordinal),
-                NumberStyles.None, CultureInfo.InvariantCulture, out var parsed))
-            return Fail(NotPrice, out error);
-        value = parsed;
-        return true;
-    }
-
     /// <summary>@BR-f02-import-excel-031: ô ngày của Excel, hoặc chữ dd/MM/yyyy.</summary>
     public static bool TryDate(WorkbookCell c, out DateOnly? value, out string? error)
     {
@@ -116,8 +88,4 @@ public static partial class ImportCellParser
         error = reason;
         return false;
     }
-
-    [GeneratedRegex(@"^(?<digits>[0-9]{1,3}(?:\.[0-9]{3})+|[0-9]+)\s*(?:đ|vnđ)?$",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex PriceText();
 }

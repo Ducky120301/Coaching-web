@@ -19,20 +19,20 @@ public sealed class RegistrationForm
     public const int UrlMaxLength = 2048;
 
     public string? Pack { get; private set; }
-    public long? Price { get; private set; }
+    public string? Price { get; private set; }
     public DateOnly? TransferDate { get; private set; }
     public string? Address { get; private set; }
     public int? Age { get; private set; }
     public decimal? HeightCm { get; private set; }
-    public decimal? WeightKg { get; private set; }
-    public decimal? ChestCm { get; private set; }
-    public decimal? BellyCm { get; private set; }
-    public decimal? WaistCm { get; private set; }
-    public decimal? HipCm { get; private set; }
-    public decimal? RightArmCm { get; private set; }
-    public decimal? LeftArmCm { get; private set; }
-    public decimal? RightThighCm { get; private set; }
-    public decimal? LeftThighCm { get; private set; }
+    public string? WeightKg { get; private set; }
+    public string? ChestCm { get; private set; }
+    public string? BellyCm { get; private set; }
+    public string? WaistCm { get; private set; }
+    public string? HipCm { get; private set; }
+    public string? RightArmCm { get; private set; }
+    public string? LeftArmCm { get; private set; }
+    public string? RightThighCm { get; private set; }
+    public string? LeftThighCm { get; private set; }
     public string? BodyFatAndMethod { get; private set; }
     public string? TrainingYears { get; private set; }
     public string? WeeklyTrainingTime { get; private set; }
@@ -94,20 +94,20 @@ public sealed class RegistrationForm
         var form = new RegistrationForm
         {
             Pack = check.Option("pack", input.Pack, RegistrationOptions.Packs),
-            Price = check.PriceOf(input.Price),
+            Price = check.Line("price", input.Price), // @BR-f02-ho-so-hoc-vien-008: chữ tự do (PO đổi 2026-12-26)
             TransferDate = check.TransferDateOf(input.TransferDate, today),
             Address = check.Line("address", input.Address),
             Age = check.AgeOf(input.Age),
             HeightCm = check.Range("heightCm", input.HeightCm, 100, 250),
-            WeightKg = check.Range("weightKg", input.WeightKg, 20, 300),
-            ChestCm = check.Range("chestCm", input.ChestCm, 10, 250),
-            BellyCm = check.Range("bellyCm", input.BellyCm, 10, 250),
-            WaistCm = check.Range("waistCm", input.WaistCm, 10, 250),
-            HipCm = check.Range("hipCm", input.HipCm, 10, 250),
-            RightArmCm = check.Range("rightArmCm", input.RightArmCm, 10, 250),
-            LeftArmCm = check.Range("leftArmCm", input.LeftArmCm, 10, 250),
-            RightThighCm = check.Range("rightThighCm", input.RightThighCm, 10, 250),
-            LeftThighCm = check.Range("leftThighCm", input.LeftThighCm, 10, 250),
+            WeightKg = check.Line("weightKg", input.WeightKg), // cân nặng + số đo: chữ tự do, không đọc số
+            ChestCm = check.Line("chestCm", input.ChestCm),
+            BellyCm = check.Line("bellyCm", input.BellyCm),
+            WaistCm = check.Line("waistCm", input.WaistCm),
+            HipCm = check.Line("hipCm", input.HipCm),
+            RightArmCm = check.Line("rightArmCm", input.RightArmCm),
+            LeftArmCm = check.Line("leftArmCm", input.LeftArmCm),
+            RightThighCm = check.Line("rightThighCm", input.RightThighCm),
+            LeftThighCm = check.Line("leftThighCm", input.LeftThighCm),
             BodyFatAndMethod = check.Line("bodyFatAndMethod", input.BodyFatAndMethod), // @BR-f02-import-excel-004
             TrainingYears = check.Line("trainingYears", input.TrainingYears), // @BR-f02-import-excel-003
             WeeklyTrainingTime = check.Line("weeklyTrainingTime", input.WeeklyTrainingTime),
@@ -216,7 +216,7 @@ public sealed class RegistrationForm
             return null;
         }
 
-        // @BR-f02-ho-so-hoc-vien-008
+        // @BR-f02-ho-so-hoc-vien-008: chỉ chiều cao (giá, cân nặng, số đo là chữ tự do từ 2026-12-26)
         public decimal? Range(string code, decimal? value, decimal min, decimal max)
         {
             if (value is not { } number || (number >= min && number <= max))
@@ -231,15 +231,6 @@ public sealed class RegistrationForm
             if (value is null or (>= 10 and <= 100))
                 return value;
             Fail("age", "out_of_range", "phải từ 10 đến 100");
-            return null;
-        }
-
-        // @BR-f02-ho-so-hoc-vien-008: giá là số nguyên từ 0 đồng
-        public long? PriceOf(long? value)
-        {
-            if (value is null or >= 0)
-                return value;
-            Fail("price", "out_of_range", "phải từ 0 đồng");
             return null;
         }
 

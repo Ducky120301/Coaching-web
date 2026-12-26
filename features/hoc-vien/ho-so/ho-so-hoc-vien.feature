@@ -85,7 +85,7 @@ Feature: Hồ sơ học viên và trạng thái coaching
       Then hồ sơ của "Lan" thuộc coach "Coach Duobexiuuu"
 
   @BR-f02-ho-so-hoc-vien-008
-  Rule: Số liệu của hồ sơ khi có nhập phải nằm trong khoảng cho phép (tuổi 10–100, chiều cao 100–250 cm, cân nặng 20–300 kg, vòng đo 10–250 cm, giá từ 0 đồng)
+  Rule: Tuổi và chiều cao khi có nhập phải nằm trong khoảng cho phép (tuổi 10–100, chiều cao 100–250 cm); giá, cân nặng và vòng đo là chữ tự do một dòng (PO đổi 2026-12-26)
 
     Scenario Outline: Số liệu trong khoảng cho phép được ghi nhận
       When coach lưu hồ sơ học viên có "<muc>" là "<gia_tri>"
@@ -93,8 +93,19 @@ Feature: Hồ sơ học viên và trạng thái coaching
 
       Examples:
         | muc        | gia_tri |
-        | Cân nặng   | 72,5    |
-        | Giá        | 0       |
+        | Tuổi       | 10      |
+        | Chiều cao  | 172,5   |
+
+    Scenario Outline: Giá và cân nặng là chữ tự do được ghi nguyên văn
+      When coach lưu hồ sơ học viên có "<muc>" là "<gia_tri>"
+      Then hồ sơ ghi nhận "<muc>" là "<gia_tri>"
+
+      Examples:
+        | muc        | gia_tri      |
+        | Cân nặng   | khoảng 72kg  |
+        | Cân nặng   | 720          |
+        | Giá        | 3tr5         |
+        | Giá        | -1           |
 
     Scenario Outline: Số liệu ngoài khoảng cho phép bị từ chối
       When coach lưu hồ sơ học viên có "<muc>" là "<gia_tri>"
@@ -102,11 +113,9 @@ Feature: Hồ sơ học viên và trạng thái coaching
 
       Examples:
         | muc        | gia_tri |
-        | Cân nặng   | 720     |
         | Tuổi       | 9       |
         | Tuổi       | 101     |
         | Chiều cao  | 250,1   |
-        | Giá        | -1      |
 
   @BR-f02-ho-so-hoc-vien-009
   Rule: Mục có danh sách giá trị cho trước chỉ nhận một giá trị trong danh sách của mục đó

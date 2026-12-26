@@ -35,20 +35,20 @@ public sealed class ImportStudentsHandler(
     private static readonly IReadOnlyDictionary<string, FieldReader> Fields = new Dictionary<string, FieldReader>
     {
         ["pack"] = Option("pack", (r, v) => r with { Pack = v }),
-        ["price"] = Price((r, v) => r with { Price = v }),
+        ["price"] = Text((r, v) => r with { Price = v }), // @BR-f02-import-excel-032 (PO đổi 2026-12-26): chữ tự do
         ["transferDate"] = Date((r, v) => r with { TransferDate = v }),
         ["address"] = Text((r, v) => r with { Address = v }),
         ["age"] = Integer((r, v) => r with { Age = v }),
         ["heightCm"] = Decimal((r, v) => r with { HeightCm = v }),
-        ["weightKg"] = Decimal((r, v) => r with { WeightKg = v }),
-        ["chestCm"] = Decimal((r, v) => r with { ChestCm = v }),
-        ["bellyCm"] = Decimal((r, v) => r with { BellyCm = v }),
-        ["waistCm"] = Decimal((r, v) => r with { WaistCm = v }),
-        ["hipCm"] = Decimal((r, v) => r with { HipCm = v }),
-        ["rightArmCm"] = Decimal((r, v) => r with { RightArmCm = v }),
-        ["leftArmCm"] = Decimal((r, v) => r with { LeftArmCm = v }),
-        ["rightThighCm"] = Decimal((r, v) => r with { RightThighCm = v }),
-        ["leftThighCm"] = Decimal((r, v) => r with { LeftThighCm = v }),
+        ["weightKg"] = Text((r, v) => r with { WeightKg = v }),
+        ["chestCm"] = Text((r, v) => r with { ChestCm = v }),
+        ["bellyCm"] = Text((r, v) => r with { BellyCm = v }),
+        ["waistCm"] = Text((r, v) => r with { WaistCm = v }),
+        ["hipCm"] = Text((r, v) => r with { HipCm = v }),
+        ["rightArmCm"] = Text((r, v) => r with { RightArmCm = v }),
+        ["leftArmCm"] = Text((r, v) => r with { LeftArmCm = v }),
+        ["rightThighCm"] = Text((r, v) => r with { RightThighCm = v }),
+        ["leftThighCm"] = Text((r, v) => r with { LeftThighCm = v }),
         ["bodyFatAndMethod"] = Text((r, v) => r with { BodyFatAndMethod = v }),
         ["trainingYears"] = Text((r, v) => r with { TrainingYears = v }),
         ["weeklyTrainingTime"] = Text((r, v) => r with { WeeklyTrainingTime = v }),
@@ -151,7 +151,7 @@ public sealed class ImportStudentsHandler(
         }
 
         // @BR-f02-import-excel-023: đọc mọi ô có giá trị theo loại mục (@BR-f02-import-excel-030 danh sách,
-        // @BR-f02-import-excel-031 ngày, @BR-f02-import-excel-032 giá) rồi kiểm bằng đúng luật của form — mỗi ô sai được báo
+        // @BR-f02-import-excel-031 ngày; giá, cân nặng, số đo là chữ tự do — PO đổi 2026-12-26) rồi kiểm bằng đúng luật của form — mỗi ô sai được báo
         var input = new RegistrationInput();
         foreach (var field in columns.Fields)
         {
@@ -233,15 +233,6 @@ public sealed class ImportStudentsHandler(
         (input, cell) =>
         {
             if (!ImportCellParser.TryDecimal(cell, out var value, out var error))
-                return (input, error);
-            return (set(input, value), null);
-        };
-
-    // @BR-f02-import-excel-032
-    private static FieldReader Price(Func<RegistrationInput, long?, RegistrationInput> set) =>
-        (input, cell) =>
-        {
-            if (!ImportCellParser.TryPrice(cell, out var value, out var error))
                 return (input, error);
             return (set(input, value), null);
         };

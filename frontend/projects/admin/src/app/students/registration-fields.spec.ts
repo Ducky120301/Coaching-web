@@ -38,6 +38,19 @@ describe('registration fields', () => {
     expect(FIELD_LABEL['bodyPhotoUrl']).toBe('Link ảnh toàn thân');
   });
 
+  // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26): giá, cân nặng, số đo là chữ tự do một dòng, không đơn vị
+  it('makes price, weight and girths free one-line text without a unit', () => {
+    const byKey = Object.fromEntries(FORM_FIELDS.map((f) => [f.key, f]));
+    for (const key of ['price', 'weightKg', 'chestCm', 'bellyCm', 'waistCm', 'hipCm', 'rightArmCm', 'leftArmCm', 'rightThighCm', 'leftThighCm']) {
+      expect(byKey[key].type).toBe('text');
+      expect(byKey[key].unit).toBeUndefined();
+    }
+    expect(byKey['price'].required).toBe(true);
+    expect(byKey['weightKg'].required).toBe(true);
+    expect(byKey['heightCm']).toMatchObject({ type: 'decimal', unit: 'cm' });
+    expect(byKey['age']).toMatchObject({ type: 'integer', unit: 'tuổi' });
+  });
+
   // @BR-f02-ho-so-hoc-vien-008: dấu phẩy thập phân
   it('parses decimal comma and grouped integers', () => {
     expect(parseDecimal('72,5')).toBe(72.5);
@@ -54,7 +67,7 @@ describe('registration fields', () => {
   it('builds the API payload and reports invalid numbers', () => {
     const { payload, errors } = toPayload({ fullName: ' Lan ', email: 'lan@gmail.com', weightKg: '72,5', age: 'abc', pack: 'Pack 2', internalNote: ' Gối phải ' });
     expect(payload.fullName).toBe('Lan');
-    expect(payload.registration['weightKg']).toBe(72.5);
+    expect(payload.registration['weightKg']).toBe('72,5'); // chữ tự do (PO đổi 2026-12-26)
     expect(payload.registration['pack']).toBe('Pack 2');
     expect(payload.registration['trainingGoal']).toBeNull();
     expect(payload.internalNote).toBe('Gối phải');
@@ -78,8 +91,9 @@ describe('registration fields', () => {
 
   it('shows stored numbers with a decimal comma', () => {
     const values = toFormValues({ fullName: 'Lan', email: 'lan@gmail.com', internalNote: null,
-      registration: { weightKg: 72.5, age: 28, transferDate: '2026-11-25', trainingYears: '2 năm' } } as unknown as StudentDetail);
-    expect(values['weightKg']).toBe('72,5');
+      registration: { heightCm: 172.5, weightKg: 'khoảng 72kg', age: 28, transferDate: '2026-11-25', trainingYears: '2 năm' } } as unknown as StudentDetail);
+    expect(values['heightCm']).toBe('172,5');
+    expect(values['weightKg']).toBe('khoảng 72kg');
     expect(values['age']).toBe('28');
     expect(values['transferDate']).toBe('2026-11-25');
     expect(values['trainingYears']).toBe('2 năm');

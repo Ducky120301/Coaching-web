@@ -45,21 +45,44 @@ public sealed class RegistrationFormTests
     public void Empty_form_misses_all_24_required_fields() =>
         Assert.Equal(24, RegistrationForm.CreateEmpty().MissingRequired().Count);
 
-    // @BR-f02-ho-so-hoc-vien-008
+    // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26): cân nặng là chữ tự do — giữ nguyên sau khi trim, không đọc số
     [Theory]
-    [InlineData(20)]
-    [InlineData(72.5)]
-    [InlineData(300)]
-    public void Weight_inside_range_is_kept(double kg) =>
-        Assert.Equal((decimal)kg, Create(new RegistrationInput { WeightKg = (decimal)kg }).WeightKg);
+    [InlineData("72kg", "72kg")]
+    [InlineData(" 72,5 ", "72,5")]
+    [InlineData("khoảng 80", "khoảng 80")]
+    [InlineData("720", "720")]
+    public void Weight_is_free_text_kept_as_is(string raw, string stored) =>
+        Assert.Equal(stored, Create(new RegistrationInput { WeightKg = raw }).WeightKg);
 
-    // @BR-f02-ho-so-hoc-vien-008
+    // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26)
+    [Fact]
+    public void Whitespace_only_weight_counts_as_missing()
+    {
+        var form = Create(RegistrationSamples.Complete() with { WeightKg = "   " });
+
+        Assert.Null(form.WeightKg);
+        Assert.Equal(new[] { "weightKg" }, form.MissingRequired());
+    }
+
+    // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26): giá, cân nặng, số đo tối đa một dòng
     [Theory]
-    [InlineData(19.9)]
-    [InlineData(300.1)]
-    [InlineData(720)]
-    public void Weight_outside_range_is_rejected(double kg) =>
-        Assert.Equal("student.weightKg.out_of_range", ErrorOf(new RegistrationInput { WeightKg = (decimal)kg }));
+    [InlineData("price")]
+    [InlineData("weightKg")]
+    [InlineData("chestCm")]
+    [InlineData("leftThighCm")]
+    public void Free_text_numbers_longer_than_a_line_are_rejected(string code)
+    {
+        var tooLong = new string('9', RegistrationForm.LineMaxLength + 1);
+        var input = code switch
+        {
+            "price" => new RegistrationInput { Price = tooLong },
+            "weightKg" => new RegistrationInput { WeightKg = tooLong },
+            "chestCm" => new RegistrationInput { ChestCm = tooLong },
+            _ => new RegistrationInput { LeftThighCm = tooLong },
+        };
+
+        Assert.Equal($"student.{code}.too_long", ErrorOf(input));
+    }
 
     // @BR-f02-ho-so-hoc-vien-008
     [Theory]
@@ -91,25 +114,30 @@ public sealed class RegistrationFormTests
             Assert.Equal("student.heightCm.out_of_range", ErrorOf(input));
     }
 
-    // @BR-f02-ho-so-hoc-vien-008
+    // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26): số đo là chữ tự do, không kiểm khoảng
     [Fact]
-    public void Girths_use_their_range()
+    public void Girths_are_free_text()
     {
-        var form = Create(new RegistrationInput { ChestCm = 10m, LeftThighCm = 250m });
-        Assert.Equal(10m, form.ChestCm);
-        Assert.Equal(250m, form.LeftThighCm);
-
-        Assert.Equal("student.waistCm.out_of_range", ErrorOf(new RegistrationInput { WaistCm = 9.9m }));
-        Assert.Equal("student.hipCm.out_of_range", ErrorOf(new RegistrationInput { HipCm = 250.1m }));
+        var form = Create(new RegistrationInput { ChestCm = "98 cm", WaistCm = "9", HipCm = "khoảng 1m", LeftThighCm = "  " });
+        Assert.Equal("98 cm", form.ChestCm);
+        Assert.Equal("9", form.WaistCm);
+        Assert.Equal("khoảng 1m", form.HipCm);
+        Assert.Null(form.LeftThighCm);
     }
 
-    // @BR-f02-ho-so-hoc-vien-008
+    // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26): giá là chữ tự do
+    [Theory]
+    [InlineData("3tr5")]
+    [InlineData("3.500.000đ")]
+    [InlineData("-1")]
+    public void Price_is_free_text_kept_as_is(string price) =>
+        Assert.Equal(price, Create(new RegistrationInput { Price = price }).Price);
+
+    // @BR-f02-ho-so-hoc-vien-004: giá và cân nặng vẫn bắt buộc
     [Fact]
-    public void Price_starts_at_zero()
-    {
-        Assert.Equal(0, Create(new RegistrationInput { Price = 0 }).Price);
-        Assert.Equal("student.price.out_of_range", ErrorOf(new RegistrationInput { Price = -1 }));
-    }
+    public void Price_and_weight_stay_required() =>
+        Assert.Equal(new[] { "price", "weightKg" },
+            Create(RegistrationSamples.Complete() with { Price = null, WeightKg = "" }).MissingRequired());
 
     // @BR-f02-ho-so-hoc-vien-009
     [Fact]

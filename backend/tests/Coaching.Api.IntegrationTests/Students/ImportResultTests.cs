@@ -58,4 +58,28 @@ public sealed class ImportResultTests(ApiFactory factory)
         foreach (var row in document.RootElement.GetProperty("rows").EnumerateArray())
             Assert.All(row.EnumerateObject().Select(p => p.Name), name => Assert.Contains(name, allowed));
     }
+
+    // @BR-f02-import-excel-032 @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26): giá, cân nặng, số đo là chữ tự do —
+    // ô chữ không phải số vẫn tạo hồ sơ, không báo lỗi ô; ô số giữ chữ số như hiển thị
+    [Fact]
+    public async Task Free_text_price_weight_and_girth_cells_are_imported_as_is()
+    {
+        var admin = await factory.AdminClientAsync();
+        var workbook = ImportWorkbook.Standard();
+        var row = workbook.AddValidRow(ImportRequests.NewEmail(), "Chữ tự do");
+        workbook.Set(row, ImportWorkbook.PriceHeader, "3.500.000đ");
+        workbook.Set(row, "Cân nặng (Weight)", "khoảng 72");
+        workbook.Set(row, "Số đo Vòng 1 / Chest measurement", 98);
+
+        var response = await ImportRequests.PostAsync(admin, workbook.ToBytes());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var result = JsonSerializer.Deserialize<ImportResultDto>(await response.Content.ReadAsStringAsync(), JsonSerializerOptions.Web)!;
+        var created = Assert.Single(result.Rows);
+        Assert.Empty(created.Errors);
+        Assert.Equal("Created", created.Status);
+        var detail = (await admin.GetFromJsonAsync<Coaching.Application.Students.StudentDetailDto>($"{StudentRequests.Url}/{created.StudentId}"))!;
+        Assert.Equal(("3.500.000đ", "khoảng 72", "98"),
+            (detail.Registration.Price, detail.Registration.WeightKg, detail.Registration.ChestCm));
+    }
 }
