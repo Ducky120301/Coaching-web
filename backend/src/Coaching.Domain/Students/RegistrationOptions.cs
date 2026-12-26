@@ -52,6 +52,12 @@ public static class RegistrationOptions
                 ["PPL"] = "Push / Pull / Legs",
                 ["UPPER LOWER"] = "Upper / Lower",
                 ["FULLBODY"] = "Full body",
+                ["Tùy coach chọn"] = "Để coach chọn",
+                ["Tuỳ coach chọn"] = "Để coach chọn",
+                ["Tùy coach"] = "Để coach chọn",
+                ["Tuỳ coach"] = "Để coach chọn",
+                ["Coach chọn"] = "Để coach chọn",
+                ["Tuy coach chon"] = "Để coach chọn",
             },
             ["sleepDuration"] = new Dictionary<string, string>
             {
