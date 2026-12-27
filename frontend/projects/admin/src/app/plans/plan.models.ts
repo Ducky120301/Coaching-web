@@ -333,7 +333,7 @@ export function defaultMuscles(code: string | null): string | null {
 
 // Bộ giá trị liều (@BR-f05a-phase-buoi-tap-023 → 027), mã "-" như API
 export const SETS_OPTIONS: readonly number[] = [1, 2, 3, 4, 5, 6];
-export const REPS_OPTIONS: readonly string[] = ['5-6', '6-8', '8-10', '8-12', '10-12', '12-15', '15-20', '20-30', 'AMRAP'];
+export const REPS_OPTIONS: readonly string[] = ['5-6', '6-8', '8-10', '8-12', '8-20', '10-12', '10-15', '12-15', '15-20', '20-30', 'AMRAP'];
 export const RIR_OPTIONS: readonly string[] = ['0', '1', '2', '3', '4', '0-1', '1-2', '2-3'];
 export const RPE_OPTIONS: readonly string[] = ['6', '7', '8', '9', '10', '7-8', '8-9', '9-10'];
 export const REST_OPTIONS: readonly number[] = [45, 60, 90, 120, 150, 180, 240];

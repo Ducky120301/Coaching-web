@@ -130,7 +130,7 @@ Scenario `@BR-f05a-phase-buoi-tap-*`: `@api` Reqnroll; 2 `@web` (BR-015 chuyển
 ### Unit / Integration
 | Kiểm | Ở đâu |
 |---|---|
-| Ví dụ LOẠI: tên buổi 101, kiểu "CARDIO"/không kiểu, Sets 7, Reps 10–15, RIR 5, RIR 2 + RPE 9, nghỉ 100, ghi chú 501 | Domain test + integration 400 |
+| Ví dụ LOẠI: tên buổi 101, kiểu "CARDIO"/không kiểu, Sets 7, Reps 10–14, RIR 5, RIR 2 + RPE 9, nghỉ 100, ghi chú 501 | Domain test + integration 400 |
 | BR-008 chồng ngày | Integration: đặt `Status = Scheduled` trực tiếp DB → 409 `phase.overlaps` |
 | BR-033 + FK | Integration: bài trong phase → DELETE 409; xoá phase → DELETE 204; đua (FK 547) → 409 |
 | NFR-002 | Integration: học viên 403; coach khác 404 |

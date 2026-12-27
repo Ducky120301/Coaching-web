@@ -39,13 +39,15 @@ public sealed class PlanDoseTests
     [InlineData("8-10", "8-10")]
     [InlineData("5–6", "5-6")]
     [InlineData("20–30", "20-30")]
+    [InlineData("10–15", "10-15")]
+    [InlineData("8–20", "8-20")]
     [InlineData("AMRAP", "AMRAP")]
     [InlineData("amrap", "AMRAP")]
     public void BR024_Reps_from_the_list_are_kept(string reps, string code) => Assert.Equal(code, Create(reps: reps).Reps);
 
-    // @BR-f05a-phase-buoi-tap-024: 10–15 → không lưu
+    // @BR-f05a-phase-buoi-tap-024: 10–14 → không lưu
     [Theory]
-    [InlineData("10–15")]
+    [InlineData("10–14")]
     [InlineData("10")]
     [InlineData("8-10-12")]
     public void BR024_Reps_outside_the_list_are_rejected(string reps) =>
@@ -125,10 +127,10 @@ public sealed class PlanDoseTests
     public void BR034_Library_dose_inside_the_lists_is_kept() =>
         Assert.Equal(new PlanDose(3, "10-12", "1-2", 90), PlanDose.FromLibrary(ExerciseDose.Create(3, 10, 12, 1, 2, 90)));
 
-    // @BR-f05a-phase-buoi-tap-034 ví dụ 2: 8 sets, 10–15, RIR 1, 100 giây → 3 sets, 8–10, RIR 1, 120 giây
+    // @BR-f05a-phase-buoi-tap-034 ví dụ 2: 8 sets, 10–14, RIR 1, 100 giây → 3 sets, 8–10, RIR 1, 120 giây
     [Fact]
     public void BR034_Library_values_outside_the_lists_fall_back_one_by_one() =>
-        Assert.Equal(new PlanDose(3, "8-10", "1", 120), PlanDose.FromLibrary(ExerciseDose.Create(8, 10, 15, 1, 1, 100)));
+        Assert.Equal(new PlanDose(3, "8-10", "1", 120), PlanDose.FromLibrary(ExerciseDose.Create(8, 10, 14, 1, 1, 100)));
 
     // @BR-f05a-phase-buoi-tap-034 ví dụ 3: chưa có liều → 3 sets, 8–10, RIR 1–2, 120 giây
     [Fact]

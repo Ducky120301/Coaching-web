@@ -26,7 +26,7 @@ public sealed class ImportSuggestionsDoseTests
     [Theory]
     [InlineData("4–6", "5-6")]
     [InlineData("7", "6-8")]
-    [InlineData("10-15", "12-15")]
+    [InlineData("11–16", "12-15")]
     [InlineData("8–11", "8-10")]
     [InlineData("", "8-12")]
     [InlineData("nhiều", "8-12")]

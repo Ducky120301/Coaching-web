@@ -104,10 +104,11 @@ F05 được tách 3 phần: F05a (spec này) — phase, lịch tuần, buổi, 
 - `BR-f05a-phase-buoi-tap-023` — Sets của bài trong giáo án là một trong 1, 2, 3, 4, 5, 6.
   - ✅ 3 sets → lưu được
   - ❌ 7 sets → không lưu
-- `BR-f05a-phase-buoi-tap-024` — Reps của bài trong giáo án là một trong 5–6, 6–8, 8–10, 8–12, 10–12, 12–15, 15–20, 20–30, AMRAP.
+- `BR-f05a-phase-buoi-tap-024` — Reps của bài trong giáo án là một trong 5–6, 6–8, 8–10, 8–12, 8–20, 10–12, 10–15, 12–15, 15–20, 20–30, AMRAP.
   - ✅ 8–10 → lưu được
   - ✅ AMRAP → lưu được
-  - ❌ 10–15 → không lưu
+  - ✅ 10–15, 8–20 → lưu được (PO bổ sung 2026-12-27)
+  - ❌ 10–14 → không lưu
 - `BR-f05a-phase-buoi-tap-025` — RIR của bài trong giáo án là một trong 0, 1, 2, 3, 4, 0–1, 1–2, 2–3.
   - ✅ RIR 1–2 → lưu được
   - ❌ RIR 5 → không lưu
@@ -124,7 +125,7 @@ F05 được tách 3 phần: F05a (spec này) — phase, lịch tuần, buổi, 
   - ❌ 501 ký tự → không lưu
 - `BR-f05a-phase-buoi-tap-034` — Bài mới thêm vào buổi nhận liều mặc định của bài trong thư viện theo từng giá trị Sets/Reps/RIR/nghỉ nếu giá trị đó thuộc danh sách của giáo án; giá trị còn lại lấy mặc định 3 sets, 8–10 reps, RIR 1–2, nghỉ 120 giây.
   - ✅ Bài có liều mặc định 3 sets, 10–12 reps, RIR 1–2, nghỉ 90 giây → bài mới 3 sets, 10–12, RIR 1–2, 90 giây
-  - ✅ Bài có liều mặc định 8 sets, 10–15 reps, RIR 1, nghỉ 100 giây → bài mới 3 sets, 8–10, RIR 1, 120 giây
+  - ✅ Bài có liều mặc định 8 sets, 10–14 reps, RIR 1, nghỉ 100 giây → bài mới 3 sets, 8–10, RIR 1, 120 giây
   - ✅ Bài chưa có liều mặc định → bài mới 3 sets, 8–10, RIR 1–2, 120 giây
 
 ### Lưu nháp và xoá

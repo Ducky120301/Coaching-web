@@ -312,7 +312,7 @@ Feature: Soạn phase và buổi tập cho học viên
       Then "Hack Squat" trong buổi "Legs" có 3 sets
 
   @BR-f05a-phase-buoi-tap-024
-  Rule: Reps của bài trong giáo án là một trong 5–6, 6–8, 8–10, 8–12, 10–12, 12–15, 15–20, 20–30, AMRAP
+  Rule: Reps của bài trong giáo án là một trong 5–6, 6–8, 8–10, 8–12, 8–20, 10–12, 10–15, 12–15, 15–20, 20–30, AMRAP
 
     Scenario Outline: Reps trong danh sách được lưu
       Given học viên "Phạm Hoàng Quân" có phase nháp "PPL + Upper" với bài "Hack Squat" trong buổi "Legs"
@@ -375,7 +375,7 @@ Feature: Soạn phase và buổi tập cho học viên
       Examples:
         | lieu_thu_vien                       | sets | reps  | rir | nghi |
         | 3 sets, 10–12 reps, RIR 1–2, 90s    | 3    | 10–12 | 1–2 | 90   |
-        | 8 sets, 10–15 reps, RIR 1, 100s     | 3    | 8–10  | 1   | 120  |
+        | 8 sets, 10–14 reps, RIR 1, 100s     | 3    | 8–10  | 1   | 120  |
         | chưa có liều                        | 3    | 8–10  | 1–2 | 120  |
 
   @BR-f05a-phase-buoi-tap-029

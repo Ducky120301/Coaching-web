@@ -109,7 +109,7 @@ public sealed class SessionExerciseApiTests(ApiFactory factory)
     // @BR-f05a-phase-buoi-tap-027 @BR-f05a-phase-buoi-tap-028: giá trị ngoài danh sách → 400 kèm mã, phase không đổi
     [Theory]
     [InlineData(7, null, null, null, null, 0, "plan.sets_invalid")]
-    [InlineData(null, "10–15", null, null, null, 0, "plan.reps_invalid")]
+    [InlineData(null, "10–14", null, null, null, 0, "plan.reps_invalid")]
     [InlineData(null, null, "5", null, null, 0, "plan.rir_invalid")]
     [InlineData(null, null, "2", "9", null, 0, "plan.rpe_mismatch")]
     [InlineData(null, null, null, null, 100, 0, "plan.rest_invalid")]
@@ -161,13 +161,13 @@ public sealed class SessionExerciseApiTests(ApiFactory factory)
         Assert.Equal(1, await ExerciseRowsAsync(factory, saved.Id));
         Assert.Equal(press.Name, Assert.Single(Rows(await GetAsync(admin, saved.Id), "Push")).Name);
     }
-    // @BR-f05a-phase-buoi-tap-034 @ADR-f05a-phase-buoi-tap-005: xem trước — 8 sets, 10–15, RIR 1, 100 giây → 3, 8–10, RIR 1, 120 giây
+    // @BR-f05a-phase-buoi-tap-034 @ADR-f05a-phase-buoi-tap-005: xem trước — 8 sets, 10–14, RIR 1, 100 giây → 3, 8–10, RIR 1, 120 giây
     [Fact]
     public async Task BR034_Defaults_endpoint_maps_the_library_dose_value_by_value()
     {
         var admin = await factory.AdminClientAsync();
         var exercise = await ExerciseRequests.CreateAsync(admin, Name("Leg Extension"), "Đùi trước", "Machine",
-            c => c with { VideoUrl = OldVideo, Sets = 8, RepsMin = 10, RepsMax = 15, RirMin = 1, RirMax = 1, RestSeconds = 100 });
+            c => c with { VideoUrl = OldVideo, Sets = 8, RepsMin = 10, RepsMax = 14, RirMin = 1, RirMax = 1, RestSeconds = 100 });
 
         var response = await admin.GetAsync($"{DefaultsUrl}/{exercise.Id}");
 

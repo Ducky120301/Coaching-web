@@ -14,7 +14,7 @@ public sealed record PlanDose(int Sets, string Reps, string Rir, int RestSeconds
     public static readonly int[] SetsAllowed = { 1, 2, 3, 4, 5, 6 };
 
     // @BR-f05a-phase-buoi-tap-024
-    public static readonly string[] RepsAllowed = { "5-6", "6-8", "8-10", "8-12", "10-12", "12-15", "15-20", "20-30", "AMRAP" };
+    public static readonly string[] RepsAllowed = { "5-6", "6-8", "8-10", "8-12", "8-20", "10-12", "10-15", "12-15", "15-20", "20-30", "AMRAP" };
 
     // @BR-f05a-phase-buoi-tap-025
     public static readonly string[] RirAllowed = { "0", "1", "2", "3", "4", "0-1", "1-2", "2-3" };
@@ -49,7 +49,7 @@ public sealed record PlanDose(int Sets, string Reps, string Rir, int RestSeconds
         var repsValue = Code(reps) ?? fallback.Reps;
         if (!RepsAllowed.Contains(repsValue))
             throw new DomainException("plan.reps_invalid",
-                "Reps phải là 5–6, 6–8, 8–10, 8–12, 10–12, 12–15, 15–20, 20–30 hoặc AMRAP.");
+                "Reps phải là 5–6, 6–8, 8–10, 8–12, 8–20, 10–12, 10–15, 12–15, 15–20, 20–30 hoặc AMRAP.");
 
         // @BR-f05a-phase-buoi-tap-025 @BR-f05a-phase-buoi-tap-026
         var rirValue = RirOf(Code(rir), Code(rpe)) ?? fallback.Rir;

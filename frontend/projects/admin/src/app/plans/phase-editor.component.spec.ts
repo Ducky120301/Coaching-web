@@ -216,7 +216,7 @@ describe('PhaseEditorComponent', () => {
     expect(cell(0, 'Reps').selectedOptions[0].textContent?.trim()).toBe('6–8');
     expect([...cell(0, 'Sets').options].map((o) => o.value)).toEqual(['1', '2', '3', '4', '5', '6']);
     expect([...cell(0, 'Reps').options].map((o) => o.textContent?.trim()))
-      .toEqual(['5–6', '6–8', '8–10', '8–12', '10–12', '12–15', '15–20', '20–30', 'AMRAP']);
+      .toEqual(['5–6', '6–8', '8–10', '8–12', '8–20', '10–12', '10–15', '12–15', '15–20', '20–30', 'AMRAP']);
     expect([...cell(0, 'RIR').options].map((o) => o.textContent?.trim())).toEqual(['0', '1', '2', '3', '4', '0–1', '1–2', '2–3']);
     expect([...cell(0, 'RPE').options].map((o) => o.textContent?.trim())).toEqual(['6', '7', '8', '9', '10', '7–8', '8–9', '9–10']);
     expect([...cell(0, 'Nghỉ').options].map((o) => o.textContent?.trim())).toEqual(['45s', '60s', '90s', '120s', '150s', '180s', '240s']);
