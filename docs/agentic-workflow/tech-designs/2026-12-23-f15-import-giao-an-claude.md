@@ -192,7 +192,7 @@ sequenceDiagram
   - **Import giáo án Claude** (`/hoc-vien/:id/giao-an/import`, mới):
     1. Chọn file `.html` → gọi preview; lỗi file hiện như thẻ F02.
     2. Khối "Phase trong file": mỗi phase một checkbox (mặc định chọn hết), tên · số tuần · buổi/tuần · ngày dự kiến; ô "Ngày bắt đầu phase đầu" (gợi ý ngày file), ngày phase sau tự tính lại.
-    3. Khối "Chưa khớp thư viện" (nếu có): mỗi tên một dòng — tên trong file, dụng cụ, lý do, số chỗ dùng; ô chọn mục thư viện (tìm theo tên, chỉ mục đang hiện) hoặc "Bỏ". Đổi chọn → gọi preview lại.
+    3. Khối "Chưa khớp thư viện" (nếu có): mỗi tên một dòng — tên trong file, dụng cụ, lý do, số chỗ dùng; ô tìm (bỏ dấu, khớp mọi từ đã gõ theo tên · dụng cụ · nhóm cơ; mục đang chọn luôn giữ) phía trên ô chọn mục thư viện (chỉ mục đang hiện) hoặc "Bỏ". Đổi chọn → gọi preview lại.
     4. Khối "Cần xác nhận": nhóm theo phase/buổi/bữa; mỗi vấn đề: giá trị trong file, control theo loại (select mức reps/RIR/nghỉ/sets/kiểu buổi/nhóm bổ sung; ô số lượng kèm đơn vị; ô chỉ tiêu; textarea ghi chú) điền sẵn gợi ý + ô "Đã xác nhận".
     5. Khối "Vi phạm" (nếu có) — đỏ, chặn tạo.
     6. Thanh hành động: "Tạo N phase nháp" (vô hiệu khi còn chưa khớp / chưa xác nhận / vi phạm, kèm câu đếm còn lại); lỗi 400 lúc tạo hiện danh sách. Thành công → về `/hoc-vien/:id/giao-an`, toast "Đã tạo N phase nháp".

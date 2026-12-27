@@ -4,7 +4,9 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PLAN_IMPORT_INVALID_VALUE, PLAN_IMPORT_VALUE_DELAY_MS, PhaseImportComponent } from './phase-import.component';
+import {
+  PLAN_IMPORT_INVALID_VALUE, PLAN_IMPORT_SEARCH_EMPTY, PLAN_IMPORT_VALUE_DELAY_MS, PhaseImportComponent, filterLibrary, librarySearchKey,
+} from './phase-import.component';
 import { IMPORT_ISSUE_LABEL, ImportIssue, ImportPhase, PlanImportPreview } from './plan.models';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -70,6 +72,41 @@ describe('PhaseImportComponent', () => {
     const decisionsOf = (req: TestRequest) => JSON.parse((req.request.body as FormData).get('decisions') as string);
     return { fixture, http, el, render, pickFile, button, decisionsOf, navigate };
   }
+
+  // @BR-f15-import-giao-an-claude-014: ô tìm lọc mục thư viện của từng tên chưa khớp (PO bổ sung 2026-12-27)
+  it('filters the library choices of a name by what the coach types', async () => {
+    const { el, render, pickFile } = await setup();
+    pickFile().flush({
+      ...clean,
+      unmatched: [{ key: 'low row|machine', kind: 'exercise', fileName: 'C. Low Row', equipment: 'Machine', reason: 'missing', usages: 4 }],
+    });
+    await render();
+
+    const find = el.querySelector('input[aria-label="Tìm mục thư viện cho C. Low Row"]') as HTMLInputElement;
+    const options = () => [...(el.querySelector('select[aria-label="Mục thư viện cho C. Low Row"]') as HTMLSelectElement).options]
+      .map((o) => o.textContent?.trim());
+    expect(options()).toEqual(['— Chọn —', 'Bỏ', 'Incline Chest Press · Machine']);
+
+    find.value = 'nguc  press';
+    find.dispatchEvent(new Event('input'));
+    await render();
+    expect(options()).toEqual(['— Chọn —', 'Bỏ', 'Incline Chest Press · Machine']);
+
+    find.value = 'leg';
+    find.dispatchEvent(new Event('input'));
+    await render();
+    expect(options()).toEqual(['— Chọn —', 'Bỏ', PLAN_IMPORT_SEARCH_EMPTY]);
+  });
+
+  it('searches without Vietnamese marks, by every word, and keeps the chosen item', () => {
+    expect(librarySearchKey('  Đùi   Trước ')).toBe('dui truoc');
+    const items = [{ id: 'a', name: 'Leg Extension · Cable' }, { id: 'b', name: 'Leg Curl · Machine' }, { id: 'c', name: 'Ức gà (cân sống)' }];
+    const text = (i: { name: string }) => i.name;
+    expect(filterLibrary(items, '', text, '').map((i) => i.id)).toEqual(['a', 'b', 'c']);
+    expect(filterLibrary(items, 'machine leg', text, '').map((i) => i.id)).toEqual(['b']);
+    expect(filterLibrary(items, 'uc ga', text, '').map((i) => i.id)).toEqual(['c']);
+    expect(filterLibrary(items, 'curl', text, 'a').map((i) => i.id)).toEqual(['a', 'b']);
+  });
 
   // @BR-f15-import-giao-an-claude-006 @BR-f15-import-giao-an-claude-008 @ADR-f15-import-giao-an-claude-009: mọi phase chọn sẵn, gợi ý ngày file
   it('selects every phase of the file and suggests the file start date', async () => {

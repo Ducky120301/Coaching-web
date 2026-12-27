@@ -66,19 +66,27 @@
                 <td>{{ reasonLabel[u.reason] }}</td>
                 <td class="num">{{ u.usages }}</td>
                 <td class="last">
-                  <select class="ctl" [attr.aria-label]="'Mục thư viện cho ' + u.fileName" (change)="choose(u, $any($event.target).value)">
-                    <option value="" [selected]="choiceValue(u) === ''">— Chọn —</option>
-                    <option value="drop" [selected]="choiceValue(u) === 'drop'">Bỏ</option>
-                    @if (u.kind === 'exercise') {
-                      @for (e of exerciseOptions(); track e.id) {
-                        <option [value]="e.id" [selected]="choiceValue(u) === e.id">{{ e.name }} · {{ e.equipment }}</option>
+                  <div class="pick">
+                    <input class="ctl find" type="search" autocomplete="off" [placeholder]="searchPlaceholder"
+                      [attr.aria-label]="'Tìm mục thư viện cho ' + u.fileName" [value]="searchOf(u)" (input)="setSearch(u, $any($event.target).value)">
+                    <select class="ctl" [attr.aria-label]="'Mục thư viện cho ' + u.fileName" (change)="choose(u, $any($event.target).value)">
+                      <option value="" [selected]="choiceValue(u) === ''">— Chọn —</option>
+                      <option value="drop" [selected]="choiceValue(u) === 'drop'">Bỏ</option>
+                      @if (u.kind === 'exercise') {
+                        @for (e of exerciseChoices(u); track e.id) {
+                          <option [value]="e.id" [selected]="choiceValue(u) === e.id">{{ e.name }} · {{ e.equipment }}</option>
+                        } @empty {
+                          <option disabled>{{ searchEmpty }}</option>
+                        }
+                      } @else {
+                        @for (f of foodChoices(u); track f.id) {
+                          <option [value]="f.id" [selected]="choiceValue(u) === f.id">{{ f.name }}</option>
+                        } @empty {
+                          <option disabled>{{ searchEmpty }}</option>
+                        }
                       }
-                    } @else {
-                      @for (f of foodOptions(); track f.id) {
-                        <option [value]="f.id" [selected]="choiceValue(u) === f.id">{{ f.name }}</option>
-                      }
-                    }
-                  </select>
+                    </select>
+                  </div>
                 </td>
               </tr>
             }

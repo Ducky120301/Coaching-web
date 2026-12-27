@@ -38,6 +38,8 @@ tbody tr:hover { background: var(--rowHover); }
 th.first, td.first { padding-left: 18px; }
 th.last, td.last { padding-right: 18px; }
 td select.ctl { height: 40px; width: 100%; min-width: 220px; }
+.pick { display: flex; flex-direction: column; gap: 6px; min-width: 220px; }
+td .ctl.find { height: 40px; width: 100%; }
 .issue { border-top: 1px solid var(--rowLine); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .where { font-size: 14px; line-height: 1.5; color: var(--ink2); }
 .file-value { font-weight: 600; color: var(--ink); }
