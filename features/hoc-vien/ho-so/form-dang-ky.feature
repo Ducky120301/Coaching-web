@@ -16,7 +16,7 @@ Feature: Form hồ sơ học viên theo câu hỏi Google Form
       Then hồ sơ không có mục "Lịch rảnh" và "Dụng cụ"
 
   @BR-f02-import-excel-003
-  Rule: "Số năm tập luyện" nhận chữ tự do dài tối đa 200 ký tự và giữ nguyên văn
+  Rule: "Số năm tập luyện" nhận chữ tự do dài tối đa 2000 ký tự và giữ nguyên văn (PO đổi 2026-12-27: như mọi mục)
 
     Scenario Outline: Số năm tập luyện được ghi nguyên văn
       When coach lưu hồ sơ học viên có "Số năm tập luyện" là "<so_nam_tap>"
@@ -28,7 +28,7 @@ Feature: Form hồ sơ học viên theo câu hỏi Google Form
         | Khoảng 2 năm rưỡi  |
 
   @BR-f02-import-excel-004
-  Rule: "Mỡ cơ thể và cách đo" là một mục chữ tự do dài tối đa 200 ký tự
+  Rule: "Mỡ cơ thể và cách đo" là một mục chữ tự do dài tối đa 2000 ký tự (PO đổi 2026-12-27: như mọi mục)
 
     Scenario Outline: Mỡ cơ thể và cách đo được ghi nguyên văn
       When coach lưu hồ sơ học viên có "Mỡ cơ thể và cách đo" là "<mo_co_the>"
@@ -47,20 +47,17 @@ Feature: Form hồ sơ học viên theo câu hỏi Google Form
       Then hồ sơ ghi nhận "Cân nặng và chiều cao trước khi tập tạ" là "60kg, 1m70"
 
   @BR-f02-import-excel-006
-  Rule: Hồ sơ có một "Link ảnh toàn thân" là địa chỉ web http hoặc https, dài tối đa 2048 ký tự
+  Rule: Hồ sơ có một "Link ảnh toàn thân" là chữ tự do dài tối đa 2000 ký tự, ghi nguyên văn — không kiểm dạng địa chỉ web (PO đổi 2026-12-27)
 
-    Scenario: Link ảnh toàn thân là địa chỉ web được ghi nhận
-      When coach lưu hồ sơ học viên có "Link ảnh toàn thân" là "https://drive.google.com/open?id=abc"
-      Then hồ sơ ghi nhận "Link ảnh toàn thân" là "https://drive.google.com/open?id=abc"
-
-    Scenario Outline: Link ảnh toàn thân không phải địa chỉ web bị từ chối
+    Scenario Outline: Link ảnh toàn thân được ghi nguyên văn
       When coach lưu hồ sơ học viên có "Link ảnh toàn thân" là "<link>"
-      Then hồ sơ không được lưu vì link ảnh không hợp lệ
+      Then hồ sơ ghi nhận "Link ảnh toàn thân" là "<link>"
 
       Examples:
-        | link               |
-        | drive.google.com/abc |
-        | ftp://x.vn/a.jpg   |
+        | link                                  |
+        | https://drive.google.com/open?id=abc  |
+        | drive.google.com/abc                  |
+        | Gửi qua Zalo                          |
 
   @BR-f02-import-excel-007
   Rule: Mục bắt buộc của hồ sơ gồm "Số năm tập luyện", "Cân nặng và chiều cao trước khi tập tạ" và "Link ảnh toàn thân"; "Mỡ cơ thể và cách đo" không bắt buộc

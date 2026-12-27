@@ -85,8 +85,8 @@
                 <div>
                   <dt>{{ f.label }}</dt>
                   <dd>
-                    @if (isPhoto(f) && d.registration[f.key]) {
-                      <a [href]="d.registration[f.key]" target="_blank" rel="noopener noreferrer">Mở ảnh</a>
+                    @if (photoLink(d, f); as link) {
+                      <a [href]="link" target="_blank" rel="noopener noreferrer">Mở ảnh</a>
                     } @else {
                       {{ display(d, f) }}
                     }

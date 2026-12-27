@@ -1,4 +1,3 @@
-using Coaching.Application.Abstractions;
 using Coaching.Application.Coaches;
 using Coaching.Application.Common;
 using Coaching.Domain.Common;
@@ -15,8 +14,7 @@ public sealed record CreateStudentCommand(
 
 public sealed class CreateStudentHandler(
     CurrentCoach currentCoach,
-    StudentRegistrar registrar,
-    IClock clock)
+    StudentRegistrar registrar)
 {
     public async Task<Result<StudentDetailDto>> HandleAsync(CreateStudentCommand command, CancellationToken cancellationToken = default)
     {
@@ -26,8 +24,8 @@ public sealed class CreateStudentHandler(
         // BUG-10: kiểm email, form và họ tên rồi báo mọi lỗi một lần (lỗi đầu tiên giữ mã cũ — email trước)
         var errors = new DomainErrors();
         var email = errors.Run(() => Email.Create(command.Email)); // @BR-f02-ho-so-hoc-vien-002 → 400 email.required / email.invalid
-        // @ADR-f02-ho-so-hoc-vien-006: luật form ở Domain; @BR-f02-ho-so-hoc-vien-010: "hôm nay" theo giờ VN
-        var registration = errors.Run(() => RegistrationForm.Create(command.Registration ?? new RegistrationInput(), clock.Today));
+        // @ADR-f02-ho-so-hoc-vien-006: luật form ở Domain (chữ tự do, chỉ kiểm độ dài — PO đổi 2026-12-27)
+        var registration = errors.Run(() => RegistrationForm.Create(command.Registration ?? new RegistrationInput()));
         errors.Run(() => Student.CheckFullName(command.FullName)); // @BR-f02-ho-so-hoc-vien-003
         errors.ThrowIfAny();
 

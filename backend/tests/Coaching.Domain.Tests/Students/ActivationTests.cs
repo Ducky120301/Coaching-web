@@ -13,7 +13,7 @@ public sealed class ActivationTests
     private static Student SentStudent()
     {
         var student = Student.Create(Guid.NewGuid(), Guid.NewGuid(), "Quân", Email.Create("quan@gmail.com"), CreatedAt,
-            RegistrationForm.Create(RegistrationSamples.Complete(), new DateOnly(2026, 11, 1)));
+            RegistrationForm.Create(RegistrationSamples.Complete()));
         student.RecordCredentialsSent(Coach, SentAt);
         return student;
     }
@@ -56,7 +56,7 @@ public sealed class ActivationTests
     public void Account_state_follows_send_expiry_and_activation()
     {
         var student = Student.Create(Guid.NewGuid(), Guid.NewGuid(), "Quân", Email.Create("quan@gmail.com"), CreatedAt,
-            RegistrationForm.Create(RegistrationSamples.Complete(), new DateOnly(2026, 11, 1)));
+            RegistrationForm.Create(RegistrationSamples.Complete()));
         Assert.Equal(AccountState.NotSent, student.GetAccountState(SentAt));
 
         student.RecordCredentialsSent(Coach, SentAt);

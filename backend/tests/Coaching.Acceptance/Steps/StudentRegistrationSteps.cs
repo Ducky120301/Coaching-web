@@ -104,39 +104,25 @@ public sealed class StudentRegistrationSteps(AcceptanceContext ctx, StudentApi a
         RegistrationLabels.AssertValue(api.LastDetail!.Registration, RegistrationLabels.Codes[label], value);
     }
 
-    [Then(@"^hồ sơ không được lưu vì ""([^""]*)"" ngoài khoảng cho phép$")]
-    public Task OutOfRange(string label) =>
-        api.AssertErrorAsync(HttpStatusCode.BadRequest, $"student.{RegistrationLabels.Codes[label]}.out_of_range");
+    // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-27): mọi mục chữ tự do — chỉ còn giới hạn độ dài
+    [When(@"^coach lưu hồ sơ học viên có ""([^""]*)"" dài (\d+) ký tự$")]
+    public Task SaveWithLength(string label, int length) =>
+        api.TryCreateAsync("Học viên số liệu", StudentApi.NewEmail(),
+            RegistrationLabels.With(new RegistrationInput(), RegistrationLabels.Codes[label], new string('a', length)));
 
-    // @BR-f02-ho-so-hoc-vien-010 (dùng lại ở BR-014 và Background F06a): "hôm nay" = 00:00 giờ VN của ngày đó. F02 chỉ so NGÀY; F06a cần
+    [Then(@"^hồ sơ không được lưu vì ""([^""]*)"" dài quá (\d+) ký tự$")]
+    public Task TooLong(string label, int max)
+    {
+        Assert.Equal(RegistrationForm.TextMaxLength, max);
+        return api.AssertErrorAsync(HttpStatusCode.BadRequest, $"student.{RegistrationLabels.Codes[label]}.too_long");
+    }
+
+    // (dùng ở BR-014 và Background F06a): "hôm nay" = 00:00 giờ VN của ngày đó. F06a cần
     // đầu ngày để các step "thời điểm hiện tại là "dd/MM/yyyy HH:mm" theo giờ Việt Nam" sau đó luôn tua tiến (NFR-f06a-phat-hanh-vong-doi-004)
     [Given(@"^hôm nay là ""([^""]*)"" theo giờ Việt Nam$")]
     public Task TodayIs(string date) => api.MoveClockToAsync(StepText.VietnamTime(date, 0, 0));
 
-    [Given(@"^thời điểm hiện tại là (\d\d):(\d\d) ngày ""([^""]*)"" giờ UTC$")]
-    public Task UtcNowIs(int hour, int minute, string date)
-    {
-        var day = StepText.ParseDate(date);
-        return api.MoveClockToAsync(new DateTimeOffset(day.Year, day.Month, day.Day, hour, minute, 0, TimeSpan.Zero));
-    }
-
-    [When(@"^coach lưu hồ sơ học viên có ngày chuyển khoản ""([^""]*)""$")]
-    public Task SaveTransferDate(string date) =>
-        api.TryCreateAsync("Học viên chuyển khoản", StudentApi.NewEmail(),
-            new RegistrationInput { TransferDate = StepText.ParseDate(date) });
-
-    [Then(@"^hồ sơ ghi nhận ngày chuyển khoản ""([^""]*)""$")]
-    public void TransferDateRecorded(string date)
-    {
-        Assert.Equal(HttpStatusCode.Created, ctx.LastResponse!.StatusCode);
-        Assert.Equal(StepText.ParseDate(date), api.LastDetail!.Registration.TransferDate);
-    }
-
-    [Then("hồ sơ không được lưu vì ngày chuyển khoản sau hôm nay")]
-    public Task TransferDateInFuture() =>
-        api.AssertErrorAsync(HttpStatusCode.BadRequest, "student.transferDate.in_future");
-
-    // @BR-f02-ho-so-hoc-vien-011 @BR-f02-import-excel-006: hồ sơ chỉ còn một "Link ảnh toàn thân"
+    // @BR-f02-ho-so-hoc-vien-011 @BR-f02-import-excel-006: hồ sơ chỉ còn một "Link ảnh toàn thân", chữ tự do (PO đổi 2026-12-27)
     [When(@"^coach lưu hồ sơ học viên có link ảnh toàn thân ""([^""]*)""$")]
     public Task SaveBodyPhoto(string url) =>
         api.TryCreateAsync("Học viên ảnh", StudentApi.NewEmail(), new RegistrationInput { BodyPhotoUrl = url });
@@ -147,8 +133,4 @@ public sealed class StudentRegistrationSteps(AcceptanceContext ctx, StudentApi a
         Assert.Equal(HttpStatusCode.Created, ctx.LastResponse!.StatusCode);
         Assert.Equal(url, api.LastDetail!.Registration.BodyPhotoUrl);
     }
-
-    // @BR-f02-ho-so-hoc-vien-011 @BR-f02-import-excel-006
-    [Then("hồ sơ không được lưu vì link ảnh không hợp lệ")]
-    public Task PhotoInvalid() => api.AssertErrorAsync(HttpStatusCode.BadRequest, "student.bodyPhotoUrl.invalid_url");
 }

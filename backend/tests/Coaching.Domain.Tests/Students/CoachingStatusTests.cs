@@ -10,8 +10,7 @@ public sealed class CoachingStatusTests
     private static readonly Guid Actor = Guid.NewGuid();
 
     private static Student NewStudent() => Student.Create(Guid.NewGuid(), Guid.NewGuid(), "Lan",
-        Email.Create("lan@gmail.com"), CreatedAt, RegistrationForm.Create(new RegistrationInput { TrainingGoal = "Giảm mỡ, giữ cơ" },
-            new DateOnly(2026, 11, 20)));
+        Email.Create("lan@gmail.com"), CreatedAt, RegistrationForm.Create(new RegistrationInput { TrainingGoal = "Giảm mỡ, giữ cơ" }));
 
     // @BR-f02-ho-so-hoc-vien-017 @BR-f02-ho-so-hoc-vien-020 @ADR-f02-ho-so-hoc-vien-005
     [Fact]

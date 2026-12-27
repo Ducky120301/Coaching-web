@@ -6,9 +6,7 @@ namespace Coaching.Domain.Tests.Students;
 
 public sealed class RegistrationGoogleFormTests
 {
-    private static readonly DateOnly Today = new(2026, 11, 26);
-
-    private static RegistrationForm Create(RegistrationInput input) => RegistrationForm.Create(input, Today);
+    private static RegistrationForm Create(RegistrationInput input) => RegistrationForm.Create(input);
 
     private static string ErrorOf(RegistrationInput input) =>
         Assert.Throws<DomainException>(() => Create(input)).Code;
@@ -50,13 +48,13 @@ public sealed class RegistrationGoogleFormTests
     public void Training_years_is_free_text_kept_verbatim(string text) =>
         Assert.Equal(text, Create(new RegistrationInput { TrainingYears = text }).TrainingYears);
 
-    // @BR-f02-import-excel-003 (seed ❌ 201 ký tự)
+    // @BR-f02-import-excel-003 (PO đổi 2026-12-27: mọi mục tối đa 2000 ký tự)
     [Fact]
-    public void Training_years_is_at_most_200_characters()
+    public void Training_years_is_at_most_2000_characters()
     {
-        Assert.Equal(200, Create(new RegistrationInput { TrainingYears = new string('a', 200) }).TrainingYears!.Length);
+        Assert.Equal(2000, Create(new RegistrationInput { TrainingYears = new string('a', 2000) }).TrainingYears!.Length);
         Assert.Equal("student.trainingYears.too_long",
-            ErrorOf(new RegistrationInput { TrainingYears = new string('a', 201) }));
+            ErrorOf(new RegistrationInput { TrainingYears = new string('a', 2001) }));
     }
 
     // @BR-f02-import-excel-004
@@ -66,13 +64,13 @@ public sealed class RegistrationGoogleFormTests
     public void Body_fat_and_method_is_free_text_kept_verbatim(string text) =>
         Assert.Equal(text, Create(new RegistrationInput { BodyFatAndMethod = text }).BodyFatAndMethod);
 
-    // @BR-f02-import-excel-004 (seed ❌ 201 ký tự)
+    // @BR-f02-import-excel-004 (PO đổi 2026-12-27: mọi mục tối đa 2000 ký tự)
     [Fact]
-    public void Body_fat_and_method_is_at_most_200_characters()
+    public void Body_fat_and_method_is_at_most_2000_characters()
     {
-        Assert.Equal(200, Create(new RegistrationInput { BodyFatAndMethod = new string('a', 200) }).BodyFatAndMethod!.Length);
+        Assert.Equal(2000, Create(new RegistrationInput { BodyFatAndMethod = new string('a', 2000) }).BodyFatAndMethod!.Length);
         Assert.Equal("student.bodyFatAndMethod.too_long",
-            ErrorOf(new RegistrationInput { BodyFatAndMethod = new string('a', 201) }));
+            ErrorOf(new RegistrationInput { BodyFatAndMethod = new string('a', 2001) }));
     }
 
     // @BR-f02-import-excel-005
@@ -94,19 +92,19 @@ public sealed class RegistrationGoogleFormTests
     public void Body_photo_url_accepts_web_links(string url) =>
         Assert.Equal(url, Create(new RegistrationInput { BodyPhotoUrl = url }).BodyPhotoUrl);
 
-    // @BR-f02-import-excel-006
+    // @BR-f02-import-excel-006 (PO đổi 2026-12-27): link là chữ tự do — không kiểm http/https (web chỉ tạo link khi bắt đầu bằng http(s))
     [Theory]
     [InlineData("drive.google.com/abc")]
     [InlineData("ftp://x.vn/a.jpg")]
     [InlineData("javascript:alert(1)")]
-    public void Body_photo_url_rejects_non_web_links(string url) =>
-        Assert.Equal("student.bodyPhotoUrl.invalid_url", ErrorOf(new RegistrationInput { BodyPhotoUrl = url }));
+    public void Body_photo_url_is_free_text(string url) =>
+        Assert.Equal(url, Create(new RegistrationInput { BodyPhotoUrl = url }).BodyPhotoUrl);
 
-    // @BR-f02-import-excel-006: tối đa 2048 ký tự
+    // @BR-f02-import-excel-006 (PO đổi 2026-12-27): tối đa 2000 ký tự như mọi mục
     [Fact]
-    public void Body_photo_url_is_at_most_2048_characters()
+    public void Body_photo_url_is_at_most_2000_characters()
     {
-        var max = "https://x.vn/" + new string('a', 2048 - "https://x.vn/".Length);
+        var max = new string('a', 2000);
         Assert.Equal(max, Create(new RegistrationInput { BodyPhotoUrl = max }).BodyPhotoUrl);
         Assert.Equal("student.bodyPhotoUrl.too_long", ErrorOf(new RegistrationInput { BodyPhotoUrl = max + "a" }));
     }
@@ -137,31 +135,29 @@ public sealed class RegistrationGoogleFormTests
         Assert.Empty(Create(RegistrationSamples.Complete() with { BodyFatAndMethod = "  " }).MissingRequired());
 
     // @ADR-f02-import-excel-003: Validate gom mọi lỗi theo thứ tự form, lý do không kèm tên mục
+    // (PO đổi 2026-12-27: lỗi duy nhất còn lại là quá dài)
     [Fact]
     public void Validate_collects_every_error_in_form_order()
     {
+        var tooLong = new string('a', RegistrationForm.TextMaxLength + 1);
         var input = new RegistrationInput
         {
-            TransferDate = Today.AddDays(1),
-            Address = new string('a', 201),
-            Age = 5,
-            HeightCm = 300m,
-            StressLevel = "Cao quá",
+            TransferDate = "31/12/2099",
+            Address = tooLong,
+            Age = "5",
+            HeightCm = "300",
+            StressLevel = tooLong,
             BodyPhotoUrl = "drive.google.com/abc",
         };
 
-        var (form, errors) = RegistrationForm.Validate(input, Today);
+        var (form, errors) = RegistrationForm.Validate(input);
 
         Assert.Null(form);
         Assert.Equal(
             new[]
             {
-                new RegistrationFieldError("transferDate", "không được sau hôm nay"),
-                new RegistrationFieldError("address", "tối đa 200 ký tự"),
-                new RegistrationFieldError("age", "phải từ 10 đến 100"),
-                new RegistrationFieldError("heightCm", "phải từ 100 đến 250"),
-                new RegistrationFieldError("stressLevel", "không thuộc danh sách"),
-                new RegistrationFieldError("bodyPhotoUrl", "link ảnh không hợp lệ"),
+                new RegistrationFieldError("address", "tối đa 2000 ký tự"),
+                new RegistrationFieldError("stressLevel", "tối đa 2000 ký tự"),
             },
             errors);
     }
@@ -170,40 +166,20 @@ public sealed class RegistrationGoogleFormTests
     [Fact]
     public void Validate_returns_the_form_when_everything_is_valid()
     {
-        var (form, errors) = RegistrationForm.Validate(RegistrationSamples.Complete(), Today);
+        var (form, errors) = RegistrationForm.Validate(RegistrationSamples.Complete());
 
         Assert.Empty(errors);
         Assert.NotNull(form);
         Assert.Equal(RegistrationSamples.Complete(), form.ToInput());
     }
 
-    // @ADR-f02-import-excel-003 (PO đổi 2026-12-26: giá là chữ tự do): giá quá dài báo lý do độ dài
+    // @ADR-f02-import-excel-003 @ADR-f02-ho-so-hoc-vien-006: Create vẫn ném lỗi đầu tiên kèm mã + câu chữ
     [Fact]
-    public void Validate_reports_too_long_price()
+    public void Create_still_throws_the_first_error_with_code_and_message()
     {
-        var (_, errors) = RegistrationForm.Validate(
-            new RegistrationInput { Price = new string('1', RegistrationForm.LineMaxLength + 1) }, Today);
-
-        Assert.Equal(new[] { new RegistrationFieldError("price", $"tối đa {RegistrationForm.LineMaxLength} ký tự") }, errors);
-    }
-
-    // @ADR-f02-import-excel-003 @ADR-f02-ho-so-hoc-vien-006: Create vẫn ném lỗi đầu tiên, mã + câu chữ như trước
-    [Fact]
-    public void Create_still_throws_the_first_error_with_unchanged_code_and_message()
-    {
-        var ex = Assert.Throws<DomainException>(() => Create(new RegistrationInput { Age = 5, HeightCm = 300m }));
-        Assert.Equal("student.age.out_of_range", ex.Code);
-        Assert.Equal("Tuổi phải từ 10 đến 100.", ex.Message);
-
-        var option = Assert.Throws<DomainException>(() => Create(new RegistrationInput { StressLevel = "Cao quá" }));
-        Assert.Equal("student.stressLevel.invalid_option", option.Code);
-        Assert.Equal("Mức độ căng thẳng không có lựa chọn \"Cao quá\".", option.Message);
-
-        var date = Assert.Throws<DomainException>(() => Create(new RegistrationInput { TransferDate = Today.AddDays(1) }));
-        Assert.Equal("student.transferDate.in_future", date.Code);
-        Assert.Equal("Ngày chuyển khoản không được sau ngày hôm nay.", date.Message);
-
-        var url = Assert.Throws<DomainException>(() => Create(new RegistrationInput { BodyPhotoUrl = "ftp://x.vn/a.jpg" }));
-        Assert.Equal("Link ảnh toàn thân phải là địa chỉ web bắt đầu bằng http:// hoặc https://.", url.Message);
+        var ex = Assert.Throws<DomainException>(() =>
+            Create(new RegistrationInput { Price = new string('1', RegistrationForm.TextMaxLength + 1) }));
+        Assert.Equal("student.price.too_long", ex.Code);
+        Assert.Equal("Giá tối đa 2000 ký tự.", ex.Message);
     }
 }

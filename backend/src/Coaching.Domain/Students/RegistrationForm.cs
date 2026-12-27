@@ -9,21 +9,23 @@ namespace Coaching.Domain.Students;
 /// @ADR-f02-import-excel-001: mục theo câu hỏi Google Form (không Lịch rảnh/Dụng cụ; mỡ + cách đo, cân nặng + chiều cao
 /// trước khi tập, 4 ảnh → 1 link là mục gộp; Số năm tập luyện là chữ tự do).
 /// @ADR-f02-import-excel-003: <see cref="Validate"/> gom MỌI lỗi (import báo từng ô); <see cref="Create"/> ném lỗi đầu tiên như cũ.
+/// PO đổi 2026-12-27: mọi mục là chữ tự do (giữ nguyên văn đã nhập) — chỉ kiểm độ dài <see cref="TextMaxLength"/>.
 /// Văn bản đã trim; chuỗi chỉ có khoảng trắng coi là trống (null).
 /// </summary>
 public sealed class RegistrationForm
 {
-    // @ADR-f02-ho-so-hoc-vien-009
-    public const int LineMaxLength = 200;
-    public const int ParagraphMaxLength = 2000;
-    public const int UrlMaxLength = 2048;
+    /// <summary>
+    /// PO đổi 2026-12-27: mọi mục là chữ tự do (không danh sách, không khoảng số, không kiểm ngày/link) — chỉ giới hạn độ dài.
+    /// @ADR-f02-ho-so-hoc-vien-009
+    /// </summary>
+    public const int TextMaxLength = 2000;
 
     public string? Pack { get; private set; }
     public string? Price { get; private set; }
-    public DateOnly? TransferDate { get; private set; }
+    public string? TransferDate { get; private set; }
     public string? Address { get; private set; }
-    public int? Age { get; private set; }
-    public decimal? HeightCm { get; private set; }
+    public string? Age { get; private set; }
+    public string? HeightCm { get; private set; }
     public string? WeightKg { get; private set; }
     public string? ChestCm { get; private set; }
     public string? BellyCm { get; private set; }
@@ -65,18 +67,18 @@ public sealed class RegistrationForm
     /// @ADR-f02-import-excel-003: kiểm mọi mục, gom MỌI lỗi theo thứ tự form. <c>Form</c> = null khi có ít nhất 1 lỗi.
     /// </summary>
     public static (RegistrationForm? Form, IReadOnlyList<RegistrationFieldError> Errors) Validate(
-        RegistrationInput input, DateOnly today)
+        RegistrationInput input)
     {
-        var (form, failures) = Check(input, today);
+        var (form, failures) = Check(input);
         return (form, failures.Select(f => f.ToFieldError()).ToList());
     }
 
     /// <summary>
     /// @ADR-f02-ho-so-hoc-vien-006: lỗi đầu tiên → DomainException (mã + câu chữ không đổi) → 400; BUG-10: kèm mọi lỗi (Errors) theo thứ tự form.
     /// </summary>
-    public static RegistrationForm Create(RegistrationInput input, DateOnly today)
+    public static RegistrationForm Create(RegistrationInput input)
     {
-        var (form, failures) = Check(input, today);
+        var (form, failures) = Check(input);
         if (failures.Count == 0)
             return form!;
         var errors = new DomainErrors();
@@ -86,50 +88,50 @@ public sealed class RegistrationForm
         return form!;
     }
 
-    private static (RegistrationForm? Form, List<Failure> Failures) Check(RegistrationInput input, DateOnly today)
+    private static (RegistrationForm? Form, List<Failure> Failures) Check(RegistrationInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
         var check = new Checker();
         // Object initializer chạy theo thứ tự viết = thứ tự form → lỗi đầu tiên giống bản trước
         var form = new RegistrationForm
         {
-            Pack = check.Option("pack", input.Pack, RegistrationOptions.Packs),
-            Price = check.Line("price", input.Price), // @BR-f02-ho-so-hoc-vien-008: chữ tự do (PO đổi 2026-12-26)
-            TransferDate = check.TransferDateOf(input.TransferDate, today),
-            Address = check.Line("address", input.Address),
-            Age = check.AgeOf(input.Age),
-            HeightCm = check.Range("heightCm", input.HeightCm, 100, 250),
-            WeightKg = check.Line("weightKg", input.WeightKg), // cân nặng + số đo: chữ tự do, không đọc số
-            ChestCm = check.Line("chestCm", input.ChestCm),
-            BellyCm = check.Line("bellyCm", input.BellyCm),
-            WaistCm = check.Line("waistCm", input.WaistCm),
-            HipCm = check.Line("hipCm", input.HipCm),
-            RightArmCm = check.Line("rightArmCm", input.RightArmCm),
-            LeftArmCm = check.Line("leftArmCm", input.LeftArmCm),
-            RightThighCm = check.Line("rightThighCm", input.RightThighCm),
-            LeftThighCm = check.Line("leftThighCm", input.LeftThighCm),
-            BodyFatAndMethod = check.Line("bodyFatAndMethod", input.BodyFatAndMethod), // @BR-f02-import-excel-004
-            TrainingYears = check.Line("trainingYears", input.TrainingYears), // @BR-f02-import-excel-003
-            WeeklyTrainingTime = check.Line("weeklyTrainingTime", input.WeeklyTrainingTime),
-            WeightHeightBeforeLifting = check.Paragraph("weightHeightBeforeLifting", input.WeightHeightBeforeLifting), // @BR-f02-import-excel-005
-            TrainingGoal = check.Paragraph("trainingGoal", input.TrainingGoal),
-            CurrentTraining = check.Paragraph("currentTraining", input.CurrentTraining),
-            MedicalHistory = check.Paragraph("medicalHistory", input.MedicalHistory),
-            FoodBudgetReadiness = check.Option("foodBudgetReadiness", input.FoodBudgetReadiness, RegistrationOptions.FoodBudgetReadiness),
-            Occupation = check.Line("occupation", input.Occupation),
-            ActivityLevel = check.Option("activityLevel", input.ActivityLevel, RegistrationOptions.ActivityLevels),
-            StressLevel = check.Option("stressLevel", input.StressLevel, RegistrationOptions.StressLevels),
-            SleepDuration = check.Option("sleepDuration", input.SleepDuration, RegistrationOptions.SleepDurations),
-            Caffeine = check.Line("caffeine", input.Caffeine),
-            Supplements = check.Paragraph("supplements", input.Supplements),
-            CurrentDiet = check.Paragraph("currentDiet", input.CurrentDiet),
-            MealAndTrainingTimes = check.Paragraph("mealAndTrainingTimes", input.MealAndTrainingTimes),
-            SessionsPerWeek = check.Option("sessionsPerWeek", input.SessionsPerWeek, RegistrationOptions.SessionsPerWeek),
-            ProgramStyle = check.Option("programStyle", input.ProgramStyle, RegistrationOptions.ProgramStyles),
-            BodyPhotoUrl = check.Url("bodyPhotoUrl", input.BodyPhotoUrl), // @BR-f02-import-excel-006
-            Expectations = check.Paragraph("expectations", input.Expectations),
-            PreviousCoaching = check.Paragraph("previousCoaching", input.PreviousCoaching),
-            InvestmentReason = check.Paragraph("investmentReason", input.InvestmentReason),
+            Pack = check.Text("pack", input.Pack),
+            Price = check.Text("price", input.Price), // @BR-f02-ho-so-hoc-vien-008: chữ tự do (PO đổi 2026-12-26)
+            TransferDate = check.Text("transferDate", input.TransferDate),
+            Address = check.Text("address", input.Address),
+            Age = check.Text("age", input.Age),
+            HeightCm = check.Text("heightCm", input.HeightCm),
+            WeightKg = check.Text("weightKg", input.WeightKg), // cân nặng + số đo: chữ tự do, không đọc số
+            ChestCm = check.Text("chestCm", input.ChestCm),
+            BellyCm = check.Text("bellyCm", input.BellyCm),
+            WaistCm = check.Text("waistCm", input.WaistCm),
+            HipCm = check.Text("hipCm", input.HipCm),
+            RightArmCm = check.Text("rightArmCm", input.RightArmCm),
+            LeftArmCm = check.Text("leftArmCm", input.LeftArmCm),
+            RightThighCm = check.Text("rightThighCm", input.RightThighCm),
+            LeftThighCm = check.Text("leftThighCm", input.LeftThighCm),
+            BodyFatAndMethod = check.Text("bodyFatAndMethod", input.BodyFatAndMethod), // @BR-f02-import-excel-004
+            TrainingYears = check.Text("trainingYears", input.TrainingYears), // @BR-f02-import-excel-003
+            WeeklyTrainingTime = check.Text("weeklyTrainingTime", input.WeeklyTrainingTime),
+            WeightHeightBeforeLifting = check.Text("weightHeightBeforeLifting", input.WeightHeightBeforeLifting), // @BR-f02-import-excel-005
+            TrainingGoal = check.Text("trainingGoal", input.TrainingGoal),
+            CurrentTraining = check.Text("currentTraining", input.CurrentTraining),
+            MedicalHistory = check.Text("medicalHistory", input.MedicalHistory),
+            FoodBudgetReadiness = check.Text("foodBudgetReadiness", input.FoodBudgetReadiness),
+            Occupation = check.Text("occupation", input.Occupation),
+            ActivityLevel = check.Text("activityLevel", input.ActivityLevel),
+            StressLevel = check.Text("stressLevel", input.StressLevel),
+            SleepDuration = check.Text("sleepDuration", input.SleepDuration),
+            Caffeine = check.Text("caffeine", input.Caffeine),
+            Supplements = check.Text("supplements", input.Supplements),
+            CurrentDiet = check.Text("currentDiet", input.CurrentDiet),
+            MealAndTrainingTimes = check.Text("mealAndTrainingTimes", input.MealAndTrainingTimes),
+            SessionsPerWeek = check.Text("sessionsPerWeek", input.SessionsPerWeek),
+            ProgramStyle = check.Text("programStyle", input.ProgramStyle),
+            BodyPhotoUrl = check.Text("bodyPhotoUrl", input.BodyPhotoUrl), // @BR-f02-import-excel-006
+            Expectations = check.Text("expectations", input.Expectations),
+            PreviousCoaching = check.Text("previousCoaching", input.PreviousCoaching),
+            InvestmentReason = check.Text("investmentReason", input.InvestmentReason),
         };
         return (check.Failures.Count == 0 ? form : null, check.Failures);
     }
@@ -184,76 +186,18 @@ public sealed class RegistrationForm
     {
         public List<Failure> Failures { get; } = [];
 
-        private void Fail(string field, string error, string reason, string? message = null) =>
-            Failures.Add(new Failure(field, error, reason, message ?? $"{RegistrationFields.LabelOf(field)} {reason}."));
+        private void Fail(string field, string error, string reason) =>
+            Failures.Add(new Failure(field, error, reason, $"{RegistrationFields.LabelOf(field)} {reason}."));
 
         // @ADR-f02-ho-so-hoc-vien-009
-        private string? Text(string code, string? raw, int maxLength)
+        public string? Text(string code, string? raw)
         {
             var value = raw?.Trim();
             if (string.IsNullOrEmpty(value))
                 return null; // @BR-f02-ho-so-hoc-vien-004: chỉ khoảng trắng = trống
-            if (value.Length <= maxLength)
+            if (value.Length <= TextMaxLength)
                 return value;
-            Fail(code, "too_long", $"tối đa {maxLength} ký tự");
-            return null;
-        }
-
-        public string? Line(string code, string? raw) => Text(code, raw, LineMaxLength);
-
-        public string? Paragraph(string code, string? raw) => Text(code, raw, ParagraphMaxLength);
-
-        // @BR-f02-ho-so-hoc-vien-009
-        public string? Option(string code, string? raw, IReadOnlyList<string> options)
-        {
-            var value = raw?.Trim();
-            if (string.IsNullOrEmpty(value))
-                return null;
-            if (options.Contains(value))
-                return value;
-            Fail(code, "invalid_option", "không thuộc danh sách",
-                $"{RegistrationFields.LabelOf(code)} không có lựa chọn \"{value}\".");
-            return null;
-        }
-
-        // @BR-f02-ho-so-hoc-vien-008: chỉ chiều cao (giá, cân nặng, số đo là chữ tự do từ 2026-12-26)
-        public decimal? Range(string code, decimal? value, decimal min, decimal max)
-        {
-            if (value is not { } number || (number >= min && number <= max))
-                return value;
-            Fail(code, "out_of_range", $"phải từ {min} đến {max}");
-            return null;
-        }
-
-        // @BR-f02-ho-so-hoc-vien-008: tuổi là số nguyên 10–100
-        public int? AgeOf(int? value)
-        {
-            if (value is null or (>= 10 and <= 100))
-                return value;
-            Fail("age", "out_of_range", "phải từ 10 đến 100");
-            return null;
-        }
-
-        // @BR-f02-ho-so-hoc-vien-010: today = IClock.Today (giờ Việt Nam)
-        public DateOnly? TransferDateOf(DateOnly? value, DateOnly today)
-        {
-            if (value is not { } date || date <= today)
-                return value;
-            Fail("transferDate", "in_future", "không được sau hôm nay", "Ngày chuyển khoản không được sau ngày hôm nay.");
-            return null;
-        }
-
-        // @BR-f02-ho-so-hoc-vien-011 @BR-f02-import-excel-006
-        public string? Url(string code, string? raw)
-        {
-            var value = Text(code, raw, UrlMaxLength);
-            if (value is null)
-                return null;
-            if (Uri.TryCreate(value, UriKind.Absolute, out var uri)
-                && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
-                return value;
-            Fail(code, "invalid_url", "link ảnh không hợp lệ",
-                $"{RegistrationFields.LabelOf(code)} phải là địa chỉ web bắt đầu bằng http:// hoặc https://.");
+            Fail(code, "too_long", $"tối đa {TextMaxLength} ký tự");
             return null;
         }
     }

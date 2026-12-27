@@ -28,31 +28,27 @@
               <div class="field" [class.wide]="f.wide">
                 <label [for]="'hs-' + f.key">{{ f.label }}@if (f.required) {<span aria-hidden="true" class="req"> *</span>}</label>
                 @switch (f.type) {
-                  @case ('date') {
-                    <input class="ctl" type="date" [id]="'hs-' + f.key" [value]="values()[f.key] ?? ''"
-                           [class.err]="!!errors()[f.key] || isMissing(f)" [attr.aria-invalid]="!!errors()[f.key] || isMissing(f)"
-                           (input)="setValue(f.key, $any($event.target).value)" />
-                  }
                   @case ('area') {
                     <textarea class="ctl" [id]="'hs-' + f.key" [rows]="f.rows ?? 3" [placeholder]="f.placeholder ?? ''"
                               [value]="values()[f.key] ?? ''" [class.err]="!!errors()[f.key] || isMissing(f)"
                               [attr.aria-invalid]="!!errors()[f.key] || isMissing(f)"
                               (input)="setValue(f.key, $any($event.target).value)"></textarea>
                   }
-                  @case ('select') {
-                    <select class="ctl" [id]="'hs-' + f.key" [class.err]="!!errors()[f.key] || isMissing(f)"
-                            [attr.aria-invalid]="!!errors()[f.key] || isMissing(f)"
-                            (change)="setValue(f.key, $any($event.target).value)">
-                      <option value="">Chọn…</option>
+                  @case ('suggest') {
+                    <input class="ctl" type="text" autocomplete="off" [id]="'hs-' + f.key" [attr.list]="'ds-' + f.key"
+                           [value]="values()[f.key] ?? ''" [placeholder]="f.placeholder ?? 'Chọn hoặc gõ…'"
+                           [class.err]="!!errors()[f.key] || isMissing(f)" [attr.aria-invalid]="!!errors()[f.key] || isMissing(f)"
+                           (input)="setValue(f.key, $any($event.target).value)" />
+                    <datalist [id]="'ds-' + f.key">
                       @for (o of f.options ?? []; track o) {
-                        <option [value]="o" [selected]="values()[f.key] === o">{{ o }}</option>
+                        <option [value]="o"></option>
                       }
-                    </select>
+                    </datalist>
                   }
                   @default {
                     <div class="with-unit">
                       <input class="ctl" type="text" [id]="'hs-' + f.key" [value]="values()[f.key] ?? ''" [placeholder]="f.placeholder ?? ''"
-                             [attr.inputmode]="f.type === 'decimal' || f.type === 'integer' ? 'decimal' : f.type === 'url' ? 'url' : null"
+                             [attr.inputmode]="f.type === 'url' ? 'url' : null"
                              [readOnly]="f.key === 'email' && !emailEditable()"
                              [class.err]="!!errors()[f.key] || isMissing(f)" [attr.aria-invalid]="!!errors()[f.key] || isMissing(f)"
                              (input)="setValue(f.key, $any($event.target).value)" />

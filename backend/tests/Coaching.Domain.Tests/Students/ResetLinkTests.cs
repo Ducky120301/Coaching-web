@@ -11,7 +11,7 @@ public sealed class ResetLinkTests
     private static readonly Guid Coach = Guid.NewGuid();
 
     private static Student NewStudent() => Student.Create(Guid.NewGuid(), Guid.NewGuid(), "Quân", Email.Create("quan@gmail.com"),
-        CreatedAt, RegistrationForm.Create(RegistrationSamples.Complete(), new DateOnly(2026, 11, 1)));
+        CreatedAt, RegistrationForm.Create(RegistrationSamples.Complete()));
 
     // @BR-f01-p1-tai-khoan-hoc-vien-017: Chờ kích hoạt → từ chối (dùng gửi thông tin đăng nhập), không thêm lịch sử
     [Fact]

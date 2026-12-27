@@ -57,10 +57,7 @@ describe('StudentFormComponent', () => {
   function fillAllRequired(el: HTMLElement) {
     for (const f of FORM_FIELDS.filter((x) => x.required)) {
       const value = f.key === 'email' ? 'lan@gmail.com'
-        : f.type === 'select' ? f.options![0]
-        : f.type === 'date' ? '2026-11-01'
-        : f.type === 'integer' ? '28'
-        : f.type === 'decimal' ? '170'
+        : f.type === 'suggest' ? f.options![0]
         : f.type === 'url' ? 'https://drive.google.com/x' : 'Lan';
       fill(el, f.key, value);
     }
@@ -169,26 +166,31 @@ describe('StudentFormComponent', () => {
     expect(body.registration['chestCm']).toBe('98 cm');
   });
 
-  // @BR-f02-ho-so-hoc-vien-008: tuổi vẫn là số
-  it('does not send a non-numeric age and marks the field', () => {
-    const { fixture, http, el } = setup('create');
+  // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-27): tuổi, chiều cao, ngày, mục có danh sách là chữ tự do — gửi nguyên văn
+  it('sends free-text age, height, transfer date and off-list choices as typed', () => {
+    const { http, el } = setup('create');
     fill(el, 'fullName', 'Lan');
     fill(el, 'email', 'lan@gmail.com');
-    fill(el, 'age', 'abc');
+    fill(el, 'age', 'khoảng 30');
+    fill(el, 'heightCm', '1m72');
+    fill(el, 'transferDate', 'đầu tháng 12');
+    fill(el, 'sessionsPerWeek', '8 buổi');
 
     saveOnly(el);
-    fixture.detectChanges();
 
-    http.expectNone('/api/admin/students');
-    expect(el.querySelector('#hs-age')?.getAttribute('aria-invalid')).toBe('true');
-    expect(el.textContent).toContain('Nhập số hợp lệ');
+    const request = http.expectOne('/api/admin/students');
+    expect(request.request.body.registration).toMatchObject(
+      { age: 'khoảng 30', heightCm: '1m72', transferDate: 'đầu tháng 12', sessionsPerWeek: '8 buổi' });
+    expect(el.textContent).not.toContain('Nhập số hợp lệ');
   });
 
-  // @BR-f02-ho-so-hoc-vien-009
-  it('offers only the allowed options for sessions per week', () => {
+  // @BR-f02-ho-so-hoc-vien-009 (PO đổi 2026-12-27): danh sách chỉ là gợi ý của ô chữ
+  it('suggests the sessions-per-week options on a free-text input', () => {
     const { el } = setup('create');
-    const options = [...el.querySelectorAll('#hs-sessionsPerWeek option')].map((o) => o.textContent?.trim());
-    expect(options).toEqual(['Chọn…', '2 buổi', '3 buổi', '4 buổi', '5 buổi', '6 buổi', '7 buổi']);
+    const input = el.querySelector('#hs-sessionsPerWeek') as HTMLInputElement;
+    expect(input.tagName).toBe('INPUT');
+    const options = [...el.querySelectorAll(`#${input.getAttribute('list')} option`)].map((o) => o.getAttribute('value'));
+    expect(options).toEqual(['2 buổi', '3 buổi', '4 buổi', '5 buổi', '6 buổi', '7 buổi']);
   });
 
   // @BR-f02-import-excel-001 @BR-f02-import-excel-003 @BR-f02-import-excel-004 @BR-f02-import-excel-005 @BR-f02-import-excel-006

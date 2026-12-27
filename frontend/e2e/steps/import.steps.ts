@@ -26,8 +26,8 @@ const NAMES = ['Nguyễn Thị Lan', 'Phạm Hoàng Quân', 'Trần Minh An', 'L
 /** DB của compose giữ dữ liệu giữa các lần chạy → email duy nhất cho mỗi dòng. */
 const uniqueEmail = (local: string) => `${local}+e2e${Date.now()}${Math.floor(Math.random() * 100000)}@gmail.com`;
 
-function learner(i: number, age = 28): ImportedLearner {
-  return { fullName: NAMES[i % NAMES.length], email: uniqueEmail(`import${i}`), age };
+function learner(i: number): ImportedLearner {
+  return { fullName: NAMES[i % NAMES.length], email: uniqueEmail(`import${i}`), age: 28 };
 }
 
 function useFile(world: E2EWorld, learners: ImportedLearner[]): void {
@@ -53,10 +53,11 @@ Given('một file Excel theo mẫu Google Form có {int} dòng học viên hợp
   useFile(this, Array.from({ length: count }, (_, i) => learner(i)));
 });
 
-// @BR-f02-import-excel-034: dòng Excel 2.. theo thứ tự: hợp lệ, rồi trùng email đã có, rồi tuổi sai (5 — ngoài 10–100)
-Given('một file Excel có {int} dòng học viên: {int} dòng hợp lệ, {int} dòng trùng email đã có, {int} dòng tuổi sai',
-  async function (this: E2EWorld, total: number, valid: number, duplicate: number, badAge: number) {
-    expect(valid + duplicate + badAge).toBe(total);
+// @BR-f02-import-excel-034: dòng Excel 2.. theo thứ tự: hợp lệ, rồi trùng email đã có, rồi email sai
+// (PO đổi 2026-12-27: mọi mục hồ sơ là chữ tự do — tuổi không còn lỗi, email vẫn được kiểm)
+Given('một file Excel có {int} dòng học viên: {int} dòng hợp lệ, {int} dòng trùng email đã có, {int} dòng email sai',
+  async function (this: E2EWorld, total: number, valid: number, duplicate: number, badEmail: number) {
+    expect(valid + duplicate + badEmail).toBe(total);
     const token = await adminToken(this);
     const learners: ImportedLearner[] = [];
     for (let i = 0; i < valid; i++) learners.push(learner(i));
@@ -70,10 +71,10 @@ Given('một file Excel có {int} dòng học viên: {int} dòng hợp lệ, {in
       learners.push(existing);
       this.importSkipped.push({ row: learners.length + 1, email: existing.email, column: COL_EMAIL, reason: 'email đã có hồ sơ' });
     }
-    for (let i = 0; i < badAge; i++) {
-      const wrong = learner(valid + duplicate + i, 5);
+    for (let i = 0; i < badEmail; i++) {
+      const wrong = { ...learner(valid + duplicate + i), email: `email-sai-${i}` };
       learners.push(wrong);
-      this.importSkipped.push({ row: learners.length + 1, email: wrong.email, column: COL_AGE, reason: 'phải từ 10 đến 100' });
+      this.importSkipped.push({ row: learners.length + 1, email: wrong.email, column: COL_EMAIL, reason: 'email không hợp lệ' });
     }
     useFile(this, learners);
   });

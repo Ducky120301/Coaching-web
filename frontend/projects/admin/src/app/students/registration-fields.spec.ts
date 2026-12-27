@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  FIELD_LABEL, FORM_FIELDS, FORM_SECTIONS, REGISTRATION_FIELDS, parseDecimal, parseInteger, toFormValues, toPayload,
+  FIELD_LABEL, FORM_FIELDS, FORM_SECTIONS, REGISTRATION_FIELDS, toFormValues, toPayload,
 } from './registration-fields';
 import { StudentDetail } from './student.models';
 
@@ -47,31 +47,32 @@ describe('registration fields', () => {
     }
     expect(byKey['price'].required).toBe(true);
     expect(byKey['weightKg'].required).toBe(true);
-    expect(byKey['heightCm']).toMatchObject({ type: 'decimal', unit: 'cm' });
-    expect(byKey['age']).toMatchObject({ type: 'integer', unit: 'tuổi' });
   });
 
-  // @BR-f02-ho-so-hoc-vien-008: dấu phẩy thập phân
-  it('parses decimal comma and grouped integers', () => {
-    expect(parseDecimal('72,5')).toBe(72.5);
-    expect(parseDecimal('250.1')).toBe(250.1);
-    expect(parseDecimal('abc')).toBeNull();
-    expect(parseInteger('3.500.000')).toBe(3500000);
-    expect(parseInteger('28')).toBe(28);
-    expect(parseInteger('2,5')).toBeNull();
-    expect(parseInteger('3500000')).toBe(3500000);
-    expect(parseInteger('3.5')).toBeNull();
-    expect(parseInteger('35.00')).toBeNull();
+  // PO đổi 2026-12-27: mọi mục là chữ tự do — tuổi, chiều cao, ngày là ô chữ; mục có danh sách là ô chữ kèm gợi ý
+  it('makes every registration field free text, lists become suggestions', () => {
+    const byKey = Object.fromEntries(FORM_FIELDS.map((f) => [f.key, f]));
+    for (const key of ['age', 'heightCm', 'transferDate']) {
+      expect(byKey[key].type).toBe('text');
+      expect(byKey[key].unit).toBeUndefined();
+    }
+    for (const key of ['pack', 'foodBudgetReadiness', 'activityLevel', 'stressLevel', 'sleepDuration', 'sessionsPerWeek', 'programStyle']) {
+      expect(byKey[key].type).toBe('suggest');
+      expect(byKey[key].options!.length).toBeGreaterThan(0);
+    }
+    expect(REGISTRATION_FIELDS.every((f) => ['text', 'area', 'suggest', 'url'].includes(f.type))).toBe(true);
   });
 
-  it('builds the API payload and reports invalid numbers', () => {
-    const { payload, errors } = toPayload({ fullName: ' Lan ', email: 'lan@gmail.com', weightKg: '72,5', age: 'abc', pack: 'Pack 2', internalNote: ' Gối phải ' });
+  it('builds the API payload with every value as trimmed text', () => {
+    const { payload, errors } = toPayload({ fullName: ' Lan ', email: 'lan@gmail.com', weightKg: '72,5', age: ' khoảng 30 ', pack: 'Gói VIP', transferDate: 'đầu tháng 12', internalNote: ' Gối phải ' });
     expect(payload.fullName).toBe('Lan');
-    expect(payload.registration['weightKg']).toBe('72,5'); // chữ tự do (PO đổi 2026-12-26)
-    expect(payload.registration['pack']).toBe('Pack 2');
+    expect(payload.registration['weightKg']).toBe('72,5');
+    expect(payload.registration['age']).toBe('khoảng 30');
+    expect(payload.registration['pack']).toBe('Gói VIP');
+    expect(payload.registration['transferDate']).toBe('đầu tháng 12');
     expect(payload.registration['trainingGoal']).toBeNull();
     expect(payload.internalNote).toBe('Gối phải');
-    expect(errors).toEqual({ age: 'Nhập số hợp lệ' });
+    expect(errors).toEqual({});
   });
 
   // @BR-f02-import-excel-003 @BR-f02-import-excel-004 @BR-f02-import-excel-005 @BR-f02-import-excel-006: chữ giữ nguyên văn (chỉ trim), không đổi sang số
@@ -89,13 +90,13 @@ describe('registration fields', () => {
     expect(Object.keys(payload.registration)).toHaveLength(37);
   });
 
-  it('shows stored numbers with a decimal comma', () => {
+  it('shows stored text verbatim in the form', () => {
     const values = toFormValues({ fullName: 'Lan', email: 'lan@gmail.com', internalNote: null,
-      registration: { heightCm: 172.5, weightKg: 'khoảng 72kg', age: 28, transferDate: '2026-11-25', trainingYears: '2 năm' } } as unknown as StudentDetail);
+      registration: { heightCm: '172,5', weightKg: 'khoảng 72kg', age: '28', transferDate: '25/11/2026', trainingYears: '2 năm' } } as unknown as StudentDetail);
     expect(values['heightCm']).toBe('172,5');
     expect(values['weightKg']).toBe('khoảng 72kg');
     expect(values['age']).toBe('28');
-    expect(values['transferDate']).toBe('2026-11-25');
+    expect(values['transferDate']).toBe('25/11/2026');
     expect(values['trainingYears']).toBe('2 năm');
     expect(values['internalNote']).toBe('');
   });

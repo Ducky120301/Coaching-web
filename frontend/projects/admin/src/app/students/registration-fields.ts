@@ -1,7 +1,11 @@
 import { Registration, RegistrationValue, StudentDetail } from './student.models';
 
-/** `url`: ô 1 dòng nhận link (server kiểm http/https ≤ 2048, @BR-f02-import-excel-006). */
-export type FieldType = 'text' | 'decimal' | 'integer' | 'date' | 'area' | 'select' | 'url';
+/**
+ * PO đổi 2026-12-27: mọi mục là chữ tự do (server chỉ kiểm ≤ 2000 ký tự).
+ * `suggest`: ô chữ có danh sách gợi ý (datalist) — gõ giá trị khác vẫn lưu được.
+ * `url`: ô chữ cho link — hồ sơ chỉ hiện "Mở ảnh" khi chữ bắt đầu bằng http:// hoặc https:// (@BR-f02-import-excel-006).
+ */
+export type FieldType = 'text' | 'area' | 'suggest' | 'url';
 
 export interface FieldDef {
   key: string;
@@ -26,7 +30,7 @@ export interface SectionDef {
 
 /**
  * Form đăng ký theo page AdTaoHoSo (thứ tự, nhãn, placeholder, đơn vị nguyên văn prototype — `SECS` đã sửa theo Google Form,
- * @ADR-f02-import-excel-001); bỏ "Gán giáo án" (F05). Danh sách lựa chọn là bản sao để hiển thị — server kiểm lại (RegistrationOptions).
+ * @ADR-f02-import-excel-001); bỏ "Gán giáo án" (F05). Danh sách lựa chọn chỉ là gợi ý (PO đổi 2026-12-27) — bản sao của RegistrationOptions.
  */
 export const FORM_SECTIONS: readonly SectionDef[] = [
   {
@@ -34,13 +38,13 @@ export const FORM_SECTIONS: readonly SectionDef[] = [
     fields: [
       { key: 'fullName', label: 'Họ và tên', type: 'text', required: true, placeholder: 'VD: Phạm Hoàng Quân' },
       { key: 'email', label: 'Email đăng nhập', type: 'text', required: true, placeholder: 'ten@gmail.com', note: 'Hệ thống gửi mật khẩu tạm về email này.' },
-      { key: 'pack', label: 'Gói đã mua', type: 'select', required: true, options: ['Pack 1', 'Pack 2', 'Pack 3', 'Khác'] },
-      // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26): giá, cân nặng, số đo là chữ tự do một dòng — không đơn vị, không đọc số
+      { key: 'pack', label: 'Gói đã mua', type: 'suggest', required: true, options: ['Pack 1', 'Pack 2', 'Pack 3', 'Khác'] },
+      // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26, 2026-12-27): mọi mục là chữ tự do — không đơn vị, không đọc số, không kiểm ngày
       { key: 'price', label: 'Giá', type: 'text', required: true, placeholder: 'VD: 3.500.000đ' },
-      { key: 'transferDate', label: 'Ngày chuyển khoản', type: 'date', required: true },
+      { key: 'transferDate', label: 'Ngày chuyển khoản', type: 'text', required: true, placeholder: 'VD: 01/11/2026' },
       { key: 'address', label: 'Địa chỉ', type: 'text', required: true, placeholder: 'Tỉnh / thành phố' },
-      { key: 'age', label: 'Tuổi', type: 'integer', required: true, unit: 'tuổi' },
-      { key: 'heightCm', label: 'Chiều cao', type: 'decimal', required: true, unit: 'cm' },
+      { key: 'age', label: 'Tuổi', type: 'text', required: true, placeholder: 'VD: 28' },
+      { key: 'heightCm', label: 'Chiều cao', type: 'text', required: true, placeholder: 'VD: 172 cm' },
     ],
   },
   {
@@ -55,17 +59,17 @@ export const FORM_SECTIONS: readonly SectionDef[] = [
       { key: 'leftArmCm', label: 'Tay trái (gồng biceps)', type: 'text', required: false, placeholder: 'VD: 34 cm' },
       { key: 'rightThighCm', label: 'Đùi phải (chỗ to nhất)', type: 'text', required: false, placeholder: 'VD: 56 cm' },
       { key: 'leftThighCm', label: 'Đùi trái (chỗ to nhất)', type: 'text', required: false, placeholder: 'VD: 56 cm' },
-      // @BR-f02-import-excel-004 @BR-f02-import-excel-007: chữ tự do ≤ 200, không bắt buộc
+      // @BR-f02-import-excel-004 @BR-f02-import-excel-007: chữ tự do, không bắt buộc
       { key: 'bodyFatAndMethod', label: 'Mỡ cơ thể và cách đo', type: 'text', required: false, placeholder: 'VD: 18% đo InBody' },
     ],
   },
   {
     id: 'tap', title: 'Tập luyện hiện tại',
     fields: [
-      // @BR-f02-import-excel-003: chữ tự do ≤ 200, giữ nguyên văn
+      // @BR-f02-import-excel-003: chữ tự do, giữ nguyên văn
       { key: 'trainingYears', label: 'Số năm tập luyện', type: 'text', required: true, placeholder: 'VD: 2 năm' },
       { key: 'weeklyTrainingTime', label: 'Thời gian dành cho tập mỗi tuần', type: 'text', required: true, placeholder: 'VD: 5 buổi, mỗi buổi 75 phút' },
-      // @BR-f02-import-excel-005: đoạn văn ≤ 2000
+      // @BR-f02-import-excel-005: đoạn văn
       { key: 'weightHeightBeforeLifting', label: 'Cân nặng và chiều cao trước khi tập tạ', type: 'area', required: true, wide: true, rows: 2, placeholder: 'VD: 60 kg, 1m70' },
       { key: 'trainingGoal', label: 'Mục tiêu tập luyện', type: 'area', required: true, wide: true, rows: 2 },
       { key: 'currentTraining', label: 'Chế độ tập hiện tại', type: 'area', required: false, wide: true, rows: 4, placeholder: 'Lịch chia nhóm cơ, bài, số set, rep…' },
@@ -75,13 +79,13 @@ export const FORM_SECTIONS: readonly SectionDef[] = [
   {
     id: 'an', title: 'Ăn uống, sinh hoạt và môi trường sống',
     fields: [
-      { key: 'foodBudgetReadiness', label: 'Sẵn sàng đầu tư cho thực phẩm chất lượng', type: 'select', required: true, wide: true,
+      { key: 'foodBudgetReadiness', label: 'Sẵn sàng đầu tư cho thực phẩm chất lượng', type: 'suggest', required: true, wide: true,
         options: ['Sẵn sàng', 'Đang cân nhắc', 'Chưa sẵn sàng'] },
       { key: 'occupation', label: 'Nghề nghiệp', type: 'text', required: false, wide: true, placeholder: 'Giờ làm, ca kíp, mức stress, đi lại nhiều không…' },
-      { key: 'activityLevel', label: 'Mức độ hoạt động', type: 'select', required: true,
+      { key: 'activityLevel', label: 'Mức độ hoạt động', type: 'suggest', required: true,
         options: ['Ít vận động (ngồi nhiều)', 'Nhẹ', 'Vừa', 'Nhiều', 'Rất nhiều (lao động chân tay)'] },
-      { key: 'stressLevel', label: 'Mức độ căng thẳng', type: 'select', required: true, options: ['Thấp', 'Vừa', 'Cao', 'Rất cao'] },
-      { key: 'sleepDuration', label: 'Thời gian ngủ mỗi ngày', type: 'select', required: true,
+      { key: 'stressLevel', label: 'Mức độ căng thẳng', type: 'suggest', required: true, options: ['Thấp', 'Vừa', 'Cao', 'Rất cao'] },
+      { key: 'sleepDuration', label: 'Thời gian ngủ mỗi ngày', type: 'suggest', required: true,
         options: ['Dưới 5 tiếng', '5–6 tiếng', '6–7 tiếng', '7–8 tiếng', 'Trên 8 tiếng'] },
       { key: 'caffeine', label: 'Caffeine mỗi ngày', type: 'text', required: false, placeholder: 'VD: 2 ly cà phê sữa' },
       { key: 'supplements', label: 'Thực phẩm bổ sung đang dùng', type: 'area', required: false, wide: true, rows: 2 },
@@ -92,11 +96,11 @@ export const FORM_SECTIONS: readonly SectionDef[] = [
   {
     id: 'ct', title: 'Chương trình tập sắp tới',
     fields: [
-      { key: 'sessionsPerWeek', label: 'Số buổi tập mỗi tuần', type: 'select', required: true,
+      { key: 'sessionsPerWeek', label: 'Số buổi tập mỗi tuần', type: 'suggest', required: true,
         options: ['2 buổi', '3 buổi', '4 buổi', '5 buổi', '6 buổi', '7 buổi'] },
-      { key: 'programStyle', label: 'Phong cách giáo án muốn theo', type: 'select', required: true,
+      { key: 'programStyle', label: 'Phong cách giáo án muốn theo', type: 'suggest', required: true,
         options: ['Push / Pull / Legs', 'Upper / Lower', 'Full body', 'Mỗi buổi một nhóm cơ', 'ĐỂ TÙY COACH CHỌN (Up to the Coach)', 'Khác'] },
-      // @BR-f02-import-excel-006: 1 link http/https thay 4 link ảnh
+      // @BR-f02-import-excel-006: 1 link thay 4 link ảnh (chữ tự do từ 2026-12-27)
       { key: 'bodyPhotoUrl', label: 'Link ảnh toàn thân', type: 'url', required: true, wide: true, placeholder: 'Link Google Drive' },
     ],
   },
@@ -135,41 +139,18 @@ export interface FormPayload {
   internalNote: string;
 }
 
-/** "72,5" → 72.5 (dấu phẩy thập phân). Không phải số → null. */
-export function parseDecimal(text: string): number | null {
-  const normalized = text.replace(/\s/g, '').replace(',', '.');
-  return /^-?\d+(\.\d+)?$/.test(normalized) ? Number(normalized) : null;
-}
-
-/** "3.500.000" → 3500000 (dấu chấm phân nhóm). Không phải số nguyên → null. */
-export function parseInteger(text: string): number | null {
-  const trimmed = text.trim();
-  if (/^\d+$/.test(trimmed)) return Number(trimmed);
-  // dấu chấm chỉ là phân nhóm nghìn: "3.5", "35.00" không hợp lệ
-  return /^\d{1,3}(\.\d{3})+$/.test(trimmed) ? Number(trimmed.replace(/\./g, '')) : null;
-}
-
-export function toInputText(value: RegistrationValue | undefined, type: FieldType): string {
+export function toInputText(value: RegistrationValue | undefined): string {
   if (value === null || value === undefined) return '';
-  if (type === 'decimal' && typeof value === 'number') return String(value).replace('.', ',');
   return String(value);
 }
 
-/** Giá trị ô nhập → body API. Ô số sai định dạng → lỗi "Nhập số hợp lệ" (không gửi). Kiểm khoảng do server. */
+/** Giá trị ô nhập → body API (chữ đã trim; trống → null). Mọi mục là chữ tự do — kiểm độ dài do server. */
 export function toPayload(values: FormValues): { payload: FormPayload; errors: Record<string, string> } {
   const errors: Record<string, string> = {};
   const registration: Registration = {};
   for (const field of REGISTRATION_FIELDS) {
     const raw = (values[field.key] ?? '').trim();
-    if (!raw) {
-      registration[field.key] = null;
-    } else if (field.type === 'decimal' || field.type === 'integer') {
-      const parsed = field.type === 'decimal' ? parseDecimal(raw) : parseInteger(raw);
-      if (parsed === null) errors[field.key] = 'Nhập số hợp lệ';
-      registration[field.key] = parsed;
-    } else {
-      registration[field.key] = raw;
-    }
+    registration[field.key] = raw ? raw : null;
   }
   return {
     payload: {
@@ -188,6 +169,6 @@ export function toFormValues(detail: StudentDetail): FormValues {
     email: detail.email,
     internalNote: detail.internalNote ?? '',
   };
-  for (const field of REGISTRATION_FIELDS) values[field.key] = toInputText(detail.registration[field.key], field.type);
+  for (const field of REGISTRATION_FIELDS) values[field.key] = toInputText(detail.registration[field.key]);
   return values;
 }

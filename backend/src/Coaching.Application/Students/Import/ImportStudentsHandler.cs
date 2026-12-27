@@ -1,4 +1,3 @@
-using Coaching.Application.Abstractions;
 using Coaching.Application.Coaches;
 using Coaching.Application.Common;
 using Coaching.Domain.Common;
@@ -13,8 +12,7 @@ namespace Coaching.Application.Students.Import;
 public sealed class ImportStudentsHandler(
     CurrentCoach currentCoach,
     IWorkbookReader reader,
-    StudentRegistrar registrar,
-    IClock clock)
+    StudentRegistrar registrar)
 {
     public const long MaxBytes = 5 * 1024 * 1024; // @BR-f02-import-excel-015
     public const int MaxRows = 500; // @BR-f02-import-excel-016
@@ -24,22 +22,21 @@ public sealed class ImportStudentsHandler(
     private const string Required = "bắt buộc"; // @BR-f02-import-excel-024
     private const string InvalidEmail = "email không hợp lệ"; // @BR-f02-import-excel-023
     private const string EmailTaken = "email đã có hồ sơ"; // @BR-f02-import-excel-025
-    private const string NotInList = "không thuộc danh sách"; // @BR-f02-import-excel-030
 
     private static readonly WorkbookCell EmptyCell = new(null, null, null);
 
-    /// <summary>Đọc một ô vào mục form; Error = lý do khi ô sai kiểu hoặc không thuộc danh sách (mục giữ trống).</summary>
-    private delegate (RegistrationInput Input, string? Error) FieldReader(RegistrationInput input, WorkbookCell cell);
+    /// <summary>Đọc một ô vào mục form — PO đổi 2026-12-27: mọi ô là chữ tự do, không còn lỗi sai kiểu / không thuộc danh sách.</summary>
+    private delegate RegistrationInput FieldReader(RegistrationInput input, WorkbookCell cell);
 
-    /// <summary>Mã mục form → cách đọc ô. Khoảng giá trị, độ dài, link, ngày ≤ hôm nay: RegistrationForm.Validate.</summary>
+    /// <summary>Mã mục form → cách đọc ô. Độ dài: RegistrationForm.Validate.</summary>
     private static readonly IReadOnlyDictionary<string, FieldReader> Fields = new Dictionary<string, FieldReader>
     {
         ["pack"] = Option("pack", (r, v) => r with { Pack = v }),
         ["price"] = Text((r, v) => r with { Price = v }), // @BR-f02-import-excel-032 (PO đổi 2026-12-26): chữ tự do
-        ["transferDate"] = Date((r, v) => r with { TransferDate = v }),
+        ["transferDate"] = Text((r, v) => r with { TransferDate = v }), // ô ngày Excel → dd/MM/yyyy
         ["address"] = Text((r, v) => r with { Address = v }),
-        ["age"] = Integer((r, v) => r with { Age = v }),
-        ["heightCm"] = Decimal((r, v) => r with { HeightCm = v }),
+        ["age"] = Text((r, v) => r with { Age = v }),
+        ["heightCm"] = Text((r, v) => r with { HeightCm = v }),
         ["weightKg"] = Text((r, v) => r with { WeightKg = v }),
         ["chestCm"] = Text((r, v) => r with { ChestCm = v }),
         ["bellyCm"] = Text((r, v) => r with { BellyCm = v }),
@@ -150,19 +147,16 @@ public sealed class ImportStudentsHandler(
             firstRowByEmail[email.Value] = row.RowNumber;
         }
 
-        // @BR-f02-import-excel-023: đọc mọi ô có giá trị theo loại mục (@BR-f02-import-excel-030 danh sách,
-        // @BR-f02-import-excel-031 ngày; giá, cân nặng, số đo là chữ tự do — PO đổi 2026-12-26) rồi kiểm bằng đúng luật của form — mỗi ô sai được báo
+        // @BR-f02-import-excel-023: đọc mọi ô có giá trị — PO đổi 2026-12-27: mọi mục là chữ tự do (@BR-f02-import-excel-030
+        // chỉ còn đưa cách viết quen về giá trị chuẩn), rồi kiểm bằng đúng luật của form (chỉ độ dài) — mỗi ô sai được báo
         var input = new RegistrationInput();
         foreach (var field in columns.Fields)
         {
             if (!Fields.TryGetValue(field, out var read))
                 continue; // email, họ tên
-            var (next, error) = read(input, columns.Cell(row, field));
-            input = next;
-            if (error is not null)
-                errors.Add(new ImportCellErrorDto(columns.HeaderOf(field), error));
+            input = read(input, columns.Cell(row, field));
         }
-        var (form, fieldErrors) = RegistrationForm.Validate(input, clock.Today);
+        var (form, fieldErrors) = RegistrationForm.Validate(input);
         errors.AddRange(fieldErrors.Select(e => new ImportCellErrorDto(columns.HeaderOf(e.Code), e.Message)));
 
         // @BR-f02-import-excel-023 @BR-f02-import-excel-024: có ô sai hoặc thiếu → bỏ cả dòng
@@ -208,43 +202,12 @@ public sealed class ImportStudentsHandler(
         row.Cells.All(c => c.Text is null && c.Number is null && c.Date is null);
 
     private static FieldReader Text(Func<RegistrationInput, string?, RegistrationInput> set) =>
-        (input, cell) => (set(input, cell.Text), null);
+        (input, cell) => set(input, cell.Text);
 
-    // @BR-f02-import-excel-030 @ADR-f02-import-excel-006: đưa về giá trị chuẩn; không đưa về được → ô không hợp lệ
+    // @BR-f02-import-excel-030 @ADR-f02-import-excel-006 (PO đổi 2026-12-27): đưa được về giá trị chuẩn thì lấy giá trị chuẩn,
+    // không thì giữ nguyên chữ trong ô
     private static FieldReader Option(string code, Func<RegistrationInput, string?, RegistrationInput> set) =>
-        (input, cell) =>
-        {
-            if (cell.Text is null)
-                return (input, null);
-            if (RegistrationOptions.Match(code, cell.Text) is not { } value)
-                return (input, NotInList);
-            return (set(input, value), null);
-        };
-
-    private static FieldReader Integer(Func<RegistrationInput, int?, RegistrationInput> set) =>
-        (input, cell) =>
-        {
-            if (!ImportCellParser.TryInteger(cell, out var value, out var error))
-                return (input, error);
-            return (set(input, value), null);
-        };
-
-    private static FieldReader Decimal(Func<RegistrationInput, decimal?, RegistrationInput> set) =>
-        (input, cell) =>
-        {
-            if (!ImportCellParser.TryDecimal(cell, out var value, out var error))
-                return (input, error);
-            return (set(input, value), null);
-        };
-
-    // @BR-f02-import-excel-031
-    private static FieldReader Date(Func<RegistrationInput, DateOnly?, RegistrationInput> set) =>
-        (input, cell) =>
-        {
-            if (!ImportCellParser.TryDate(cell, out var value, out var error))
-                return (input, error);
-            return (set(input, value), null);
-        };
+        (input, cell) => set(input, cell.Text is null ? null : RegistrationOptions.Match(code, cell.Text) ?? cell.Text);
 
     /// <summary>Cột đã nhận ra: mã mục → (vị trí, tiêu đề hiển thị). Hai cột cùng mục → cột đầu tiên thắng.</summary>
     private sealed class ImportColumns

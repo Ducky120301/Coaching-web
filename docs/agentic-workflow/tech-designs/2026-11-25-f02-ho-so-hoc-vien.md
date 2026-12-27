@@ -71,7 +71,7 @@ N/A — gói trong 1 API + 1 web admin hiện có, không thêm service hay inte
   - **Lý do**: invariant "đổi trạng thái luôn kèm đúng một dòng lịch sử" nằm trong aggregate, lưu cùng `SaveChanges`.
   - **Trade-off chấp nhận**: lịch sử nằm trong aggregate nên load hồ sơ kéo theo lịch sử (ít dòng, chấp nhận).
 - `ADR-f02-ho-so-hoc-vien-006` — Kiểm dữ liệu ở Domain, hằng số danh sách lựa chọn và giới hạn dùng chung
-  - **Quyết định**: `RegistrationForm.Create(RegistrationInput, DateOnly today)` kiểm khoảng số (BR-f02-ho-so-hoc-vien-008), danh sách lựa chọn (`RegistrationOptions`, BR-f02-ho-so-hoc-vien-009), ngày chuyển khoản ≤ `today` (BR-f02-ho-so-hoc-vien-010), URL http/https (BR-f02-ho-so-hoc-vien-011), độ dài văn bản; lỗi → `DomainException("student.<field>.<lỗi>")` → 400. `RegistrationForm.MissingRequired()` trả mã các mục `*` còn thiếu (trim rỗng = thiếu). Không thêm FluentValidation.
+  - **Quyết định**: `RegistrationForm.Create(RegistrationInput, DateOnly today)` kiểm khoảng số (BR-f02-ho-so-hoc-vien-008), danh sách lựa chọn (`RegistrationOptions`, BR-f02-ho-so-hoc-vien-009), ngày chuyển khoản ≤ `today` (BR-f02-ho-so-hoc-vien-010), URL http/https (BR-f02-ho-so-hoc-vien-011), độ dài văn bản; lỗi → `DomainException("student.<field>.<lỗi>")` → 400. _(PO đổi 2026-12-27: mọi mục là chữ tự do — `RegistrationForm.Create(RegistrationInput)` không còn `today`, chỉ còn kiểm độ dài `TextMaxLength` = 2000 → `student.<field>.too_long`; `Age`, `HeightCm`, `TransferDate` thành `string`; `RegistrationOptions` chỉ còn là gợi ý + chuẩn hoá khi import; Liquibase v0.15.0-0004 chuyển dữ liệu cũ thành chữ.)_ `RegistrationForm.MissingRequired()` trả mã các mục `*` còn thiếu (trim rỗng = thiếu). Không thêm FluentValidation.
   - **Lý do**: một nguồn luật cho tạo, sửa và import sau này; FE có bản sao danh sách lựa chọn chỉ để hiển thị.
   - **Trade-off chấp nhận**: lỗi trả từng lỗi một (lỗi đầu tiên) thay vì gom; FE đã kiểm trước nên hiếm gặp.
 - `ADR-f02-ho-so-hoc-vien-007` — Dữ liệu phía học viên là DTO riêng không có ghi chú
@@ -83,7 +83,7 @@ N/A — gói trong 1 API + 1 web admin hiện có, không thêm service hay inte
   - **Lý do**: giữ quy ước route tiếng Việt của F00; một form tránh lệch giữa tạo và sửa.
   - **Trade-off chấp nhận**: lệch gợi ý route tiếng Anh trong CLAUDE.md — sẽ cập nhật bảng route CLAUDE.md.
 - `ADR-f02-ho-so-hoc-vien-009` — Giới hạn độ dài văn bản
-  - **Quyết định**: họ tên ≤ 100; văn bản một dòng ≤ 200; đoạn văn ≤ 2000; ghi chú nội bộ ≤ 5000; lý do đổi trạng thái ≤ 500; URL ≤ 2048 (NFR-f02-ho-so-hoc-vien-003).
+  - **Quyết định**: họ tên ≤ 100; văn bản một dòng ≤ 200; đoạn văn ≤ 2000; ghi chú nội bộ ≤ 5000; lý do đổi trạng thái ≤ 500; URL ≤ 2048 (NFR-f02-ho-so-hoc-vien-003). _(PO đổi 2026-12-27: mọi mục của form đăng ký — kể cả mục một dòng và link ảnh — cùng giới hạn 2000.)_
   - **Lý do**: đủ cho câu trả lời form thật (mẫu Excel dài nhất ~600 ký tự) và chặn payload lạm dụng.
   - **Trade-off chấp nhận**: câu trả lời rất dài phải rút gọn.
 
@@ -222,7 +222,7 @@ cd frontend && npm run test:ci && npm run e2e
 ## 8. Cross-Cutting Concerns
 
 ### Security
-Chỉ `AdminOnly` gọi `/api/admin/students`; hồ sơ lọc theo `CoachId` của coach đang đăng nhập (404 nếu khác coach). Ghi chú chỉ trong DTO admin (ADR-f02-ho-so-hoc-vien-007). URL ảnh chỉ http/https, FE render bằng `href` có `rel="noopener noreferrer"`.
+Chỉ `AdminOnly` gọi `/api/admin/students`; hồ sơ lọc theo `CoachId` của coach đang đăng nhập (404 nếu khác coach). Ghi chú chỉ trong DTO admin (ADR-f02-ho-so-hoc-vien-007). Link ảnh là chữ tự do từ 2026-12-27 (PO đổi): FE chỉ render thành `href` (có `rel="noopener noreferrer"`) khi bắt đầu bằng http:// hoặc https://, còn lại hiện dạng chữ.
 
 ### Performance
 Danh sách 1 truy vấn theo `CoachId` (index) + LIKE trên `SearchKey`; chi tiết 1 truy vấn + lịch sử. Đủ cho NFR-f02-ho-so-hoc-vien-005.

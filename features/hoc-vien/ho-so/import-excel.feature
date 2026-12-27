@@ -124,34 +124,37 @@ Feature: Import hồ sơ học viên từ file Excel câu trả lời Google For
   @BR-f02-import-excel-023
   Rule: Dòng có ô mang giá trị không hợp lệ theo luật của hồ sơ bị bỏ qua cả dòng, và mỗi ô sai được báo kèm số dòng Excel, tên cột và lý do
 
-    Scenario: Dòng có tuổi ngoài khoảng bị bỏ qua, dòng khác vẫn được tạo
-      Given một file Excel có dòng 2 hợp lệ và dòng 3 có "Tuổi (Age)" là "5"
+    Scenario: Dòng có email không hợp lệ bị bỏ qua, dòng khác vẫn được tạo
+      Given một file Excel có dòng 2 hợp lệ và dòng 3 có "Địa chỉ email" là "abc"
       When coach import file đó
       Then chỉ học viên ở dòng 2 được tạo hồ sơ
-      And kết quả import báo dòng 3, cột "Tuổi (Age)" phải từ 10 đến 100
+      And kết quả import báo dòng 3, cột "Địa chỉ email" email không hợp lệ
 
-    Scenario Outline: Ô có giá trị không hợp lệ làm bỏ cả dòng
-      Given một file Excel có 1 dòng học viên với "<cot>" là "<gia_tri>"
+    Scenario: Ô dài quá 2000 ký tự làm bỏ cả dòng
+      Given một file Excel có 1 dòng học viên với "Tuổi (Age)" dài 2001 ký tự
       When coach import file đó
       Then không hồ sơ nào được tạo
-      And kết quả import báo dòng đó, cột "<cot>", lý do "<ly_do>"
-
-      Examples:
-        | cot                 | gia_tri                | ly_do                          |
-        | Đính kèm 4 ảnh      | drive.google.com/abc   | link ảnh không hợp lệ          |
-        | Địa chỉ email       | abc                    | email không hợp lệ             |
-
-    Scenario: Ngày chuyển khoản sau hôm nay làm bỏ cả dòng
-      Given hôm nay là "26/11/2026"
-      And một file Excel có 1 dòng học viên với "Ngày chuyển khoản" là "27/11/2026"
-      When coach import file đó
-      Then không hồ sơ nào được tạo
-      And kết quả import báo dòng đó, cột "Ngày chuyển khoản", lý do "không được sau hôm nay"
+      And kết quả import báo dòng đó, cột "Tuổi (Age)", lý do "tối đa 2000 ký tự"
 
     Scenario: Dòng có hai ô sai được báo cả hai ô
-      Given một file Excel có 1 dòng học viên với "Tuổi (Age)" là "5" và "Chiều cao (Height)" là "300"
+      Given một file Excel có 1 dòng học viên với "Tuổi (Age)" và "Chiều cao (Height)" đều dài 2001 ký tự
       When coach import file đó
       Then kết quả import báo dòng đó có 2 ô sai: "Tuổi (Age)" và "Chiều cao (Height)"
+
+    # PO đổi 2026-12-27: mọi mục hồ sơ là chữ tự do — tuổi, chiều cao, ngày, link ảnh viết kiểu gì cũng không làm bỏ dòng
+    Scenario Outline: Ô chữ tự do không bị báo lỗi và được ghi nguyên văn
+      Given một file Excel có 1 dòng học viên với "<cot>" là "<gia_tri>"
+      When coach import file đó
+      Then 1 hồ sơ học viên mới được tạo
+      And kết quả import không có lỗi nào
+      And hồ sơ vừa tạo ghi nhận "<muc>" là "<gia_tri>"
+
+      Examples:
+        | cot                 | gia_tri               | muc                 |
+        | Tuổi (Age)          | 5                     | Tuổi                |
+        | Chiều cao (Height)  | 1m72                  | Chiều cao           |
+        | Ngày chuyển khoản   | 31/12/2099            | Ngày chuyển khoản   |
+        | Đính kèm 4 ảnh      | drive.google.com/abc  | Link ảnh toàn thân  |
 
   @BR-f02-import-excel-024
   Rule: Dòng để trống email hoặc họ tên bị bỏ qua và báo ô thiếu
@@ -220,7 +223,7 @@ Feature: Import hồ sơ học viên từ file Excel câu trả lời Google For
       Then không email nào được gửi tới "lan@gmail.com"
 
   @BR-f02-import-excel-030
-  Rule: Giá trị của mục có danh sách cho trước được đưa về đúng giá trị trong danh sách khi chỉ khác chữ hoa/thường, khoảng trắng, kiểu dấu gạch hoặc dấu "/", hoặc khi là một cách viết đã biết của giá trị đó; giá trị không đưa về được là ô không hợp lệ
+  Rule: Giá trị của mục có danh sách cho trước được đưa về đúng giá trị trong danh sách khi chỉ khác chữ hoa/thường, khoảng trắng, kiểu dấu gạch hoặc dấu "/", hoặc khi là một cách viết đã biết của giá trị đó; giá trị không đưa về được vẫn được ghi nguyên văn (PO đổi 2026-12-27)
 
     Scenario Outline: Giá trị lệch cách viết được đưa về giá trị chuẩn
       Given một file Excel có 1 dòng học viên với "<cot>" là "<gia_tri_trong_file>"
@@ -234,16 +237,16 @@ Feature: Import hồ sơ học viên từ file Excel câu trả lời Google For
         | Bạn mua Pack nào?           | pack 1                      | Gói đã mua                    | Pack 1                        |
         | Phong cách giáo án          | PUSH PULL LEG               | Phong cách giáo án muốn theo  | Push / Pull / Legs            |
 
-    Scenario: Giá trị không thuộc danh sách là ô không hợp lệ
+    Scenario: Giá trị không thuộc danh sách được ghi nguyên văn
       Given một file Excel có 1 dòng học viên với "Mức độ căng thẳng" là "Cao quá"
       When coach import file đó
-      Then không hồ sơ nào được tạo
-      And kết quả import báo dòng đó, cột "Mức độ căng thẳng" không hợp lệ
+      Then 1 hồ sơ học viên mới được tạo
+      And hồ sơ vừa tạo ghi nhận "Mức độ căng thẳng" là "Cao quá"
 
   @BR-f02-import-excel-031
-  Rule: Ngày chuyển khoản trong file được nhận khi là ô ngày của Excel hoặc chữ dạng ngày/tháng/năm (dd/MM/yyyy)
+  Rule: Ngày chuyển khoản trong file là chữ tự do: ô ngày của Excel được ghi dạng ngày/tháng/năm (dd/MM/yyyy), chữ được ghi nguyên văn (PO đổi 2026-12-27)
 
-    Scenario Outline: Ngày chuyển khoản đúng dạng được nhận
+    Scenario Outline: Ngày chuyển khoản được ghi nhận
       Given một file Excel có 1 dòng học viên với ngày chuyển khoản là <ngay_trong_file>
       When coach import file đó
       Then hồ sơ vừa tạo có ngày chuyển khoản "<ngay>"
@@ -252,19 +255,11 @@ Feature: Import hồ sơ học viên từ file Excel câu trả lời Google For
         | ngay_trong_file               | ngay        |
         | ô ngày Excel 12/11/2026       | 12/11/2026  |
         | chữ "25/11/2026"              | 25/11/2026  |
-
-    Scenario Outline: Ngày chuyển khoản sai dạng là ô không hợp lệ
-      Given một file Excel có 1 dòng học viên với "Ngày chuyển khoản" là "<gia_tri>"
-      When coach import file đó
-      Then kết quả import báo dòng đó, cột "Ngày chuyển khoản" không hợp lệ
-
-      Examples:
-        | gia_tri     |
-        | 11/25/2026  |
-        | hôm qua     |
+        | chữ "11/25/2026"              | 11/25/2026  |
+        | chữ "hôm qua"                 | hôm qua     |
 
   @BR-f02-import-excel-032
-  Rule: Giá trong file được ghi nguyên văn như chữ tự do; cân nặng và vòng đo cũng vậy (PO đổi 2026-12-26)
+  Rule: Giá trong file được ghi nguyên văn như chữ tự do; cân nặng, vòng đo, tuổi và chiều cao cũng vậy (PO đổi 2026-12-26, 2026-12-27)
 
     Scenario Outline: Giá được ghi nguyên văn
       Given một file Excel có 1 dòng học viên với giá là <gia_trong_file>
@@ -296,7 +291,7 @@ Feature: Import hồ sơ học viên từ file Excel câu trả lời Google For
 
     @web
     Scenario: Coach thấy kết quả import
-      Given một file Excel có 5 dòng học viên: 3 dòng hợp lệ, 1 dòng trùng email đã có, 1 dòng tuổi sai
+      Given một file Excel có 5 dòng học viên: 3 dòng hợp lệ, 1 dòng trùng email đã có, 1 dòng email sai
       When coach import file đó
       Then coach thấy đã tạo 3, bỏ qua 2
       And coach thấy lý do của từng dòng bị bỏ qua kèm số dòng Excel

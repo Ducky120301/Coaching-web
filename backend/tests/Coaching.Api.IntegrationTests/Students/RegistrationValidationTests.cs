@@ -27,20 +27,25 @@ public sealed class RegistrationValidationTests(ApiFactory factory)
             (detail.Registration.Price, detail.Registration.WeightKg, detail.Registration.ChestCm));
     }
 
-    // @BR-f02-ho-so-hoc-vien-009 (seed loại khỏi living doc): giá trị ngoài danh sách
-    [Theory]
-    [InlineData("sessionsPerWeek", "8 buổi")]
-    [InlineData("stressLevel", "Stress-free")]
-    public async Task Option_outside_list_is_rejected(string code, string value)
+    // @BR-f02-ho-so-hoc-vien-008..011 (PO đổi 2026-12-27): mọi mục là chữ tự do — ngoài danh sách, tuổi/chiều cao bất kỳ,
+    // ngày sau hôm nay, link không phải http(s) đều lưu nguyên văn
+    [Fact]
+    public async Task Every_registration_field_is_free_text()
     {
         var admin = await factory.AdminClientAsync();
-        var registration = new Dictionary<string, object?> { [code] = value };
+        var registration = new Dictionary<string, object?>
+        {
+            ["sessionsPerWeek"] = "8 buổi", ["stressLevel"] = "Stress-free", ["age"] = "khoảng 30", ["heightCm"] = "1m72",
+            ["transferDate"] = "31/12/2099", ["bodyPhotoUrl"] = "Gửi qua Zalo",
+        };
 
         var response = await admin.PostAsJsonAsync(StudentRequests.Url,
             new { fullName = "Lan", email = StudentRequests.NewEmail(), registration });
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal($"student.{code}.invalid_option", await StudentRequests.ErrorCodeAsync(response));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var r = (await response.Content.ReadFromJsonAsync<StudentDetailDto>())!.Registration;
+        Assert.Equal(("8 buổi", "Stress-free", "khoảng 30", "1m72", "31/12/2099", "Gửi qua Zalo"),
+            (r.SessionsPerWeek, r.StressLevel, r.Age, r.HeightCm, r.TransferDate, r.BodyPhotoUrl));
     }
 
     // @ADR-f02-ho-so-hoc-vien-002 @BR-f02-ho-so-hoc-vien-004: form đủ mục lưu vào cột JSON và đọc lại nguyên vẹn
@@ -94,11 +99,11 @@ public sealed class RegistrationValidationTests(ApiFactory factory)
         var admin = await factory.AdminClientAsync();
 
         var response = await admin.PostAsJsonAsync(StudentRequests.Url,
-            new { fullName = " ", email = "abc", registration = new { age = 5, heightCm = 50 } });
+            new { fullName = " ", email = "abc", registration = new { age = new string('1', 2001), heightCm = new string('1', 2001) } });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("email.invalid", await StudentRequests.ErrorCodeAsync(response));
-        Assert.Equal(["email.invalid", "student.age.out_of_range", "student.heightCm.out_of_range", "student.full_name_required"],
+        Assert.Equal(["email.invalid", "student.age.too_long", "student.heightCm.too_long", "student.full_name_required"],
             await StudentRequests.ErrorCodesAsync(response));
     }
 }

@@ -12,7 +12,7 @@ export interface StudentListItem {
   createdAt: string;
 }
 
-export type RegistrationValue = string | number | null;
+export type RegistrationValue = string | null; // PO đổi 2026-12-27: mọi mục là chữ tự do
 
 /** `registration` của API: object phẳng theo mã mục (pack, price, transferDate, weightKg, …). */
 export type Registration = Record<string, RegistrationValue>;

@@ -25,22 +25,22 @@ Form hồ sơ hiện tại lệch với Google Form: có hai mục Google Form k
   - ❌ Dữ liệu gửi lên có Lịch rảnh "Tối 2-4-6" → không được ghi nhận vào hồ sơ
 - `BR-f02-import-excel-002` — Giá trị Lịch rảnh và Dụng cụ của các hồ sơ đã có bị xoá khi thay đổi form được áp dụng. _(Xóa)_
   - ✅ Hồ sơ có Lịch rảnh "Tối 2-4-6", Dụng cụ "Tạ đơn" → sau thay đổi, hồ sơ không còn hai giá trị này
-- `BR-f02-import-excel-003` — "Số năm tập luyện" nhận chữ tự do dài tối đa 200 ký tự và giữ nguyên văn. _(Thay đổi: trước chỉ nhận 1 trong 7 giá trị cho trước, theo rule F02 "mục có danh sách giá trị cho trước")_
+- `BR-f02-import-excel-003` — "Số năm tập luyện" nhận chữ tự do dài tối đa 2000 ký tự và giữ nguyên văn. _(PO đổi 2026-12-27: tối đa 2000 ký tự như mọi mục — trước 200)_ _(Thay đổi: trước chỉ nhận 1 trong 7 giá trị cho trước, theo rule F02 "mục có danh sách giá trị cho trước")_
   - ✅ "1" → hồ sơ ghi "1"
   - ✅ "Khoảng 2 năm rưỡi" → ghi nguyên văn
   - ✅ Hồ sơ cũ có "1–2 năm" → vẫn là "1–2 năm"
-  - ❌ 201 ký tự → không được lưu
-- `BR-f02-import-excel-004` — "Mỡ cơ thể và cách đo" là một mục chữ tự do dài tối đa 200 ký tự. _(Thay đổi: trước là mỡ % trong khoảng 3–70 cộng cách đo chọn theo danh sách, rule F02 về khoảng số và danh sách giá trị)_
+  - ❌ 2001 ký tự → không được lưu
+- `BR-f02-import-excel-004` — "Mỡ cơ thể và cách đo" là một mục chữ tự do dài tối đa 2000 ký tự. _(PO đổi 2026-12-27: tối đa 2000 ký tự như mọi mục — trước 200)_ _(Thay đổi: trước là mỡ % trong khoảng 3–70 cộng cách đo chọn theo danh sách, rule F02 về khoảng số và danh sách giá trị)_
   - ✅ "34" → ghi "34"
   - ✅ "18% đo InBody" → ghi nguyên văn
-  - ❌ 201 ký tự → không được lưu
+  - ❌ 2001 ký tự → không được lưu
 - `BR-f02-import-excel-005` — "Cân nặng và chiều cao trước khi tập tạ" là một mục chữ tự do dài tối đa 2000 ký tự. _(Thay đổi: trước là cân nặng 20–300 kg và chiều cao 100–250 cm, hai mục số riêng, rule F02 về khoảng số)_
   - ✅ "60kg, 1m70" → ghi nguyên văn
   - ❌ 2001 ký tự → không được lưu
-- `BR-f02-import-excel-006` — Hồ sơ có một "Link ảnh toàn thân" là địa chỉ web http hoặc https, dài tối đa 2048 ký tự. _(Thay đổi: trước là 4 link ảnh trước, sau, trái, phải, rule F02 về link ảnh)_
+- `BR-f02-import-excel-006` — Hồ sơ có một "Link ảnh toàn thân" là chữ tự do dài tối đa 2000 ký tự, giữ nguyên văn — không kiểm dạng địa chỉ web. _(Thay đổi: trước là 4 link ảnh trước, sau, trái, phải, rule F02 về link ảnh. PO đổi 2026-12-27: chữ tự do — trước phải là địa chỉ web http/https, tối đa 2048 ký tự)_
   - ✅ "https://drive.google.com/open?id=abc" → ghi nhận
-  - ❌ "drive.google.com/abc" → không được lưu, link không hợp lệ
-  - ❌ "ftp://x.vn/a.jpg" → không được lưu
+  - ✅ "drive.google.com/abc" → ghi nguyên văn
+  - ✅ "Gửi qua Zalo" → ghi nguyên văn
 - `BR-f02-import-excel-007` — Mục bắt buộc của hồ sơ gồm "Số năm tập luyện", "Cân nặng và chiều cao trước khi tập tạ" và "Link ảnh toàn thân"; "Mỡ cơ thể và cách đo" không bắt buộc. _(Thay đổi danh sách mục bắt buộc của F02: bỏ 4 ảnh và 2 mục số, thêm Link ảnh toàn thân và mục gộp)_
   - ✅ Hồ sơ để trống Link ảnh toàn thân → danh sách còn thiếu có "Link ảnh toàn thân"
   - ✅ Hồ sơ để trống Mỡ cơ thể và cách đo → danh sách còn thiếu không có mục này
@@ -92,11 +92,10 @@ Form hồ sơ hiện tại lệch với Google Form: có hai mục Google Form k
   - ✅ File chỉ có dòng tiêu đề → báo không có dòng dữ liệu
 - `BR-f02-import-excel-022` — Dòng hoàn toàn trống bị bỏ qua và không tính là lỗi.
   - ✅ Dòng trống giữa hai dòng hợp lệ → hai dòng kia được tạo, dòng trống không được báo
-- `BR-f02-import-excel-023` — Dòng có ô mang giá trị không hợp lệ theo luật của hồ sơ bị bỏ qua cả dòng, và mỗi ô sai được báo kèm số dòng Excel, tên cột và lý do.
-  - ✅ Dòng 4 có Tuổi 5 → dòng 4 bỏ qua, báo "dòng 4, Tuổi: phải từ 10 đến 100"; các dòng khác vẫn tạo
-  - ❌ Ngày chuyển khoản là ngày mai theo giờ Việt Nam → dòng bỏ qua, báo ô Ngày chuyển khoản
-  - ❌ Link ảnh toàn thân "drive.google.com/abc" → dòng bỏ qua
-  - ❌ Email "abc" → dòng bỏ qua, báo email không hợp lệ
+- `BR-f02-import-excel-023` — Dòng có ô mang giá trị không hợp lệ theo luật của hồ sơ bị bỏ qua cả dòng, và mỗi ô sai được báo kèm số dòng Excel, tên cột và lý do. _(PO đổi 2026-12-27: mục hồ sơ là chữ tự do — ô chỉ sai khi email không hợp lệ hoặc dài quá 2000 ký tự)_
+  - ✅ Dòng 3 có email "abc" → dòng 3 bỏ qua, báo "dòng 3, Địa chỉ email: email không hợp lệ"; các dòng khác vẫn tạo
+  - ✅ Tuổi "5", chiều cao "1m72", ngày chuyển khoản "31/12/2099", link ảnh "drive.google.com/abc" → dòng được tạo, ghi nguyên văn
+  - ❌ Tuổi dài 2001 ký tự → dòng bỏ qua, báo "tối đa 2000 ký tự"
   - ❌ Dòng có 2 ô sai → báo cả 2 ô
 - `BR-f02-import-excel-024` — Dòng để trống email hoặc họ tên bị bỏ qua và báo ô thiếu.
   - ✅ Dòng đủ email và họ tên → được xét tiếp
@@ -115,18 +114,18 @@ Form hồ sơ hiện tại lệch với Google Form: có hai mục Google Form k
   - ✅ Import 3 dòng hợp lệ → 3 hồ sơ Chờ kích hoạt, Đang coaching
 - `BR-f02-import-excel-029` — Import không gửi email nào cho học viên.
   - ✅ Import 3 dòng hợp lệ → không học viên nào nhận email
-- `BR-f02-import-excel-030` — Giá trị của mục có danh sách cho trước được đưa về đúng giá trị trong danh sách khi chỉ khác chữ hoa/thường, khoảng trắng, kiểu dấu gạch hoặc dấu "/", hoặc khi là một cách viết đã biết của giá trị đó; giá trị không đưa về được là ô không hợp lệ.
+- `BR-f02-import-excel-030` — Giá trị của mục có danh sách cho trước được đưa về đúng giá trị trong danh sách khi chỉ khác chữ hoa/thường, khoảng trắng, kiểu dấu gạch hoặc dấu "/", hoặc khi là một cách viết đã biết của giá trị đó; giá trị không đưa về được vẫn được ghi nguyên văn. _(PO đổi 2026-12-27 — trước là ô không hợp lệ)_
   - ✅ "Ít vận động (Ngồi nhiều)" → "Ít vận động (ngồi nhiều)"
   - ✅ "5-6 tiếng" → "5–6 tiếng"
   - ✅ "pack 1" → "Pack 1"
   - ✅ "PUSH PULL LEG" → "Push / Pull / Legs"
-  - ❌ Mức độ căng thẳng "Cao quá" → ô không hợp lệ
-- `BR-f02-import-excel-031` — Ngày chuyển khoản trong file được nhận khi là ô ngày của Excel hoặc chữ dạng ngày/tháng/năm (dd/MM/yyyy).
-  - ✅ Ô ngày Excel 12/11/2026 → ngày chuyển khoản 12/11/2026
-  - ✅ Chữ "25/11/2026" → ngày chuyển khoản 25/11/2026
-  - ❌ "11/25/2026" → ô không hợp lệ
-  - ❌ "hôm qua" → ô không hợp lệ
-- `BR-f02-import-excel-032` — Giá trong file được ghi nguyên văn như chữ tự do (ô số ghi chữ số của ô); cân nặng và các vòng đo cũng vậy — không ô nào trong các cột này bị báo "phải là số". _(PO đổi 2026-12-26: giá, cân nặng, số đo là chữ tự do — trước giá chỉ nhận ô số nguyên hoặc chữ số có dấu chấm nghìn kèm "đ"/"VNĐ")_
+  - ✅ Mức độ căng thẳng "Cao quá" → ghi nguyên văn "Cao quá"
+- `BR-f02-import-excel-031` — Ngày chuyển khoản trong file là chữ tự do: ô ngày của Excel được ghi dạng ngày/tháng/năm (dd/MM/yyyy), chữ được ghi nguyên văn. _(PO đổi 2026-12-27 — trước chỉ nhận ô ngày hoặc chữ dd/MM/yyyy, khác đi là ô không hợp lệ)_
+  - ✅ Ô ngày Excel 12/11/2026 → ngày chuyển khoản "12/11/2026"
+  - ✅ Chữ "25/11/2026" → "25/11/2026"
+  - ✅ "11/25/2026" → ghi nguyên văn
+  - ✅ "hôm qua" → ghi nguyên văn
+- `BR-f02-import-excel-032` — Giá trong file được ghi nguyên văn như chữ tự do (ô số ghi chữ số của ô); cân nặng, các vòng đo, tuổi và chiều cao cũng vậy — không ô nào trong các cột này bị báo "phải là số". _(PO đổi 2026-12-27: thêm tuổi, chiều cao. PO đổi 2026-12-26: giá, cân nặng, số đo là chữ tự do — trước giá chỉ nhận ô số nguyên hoặc chữ số có dấu chấm nghìn kèm "đ"/"VNĐ")_
   - ✅ Ô số 10000000 → giá "10000000"
   - ✅ "10.000.000đ" → giá "10.000.000đ"
   - ✅ "10tr" → giá "10tr"

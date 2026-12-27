@@ -3,7 +3,7 @@ using Coaching.Domain.Students;
 namespace Coaching.TestSupport;
 
 /// <summary>
-/// Form đăng ký hợp lệ, đủ mọi mục (ngày chuyển khoản 01/11/2026 ≤ "hôm nay" của mọi test).
+/// Form đăng ký hợp lệ, đủ mọi mục (mọi mục là chữ tự do — PO đổi 2026-12-27).
 /// @ADR-f02-import-excel-001: mục theo câu hỏi Google Form.
 /// </summary>
 public static class RegistrationSamples
@@ -12,10 +12,10 @@ public static class RegistrationSamples
     {
         Pack = "Pack 2",
         Price = "3.500.000đ",
-        TransferDate = new DateOnly(2026, 11, 1),
+        TransferDate = "01/11/2026",
         Address = "TP. Hồ Chí Minh",
-        Age = 28,
-        HeightCm = 172m,
+        Age = "28",
+        HeightCm = "172",
         WeightKg = "72,5",
         ChestCm = "98",
         BellyCm = "86",

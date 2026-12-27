@@ -10,10 +10,10 @@ public sealed record RegistrationInput
     // 1. Tài khoản và gói
     public string? Pack { get; init; }
     public string? Price { get; init; }
-    public DateOnly? TransferDate { get; init; }
+    public string? TransferDate { get; init; }
     public string? Address { get; init; }
-    public int? Age { get; init; }
-    public decimal? HeightCm { get; init; }
+    public string? Age { get; init; }
+    public string? HeightCm { get; init; }
 
     // 2. Số đo cơ thể hiện tại — @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26): giá, cân nặng, số đo là chữ tự do
     public string? WeightKg { get; init; }

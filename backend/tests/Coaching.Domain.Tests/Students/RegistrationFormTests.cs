@@ -6,9 +6,7 @@ namespace Coaching.Domain.Tests.Students;
 
 public sealed class RegistrationFormTests
 {
-    private static readonly DateOnly Today = new(2026, 11, 25);
-
-    private static RegistrationForm Create(RegistrationInput input) => RegistrationForm.Create(input, Today);
+    private static RegistrationForm Create(RegistrationInput input) => RegistrationForm.Create(input);
 
     private static string ErrorOf(RegistrationInput input) =>
         Assert.Throws<DomainException>(() => Create(input)).Code;
@@ -64,15 +62,15 @@ public sealed class RegistrationFormTests
         Assert.Equal(new[] { "weightKg" }, form.MissingRequired());
     }
 
-    // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26): giá, cân nặng, số đo tối đa một dòng
+    // @ADR-f02-ho-so-hoc-vien-009 (PO đổi 2026-12-27): mọi mục chữ tự do tối đa 2000 ký tự
     [Theory]
     [InlineData("price")]
     [InlineData("weightKg")]
     [InlineData("chestCm")]
     [InlineData("leftThighCm")]
-    public void Free_text_numbers_longer_than_a_line_are_rejected(string code)
+    public void Free_text_longer_than_the_limit_is_rejected(string code)
     {
-        var tooLong = new string('9', RegistrationForm.LineMaxLength + 1);
+        var tooLong = new string('9', RegistrationForm.TextMaxLength + 1);
         var input = code switch
         {
             "price" => new RegistrationInput { Price = tooLong },
@@ -84,34 +82,16 @@ public sealed class RegistrationFormTests
         Assert.Equal($"student.{code}.too_long", ErrorOf(input));
     }
 
-    // @BR-f02-ho-so-hoc-vien-008
+    // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-27): tuổi, chiều cao là chữ tự do — không kiểm khoảng, không đọc số
     [Theory]
-    [InlineData(10, true)]
-    [InlineData(100, true)]
-    [InlineData(9, false)]
-    [InlineData(101, false)]
-    public void Age_must_be_between_10_and_100(int age, bool valid)
+    [InlineData("5", "1m72")]
+    [InlineData("28 tuổi", "172,5 cm")]
+    [InlineData("khoảng 30", "300")]
+    public void Age_and_height_are_free_text(string age, string height)
     {
-        var input = new RegistrationInput { Age = age };
-        if (valid)
-            Assert.Equal(age, Create(input).Age);
-        else
-            Assert.Equal("student.age.out_of_range", ErrorOf(input));
-    }
-
-    // @BR-f02-ho-so-hoc-vien-008
-    [Theory]
-    [InlineData(100, true)]
-    [InlineData(250, true)]
-    [InlineData(99.9, false)]
-    [InlineData(250.1, false)]
-    public void Height_must_be_between_100_and_250(double cm, bool valid)
-    {
-        var input = new RegistrationInput { HeightCm = (decimal)cm };
-        if (valid)
-            Assert.Equal((decimal)cm, Create(input).HeightCm);
-        else
-            Assert.Equal("student.heightCm.out_of_range", ErrorOf(input));
+        var form = Create(new RegistrationInput { Age = age, HeightCm = height });
+        Assert.Equal(age, form.Age);
+        Assert.Equal(height, form.HeightCm);
     }
 
     // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26): số đo là chữ tự do, không kiểm khoảng
@@ -144,47 +124,41 @@ public sealed class RegistrationFormTests
     public void Option_in_list_is_kept_trimmed() =>
         Assert.Equal("4 buổi", Create(new RegistrationInput { SessionsPerWeek = " 4 buổi " }).SessionsPerWeek);
 
-    // @BR-f02-ho-so-hoc-vien-009
+    // @BR-f02-ho-so-hoc-vien-009 (PO đổi 2026-12-27): danh sách chỉ là gợi ý — chữ ngoài danh sách vẫn lưu nguyên văn
     [Fact]
-    public void Option_outside_list_is_rejected()
+    public void Option_outside_list_is_kept_as_free_text()
     {
-        Assert.Equal("student.sessionsPerWeek.invalid_option", ErrorOf(new RegistrationInput { SessionsPerWeek = "8 buổi" }));
-        Assert.Equal("student.stressLevel.invalid_option", ErrorOf(new RegistrationInput { StressLevel = "Stress-free" }));
+        var form = Create(new RegistrationInput { SessionsPerWeek = "8 buổi", StressLevel = "Stress-free", Pack = "Gói VIP" });
+        Assert.Equal("8 buổi", form.SessionsPerWeek);
+        Assert.Equal("Stress-free", form.StressLevel);
+        Assert.Equal("Gói VIP", form.Pack);
     }
 
-    // @BR-f02-ho-so-hoc-vien-010
-    [Fact]
-    public void Transfer_date_cannot_be_after_today()
-    {
-        Assert.Equal(Today, Create(new RegistrationInput { TransferDate = Today }).TransferDate);
-        Assert.Equal("student.transferDate.in_future", ErrorOf(new RegistrationInput { TransferDate = Today.AddDays(1) }));
-    }
+    // @BR-f02-ho-so-hoc-vien-010 (PO đổi 2026-12-27): ngày chuyển khoản là chữ tự do — kể cả ngày sau hôm nay
+    [Theory]
+    [InlineData("01/11/2026")]
+    [InlineData("31/12/2099")]
+    [InlineData("đầu tháng 12")]
+    public void Transfer_date_is_free_text(string date) =>
+        Assert.Equal(date, Create(new RegistrationInput { TransferDate = date }).TransferDate);
 
-    // @BR-f02-ho-so-hoc-vien-011
+    // @BR-f02-ho-so-hoc-vien-011 (PO đổi 2026-12-27): link ảnh là chữ tự do — không kiểm http/https
     [Theory]
     [InlineData("https://drive.google.com/open?id=abc")]
-    [InlineData("http://example.com/anh.jpg")]
-    public void Http_and_https_photo_links_are_kept(string url) =>
+    [InlineData("drive.google.com/abc")]
+    [InlineData("Gửi qua Zalo")]
+    public void Photo_link_is_free_text(string url) =>
         Assert.Equal(url, Create(new RegistrationInput { BodyPhotoUrl = url }).BodyPhotoUrl);
 
-    // @BR-f02-ho-so-hoc-vien-011 (seed "javascript:" loại khỏi living doc)
-    [Theory]
-    [InlineData("javascript:alert(1)")]
-    [InlineData("drive.google.com/abc")]
-    [InlineData("ftp://example.com/anh.jpg")]
-    public void Non_web_photo_links_are_rejected(string url) =>
-        Assert.Equal("student.bodyPhotoUrl.invalid_url", ErrorOf(new RegistrationInput { BodyPhotoUrl = url }));
-
-    // @ADR-f02-ho-so-hoc-vien-009
+    // @ADR-f02-ho-so-hoc-vien-009 (PO đổi 2026-12-27): mọi mục cùng giới hạn 2000 ký tự
     [Fact]
     public void Text_length_limits_apply()
     {
-        Assert.Equal(200, Create(new RegistrationInput { Address = new string('a', 200) }).Address!.Length);
-        Assert.Equal("student.address.too_long", ErrorOf(new RegistrationInput { Address = new string('a', 201) }));
+        Assert.Equal(2000, Create(new RegistrationInput { Address = new string('a', 2000) }).Address!.Length);
+        Assert.Equal("student.address.too_long", ErrorOf(new RegistrationInput { Address = new string('a', 2001) }));
         Assert.Equal(2000, Create(new RegistrationInput { TrainingGoal = new string('a', 2000) }).TrainingGoal!.Length);
         Assert.Equal("student.trainingGoal.too_long", ErrorOf(new RegistrationInput { TrainingGoal = new string('a', 2001) }));
-        Assert.Equal("student.bodyPhotoUrl.too_long",
-            ErrorOf(new RegistrationInput { BodyPhotoUrl = "https://x.vn/" + new string('a', 2048) }));
+        Assert.Equal("student.bodyPhotoUrl.too_long", ErrorOf(new RegistrationInput { BodyPhotoUrl = new string('a', 2001) }));
     }
 
     // @ADR-f02-ho-so-hoc-vien-002
@@ -222,11 +196,13 @@ public sealed class RegistrationFormTests
     [Fact]
     public void BUG10_Every_invalid_field_is_reported_at_once()
     {
-        var error = Assert.Throws<DomainException>(() => Create(new RegistrationInput { Age = 5, HeightCm = 50, SessionsPerWeek = "8 buổi" }));
+        var tooLong = new string('a', RegistrationForm.TextMaxLength + 1);
+        var error = Assert.Throws<DomainException>(() =>
+            Create(new RegistrationInput { Age = tooLong, HeightCm = tooLong, SessionsPerWeek = tooLong }));
 
-        Assert.Equal("student.age.out_of_range", error.Code);
-        Assert.Equal([("student.age.out_of_range", "age"), ("student.heightCm.out_of_range", "heightCm"),
-                ("student.sessionsPerWeek.invalid_option", "sessionsPerWeek")],
+        Assert.Equal("student.age.too_long", error.Code);
+        Assert.Equal([("student.age.too_long", "age"), ("student.heightCm.too_long", "heightCm"),
+                ("student.sessionsPerWeek.too_long", "sessionsPerWeek")],
             error.Errors.Select(e => (e.Code, e.Field)));
     }
 }

@@ -31,7 +31,7 @@ public sealed class UpdateStudentHandler(
 
         // BUG-10: báo mọi lỗi của form và họ tên một lần (lỗi đầu tiên giữ mã cũ — form trước)
         var errors = new DomainErrors();
-        var registration = errors.Run(() => RegistrationForm.Create(command.Registration, clock.Today));
+        var registration = errors.Run(() => RegistrationForm.Create(command.Registration));
         errors.Run(() => Student.CheckFullName(command.FullName));
         errors.ThrowIfAny();
         student.UpdateRegistration(command.FullName, registration!, coach.UserId, clock.UtcNow); // @BR-f02-ho-so-hoc-vien-013

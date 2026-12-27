@@ -7,7 +7,7 @@ import { PHASE_STATUS_LABEL, PHASE_STATUS_TONE, PhaseListItem, formatDateRange }
 import { PlansApi } from '../plans/plans.api';
 import { AccountCardComponent } from './account-card.component';
 import { CoachingStatusPanelComponent } from './coaching-status-panel.component';
-import { formatDateOnly, formatNumber, formatVnDay, formatVnDayTime, formatVnFullDate } from './format';
+import { formatVnDay, formatVnDayTime, formatVnFullDate } from './format';
 import { PhaseCompareComponent } from './phase-compare.component';
 import { PhaseProgressComponent } from './phase-progress.component';
 import { ReviewDeadlineCardComponent } from './review-deadline-card.component';
@@ -270,14 +270,13 @@ export class StudentProfileComponent implements OnInit {
   protected display(d: StudentDetail, field: FieldDef): string {
     const value = d.registration[field.key];
     if (value === null || value === undefined || value === '') return '—';
-    if (typeof value === 'number') return field.unit ? `${formatNumber(value)} ${field.unit}` : formatNumber(value);
-    if (field.type === 'date') return formatDateOnly(value);
-    return value;
+    return String(value); // PO đổi 2026-12-27: mọi mục là chữ tự do — hiện nguyên văn
   }
 
-  /** "Link ảnh toàn thân" hiện thành link "Mở ảnh" (@BR-f02-import-excel-006). */
-  protected isPhoto(field: FieldDef): boolean {
-    return field.type === 'url';
+  /** "Link ảnh toàn thân" hiện thành link "Mở ảnh" chỉ khi là địa chỉ web http(s) — chữ khác hiện nguyên văn (@BR-f02-import-excel-006). */
+  protected photoLink(d: StudentDetail, field: FieldDef): string | null {
+    const value = d.registration[field.key];
+    return field.type === 'url' && typeof value === 'string' && /^https?:\/\//i.test(value) ? value : null;
   }
 
   protected label(code: string): string {

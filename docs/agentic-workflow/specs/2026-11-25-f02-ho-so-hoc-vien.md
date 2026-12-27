@@ -64,25 +64,23 @@ Mọi rule là `Thêm mới` (chưa có living doc nào về hồ sơ học viê
   - ❌ Yêu cầu tạo hồ sơ kèm sẵn trạng thái "Đã kết thúc" → hồ sơ vẫn ở Đang coaching
 - `BR-f02-ho-so-hoc-vien-007` — Hồ sơ thuộc coach đã tạo ra nó.
   - ✅ Coach Duobexiuuu tạo hồ sơ → hồ sơ thuộc coach Duobexiuuu
-- `BR-f02-ho-so-hoc-vien-008` — Số liệu của hồ sơ, khi có nhập, phải nằm trong khoảng: tuổi là số nguyên 10–100; chiều cao 100–250 cm. Giá, cân nặng và các vòng đo là chữ tự do một dòng (tối đa 200 ký tự, giữ nguyên văn, không kiểm số hay khoảng). _(PO đổi 2026-12-26: giá, cân nặng, số đo là chữ tự do — trước là cân nặng 20–300 kg, mỗi vòng đo 10–250 cm, giá số nguyên từ 0 đồng; mỡ cơ thể đã thành chữ tự do ở BR-f02-import-excel-004)_
+- `BR-f02-ho-so-hoc-vien-008` — Tuổi, chiều cao, giá, cân nặng và các vòng đo là chữ tự do, giữ nguyên văn (không đọc số, không kiểm khoảng); như mọi mục hồ sơ, tối đa 2000 ký tự. _(PO đổi 2026-12-27: mọi mục hồ sơ là chữ tự do, chỉ giới hạn tối đa 2000 ký tự — trước là tuổi số nguyên 10–100, chiều cao 100–250 cm. PO đổi 2026-12-26: giá, cân nặng, số đo thành chữ tự do — trước là cân nặng 20–300 kg, mỗi vòng đo 10–250 cm, giá số nguyên từ 0 đồng)_
   - ✅ Cân nặng "72,5" hoặc "khoảng 72kg" → ghi nguyên văn
   - ✅ Giá "3tr5" hoặc "3.500.000đ" → ghi nguyên văn
-  - ✅ Tuổi 10 và 100 (biên) → hợp lệ
-  - ❌ Tuổi 9 hoặc 101 → từ chối
-  - ❌ Chiều cao 250,1 cm → từ chối
-  - ❌ Cân nặng dài quá 200 ký tự → từ chối
-- `BR-f02-ho-so-hoc-vien-009` — Mục có danh sách giá trị cho trước chỉ nhận một giá trị trong danh sách của mục đó.
-  - ✅ Số buổi tập mỗi tuần "4 buổi" → hợp lệ
-  - ❌ Số buổi tập mỗi tuần "8 buổi" → từ chối
-  - ❌ Mức độ căng thẳng "Stress-free" → từ chối
-- `BR-f02-ho-so-hoc-vien-010` — Ngày chuyển khoản không được sau ngày hôm nay theo giờ Việt Nam.
-  - ✅ Hôm nay 25/11 (giờ VN), ngày chuyển khoản 25/11 → hợp lệ
-  - ✅ Lúc 23h30 UTC ngày 24/11 (đã là 25/11 giờ VN), ngày chuyển khoản 25/11 → hợp lệ
-  - ❌ Hôm nay 25/11, ngày chuyển khoản 26/11 → từ chối
-- `BR-f02-ho-so-hoc-vien-011` — Link ảnh của hồ sơ phải là địa chỉ web http hoặc https.
-  - ✅ "https://drive.google.com/open?id=abc" → hợp lệ
-  - ❌ "javascript:alert(1)" → từ chối
-  - ❌ "drive.google.com/abc" (không có http/https) → từ chối
+  - ✅ Tuổi "khoảng 30" hoặc "5" → ghi nguyên văn
+  - ✅ Chiều cao "1m72" hoặc "300" → ghi nguyên văn
+  - ❌ Tuổi dài 2001 ký tự → từ chối
+- `BR-f02-ho-so-hoc-vien-009` — Mục có danh sách giá trị cho trước gợi ý các giá trị trong danh sách nhưng nhận cả chữ tự do ngoài danh sách, giữ nguyên văn. _(PO đổi 2026-12-27: mọi mục hồ sơ là chữ tự do, chỉ giới hạn tối đa 2000 ký tự — trước chỉ nhận giá trị trong danh sách)_
+  - ✅ Số buổi tập mỗi tuần "4 buổi" → ghi nhận
+  - ✅ Số buổi tập mỗi tuần "8 buổi" → ghi nguyên văn
+  - ✅ Mức độ căng thẳng "Stress-free" → ghi nguyên văn
+- `BR-f02-ho-so-hoc-vien-010` — Ngày chuyển khoản là chữ tự do, giữ nguyên văn — không kiểm dạng ngày, không so với ngày hôm nay. _(PO đổi 2026-12-27: mọi mục hồ sơ là chữ tự do, chỉ giới hạn tối đa 2000 ký tự — trước là ngày, không được sau hôm nay theo giờ Việt Nam)_
+  - ✅ "25/11/2026" → ghi nguyên văn
+  - ✅ "31/12/2099" (sau hôm nay) → ghi nguyên văn
+  - ✅ "đầu tháng 12" → ghi nguyên văn
+- `BR-f02-ho-so-hoc-vien-011` — Link ảnh của hồ sơ là chữ tự do, giữ nguyên văn — không kiểm dạng địa chỉ web; web chỉ hiện thành link bấm được khi bắt đầu bằng http:// hoặc https://. _(PO đổi 2026-12-27: mọi mục hồ sơ là chữ tự do, chỉ giới hạn tối đa 2000 ký tự — trước phải là địa chỉ web http hoặc https)_
+  - ✅ "https://drive.google.com/open?id=abc" → ghi nhận
+  - ✅ "drive.google.com/abc" → ghi nguyên văn
 
 ### Sửa hồ sơ
 

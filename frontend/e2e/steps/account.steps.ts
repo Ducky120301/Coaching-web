@@ -12,9 +12,9 @@ const FORGOT_MESSAGE = 'Nếu email này thuộc tài khoản học viên đã k
 const FULL_NAME = 'Phạm Hoàng Quân';
 const OWN_PASSWORD = 'Coach2025';
 
-/** Đủ 24 mục bắt buộc của `registration` (+ họ tên, email = 26), giá trị hợp lệ theo RegistrationForm (Google Form, @ADR-f02-import-excel-001). */
+/** Đủ 24 mục bắt buộc của `registration` (+ họ tên, email = 26), mọi mục là chữ tự do (PO đổi 2026-12-27, @ADR-f02-import-excel-001). */
 const FULL_REGISTRATION = {
-  pack: 'Pack 2', price: '3.500.000đ', transferDate: '2026-01-15', address: 'Hà Nội', age: 28, heightCm: 170, weightKg: '72,5',
+  pack: 'Pack 2', price: '3.500.000đ', transferDate: '15/01/2026', address: 'Hà Nội', age: '28', heightCm: '170', weightKg: '72,5',
   trainingYears: '1–2 năm', weeklyTrainingTime: '5 buổi, mỗi buổi 75 phút', weightHeightBeforeLifting: '65 kg, 168 cm',
   trainingGoal: 'Giảm mỡ, giữ cơ', medicalHistory: 'Không', foodBudgetReadiness: 'Sẵn sàng', activityLevel: 'Vừa',
   stressLevel: 'Vừa', sleepDuration: '7–8 tiếng', currentDiet: 'Ăn 3 bữa chính', mealAndTrainingTimes: 'Ăn 7h, 12h, 19h. Tập 17h30–19h.',

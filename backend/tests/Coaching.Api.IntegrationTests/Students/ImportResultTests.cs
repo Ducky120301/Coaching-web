@@ -22,8 +22,8 @@ public sealed class ImportResultTests(ApiFactory factory)
         workbook.AddValidRow(ImportRequests.NewEmail(), "Học viên 1");                 // dòng 2
         workbook.AddValidRow(existing.ToUpperInvariant(), "Trùng email đã có");        // dòng 3
         workbook.AddValidRow(ImportRequests.NewEmail(), "Học viên 2");                 // dòng 4
-        var wrongAge = workbook.AddValidRow(ImportRequests.NewEmail(), "Tuổi sai");    // dòng 5
-        workbook.Set(wrongAge, ImportWorkbook.AgeHeader, 5);
+        var tooLong = workbook.AddValidRow(ImportRequests.NewEmail(), "Địa chỉ dài");  // dòng 5
+        workbook.Set(tooLong, ImportWorkbook.AddressHeader, new string('a', 2001));
         workbook.AddValidRow(ImportRequests.NewEmail(), "Học viên 3");                 // dòng 6
 
         var response = await ImportRequests.PostAsync(admin, workbook.ToBytes());
@@ -40,11 +40,9 @@ public sealed class ImportResultTests(ApiFactory factory)
         Assert.Equal(existing, duplicate.Email);
         Assert.Equal(new ImportCellErrorDto("Địa chỉ email", "email đã có hồ sơ"), Assert.Single(duplicate.Errors));
 
-        var age = result.Rows.Single(r => r.Row == 5);
-        Assert.Equal("Skipped", age.Status);
-        var ageError = Assert.Single(age.Errors);
-        Assert.Equal("Tuổi (Age)", ageError.Column);
-        Assert.Contains("phải từ 10 đến 100", ageError.Reason, StringComparison.Ordinal);
+        var longRow = result.Rows.Single(r => r.Row == 5);
+        Assert.Equal("Skipped", longRow.Status);
+        Assert.Equal(new ImportCellErrorDto("Địa chỉ (Address)", "tối đa 2000 ký tự"), Assert.Single(longRow.Errors));
 
         Assert.All(result.Rows.Where(r => r.Status == "Created"), r =>
         {
@@ -81,5 +79,29 @@ public sealed class ImportResultTests(ApiFactory factory)
         var detail = (await admin.GetFromJsonAsync<Coaching.Application.Students.StudentDetailDto>($"{StudentRequests.Url}/{created.StudentId}"))!;
         Assert.Equal(("3.500.000đ", "khoảng 72", "98"),
             (detail.Registration.Price, detail.Registration.WeightKg, detail.Registration.ChestCm));
+    }
+
+    // @BR-f02-import-excel-023/030/031 (PO đổi 2026-12-27): ô tuổi, ngày, danh sách, link sai dạng vẫn tạo hồ sơ và giữ nguyên chữ;
+    // cách viết quen của mục có danh sách vẫn được đưa về giá trị chuẩn
+    [Fact]
+    public async Task Any_cell_text_is_imported_as_is()
+    {
+        var admin = await factory.AdminClientAsync();
+        var workbook = ImportWorkbook.Standard();
+        var row = workbook.AddValidRow(ImportRequests.NewEmail(), "Ô tự do");
+        workbook.Set(row, ImportWorkbook.AgeHeader, "khoảng 30");
+        workbook.Set(row, ImportWorkbook.TransferDateHeader, "đầu tháng 12");
+        workbook.Set(row, "Bạn sẽ tập được bao nhiêu buổi một tuần?", "8 buổi");
+        workbook.Set(row, "Bạn muốn giáo án tập theo phong cách nào?", "ppl");
+
+        var response = await ImportRequests.PostAsync(admin, workbook.ToBytes());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var result = JsonSerializer.Deserialize<ImportResultDto>(await response.Content.ReadAsStringAsync(), JsonSerializerOptions.Web)!;
+        var created = Assert.Single(result.Rows);
+        Assert.Empty(created.Errors);
+        Assert.Equal("Created", created.Status);
+        var r = (await admin.GetFromJsonAsync<Coaching.Application.Students.StudentDetailDto>($"{StudentRequests.Url}/{created.StudentId}"))!.Registration;
+        Assert.Equal(("khoảng 30", "đầu tháng 12", "8 buổi", "Push / Pull / Legs"), (r.Age, r.TransferDate, r.SessionsPerWeek, r.ProgramStyle));
     }
 }

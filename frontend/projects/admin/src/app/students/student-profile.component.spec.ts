@@ -107,7 +107,7 @@ describe('StudentProfileComponent', () => {
   // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26): giá, cân nặng, số đo là chữ tự do — hiện nguyên văn, không thêm đơn vị
   it('shows free-text price, weight and girths verbatim without a unit', async () => {
     const { el } = await setup(detail({
-      registration: { price: '3tr5', weightKg: 'khoảng 72kg', chestCm: '98 cm', heightCm: 172.5 },
+      registration: { price: '3tr5', weightKg: 'khoảng 72kg', chestCm: '98 cm', heightCm: '1m72' },
     }));
 
     const reg = [...el.querySelectorAll('.reg')].map((r) => r.textContent).join(' ');
@@ -116,7 +116,17 @@ describe('StudentProfileComponent', () => {
     expect(reg).not.toContain('khoảng 72kg kg');
     expect(reg).toContain('98 cm');
     expect(reg).not.toContain('98 cm cm');
-    expect(reg).toContain('172,5 cm');
+    expect(reg).toContain('1m72');
+    expect(reg).not.toContain('1m72 cm');
+  });
+
+  // @BR-f02-import-excel-006 (PO đổi 2026-12-27): link ảnh là chữ tự do — chỉ http(s) thành link "Mở ảnh"
+  it('shows a non-web photo text verbatim instead of a link', async () => {
+    const { el } = await setup(detail({ registration: { bodyPhotoUrl: 'javascript:alert(1)' } }));
+
+    const reg = [...el.querySelectorAll('.reg')].map((r) => r.textContent).join(' ');
+    expect(reg).toContain('javascript:alert(1)');
+    expect([...el.querySelectorAll('.reg a')].some((a) => a.textContent?.trim() === 'Mở ảnh')).toBe(false);
   });
 
   // PO chốt 2026-12-05: thông tin học viên và chương trình/phase nằm ở cột giữa, đủ form đăng ký không phải bấm mở

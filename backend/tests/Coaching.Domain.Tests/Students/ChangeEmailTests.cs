@@ -13,7 +13,7 @@ public sealed class ChangeEmailTests
     private static readonly Email Fixed = Email.Create("quan@gmail.com");
 
     private static Student NewStudent() => Student.Create(Guid.NewGuid(), Guid.NewGuid(), "Quân", Typo, CreatedAt,
-        RegistrationForm.Create(RegistrationSamples.Complete(), new DateOnly(2026, 11, 1)));
+        RegistrationForm.Create(RegistrationSamples.Complete()));
 
     // @BR-f01-p1-tai-khoan-hoc-vien-010: chưa gửi lần nào → chỉ đổi email (và khóa tìm kiếm), không cần gửi thư
     [Fact]

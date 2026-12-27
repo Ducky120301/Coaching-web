@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Coaching.Domain.Students;
@@ -12,27 +11,24 @@ public static class RegistrationLabels
     {
         ["Gói đã mua"] = "pack",
         ["Giá"] = "price",
+        ["Ngày chuyển khoản"] = "transferDate",
         ["Tuổi"] = "age",
         ["Chiều cao"] = "heightCm",
         ["Cân nặng"] = "weightKg",
         ["Mục tiêu tập luyện"] = "trainingGoal",
         ["Số buổi tập mỗi tuần"] = "sessionsPerWeek",
+        ["Mức độ căng thẳng"] = "stressLevel",
         ["Số năm tập luyện"] = "trainingYears", // @BR-f02-import-excel-003
         ["Mỡ cơ thể và cách đo"] = "bodyFatAndMethod", // @BR-f02-import-excel-004
         ["Cân nặng và chiều cao trước khi tập tạ"] = "weightHeightBeforeLifting", // @BR-f02-import-excel-005
         ["Link ảnh toàn thân"] = "bodyPhotoUrl", // @BR-f02-import-excel-006
     };
 
-    // @BR-f02-ho-so-hoc-vien-008 (PO đổi 2026-12-26): giá, cân nặng là chữ tự do — không còn là mục số
-    private static readonly HashSet<string> NumericCodes = ["age", "heightCm"];
-
-    /// <summary>Đặt mục <paramref name="code"/> = <paramref name="text"/> (null = để trống). Số nhận dấu phẩy thập phân.</summary>
+    /// <summary>Đặt mục <paramref name="code"/> = <paramref name="text"/> (null = để trống) — PO đổi 2026-12-27: mọi mục là chữ tự do.</summary>
     public static RegistrationInput With(RegistrationInput input, string code, string? text)
     {
         var json = JsonSerializer.SerializeToNode(input, JsonSerializerOptions.Web)!.AsObject();
-        json[code] = text is null ? null
-            : NumericCodes.Contains(code) ? JsonValue.Create(ParseNumber(text))
-            : JsonValue.Create(text);
+        json[code] = text is null ? null : JsonValue.Create(text);
         return json.Deserialize<RegistrationInput>(JsonSerializerOptions.Web)!;
     }
 
@@ -40,12 +36,6 @@ public static class RegistrationLabels
     {
         var node = JsonSerializer.SerializeToNode(registration, JsonSerializerOptions.Web)![code];
         Assert.NotNull(node);
-        if (NumericCodes.Contains(code))
-            Assert.Equal(ParseNumber(expected), node!.GetValue<decimal>());
-        else
-            Assert.Equal(expected, node!.GetValue<string>());
+        Assert.Equal(expected, node!.GetValue<string>());
     }
-
-    public static decimal ParseNumber(string text) =>
-        decimal.Parse(text.Replace(',', '.'), NumberStyles.Number, CultureInfo.InvariantCulture);
 }

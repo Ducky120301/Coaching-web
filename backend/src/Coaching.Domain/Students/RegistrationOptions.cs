@@ -3,8 +3,8 @@ using System.Text;
 namespace Coaching.Domain.Students;
 
 /// <summary>
-/// @BR-f02-ho-so-hoc-vien-009 @ADR-f02-ho-so-hoc-vien-006: danh sách giá trị cho trước, đúng theo form prototype.
-/// FE có bản sao chỉ để hiển thị. "Số năm tập luyện" và cách đo mỡ không còn danh sách (@ADR-f02-import-excel-001).
+/// @BR-f02-ho-so-hoc-vien-009: danh sách giá trị gợi ý, đúng theo form prototype. Từ 2026-12-27 (PO đổi) chỉ là gợi ý —
+/// mục vẫn nhận chữ tự do; import dùng <see cref="Match"/> để đưa cách viết quen về giá trị chuẩn. FE có bản sao làm gợi ý. "Số năm tập luyện" và cách đo mỡ không còn danh sách (@ADR-f02-import-excel-001).
 /// </summary>
 public static class RegistrationOptions
 {

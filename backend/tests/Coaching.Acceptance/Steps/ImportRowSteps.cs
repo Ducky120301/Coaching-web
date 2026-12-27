@@ -10,7 +10,7 @@ namespace Coaching.Acceptance.Steps;
 
 /// <summary>import-excel.feature — mức dòng (BR-f02-import-excel-023…033).</summary>
 [Binding]
-public sealed class ImportRowSteps(ImportApi import, StudentApi api, AcceptanceContext ctx)
+public sealed class ImportRowSteps(ImportApi import, StudentApi api)
 {
     /// <summary>"dòng đó" = dòng dữ liệu duy nhất của file (dòng Excel 2).</summary>
     private const int ThatRow = 2;
@@ -47,6 +47,23 @@ public sealed class ImportRowSteps(ImportApi import, StudentApi api, AcceptanceC
     {
         var row = import.Workbook.AddValidRow("lan@gmail.com", "Nguyễn Thị Lan");
         import.Workbook.Set(row, header, value); // "Địa chỉ email" → thay email của dòng
+    }
+
+    // @BR-f02-import-excel-023 (PO đổi 2026-12-27): lỗi duy nhất của mục hồ sơ là quá dài
+    [Given(@"^một file Excel có 1 dòng học viên với ""([^""]*)"" dài (\d+) ký tự$")]
+    public void OneRowWithLength(string header, int length)
+    {
+        var row = import.Workbook.AddValidRow("lan@gmail.com", "Nguyễn Thị Lan");
+        import.Workbook.Set(row, header, new string('a', length));
+    }
+
+    // @BR-f02-import-excel-023
+    [Given(@"^một file Excel có 1 dòng học viên với ""([^""]*)"" và ""([^""]*)"" đều dài (\d+) ký tự$")]
+    public void OneRowWithTwoLong(string firstHeader, string secondHeader, int length)
+    {
+        var row = import.Workbook.AddValidRow("lan@gmail.com", "Nguyễn Thị Lan");
+        import.Workbook.Set(row, firstHeader, new string('a', length));
+        import.Workbook.Set(row, secondHeader, new string('a', length));
     }
 
     // @BR-f02-import-excel-023
@@ -199,29 +216,18 @@ public sealed class ImportRowSteps(ImportApi import, StudentApi api, AcceptanceC
         Assert.Equal(expected, node?.GetValue<string>());
     }
 
-    // @BR-f02-import-excel-030 @BR-f02-import-excel-031 @BR-f02-import-excel-032
-    [Then(@"^kết quả import báo dòng đó, cột ""([^""]*)"" không hợp lệ$")]
-    public void ThatRowColumnInvalid(string column)
-    {
-        var row = import.Row(ThatRow);
-        Assert.Equal("Skipped", row.Status);
-        Assert.Contains(row.Errors, e => e.Column == column && e.Reason.Length > 0);
-    }
-
     // @BR-f02-import-excel-031: ô ngày của Excel
     [Given(@"^một file Excel có 1 dòng học viên với ngày chuyển khoản là ô ngày Excel (\d\d/\d\d/\d{4})$")]
-    public async Task TransferDateCell(string date)
+    public void TransferDateCell(string date)
     {
-        await EnsureTodayIsOnOrAfterAsync(date);
         var row = import.Workbook.AddValidRow("lan@gmail.com", "Nguyễn Thị Lan");
         import.Workbook.Set(row, ImportWorkbook.TransferDateHeader, StepText.ParseDate(date).ToDateTime(TimeOnly.MinValue));
     }
 
-    // @BR-f02-import-excel-031: chữ dd/MM/yyyy
+    // @BR-f02-import-excel-031 (PO đổi 2026-12-27): chữ bất kỳ, ghi nguyên văn
     [Given(@"^một file Excel có 1 dòng học viên với ngày chuyển khoản là chữ ""([^""]*)""$")]
-    public async Task TransferDateText(string date)
+    public void TransferDateText(string date)
     {
-        await EnsureTodayIsOnOrAfterAsync(date);
         var row = import.Workbook.AddValidRow("lan@gmail.com", "Nguyễn Thị Lan");
         import.Workbook.Set(row, ImportWorkbook.TransferDateHeader, date);
     }
@@ -229,7 +235,7 @@ public sealed class ImportRowSteps(ImportApi import, StudentApi api, AcceptanceC
     // @BR-f02-import-excel-031
     [Then(@"^hồ sơ vừa tạo có ngày chuyển khoản ""([^""]*)""$")]
     public async Task CreatedProfileTransferDate(string date) =>
-        Assert.Equal(StepText.ParseDate(date), (await import.ProfileOfRowAsync(ThatRow)).Registration.TransferDate);
+        Assert.Equal(date, (await import.ProfileOfRowAsync(ThatRow)).Registration.TransferDate);
 
     // @BR-f02-import-excel-032: ô số
     [Given(@"^một file Excel có 1 dòng học viên với giá là ô số (\d+)$")]
@@ -252,7 +258,7 @@ public sealed class ImportRowSteps(ImportApi import, StudentApi api, AcceptanceC
     public async Task CreatedProfilePrice(string price) =>
         Assert.Equal(price, (await import.ProfileOfRowAsync(ThatRow)).Registration.Price);
 
-    // @BR-f02-import-excel-033: dòng lỗi (tuổi ngoài 10–100) rải giữa các dòng hợp lệ
+    // @BR-f02-import-excel-033: dòng lỗi (email không hợp lệ — PO đổi 2026-12-27, mục hồ sơ là chữ tự do) rải giữa các dòng hợp lệ
     [Given(@"^một file Excel có (\d+) dòng học viên, trong đó (\d+) dòng hợp lệ$")]
     public void RowsSomeInvalid(int total, int valid)
     {
@@ -261,12 +267,10 @@ public sealed class ImportRowSteps(ImportApi import, StudentApi api, AcceptanceC
         var invalid = 0;
         for (var i = 1; i <= total; i++)
         {
-            var row = import.Workbook.AddValidRow($"hocvien{i}@gmail.com", $"Học viên {i}");
-            if (invalid < invalidCount && i % step == 0)
-            {
-                import.Workbook.Set(row, ImportWorkbook.AgeHeader, "5");
+            var bad = invalid < invalidCount && i % step == 0;
+            import.Workbook.AddValidRow(bad ? $"hocvien{i}-email-sai" : $"hocvien{i}@gmail.com", $"Học viên {i}");
+            if (bad)
                 invalid++;
-            }
         }
         Assert.Equal(invalidCount, invalid);
     }
@@ -280,11 +284,4 @@ public sealed class ImportRowSteps(ImportApi import, StudentApi api, AcceptanceC
 
     private static string Unquote(string text) =>
         text.Length >= 2 && text[0] == '"' && text[^1] == '"' ? text[1..^1] : text;
-
-    /// <summary>Đồng hồ scenario bắt đầu 01/11/2026 — tua tới ngày chuyển khoản nếu còn sớm hơn (ngày không được sau hôm nay).</summary>
-    private async Task EnsureTodayIsOnOrAfterAsync(string date)
-    {
-        if (StepText.VietnamDate(ctx.Clock.GetUtcNow()) < StepText.ParseDate(date))
-            await api.MoveClockToAsync(StepText.VietnamTime(date, 9, 0));
-    }
 }

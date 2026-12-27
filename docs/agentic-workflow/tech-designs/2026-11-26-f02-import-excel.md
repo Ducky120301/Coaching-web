@@ -50,7 +50,7 @@ N/A — gói trong API + web admin hiện có; không thêm service hay integrat
 
 ### Quyết định kiến trúc
 
-- `ADR-f02-import-excel-001` — Đổi `RegistrationForm` theo Google Form: bỏ `Availability`, `Equipment`, `BodyFatPercent`, `BodyFatMethod`, `WeightBeforeLiftingKg`, `HeightThenCm`, `PhotoFront/Back/Left/RightUrl`; thêm `BodyFatAndMethod` (dòng ≤ 200), `WeightHeightBeforeLifting` (đoạn ≤ 2000), `BodyPhotoUrl` (URL http/https ≤ 2048); `TrainingYears` đổi từ `Option` sang `Line`. Mã mục mới: `bodyFatAndMethod`, `weightHeightBeforeLifting`, `bodyPhotoUrl`.
+- `ADR-f02-import-excel-001` — Đổi `RegistrationForm` theo Google Form: bỏ `Availability`, `Equipment`, `BodyFatPercent`, `BodyFatMethod`, `WeightBeforeLiftingKg`, `HeightThenCm`, `PhotoFront/Back/Left/RightUrl`; thêm `BodyFatAndMethod` (dòng ≤ 200), `WeightHeightBeforeLifting` (đoạn ≤ 2000), `BodyPhotoUrl` (URL http/https ≤ 2048); `TrainingYears` đổi từ `Option` sang `Line`. Mã mục mới: `bodyFatAndMethod`, `weightHeightBeforeLifting`, `bodyPhotoUrl`. _(PO đổi 2026-12-27: mọi mục là chữ tự do ≤ 2000, `BodyPhotoUrl` không còn kiểm http/https.)_
   - **Lý do:** Một nguồn luật cho nhập tay và import (BR-f02-import-excel-001, 003–007); lưu JSON nên không đổi cột DB.
   - **Trade-off:** `RegistrationInput`/DTO đổi khoá JSON — admin FE và mọi test dùng mã cũ phải sửa cùng lúc.
 - `ADR-f02-import-excel-002` — Chuyển dữ liệu hồ sơ cũ bằng changeset Liquibase `v0.4.0` (SQL `JSON_VALUE`/`JSON_MODIFY` trên `Students.Registration`, nối link ảnh thừa vào `InternalNote` và đặt `InternalNoteUpdatedAt` khi ghi chú đổi), chỉ chạm dòng còn khoá cũ.
@@ -65,7 +65,7 @@ N/A — gói trong API + web admin hiện có; không thêm service hay integrat
 - `ADR-f02-import-excel-005` — Nhận cột theo tiêu đề: chuẩn hoá tiêu đề (bỏ phần sau xuống dòng, trim, chữ thường, bỏ dấu tiếng Việt, gộp khoảng trắng) rồi so **tiền tố** với bảng `StudentImportColumns` (40 tiêu đề trong file mẫu → mã mục; "Dấu thời gian" và cột lạ bị bỏ qua).
   - **Lý do:** Đổi thứ tự cột vẫn đọc đúng, tiêu đề song ngữ vẫn khớp (BR-f02-import-excel-018–020).
   - **Trade-off:** Coach sửa chữ đầu tiêu đề trong Google Form thì phải cập nhật bảng.
-- `ADR-f02-import-excel-006` — Chuẩn hoá giá trị chọn ở Domain: `RegistrationOptions.Match(fieldCode, raw)` so dạng chuẩn hoá (chữ thường, bỏ khoảng trắng, đồng nhất `-–—`, bỏ `/`) với giá trị chuẩn và bảng `KnownSpellings`; không khớp → ô không hợp lệ. Chỉ dùng cho import.
+- `ADR-f02-import-excel-006` — Chuẩn hoá giá trị chọn ở Domain: `RegistrationOptions.Match(fieldCode, raw)` so dạng chuẩn hoá (chữ thường, bỏ khoảng trắng, đồng nhất `-–—`, bỏ `/`) với giá trị chuẩn và bảng `KnownSpellings`; không khớp → ô không hợp lệ. Chỉ dùng cho import. _(PO đổi 2026-12-27: không khớp → giữ nguyên chữ trong ô, không báo lỗi.)_
   - **Lý do:** Đáp ứng BR-f02-import-excel-030 mà không đổi hành vi form nhập tay (danh sách chọn vẫn là select).
   - **Trade-off:** Bảng cách viết đã biết phải bảo trì tay; bản đầu ở §3 "Bảng cách viết đã biết", PO duyệt (OQ-01).
 - `ADR-f02-import-excel-007` — Import chạy **đồng bộ** trong một request: kiểm file (≤ 5 MB qua `RequestSizeLimit` + kiểm độ dài, ≤ 500 dòng sau khi đọc) → duyệt dòng; mỗi dòng hợp lệ tạo hồ sơ bằng `StudentRegistrar` (tách từ `CreateStudentHandler`) trong **transaction riêng**; trùng trong file dùng `HashSet` email đã chuẩn hoá; file chỉ nằm trong bộ nhớ, không ghi đĩa.
@@ -77,7 +77,7 @@ N/A — gói trong API + web admin hiện có; không thêm service hay integrat
 - **Domain** (`Coaching.Domain/Students/`): `RegistrationForm` (ADR-001, 003), `RegistrationFields` (danh sách + mục bắt buộc mới, BR-f02-import-excel-007), `RegistrationOptions` (bỏ `TrainingYears`, `BodyFatMethods`; thêm `Match` + `KnownSpellings`, ADR-006), `RegistrationInput` (khoá mới), `RegistrationFieldError`.
 - **Application** (`Coaching.Application/Students/`):
   - `StudentRegistrar` — tạo `Student` + tài khoản Chờ kích hoạt trong transaction; `CreateStudentHandler` và import cùng dùng (BR-f02-import-excel-028, 029: không gửi email).
-  - `Import/IWorkbookReader`, `Import/StudentImportColumns`, `Import/ImportCellParser` (số/ngày/giá theo BR-f02-import-excel-031, 032), `Import/ImportStudentsHandler` → `ImportResultDto`.
+  - `Import/IWorkbookReader`, `Import/StudentImportColumns`, ~~`Import/ImportCellParser`~~ (đã bỏ 2026-12-27 — mọi ô đọc bằng chữ: ô ngày Excel → dd/MM/yyyy, ô số → chữ số), `Import/ImportStudentsHandler` → `ImportResultDto`.
 - **Infrastructure**: `Import/ClosedXmlWorkbookReader : IWorkbookReader`.
 - **Api**: `StudentsController.Import` — `[HttpPost("import")]`, `[RequestSizeLimit(5 * 1024 * 1024)]`, `IFormFile file`; AdminOnly như controller hiện có (BR-f02-import-excel-012, 013).
 
@@ -155,7 +155,7 @@ Scenario `@BR-f02-import-excel-*` (`form-dang-ky.feature`, `import-excel.feature
 | Học viên / chưa đăng nhập gọi import (seed LOẠI) | Integration 403/401 |
 | Dừng giữa chừng giữ hồ sơ đã tạo (seed LOẠI) | Integration: reader giả ném lỗi ở dòng 3 → 2 hồ sơ còn |
 | `Validate` gom đủ lỗi, `Match` + bảng cách viết | Domain test |
-| `ImportCellParser` (ngày Excel/chữ, giá, số thập phân) | Unit test |
+| ~~`ImportCellParser`~~ (bỏ 2026-12-27, PO đổi: mọi ô là chữ tự do) | — |
 | NFR-f02-import-excel-002 (không ghi file) | Review code: chỉ `IFormFile.OpenReadStream()`, không `Path`/`File` |
 
 ### Automated verification

@@ -85,73 +85,72 @@ Feature: Hồ sơ học viên và trạng thái coaching
       Then hồ sơ của "Lan" thuộc coach "Coach Duobexiuuu"
 
   @BR-f02-ho-so-hoc-vien-008
-  Rule: Tuổi và chiều cao khi có nhập phải nằm trong khoảng cho phép (tuổi 10–100, chiều cao 100–250 cm); giá, cân nặng và vòng đo là chữ tự do một dòng (PO đổi 2026-12-26)
+  Rule: Tuổi, chiều cao, giá, cân nặng và vòng đo là chữ tự do, ghi nguyên văn — không đọc số, không kiểm khoảng; như mọi mục hồ sơ, mỗi mục dài tối đa 2000 ký tự (PO đổi 2026-12-26, 2026-12-27)
 
-    Scenario Outline: Số liệu trong khoảng cho phép được ghi nhận
-      When coach lưu hồ sơ học viên có "<muc>" là "<gia_tri>"
-      Then hồ sơ ghi nhận "<muc>" là "<gia_tri>"
-
-      Examples:
-        | muc        | gia_tri |
-        | Tuổi       | 10      |
-        | Chiều cao  | 172,5   |
-
-    Scenario Outline: Giá và cân nặng là chữ tự do được ghi nguyên văn
+    Scenario Outline: Số liệu là chữ tự do được ghi nguyên văn
       When coach lưu hồ sơ học viên có "<muc>" là "<gia_tri>"
       Then hồ sơ ghi nhận "<muc>" là "<gia_tri>"
 
       Examples:
         | muc        | gia_tri      |
+        | Tuổi       | 28           |
+        | Tuổi       | khoảng 30    |
+        | Tuổi       | 5            |
+        | Chiều cao  | 172,5        |
+        | Chiều cao  | 1m72         |
+        | Chiều cao  | 300          |
         | Cân nặng   | khoảng 72kg  |
         | Cân nặng   | 720          |
         | Giá        | 3tr5         |
         | Giá        | -1           |
 
-    Scenario Outline: Số liệu ngoài khoảng cho phép bị từ chối
-      When coach lưu hồ sơ học viên có "<muc>" là "<gia_tri>"
-      Then hồ sơ không được lưu vì "<muc>" ngoài khoảng cho phép
+    Scenario Outline: Mục dài quá 2000 ký tự bị từ chối
+      When coach lưu hồ sơ học viên có "<muc>" dài 2001 ký tự
+      Then hồ sơ không được lưu vì "<muc>" dài quá 2000 ký tự
 
       Examples:
-        | muc        | gia_tri |
-        | Tuổi       | 9       |
-        | Tuổi       | 101     |
-        | Chiều cao  | 250,1   |
+        | muc        |
+        | Tuổi       |
+        | Chiều cao  |
 
   @BR-f02-ho-so-hoc-vien-009
-  Rule: Mục có danh sách giá trị cho trước chỉ nhận một giá trị trong danh sách của mục đó
+  Rule: Mục có danh sách giá trị cho trước gợi ý các giá trị trong danh sách nhưng nhận cả chữ tự do ngoài danh sách, ghi nguyên văn (PO đổi 2026-12-27)
 
-    Scenario: Giá trị có trong danh sách được ghi nhận
-      When coach lưu hồ sơ học viên có "Số buổi tập mỗi tuần" là "4 buổi"
-      Then hồ sơ ghi nhận "Số buổi tập mỗi tuần" là "4 buổi"
+    Scenario Outline: Giá trị trong hoặc ngoài danh sách đều được ghi nhận
+      When coach lưu hồ sơ học viên có "<muc>" là "<gia_tri>"
+      Then hồ sơ ghi nhận "<muc>" là "<gia_tri>"
+
+      Examples:
+        | muc                   | gia_tri      |
+        | Số buổi tập mỗi tuần  | 4 buổi       |
+        | Số buổi tập mỗi tuần  | 8 buổi       |
+        | Mức độ căng thẳng     | Stress-free  |
+        | Gói đã mua            | Gói VIP      |
 
   @BR-f02-ho-so-hoc-vien-010
-  Rule: Ngày chuyển khoản không được sau ngày hôm nay theo giờ Việt Nam
+  Rule: Ngày chuyển khoản là chữ tự do, ghi nguyên văn — không kiểm dạng ngày, không so với ngày hôm nay (PO đổi 2026-12-27)
 
-    Scenario: Ngày chuyển khoản là hôm nay được ghi nhận
-      Given hôm nay là "25/11/2026" theo giờ Việt Nam
-      When coach lưu hồ sơ học viên có ngày chuyển khoản "25/11/2026"
-      Then hồ sơ ghi nhận ngày chuyển khoản "25/11/2026"
+    Scenario Outline: Ngày chuyển khoản được ghi nguyên văn
+      When coach lưu hồ sơ học viên có "Ngày chuyển khoản" là "<ngay>"
+      Then hồ sơ ghi nhận "Ngày chuyển khoản" là "<ngay>"
 
-    Scenario: Ngày hôm nay được tính theo giờ Việt Nam
-      Given thời điểm hiện tại là 23:30 ngày "24/11/2026" giờ UTC
-      When coach lưu hồ sơ học viên có ngày chuyển khoản "25/11/2026"
-      Then hồ sơ ghi nhận ngày chuyển khoản "25/11/2026"
-
-    Scenario: Ngày chuyển khoản sau hôm nay bị từ chối
-      Given hôm nay là "25/11/2026" theo giờ Việt Nam
-      When coach lưu hồ sơ học viên có ngày chuyển khoản "26/11/2026"
-      Then hồ sơ không được lưu vì ngày chuyển khoản sau hôm nay
+      Examples:
+        | ngay           |
+        | 25/11/2026     |
+        | 31/12/2099     |
+        | đầu tháng 12   |
 
   @BR-f02-ho-so-hoc-vien-011
-  Rule: Link ảnh của hồ sơ phải là địa chỉ web http hoặc https
+  Rule: Link ảnh của hồ sơ là chữ tự do, ghi nguyên văn — không kiểm dạng địa chỉ web (PO đổi 2026-12-27)
 
-    Scenario: Link ảnh là địa chỉ web được ghi nhận
-      When coach lưu hồ sơ học viên có link ảnh toàn thân "https://drive.google.com/open?id=abc"
-      Then hồ sơ ghi nhận link ảnh toàn thân "https://drive.google.com/open?id=abc"
+    Scenario Outline: Link ảnh được ghi nguyên văn
+      When coach lưu hồ sơ học viên có link ảnh toàn thân "<link>"
+      Then hồ sơ ghi nhận link ảnh toàn thân "<link>"
 
-    Scenario: Link ảnh không phải địa chỉ web bị từ chối
-      When coach lưu hồ sơ học viên có link ảnh toàn thân "drive.google.com/abc"
-      Then hồ sơ không được lưu vì link ảnh không hợp lệ
+      Examples:
+        | link                                  |
+        | https://drive.google.com/open?id=abc  |
+        | drive.google.com/abc                  |
 
   @BR-f02-ho-so-hoc-vien-012
   Rule: Coach sửa được mọi mục của hồ sơ ngoài email, kể cả số đo và ảnh ban đầu

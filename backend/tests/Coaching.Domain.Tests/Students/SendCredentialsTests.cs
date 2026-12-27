@@ -11,7 +11,7 @@ public sealed class SendCredentialsTests
     private static readonly Guid Coach = Guid.NewGuid();
 
     private static Student CompleteStudent() => Student.Create(Guid.NewGuid(), Guid.NewGuid(), "Quân",
-        Email.Create("quan@gmail.com"), CreatedAt, RegistrationForm.Create(RegistrationSamples.Complete(), new DateOnly(2026, 11, 20)));
+        Email.Create("quan@gmail.com"), CreatedAt, RegistrationForm.Create(RegistrationSamples.Complete()));
 
     // @BR-f01-p1-tai-khoan-hoc-vien-002: lần gửi đầu cần đủ mục bắt buộc; bị từ chối thì không đổi gì
     [Fact]
