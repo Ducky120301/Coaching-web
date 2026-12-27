@@ -4,9 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { APP_CONFIG, CLIENT_APP } from '@coaching/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  PLAN_IMPORT_INVALID_VALUE, PLAN_IMPORT_SEARCH_EMPTY, PLAN_IMPORT_VALUE_DELAY_MS, PhaseImportComponent, filterLibrary, librarySearchKey,
-} from './phase-import.component';
+import { LIBRARY_PICKER_EMPTY, filterOptions, librarySearchKey } from './library-picker.component';
+import { PLAN_IMPORT_INVALID_VALUE, PLAN_IMPORT_VALUE_DELAY_MS, PhaseImportComponent } from './phase-import.component';
 import { IMPORT_ISSUE_LABEL, ImportIssue, ImportPhase, PlanImportPreview } from './plan.models';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -70,42 +69,68 @@ describe('PhaseImportComponent', () => {
     };
     const button = (text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === text) as HTMLButtonElement | undefined;
     const decisionsOf = (req: TestRequest) => JSON.parse((req.request.body as FormData).get('decisions') as string);
-    return { fixture, http, el, render, pickFile, button, decisionsOf, navigate };
+    /** Mở ô chọn có tìm kiếm của một tên chưa khớp rồi bấm lựa chọn có nhãn `label`. */
+    const choose = async (fileName: string, label: string) => {
+      (el.querySelector(`button[aria-label="Mục thư viện cho ${fileName}"]`) as HTMLButtonElement).click();
+      await render();
+      const option = [...el.querySelectorAll('[role="option"]')].find((o) => o.textContent?.trim() === label) as HTMLElement;
+      option.click();
+      await render();
+    };
+    return { fixture, http, el, render, pickFile, button, decisionsOf, navigate, choose };
   }
 
-  // @BR-f15-import-giao-an-claude-014: ô tìm lọc mục thư viện của từng tên chưa khớp (PO bổ sung 2026-12-27)
-  it('filters the library choices of a name by what the coach types', async () => {
-    const { el, render, pickFile } = await setup();
+  // @BR-f15-import-giao-an-claude-014: ô chọn mục thư viện có ô tìm ngay trong danh sách (PO bổ sung 2026-12-27)
+  it('searches inside the library picker and picks with the keyboard', async () => {
+    const { el, http, render, pickFile, decisionsOf } = await setup();
     pickFile().flush({
       ...clean,
       unmatched: [{ key: 'low row|machine', kind: 'exercise', fileName: 'C. Low Row', equipment: 'Machine', reason: 'missing', usages: 4 }],
     });
     await render();
 
-    const find = el.querySelector('input[aria-label="Tìm mục thư viện cho C. Low Row"]') as HTMLInputElement;
-    const options = () => [...(el.querySelector('select[aria-label="Mục thư viện cho C. Low Row"]') as HTMLSelectElement).options]
-      .map((o) => o.textContent?.trim());
-    expect(options()).toEqual(['— Chọn —', 'Bỏ', 'Incline Chest Press · Machine']);
-
-    find.value = 'nguc  press';
-    find.dispatchEvent(new Event('input'));
+    const trigger = el.querySelector('button[aria-label="Mục thư viện cho C. Low Row"]') as HTMLButtonElement;
+    expect(trigger.textContent?.trim()).toBe('— Chọn —');
+    trigger.click();
     await render();
-    expect(options()).toEqual(['— Chọn —', 'Bỏ', 'Incline Chest Press · Machine']);
+    const find = el.querySelector('input[role="combobox"]') as HTMLInputElement;
+    const options = () => [...el.querySelectorAll('[role="listbox"] li')].map((o) => o.textContent?.trim());
+    expect(options()).toEqual(['Bỏ', 'Incline Chest Press · Machine']);
 
     find.value = 'leg';
     find.dispatchEvent(new Event('input'));
     await render();
-    expect(options()).toEqual(['— Chọn —', 'Bỏ', PLAN_IMPORT_SEARCH_EMPTY]);
+    expect(options()).toEqual(['Bỏ', LIBRARY_PICKER_EMPTY]);
+
+    find.value = 'nguc  press';
+    find.dispatchEvent(new Event('input'));
+    await render();
+    expect(options()).toEqual(['Bỏ', 'Incline Chest Press · Machine']);
+    find.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    find.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await render();
+
+    const mapped = http.expectOne({ method: 'POST', url: PREVIEW });
+    expect(decisionsOf(mapped).exercises).toEqual([{ key: 'low row|machine', exerciseId: 'e1' }]);
+    mapped.flush(clean);
+    await render();
+    expect(el.querySelector('[role="listbox"]')).toBeNull();
+    expect((el.querySelector('button[aria-label="Mục thư viện cho C. Low Row"]') as HTMLButtonElement).textContent?.trim())
+      .toBe('Incline Chest Press · Machine');
   });
 
-  it('searches without Vietnamese marks, by every word, and keeps the chosen item', () => {
+  it('searches without Vietnamese marks, by every word, keeping the chosen and pinned options', () => {
     expect(librarySearchKey('  Đùi   Trước ')).toBe('dui truoc');
-    const items = [{ id: 'a', name: 'Leg Extension · Cable' }, { id: 'b', name: 'Leg Curl · Machine' }, { id: 'c', name: 'Ức gà (cân sống)' }];
-    const text = (i: { name: string }) => i.name;
-    expect(filterLibrary(items, '', text, '').map((i) => i.id)).toEqual(['a', 'b', 'c']);
-    expect(filterLibrary(items, 'machine leg', text, '').map((i) => i.id)).toEqual(['b']);
-    expect(filterLibrary(items, 'uc ga', text, '').map((i) => i.id)).toEqual(['c']);
-    expect(filterLibrary(items, 'curl', text, 'a').map((i) => i.id)).toEqual(['a', 'b']);
+    const options = [
+      { value: 'drop', label: 'Bỏ' }, { value: 'a', label: 'Leg Extension · Cable' },
+      { value: 'b', label: 'Leg Curl · Machine', search: 'Leg Curl Machine Đùi sau' }, { value: 'c', label: 'Ức gà (cân sống)' },
+    ];
+    const values = (query: string, keep = '') => filterOptions(options, query, keep, ['drop']).map((o) => o.value);
+    expect(values('')).toEqual(['drop', 'a', 'b', 'c']);
+    expect(values('machine leg')).toEqual(['drop', 'b']);
+    expect(values('dui sau')).toEqual(['drop', 'b']);
+    expect(values('uc ga')).toEqual(['drop', 'c']);
+    expect(values('curl', 'a')).toEqual(['drop', 'a', 'b']);
   });
 
   // @BR-f15-import-giao-an-claude-006 @BR-f15-import-giao-an-claude-008 @ADR-f15-import-giao-an-claude-009: mọi phase chọn sẵn, gợi ý ngày file
@@ -143,7 +168,7 @@ describe('PhaseImportComponent', () => {
   // @BR-f15-import-giao-an-claude-014 @BR-f15-import-giao-an-claude-017 @BR-f15-import-giao-an-claude-029: còn tên chưa khớp / giá trị
   // chưa xác nhận thì không tạo được; xử lý xong → gửi quyết định, tạo, về danh sách phase kèm câu báo
   it('keeps "Tạo" disabled until names are handled and values confirmed, then creates and goes back', async () => {
-    const { el, http, render, pickFile, button, decisionsOf, navigate } = await setup();
+    const { el, http, render, pickFile, button, decisionsOf, navigate, choose } = await setup();
     pickFile().flush({
       ...clean,
       unmatched: [{ key: 'uc ga da nau chin', kind: 'food', fileName: 'Ức gà đã nấu chín', equipment: null, reason: 'missing', usages: 2 }],
@@ -154,15 +179,13 @@ describe('PhaseImportComponent', () => {
     expect(button('Tạo 2 phase nháp')?.disabled).toBe(true);
     expect(el.querySelector('.remaining')?.textContent?.trim()).toBe('Còn 1 tên chưa khớp, 1 giá trị chưa xác nhận.');
 
-    const pick = el.querySelector('select[aria-label="Mục thư viện cho Ức gà đã nấu chín"]') as HTMLSelectElement;
-    pick.value = 'f1';
-    pick.dispatchEvent(new Event('change'));
+    await choose('Ức gà đã nấu chín', 'Ức gà (cân sống)');
     const mapped = http.expectOne({ method: 'POST', url: PREVIEW });
     expect(decisionsOf(mapped).foods).toEqual([{ key: 'uc ga da nau chin', foodId: 'f1' }]);
     mapped.flush({ ...clean, issues: [repsIssue] });
     await render();
 
-    expect(el.querySelector('select[aria-label="Mục thư viện cho Ức gà đã nấu chín"]')).not.toBeNull();
+    expect(el.querySelector('button[aria-label="Mục thư viện cho Ức gà đã nấu chín"]')?.textContent?.trim()).toBe('Ức gà (cân sống)');
     (el.querySelector('.issue input[type="checkbox"]') as HTMLInputElement).click();
     const confirmedReq = http.expectOne({ method: 'POST', url: PREVIEW });
     expect(decisionsOf(confirmedReq).confirmations).toEqual([{ id: 'p0.s1.e0.reps', value: '5-6' }]);
@@ -216,16 +239,14 @@ describe('PhaseImportComponent', () => {
 
   // @BR-f15-import-giao-an-claude-029: 400 unresolved → liệt kê đủ từng tên chưa khớp và từng giá trị chưa xác nhận
   it('lists every unmatched name and pending value when creating is rejected as unresolved', async () => {
-    const { el, http, render, pickFile, button } = await setup();
+    const { el, http, render, pickFile, button, choose } = await setup();
     pickFile().flush({
       ...clean,
       unmatched: [{ key: 'k1', kind: 'food', fileName: 'Ức gà đã nấu chín', equipment: null, reason: 'missing', usages: 2 }],
       issues: [repsIssue],
     });
     await render();
-    const pick = el.querySelector('select[aria-label="Mục thư viện cho Ức gà đã nấu chín"]') as HTMLSelectElement;
-    pick.value = 'drop';
-    pick.dispatchEvent(new Event('change'));
+    await choose('Ức gà đã nấu chín', 'Bỏ');
     http.expectOne({ method: 'POST', url: PREVIEW }).flush({ ...clean, issues: [repsIssue] });
     await render();
     (el.querySelector('.issue input[type="checkbox"]') as HTMLInputElement).click();

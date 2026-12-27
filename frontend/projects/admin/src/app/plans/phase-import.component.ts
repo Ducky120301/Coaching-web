@@ -12,6 +12,7 @@ import {
   IMPORT_ISSUE_LABEL, IMPORT_REASON_LABEL, ImportIssue, ImportPhase, ImportUnmatched, PlanImportDecisions, PlanImportPreview, SUPPLEMENT_GROUPS,
   formatDateRange,
 } from './plan.models';
+import { LibraryPickerComponent, PickerOption } from './library-picker.component';
 import { PlansApi } from './plans.api';
 
 export const PLAN_IMPORT_HINT =
@@ -27,22 +28,6 @@ export const PLAN_IMPORT_PICK_PHASE = 'Chọn ít nhất một phase.';
 export const PLAN_IMPORT_INVALID_VALUE = 'Giá trị không hợp lệ';
 /** Trễ trước khi hỏi lại server sau khi sửa giá trị đã xác nhận (gõ liên tục chỉ gửi một lần). */
 export const PLAN_IMPORT_VALUE_DELAY_MS = 300;
-export const PLAN_IMPORT_SEARCH_PLACEHOLDER = 'Tìm trong thư viện';
-export const PLAN_IMPORT_SEARCH_EMPTY = 'Không có mục khớp';
-
-/** Khoá tìm: bỏ dấu, đ → d, chữ thường, gộp khoảng trắng — gõ "leg ext" hay "đùi" đều tìm được. */
-export function librarySearchKey(text: string): string {
-  return text.replace(/đ/g, 'd').replace(/Đ/g, 'D').normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .toLowerCase().replace(/\s+/g, ' ').trim();
-}
-
-/** Mục khớp mọi từ đã gõ (theo thứ tự bất kỳ); mục đang chọn luôn giữ trong danh sách để ô chọn không mất giá trị. */
-export function filterLibrary<T extends { id: string }>(items: readonly T[], query: string, text: (item: T) => string, keep: string): T[] {
-  const words = librarySearchKey(query).split(' ').filter((w) => w.length > 0);
-  if (words.length === 0) return [...items];
-  return items.filter((item) => item.id === keep || words.every((w) => librarySearchKey(text(item)).includes(w)));
-}
-
 /** Giá trị "Bỏ" của ô chọn mục thư viện (@BR-f15-import-giao-an-claude-014). */
 const DROP = 'drop';
 
@@ -64,7 +49,7 @@ interface CreateError {
  */
 @Component({
   selector: 'app-phase-import',
-  imports: [RouterLink],
+  imports: [RouterLink, LibraryPickerComponent],
   templateUrl: './phase-import.component.html',
   styleUrl: './phase-import.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -186,25 +171,19 @@ export class PhaseImportComponent implements OnInit {
     void this.refresh(false);
   }
 
-  protected readonly searchPlaceholder = PLAN_IMPORT_SEARCH_PLACEHOLDER;
-  protected readonly searchEmpty = PLAN_IMPORT_SEARCH_EMPTY;
-  /** Chữ đang gõ trong ô tìm của từng tên chưa khớp (theo key). */
-  protected readonly searches = signal<Record<string, string>>({});
+  // @BR-f15-import-giao-an-claude-014: lựa chọn cho ô chọn có tìm kiếm — "Bỏ" luôn ở đầu; bài tìm được theo tên, dụng cụ, nhóm cơ
+  protected readonly dropValue = DROP;
+  private readonly exercisePicks = computed<PickerOption[]>(() => [
+    { value: DROP, label: 'Bỏ' },
+    ...this.exerciseOptions().map((e) => ({ value: e.id, label: `${e.name} · ${e.equipment}`, search: `${e.name} ${e.equipment} ${e.muscleGroup}` })),
+  ]);
+  private readonly foodPicks = computed<PickerOption[]>(() => [
+    { value: DROP, label: 'Bỏ' },
+    ...this.foodOptions().map((f) => ({ value: f.id, label: f.name })),
+  ]);
 
-  protected setSearch(name: ImportUnmatched, value: string): void {
-    this.searches.set({ ...this.searches(), [name.key]: value });
-  }
-
-  protected searchOf(name: ImportUnmatched): string {
-    return this.searches()[name.key] ?? '';
-  }
-
-  protected exerciseChoices(name: ImportUnmatched): ExerciseListItem[] {
-    return filterLibrary(this.exerciseOptions(), this.searchOf(name), (e) => `${e.name} ${e.equipment} ${e.muscleGroup}`, this.choiceValue(name));
-  }
-
-  protected foodChoices(name: ImportUnmatched): FoodListItem[] {
-    return filterLibrary(this.foodOptions(), this.searchOf(name), (f) => f.name, this.choiceValue(name));
+  protected picksFor(name: ImportUnmatched): PickerOption[] {
+    return name.kind === 'exercise' ? this.exercisePicks() : this.foodPicks();
   }
 
   protected choiceValue(name: ImportUnmatched): string {
